@@ -37,6 +37,8 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## ... and whether the card upgrades one random standing tower of that type, so it is only offered
 ## while one of them is below the top level.
 @export var tower_upgrade: bool = false
+## PASSIVE cards: ids of the enemies the card answers best, over all maps. The reward card names those of the run's map.
+@export var counters: Array[StringName] = []
 ## PASSIVE cards: the PassiveEffect script that plays the card while it sits in a passive slot. Null = none.
 @export var passive_effect: Script
 ## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill

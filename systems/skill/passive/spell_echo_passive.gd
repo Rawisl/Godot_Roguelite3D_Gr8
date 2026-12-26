@@ -1,160 +1,163 @@
 class_name SpellEchoPassive
 extends PassiveEffect
-## Spell Echo: after an active skill is cast, the next `bolts` plain swings each fire a magic blade, `width` metres
-## across, at the nearest enemy within `range` (straight ahead when there is none) when the blade lands. It deals
-## `bolt_damage` percent of the skill base damage, raised like a skill's hit, to the first enemy it touches. A new
-## cast fills the bolts again. A swing cut before its blade lands fires nothing and keeps its charge.
-## Looks: the cast gathers violet light into the hilt and three charge marks appear round it, one going out with
-## each blade; while charges are left the blade keeps a faint violet glow. Each magic blade is a violet crescent
-## (light core, deep rim) with a short trail, turned to where it flies; a hit breaks it into a flash and sparks.
+## Spell Snatcher, the answer to casters and aimed shots: up to `bolts` magic blades, a small, a middle and a big one,
+## hang behind the commander. One grows back every `regrow` seconds, the smallest missing first, and a skill cast
+## brings them all back. Each plain swing that hits sends one, the smallest first, at the nearest enemy within `range`;
+## they deal `damage_small`, `damage_middle` and `damage_big` percent of the skill base damage. An enemy within `range`
+## that casts or draws a long shot is hunted by every blade there is, with no swing: the first to hit cuts the cast
+## short, the others only hurt. With more casters than one they get a blade each first.
 
-const BLADE_MATERIAL := preload("res://art/materials/passive_spell_blade.tres")
-const TAIL_MATERIAL := preload("res://art/materials/passive_spell.tres")
-const SPEED := 22.0
-## The crescent: half its arc in degrees, its thickness at the middle, and the trail's length and width.
-const ARC_HALF_DEG := 55.0
-const THICKNESS := 0.24
-const TAIL_LENGTH := 1.1
-const TAIL_WIDTH := 0.14
-## The faint violet glow kept on the blade while charges are left, and its place among the cards' glows.
-const AURA_STRENGTH := 0.4
-const AURA_PRIORITY := 40
+const TRAIL := preload("res://art/materials/passive_trail_spell.tres")
+const DAMAGE_KEYS: Array[StringName] = [&"damage_small", &"damage_middle", &"damage_big"]
+## Flying speed and size (a share of `width`) of the small, the middle and the big blade.
+const SPEEDS: Array[float] = [24.0, 21.0, 17.0]
+const SIZES: Array[float] = [0.7, 1.0, 1.6]
+## Metres of the swords in flight, and the width and the seconds of the trail behind them.
+const LENGTHS: Array[float] = [1.0, 1.35, 1.95]
+const TRAIL_WIDTHS: Array[float] = [0.3, 0.42, 0.7]
+const TRAIL_LIFE := 0.22
+const LOOK_INTERVAL := 0.1
 
-## The crescent meshes made so far, by width.
-static var _crescents: Dictionary[float, ArrayMesh] = {}
+## The flying swords made so far, by length.
+static var _swords: Dictionary[float, Mesh] = {}
 
-## Bolts the next swings still fire.
-var charges := 0
-## The swing being played began with a charge left, so its blade fires one when it lands.
-var _armed := false
+## Which blades are there: small, middle, big.
+var blades: Array[bool] = [false, false, false]
+var _grow_left := 0.0
+var _look_left := 0.0
+
+
+func blade_count() -> int:
+	return blades.count(true)
+
+
+func on_level_changed() -> void:
+	_fill()
 
 
 func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
-	charges = int(value(&"bolts"))
-	var look := fx()
-	if look != null:
-		look.spell_charged(charges)
-		look.set_aura_source(data.id, look.spell_color, AURA_STRENGTH, AURA_PRIORITY)
+	_fill()
+	if fx() != null:
+		fx().spell_charged()
 
 
-func on_swing_started(_swing: Dictionary) -> void:
-	_armed = charges > 0
-
-
-func on_swing_struck(_combo_step: int, direction: Vector3) -> void:
-	if not _armed:
+func on_sword_hit(_combo_step: int, direction: Vector3, _targets: Array) -> void:
+	var size := blades.find(true)
+	if size == -1:
 		return
-	_armed = false
-	charges -= 1
-	_show_charges()
-	fire(direction)
+	fire(size, direction, nearest_enemy())
+
+
+## The live enemy nearest to the commander within range that is not hidden in the dark, null when there is none
+## or the commander cannot act.
+func nearest_enemy() -> Node3D:
+	var who := caster()
+	if not can_act():
+		return null
+	var near := Enemy.seen_only(PassiveFx.enemies_round(who, who.global_position, value(&"range")))
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return flat_gap(a) < flat_gap(b))
+	return near[0] if not near.is_empty() else null
 
 
 func on_removed() -> void:
-	charges = 0
-	_armed = false
-	_show_charges()
+	super()
+	blades = [false, false, false]
 
 
-## Fires one blade from the commander. Null when the commander is gone.
-func fire(dir: Vector3) -> PassiveBolt:
+func _fill() -> void:
+	for i in blades.size():
+		blades[i] = i < int(value(&"bolts"))
+	_grow_left = value(&"regrow")
+	_show()
+
+
+func _physics_process(delta: float) -> void:
+	if caster() == null or data == null:
+		return
+	if blade_count() < int(value(&"bolts")):
+		_grow_left -= delta
+		if _grow_left <= 0.0:
+			blades[blades.find(false)] = true
+			_grow_left = value(&"regrow")
+			_show()
+	_look_left -= delta
+	if _look_left <= 0.0:
+		_look_left = LOOK_INTERVAL
+		snatch()
+
+
+## Sends every blade there is at the enemies that cast.
+func snatch() -> void:
+	if blade_count() == 0:
+		return
+	var casters := seen_foes(value(&"range"), func(enemy: Enemy) -> bool: return enemy.is_channeling())
+	if casters.is_empty():
+		return
+	var next := 0
+	for size in blades.size():
+		if blades[size]:
+			fire(size, Vector3.FORWARD, casters[next % casters.size()], true)
+			next += 1
+
+
+## Sends the blade of that size after target, or straight along dir without one. only_target: it flies past everybody
+## else. Null when the commander is gone.
+func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> PassiveBolt:
 	var who := caster()
 	if who == null:
 		return null
-	var target := nearest_enemy()
+	if blade_count() >= int(value(&"bolts")):
+		_grow_left = value(&"regrow")
+	blades[size] = false
+	_show()
 	if target != null:
 		var to := target.global_position - who.global_position
 		to.y = 0.0
 		if not to.is_zero_approx():
 			dir = to.normalized()
-	var look := fx()
-	var width := value(&"width")
-	var bolt := PassiveBolt.send(who, skill_hit_info(value(&"bolt_damage"), Enums.DamageType.MAGIC, dir),
-			who.global_position, dir, crescent(width, look), BLADE_MATERIAL)
+	var width: float = value(&"width") * SIZES[size]
+	var bolt := PassiveBolt.send(who, skill_hit_info(value(DAMAGE_KEYS[size]), Enums.DamageType.MAGIC, dir),
+			who.global_position, dir, _flying(LENGTHS[size]), PassiveProps.MAGIC)
 	if bolt == null:
 		return null
-	_add_tail(bolt)
+	PassiveRibbon.follow(who.get_parent(), bolt, TRAIL, TRAIL_WIDTHS[size], TRAIL_LIFE)
+	EventBus.sfx_requested.emit(&"scythe_throw", who.global_position, -1)
 	bolt.target = target
-	bolt.speed = SPEED
-	bolt.distance = value(&"range") + 2.0
+	bolt.only_target = only_target
+	bolt.speed = SPEEDS[size]
+	bolt.distance = value(&"range") + 4.0
 	bolt.radius = width * 0.5
 	bolt.hits = 1
-	if look != null:
-		bolt.struck.connect(func(_enemy: Node3D, point: Vector3) -> void: look.spell_hit(point, bolt.dir))
+	bolt.struck.connect(_on_struck.bind(bolt, size))
 	return bolt
 
 
-## The live enemy nearest to the commander within range that is not hidden in the dark, null when there is none.
-func nearest_enemy() -> Node3D:
-	var who := caster()
-	if who == null:
-		return null
-	var best: Node3D = null
-	var best_gap := INF
-	for enemy in Enemy.seen_only(PassiveFx.enemies_round(who, who.global_position, value(&"range"))):
-		var gap := who.global_position.distance_squared_to(enemy.global_position)
-		if gap < best_gap:
-			best_gap = gap
-			best = enemy
-	return best
+func _on_struck(node: Node3D, point: Vector3, bolt: PassiveBolt, size: int) -> void:
+	var look := fx()
+	if look != null:
+		look.spell_hit(point, bolt.dir, size)
+	var enemy := node as Enemy
+	if enemy == null or enemy.is_dead or not enemy.is_channeling():
+		return
+	enemy.interrupt_channel()
+	if look != null:
+		look.cast_shatter(enemy)
+		look.counter(enemy)
 
 
-## The charge marks round the hilt for the charges left, or none and no glow once they are spent.
-func _show_charges() -> void:
+func _show() -> void:
 	var look := fx()
 	if look == null:
 		return
-	if charges <= 0:
-		look.clear_row(data.id, true)
-		look.clear_aura_source(data.id)
-		return
-	look.set_row(data.id, &"hilt", int(value(&"bolts")), charges, look.spell_color, PassiveCardFx.SHAPE_ROUND)
+	look.props.fan(data.id, blades)
+	look.tell_steps(data.id, blade_count(), int(value(&"bolts")), -1.0, look.spell_color)
 
 
-## A short flat trail behind the blade (the blade flies along its -Z).
-func _add_tail(bolt: PassiveBolt) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(TAIL_WIDTH, TAIL_LENGTH)
-	var tail := MeshInstance3D.new()
-	tail.mesh = quad
-	tail.material_override = TAIL_MATERIAL
-	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tail.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	tail.position = Vector3(0.0, 0.0, TAIL_LENGTH * 0.5)
-	bolt.add_child(tail)
-
-
-## A flat crescent width metres across, bulging towards -Z, lying in the XZ plane: three rows of points across
-## its band (deep rim, light core, deep rim) so the middle of the band shines. One mesh per width, shared.
-static func crescent(width: float, look: PassiveCardFx) -> ArrayMesh:
-	if _crescents.has(width):
-		return _crescents[width]
-	var core := look.spell_color.lerp(Color.WHITE, 0.35) if look != null else Color(0.85, 0.75, 1.0)
-	var rim := look.spell_deep_color if look != null else Color(0.42, 0.18, 0.85)
-	var half := deg_to_rad(ARC_HALF_DEG)
-	var radius := width * 0.5 / sin(half)
-	var steps := 16
-	var verts := PackedVector3Array()
-	var colors := PackedColorArray()
-	for i in steps + 1:
-		var a := lerpf(-half, half, float(i) / float(steps))
-		var thick := THICKNESS * cos(a / half * PI * 0.5)
-		for k in 3:
-			var r := radius - thick * float(k) * 0.5
-			verts.append(Vector3(sin(a) * r, 0.0, -cos(a) * r + radius * 0.85))
-			colors.append(core if k == 1 else rim)
-	var indices := PackedInt32Array()
-	for i in steps:
-		for k in 2:
-			var a0 := i * 3 + k
-			var b0 := (i + 1) * 3 + k
-			indices.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_crescents[width] = mesh
-	return mesh
+## The sword of that size lying along its flight, point ahead, its middle at the bolt.
+static func _flying(length: float) -> Mesh:
+	if not _swords.has(length):
+		var tool := SurfaceTool.new()
+		var pose := Basis(Vector3.RIGHT, -PI * 0.5).scaled_local(Vector3.ONE * length)
+		tool.append_from(PassiveShapes.sword(), 0, Transform3D(pose, Vector3.BACK * length * 0.5))
+		_swords[length] = tool.commit()
+	return _swords[length]

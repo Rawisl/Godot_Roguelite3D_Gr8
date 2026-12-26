@@ -796,6 +796,11 @@ func _update_t_away(delta: float) -> void:
 		t_away += delta
 
 
+## True when the commander parried the last blow at it. Such a blow is spent, so it does not strike again, but
+## what it brings besides its damage stays away.
+var was_parried := false
+
+
 ## A hit that lands on the commander means the fight is on: the commander is not out of reach.
 func _on_commander_hit() -> void:
 	t_away = 0.0

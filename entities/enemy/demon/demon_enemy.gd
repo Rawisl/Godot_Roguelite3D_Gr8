@@ -170,6 +170,14 @@ func _close_cast() -> void:
 	_cast_bar = null
 
 
+func is_channeling() -> bool:
+	return is_casting()
+
+
+func interrupt_channel() -> void:
+	cancel_cast()
+
+
 ## The channel ran to its end. Override.
 func _on_cast_done() -> void:
 	pass
@@ -394,7 +402,7 @@ func _execute_melee_strike() -> void:
 #region Death
 ## Whether its death leaves a black spot on the ground. Override.
 func leaves_spot() -> bool:
-	return not is_ally
+	return not is_ally and not cleansed
 
 
 func _on_died() -> void:

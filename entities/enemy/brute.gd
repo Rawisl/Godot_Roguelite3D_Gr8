@@ -100,6 +100,14 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
 	if not _guard_stops(info):
 		return super(damage_input, p_damage_type)
+	if info.guard_break > 0.0:
+		# Cut through: no shock answers it.
+		_shield.shatter()
+		_shield = null
+		_sound_attack(&"guard_break")
+		cancel_skill(skill_rest())
+		EventBus.enemy_guard_broken.emit(self)
+		return super(damage_input, p_damage_type)
 	_on_hit_by_hero()
 	EventBus.damage_immune.emit(self, info)
 	_shield.shatter()

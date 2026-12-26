@@ -14,12 +14,15 @@ name_key = &"skill.soul_harvest.name"
 description_key = &"skill.soul_harvest.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"knight", &"snow_troll", &"life_trader", &"offerling"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"chance": PackedFloat32Array(0.25),
+&"big_hits": PackedFloat32Array(4),
 &"cooldown_cut": PackedFloat32Array(0.75),
-&"max_orbs": PackedFloat32Array(8),
 &"min_cooldown": PackedFloat32Array(4),
-&"orb_life": PackedFloat32Array(6),
-&"pickup_radius": PackedFloat32Array(1.6)
+&"range": PackedFloat32Array(12),
+&"seal_gap": PackedFloat32Array(2),
+&"seal_radius": PackedFloat32Array(8),
+&"soul_damage": PackedFloat32Array(120),
+&"souls": PackedFloat32Array(3)
 })

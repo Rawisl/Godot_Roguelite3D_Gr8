@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dv6j5tt82qgt6"]
+
+[ext_resource type="Shader" uid="uid://b2nfkxkavnqwt" path="res://art/shaders/passive_petal.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_petal"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/deep_color = Color(0.051, 0.184, 0.769, 1)
+shader_parameter/body_color = Color(0.184, 0.592, 1, 1)
+shader_parameter/hot_color = Color(0.867, 0.973, 1, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/progress = null
+shader_parameter/seed = null

@@ -133,7 +133,9 @@ func _adopt(unit: Enemy) -> void:
 	_whelps.append(whelp)
 	whelp.health.died.connect(_on_whelp_died)
 	whelp.cover_struck.connect(func() -> void: say(&"ward_hit", whelp.global_position))
-	whelp.cover_over.connect(func() -> void: say(&"ward_break", whelp.global_position))
+	whelp.cover_over.connect(func() -> void:
+		_body.uncover(whelp)
+		say(&"ward_break", whelp.global_position))
 
 
 func _on_whelp_died() -> void:

@@ -65,3 +65,16 @@ func _call_meteor(at: Vector3, delay: float) -> void:
 	var meteor := METEOR.instantiate() as DemonMeteor
 	get_parent().add_child(meteor)
 	meteor.fall(at, demon().meteor_radius, delay, DemonStrike.new(self, hit_damage()))
+
+## Pulling a meteor down counts as casting.
+func is_channeling() -> bool:
+	return super() or (current_state == Enums.EnemyState.ATTACK and attack_windup_timer > 0.0 and not is_attacking_active)
+
+
+func interrupt_channel() -> void:
+	super()
+	_let_go()
+	_cancel_swing_mark()
+	attack_windup_timer = 0.0
+	is_attacking_active = true
+	attack_recovery_timer = _get_attack_interval()

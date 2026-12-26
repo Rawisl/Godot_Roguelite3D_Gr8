@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c3tow7hsyiold"]
+
+[ext_resource type="Shader" uid="uid://tha7gcs8c4xk" path="res://art/shaders/passive_trail.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_trail_spell"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.965, 0.91, 1, 1)
+shader_parameter/glow_color = Color(0.557, 0.271, 1, 1)
+shader_parameter/matter = ExtResource("2_matter")
+shader_parameter/channel = Vector3(0, 0, 1)
+shader_parameter/tile = Vector2(1, 0.8)
+shader_parameter/flow = null
+shader_parameter/brightness = null
+shader_parameter/game_time = null

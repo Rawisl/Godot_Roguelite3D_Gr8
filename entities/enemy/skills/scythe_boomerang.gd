@@ -133,7 +133,7 @@ func _cut(at: Vector3) -> void:
 		_in_hero.append(foe)
 		# A dodge through the blade spends this half's cut too.
 		spent.append(foe)
-		SkillEnemy.hurt_commander(foe, damage, damage_type, source, 0.0, away)
+		SkillEnemy.hurt_commander(foe, damage, damage_type, source, 0.0, away, false, true)
 
 
 func _finish() -> void:

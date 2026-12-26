@@ -44,6 +44,16 @@ func is_invulnerable() -> bool:
 	return guard_left > 0.0 or super()
 
 
+## Its mother's cover goes with the rest of what keeps hits off it.
+func break_guard(seconds: float) -> bool:
+	var had := super(seconds)
+	if had and guard_left > 0.0:
+		guard_left = 0.0
+		cover_over.emit()
+		_show_guard()
+	return had
+
+
 ## A place to fly to, at haste times its own speed. Told again every tick for as long as it is to follow.
 func trail(point: Vector3, haste: float) -> void:
 	_trail_point = point

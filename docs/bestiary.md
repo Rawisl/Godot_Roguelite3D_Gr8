@@ -675,7 +675,7 @@ Nguồn số liệu: `data/skills/*.tres` (sinh từ `balance/balance.xlsx`), `d
 
 Quy ước chung:
 - Skill lấy từ **thẻ thưởng 3 chọn 1** mỗi lần Chỉ huy lên cấp: ba lá bài nhô lên ở giữa đáy màn hình, chọn bằng chuột lúc nào cũng được, game không dừng, không có nút Bỏ qua. Chọn lại thẻ đã có thì lên cấp; đủ Lv3 thì thẻ không ra nữa. Chi tiết skill đang giữ xem ở tab Kỹ năng của bảng Nhân vật (V).
-- **3 ô chủ động** (phím 1, 2, 3) và **3 ô bị động**. Thẻ **Chỉ số** không chiếm ô, cộng dồn tối đa 3 lần.
+- **3 ô chủ động** (phím 1, 2, 3) và **1 ô bị động**. Thẻ **Chỉ số** không chiếm ô, cộng dồn tối đa 3 lần.
 - Skill chủ động chỉ dùng được ở chế độ Frontline, nhắm theo chuột, hồi chiêu theo thời gian game.
 - Sát thương skill còn được nhân thêm theo cấp Chỉ huy, Sắc bén, Tinh thông và kháng của boss.
 - Mô tả bên dưới là chữ đang dùng trong game (`data/locale/strings.csv`), sửa lại tùy ý.
@@ -1030,7 +1030,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Mỗi lần chỉ huy lên cấp, ba lá bài nhô lên ở giữa đáy màn hình: chọn 1 trong 3 thẻ kỹ năng bằng chuột. Trận vẫn chạy trong lúc bạn chọn.
 
-  Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 3 ô kỹ năng bị động.
+  Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 1 ô kỹ năng bị động.
 
   Không có nút Bỏ qua: lượt chờ giữ tới khi bạn chọn, kể cả qua nhiều đợt. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
 

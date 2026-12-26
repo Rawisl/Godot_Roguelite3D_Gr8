@@ -1,26 +1,33 @@
 class_name FrostEdgePassive
 extends PassiveEffect
-## Frost Edge: each plain swing that hits an enemy adds a layer of cold to it; the layers last `layer_time` game
-## seconds from the last one and do not slow it (the Frost sword does that). At `stacks` layers the enemy freezes
-## for `freeze` seconds,
-## loses its layers and cannot freeze again from this card for `cooldown` seconds. While the card is held the
-## blade keeps a faint icy glow and each swing leaves an icy trail; an enemy shows one crystal per layer out of
-## the layers it needs, and they flash together when it freezes.
+## Frost Circle, the answer to units that throw themselves at the commander. Each plain swing adds a layer of cold to
+## every enemy it hits (kept `layer_time` seconds from the last one); at `stacks` layers the enemy freezes `freeze`
+## seconds and takes `wound` more damage meanwhile, once every `cooldown` seconds. `shards` pieces of ice turn round the
+## commander: an enemy that charges, pounces, leaps or blows itself up within `guard_radius` is struck by one, frozen
+## in the middle of its lunge, which is lost. A shard grows back after `shard_time` seconds.
+## Looks: the shards, a thin ring of frost on the floor at that radius, a crystal on an enemy per layer.
 
-## The swing's icy trail stays this long after the blade lands.
 const BLADE_AFTER := 0.15
-## The faint icy glow kept on the blade, and its place among the cards' lasting glows.
 const AURA_STRENGTH := 0.35
 const AURA_PRIORITY := 20
+const RING := preload("res://art/materials/passive_frost_ring.tres")
+## Seconds between two looks for lunges.
+const LOOK_INTERVAL := 0.1
 
 ## Per enemy (instance id): {target, layers, left (seconds the layers stay), rest (seconds before it may freeze again)}.
 var _cold: Dictionary[int, Dictionary] = {}
+var shards := 0
+var _grow_left := 0.0
+var _look_left := 0.0
 
 
 func on_level_changed() -> void:
+	shards = int(value(&"shards"))
 	var look := fx()
 	if look != null:
 		look.set_aura_source(data.id, look.frost_color, AURA_STRENGTH, AURA_PRIORITY)
+		look.props.floor_ring(data.id, value(&"guard_radius"), RING)
+	_show()
 
 
 func on_swing_started(swing: Dictionary) -> void:
@@ -42,11 +49,10 @@ func chill(target: Node3D) -> bool:
 	var key := target.get_instance_id()
 	var entry: Dictionary = _cold.get(key, {"target": target, "layers": 0, "left": 0.0, "rest": 0.0})
 	entry.left = value(&"layer_time")
+	_cold[key] = entry
 	if float(entry.rest) > 0.0:
-		_cold[key] = entry
 		return false
 	entry.layers = int(entry.layers) + 1
-	_cold[key] = entry
 	var look := fx()
 	if int(entry.layers) < int(value(&"stacks")):
 		if look != null:
@@ -55,10 +61,19 @@ func chill(target: Node3D) -> bool:
 	entry.layers = 0
 	entry.rest = value(&"cooldown")
 	var frozen := target.has_method(&"apply_freeze") and bool(target.call(&"apply_freeze", value(&"freeze")))
+	if frozen:
+		_weaken(target)
 	if look != null:
 		look.frost_freeze(target)
 		EventBus.sfx_requested.emit(&"sword_hit_armor", target.global_position, -1)
 	return frozen
+
+
+## A stronger wound already on it stays.
+func _weaken(target: Node3D) -> void:
+	var enemy := target as Enemy
+	if enemy != null and (enemy.wound_timer <= 0.0 or enemy.wound_pct <= value(&"wound")):
+		enemy.apply_wound(value(&"wound"), value(&"freeze"))
 
 
 ## Cold layers on target now.
@@ -66,10 +81,31 @@ func layers_of(target: Node3D) -> int:
 	return int(_cold.get(target.get_instance_id(), {}).get("layers", 0))
 
 
+## Stops every lunge that came within reach, a shard each.
+func guard() -> void:
+	if shards <= 0:
+		return
+	for enemy in foes_near(value(&"guard_radius"), func(foe: Enemy) -> bool: return foe.is_lunging()):
+		if shards <= 0:
+			return
+		if not enemy.break_lunge(value(&"freeze")):
+			continue
+		if shards >= int(value(&"shards")):
+			_grow_left = value(&"shard_time")
+		shards -= 1
+		_weaken(enemy)
+		var look := fx()
+		if look != null:
+			look.frost_guard(look.props.piece_at(data.id, shards), enemy)
+			look.counter(enemy)
+		EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
+		_show()
+
+
 func on_removed() -> void:
+	super()
 	var look := fx()
 	if look != null:
-		look.clear_aura_source(data.id)
 		for entry: Dictionary in _cold.values():
 			var target = entry.get("target")
 			if is_instance_valid(target):
@@ -77,7 +113,27 @@ func on_removed() -> void:
 	_cold.clear()
 
 
+func _show() -> void:
+	var look := fx()
+	if look == null:
+		return
+	look.props.orbit(data.id, PassiveProps.Shape.SHARD, int(value(&"shards")), shards)
+	look.tell_steps(data.id, shards, int(value(&"shards")), -1.0, look.frost_color)
+
+
 func _physics_process(delta: float) -> void:
+	if caster() == null or data == null:
+		return
+	if shards < int(value(&"shards")):
+		_grow_left -= delta
+		if _grow_left <= 0.0:
+			shards += 1
+			_grow_left = value(&"shard_time")
+			_show()
+	_look_left -= delta
+	if _look_left <= 0.0:
+		_look_left = LOOK_INTERVAL
+		guard()
 	for key in _cold.keys():
 		var entry: Dictionary = _cold[key]
 		entry.left = float(entry.left) - delta

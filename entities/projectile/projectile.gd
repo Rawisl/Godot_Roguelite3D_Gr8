@@ -188,6 +188,7 @@ func _apply_hit(target_node: Node) -> void:
 		var hit_dir := (target_pos - start_pos).normalized() if (target_pos - start_pos).length_squared() > 0.001 else Vector3.FORWARD
 		var valid_src: Node = source if is_instance_valid(source) else null
 		var info := DamageInfo.new(damage, damage_type, valid_src, 0.0, hit_dir)
+		info.is_ranged = true
 		target_node.take_damage(info)
 		if tower_fire_slow_pct > 0.0 and target_node.has_method(&"apply_fire_slow"):
 			target_node.apply_fire_slow(tower_fire_slow_pct, tower_fire_slow_duration)

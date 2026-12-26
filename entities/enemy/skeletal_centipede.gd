@@ -1704,7 +1704,8 @@ func _set_lean(angle: float) -> void:
 
 
 ## One strike on a target: nothing for a dodging commander, no knockback while it deploys.
-## An area strike (the roll) shows no slash spark. Returns true when the hit landed.
+## An area strike (the roll) shows no slash spark. Returns true when the hit
+## landed or was parried (was_parried).
 func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area: bool,
 		direction: Vector3 = Vector3.ZERO) -> bool:
 	if not is_instance_valid(target):
@@ -1720,6 +1721,7 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area:
 	info.is_area = is_area
 	target.take_damage(info)
 	if is_cmd:
+		was_parried = info.parried
 		_on_commander_hit()
 	return true
 
@@ -2303,6 +2305,8 @@ func _hit_with_tail(shape: Shape3D, place: Transform3D, damage: int, knockback: 
 			continue
 		if _strike_target(target, damage, knockback, true):
 			hit.append(target)
+			if _is_hero(target) and was_parried:
+				continue
 			struck.append(target)
 			if target.has_method(&"apply_slow_status"):
 				target.call(&"apply_slow_status")

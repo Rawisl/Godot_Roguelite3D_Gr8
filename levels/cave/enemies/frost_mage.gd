@@ -181,3 +181,10 @@ func _execute_attack_action() -> void:
 		if is_instance_valid(target) and target.has_method(&"take_damage"):
 			target.take_damage(info)
 		bolt.queue_free())
+
+func is_channeling() -> bool:
+	return skill == &"spell" and not _struck
+
+
+func skill_rest() -> float:
+	return _mage_data().spell_cooldown

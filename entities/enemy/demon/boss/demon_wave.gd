@@ -37,6 +37,7 @@ func send(from: Vector3, way: Vector3, speed: float, length: float, radius: floa
 	_radius = radius
 	_depth = depth
 	_strike = strike
+	_strike.is_ranged = true
 	# A wide blade is no deeper for it: its picture stays a crescent.
 	scale = Vector3(radius, 1.0, minf(radius, SHALLOWEST + radius * 0.35))
 	_look = fx if fx != null else DemonFxLook.of_material(look)

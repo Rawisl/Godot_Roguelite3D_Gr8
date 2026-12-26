@@ -251,6 +251,20 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 		super(info)
 
 
+func _cut_lunge() -> void:
+	super()
+	cancel_skill(skill_rest())
+
+
+func interrupt_channel() -> void:
+	cancel_skill(skill_rest())
+
+
+## Game seconds from the end of the unit's skill to the next. Override for a unit without data.skill.
+func skill_rest() -> float:
+	return data.skill.cooldown if data != null and data.skill != null else BLOCKED_REST
+
+
 ## Moves the unit its own way this tick, in place of the usual state machine; true when it did.
 ## Override.
 func _hold_ground(_delta: float) -> bool:
@@ -442,12 +456,13 @@ func _strike_foe(hero: Node3D, centre: Vector3, radius: float, damage_mult: floa
 	var base := scaled_damage if scaled_damage > 0 else data.base_damage
 	var direction := away.normalized() if away.length_squared() > 0.001 else _facing()
 	var info := DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, knockback, direction)
+	info.is_ranged = data.is_ranged
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
 		return false
-	# A dodge through the blow is a miss: no slow either. The commander still gets the call.
+	# A dodge through the blow or a parry is a miss: no slow either. The commander still gets the call.
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## Hits the commander, and any ally of it, that stands in the warned cone along forward. True on a hit that landed.
@@ -486,9 +501,9 @@ static func in_strip(offset: Vector3, forward: Vector3, reach: float, width: flo
 
 
 ## One hit on the commander from a skill or from something a skill left in the world, whose source may
-## be gone by then. A dodge or the fortress quarter makes it a miss. Returns true on a hit that landed.
+## be gone by then. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
 static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, from: Variant, knockback: float,
-		away: Vector3, is_dot := false) -> bool:
+		away: Vector3, is_dot := false, is_ranged := false) -> bool:
 	if hero == null or not is_instance_valid(hero) or not hero.has_method(&"take_damage") or amount <= 0:
 		return false
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
@@ -498,9 +513,11 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	var info := DamageInfo.new(amount, type, from, knockback, direction)
 	info.is_dot = is_dot
 	info.is_area = true
+	# What a unit that shoots does is always from afar: an aimed shot, a rain of arrows.
+	info.is_ranged = is_ranged or (is_instance_valid(from) and from is Enemy and from.data != null and from.data.is_ranged)
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## From now until the skill ends, or _pass_through_done, the unit goes through the commander's body and
@@ -521,11 +538,13 @@ func _pass_through_done() -> void:
 func slow_hero(pct: float, duration: float) -> void:
 	var hero := _get_valid_commander()
 	if hero != null:
-		slow_commander(hero, pct, duration)
+		slow_commander(hero, pct, duration, self)
 
 
-static func slow_commander(hero: Node3D, pct: float, duration: float) -> void:
+static func slow_commander(hero: Node3D, pct: float, duration: float, from: Node3D = null) -> void:
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
+		return
+	if hero.has_method(&"resists_debuff") and hero.resists_debuff(from):
 		return
 	if hero is Enemy:
 		(hero as Enemy).apply_slow(pct, duration, -1, &"enemy_skill")

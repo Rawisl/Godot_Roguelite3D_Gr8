@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dxfk08jod454d"]
+
+[ext_resource type="Shader" uid="uid://cr1ww60y4y7po" path="res://art/shaders/passive_ring.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
+
+[resource]
+resource_name = "passive_soul_ring"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/line_color = Color(0.788, 1, 0.937, 1)
+shader_parameter/pattern_color = Color(0.122, 0.78, 0.62, 1)
+shader_parameter/pattern = ExtResource("2_matter")
+shader_parameter/channel = Vector3(1, 0, 0)
+shader_parameter/tile = Vector2(18, 0.8)
+shader_parameter/drift = Vector2(0.02, 0.05)
+shader_parameter/line_at = 0.96
+shader_parameter/line_width = 0.01
+shader_parameter/depth = 0.3
+shader_parameter/brightness = 0.35
+shader_parameter/progress = null
+shader_parameter/seed = null
+shader_parameter/game_time = null
+shader_parameter/flicker = null

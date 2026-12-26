@@ -173,7 +173,7 @@ func _blast() -> void:
 		var id := foe.get_instance_id()
 		if away.length() > radius or (not hit_budget.is_empty() and int(hit_budget.get(id, 0)) >= int(hit_budget["max"])):
 			continue
-		if SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away) and not hit_budget.is_empty():
+		if SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away, false, true) and not hit_budget.is_empty():
 			hit_budget[id] = int(hit_budget.get(id, 0)) + 1
 
 
