@@ -111,9 +111,10 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 		point -= Vector3(dir.x, 0.0, dir.z).normalized() * hit_offset
 	var on_enemy := target.is_in_group(&"enemy")
 
-	if on_enemy and info.is_skill and not info.is_passive:
+	# A passive card that hits as a skill does says which one.
+	if on_enemy and info.is_skill and (not info.is_passive or info.skill_id != &""):
 		play_skill_hit(info, target, dir)
-	elif on_enemy and source != null and source.is_in_group(&"commander"):
+	elif on_enemy and is_instance_valid(source) and source.is_in_group(&"commander"):
 		play_sword(point, dir, slash, target.global_position.y)
 	elif on_enemy and source is Tower and not info.is_area:
 		play_arrow(point, dir)

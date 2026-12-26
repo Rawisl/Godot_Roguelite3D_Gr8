@@ -87,3 +87,6 @@ func _end_of_shot(reach: float) -> Vector3:
 	var end := _blow_from + _aim * reach
 	end.y = _muzzle_position().y
 	return end
+
+func is_channeling() -> bool:
+	return skill == &"aimed_shot" and not _fired

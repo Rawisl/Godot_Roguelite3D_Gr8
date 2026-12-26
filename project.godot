@@ -217,6 +217,7 @@ locale/fallback="vi"
 
 [physics]
 
+common/max_physics_steps_per_frame=3
 3d/physics_engine="Jolt Physics"
 
 [rendering]

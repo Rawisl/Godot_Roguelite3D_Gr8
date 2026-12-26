@@ -115,12 +115,14 @@ func test_passives() -> void:
 	var corpse := runner.get_effect(&"corpse_blast") as CorpseBlastPassive
 	var resonance := runner.get_effect(&"elemental_resonance") as ElementalResonancePassive
 	corpse._gathering.append({"at": foes[0].global_position, "max_hp": 1000.0, "dir": Vector3.FORWARD, "left": 0.2})
-	resonance._compressing.append({"target": foes[0], "at": foes[0].global_position, "dir": Vector3.FORWARD, "left": 0.1})
+	resonance.start()
+	assert_true(resonance.is_active(), "the resonance runs")
 	var before := _health(foes)
 	commander.die()
 	await _wait(0.5)
 	assert_true(not is_instance_valid(bolt), "a shot in the air is gone")
-	assert_true(_health(foes) == before, "a body about to blow and a resonance do not go off")
+	assert_true(_health(foes) == before, "a body about to blow does not go off")
+	assert_true(not resonance.is_active(), "and the resonance is over")
 	_clear(commander, foes)
 
 

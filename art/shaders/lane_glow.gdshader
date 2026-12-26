@@ -44,6 +44,11 @@ float depth_below(vec2 offset, Spot spot) {
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	// A lane asleep gives no light: folded to a point, it covers no pixel. Hiding it instead would leave its shader to
+	// be compiled when the wave comes.
+	if (level <= 0.0) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
@@ -52,7 +57,7 @@ void fragment() {
 	vec2 down = dFdy(place);
 	Spot spot = Spot(uv, uv_from_ground(uv, across, down), across, down);
 	vec2 lean = look_lean((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	vec4 worn = TRACK_AT(track, crack_shift(lean, look_depth(across, down), spot), spot);
+	vec4 worn = TRACK_AT(track, crack_shift(lean, look_depth(across, down), depth_below(vec2(0.0), spot), spot), spot);
 	// The front of a surge is as uneven as the ground it runs over.
 	float behind = mod(TIME * pulse_speed - UV.y + worn.r * 1.5, pulse_gap);
 	float front = smoothstep(0.0, 0.5, behind) * pow(1.0 - clamp(behind / pulse_tail, 0.0, 1.0), 1.6);

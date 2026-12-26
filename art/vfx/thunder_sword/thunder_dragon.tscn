@@ -227,3 +227,6 @@ stream = ExtResource("23")
 volume_db = -11.0
 bus = &"SFX"
 metadata/pitch = 0.8
+
+[editable path="Look/Head"]
+[editable path="Look/Trunk"]

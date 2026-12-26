@@ -14,7 +14,8 @@ const returns = {
 for (const name of ['createShader', 'shaderSource', 'compileShader', 'getShaderParameter', 'getShaderInfoLog', 'getShaderSource', 'attachShader',
 	'detachShader', 'deleteShader', 'createProgram', 'linkProgram', 'deleteProgram', 'getProgramParameter', 'getProgramInfoLog', 'getUniformLocation',
 	'getUniformBlockIndex', 'uniformBlockBinding', 'useProgram', 'getParameter', 'uniform1i', 'uniform4fv', 'uniformMatrix4fv', 'drawArrays', 'drawElements',
-	'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'beginTransformFeedback', 'validateProgram']) {
+	'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'beginTransformFeedback', 'endTransformFeedback', 'validateProgram',
+	'viewport', 'colorMask']) {
 	WebGL2RenderingContext.prototype[name] = function (...args) {
 		calls.push([name, ...args]);
 		return returns[name] ? returns[name](...args) : undefined;
@@ -84,6 +85,65 @@ console.error = (text) => said.push(text);
 gl.useProgram(make()[0]);
 gl.beginTransformFeedback(0);
 check(said.length === 1 && gr8Shaders.failed === 1, 'a program the browser refuses is reported');
+
+// Behind a loading screen, on a browser that compiles at once.
+refuse = false;
+const ready = new Set();
+const frames = [];
+globalThis.requestAnimationFrame = (then) => frames.push(then);
+returns.getProgramParameter = (program, name) => (name === 0x91B1 ? ready.has(program) : true);
+WebGL2RenderingContext.prototype.getExtension = (name) => (name === 'KHR_parallel_shader_compile' ? {} : null);
+const many = new WebGL2RenderingContext();
+gr8LazyShaders(many);
+const makeOf = (source) => {
+	const made = many.createProgram();
+	const shader = many.createShader(1);
+	many.shaderSource(shader, source);
+	many.compileShader(shader);
+	many.attachShader(made, shader);
+	many.linkProgram(made);
+	return made;
+};
+const SCENE = 'uniform highp mat4 world_transform;', STEP = 'mat4 emission_transform;';
+const drawWith = (made) => { many.useProgram(made); calls.length = 0; many.drawArrays(4, 0, 3); return count('drawArrays'); };
+check(globalThis.godotShadersPending === 0 && globalThis.godotShadersHiddenViews === true, 'the game is told that programs compile at once');
+globalThis.godotShadersBackground = true;
+const scene = makeOf(SCENE);
+check(drawWith(scene) === 0 && count('linkProgram') === 0 && frames.length === 1, 'covered, a draw whose program is not ready is left out');
+check(globalThis.godotShadersPending === 1 && count('linkProgram') === 1 && drawWith(scene) === 0, 'its program compiles meanwhile and is counted');
+ready.add(scene);
+check(globalThis.godotShadersPending === 0 && drawWith(scene) === 1 && count('linkProgram') === 0, 'once ready it draws without compiling again');
+check(drawWith(makeOf('the sky, drawn once')) === 1, 'what may be drawn a single time is never left out');
+many.useProgram(makeOf(STEP));
+calls.length = 0;
+many.beginTransformFeedback(0);
+many.drawArrays(0, 0, 3);
+many.endTransformFeedback();
+check(calls.length === 0, 'a particle step is left out whole');
+many.useProgram(makeOf('skeleton_texture'));
+many.beginTransformFeedback(0);
+many.drawArrays(0, 0, 3);
+many.endTransformFeedback();
+check(count('beginTransformFeedback') + count('drawArrays') + count('endTransformFeedback') === 3, 'a skinning step never is');
+const crowd = Array.from({length: 40}, () => makeOf(SCENE));
+crowd.forEach(drawWith);
+calls.length = 0;
+const pending = globalThis.godotShadersPending;
+check(pending >= 40 && count('linkProgram') <= 24, 'no more than 24 programs compile at once');
+crowd.forEach((made) => many.deleteProgram(made));
+check(globalThis.godotShadersPending <= 1, 'a deleted program is waited for no more');
+globalThis.godotShadersBackground = 2;
+many.viewport(0, 0, 1600, 900);
+check(drawWith(makeOf(SCENE)) === 1, 'in the menu, what the player sees compiles as it is drawn');
+many.viewport(0, 0, 46, 44);
+check(drawWith(makeOf(SCENE)) === 0, 'and what the hidden view draws is left out, at a lower 3D resolution too');
+many.viewport(0, 0, 1600, 900);
+many.useProgram(makeOf(STEP));
+calls.length = 0;
+many.beginTransformFeedback(0);
+check(count('beginTransformFeedback') === 1, 'particles in the menu are never left out');
+globalThis.godotShadersBackground = false;
+check(drawWith(makeOf(SCENE)) === 1, 'in a fight every draw is made');
 
 globalThis.location.search = '?lazy_shaders=0';
 const plain = new WebGL2RenderingContext();

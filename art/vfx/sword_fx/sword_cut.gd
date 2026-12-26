@@ -25,8 +25,9 @@ const ROWS: Array[float] = [0.0, 0.4, 0.75, 1.0, 1.26]
 @export var life := 0.42
 @export var close_time := 0.09
 ## Turns of the side by side sheets of a cut round the way it goes, in degrees. More than one for the last
-## blow, whose cut stands straight up: from above one sheet would be a line.
-@export var sheets: PackedFloat32Array = [0.0]
+## blow, whose cut stands straight up: from above one sheet would be a line. Not a PackedFloat32Array: the
+## export drops the values a scene gives one.
+@export var sheets: Array[float] = [0.0]
 ## A look of its own for this cut, in place of the scene's.
 @export var band_material: ShaderMaterial
 ## Metres the commander may move between two frames of a cut; more is a jump, which ends it.

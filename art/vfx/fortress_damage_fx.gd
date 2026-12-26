@@ -333,7 +333,7 @@ func _show_wear_on(model: Node3D) -> void:
 
 func _worn(material: Material, copies: Dictionary) -> Material:
 	var shader_material := material as ShaderMaterial
-	if shader_material == null or shader_material.shader != DITHER_SHADER:
+	if shader_material == null or shader_material.get_meta(DitherFade.FADING_SHADER_META, shader_material.shader) != DITHER_SHADER:
 		return material
 	if not copies.has(material):
 		var copy := shader_material.duplicate() as ShaderMaterial

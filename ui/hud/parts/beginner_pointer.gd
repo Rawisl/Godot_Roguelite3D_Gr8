@@ -8,6 +8,8 @@ extends TutorialSpotlight
 ## While a step holds the clicks (BeginnerRun.holds_clicks) only the lit things take them; the hint
 ## card lies above this. Phones take every touch, the touch controls live
 ## outside: there the build service and the cards refuse what the step does not ask for.
+## Its scene is a copy of tutorial_spotlight.tscn, not an inherited one: the export empties the links of
+## a scene that inherits another and swaps its script.
 
 ## The shader takes this many points and shapes at most.
 const MAX_POINTS := 96
@@ -70,6 +72,10 @@ func _ready() -> void:
 	_ring2.hide()
 	hide()
 	_run = get_tree().get_first_node_in_group(BeginnerRun.GROUP) as BeginnerRun
+	# Without its links it would freeze a release build at the next step, so it stays dark instead.
+	if _run != null and (reward_pick == null or stall_prompt == null or character_panel == null):
+		push_error("BeginnerPointer: the HUD parts it lights are not set")
+		_run = null
 	set_process(_run != null)
 	if _run == null:
 		# Only added for the beginner run; otherwise they would stay behind, out of the tree.
@@ -123,7 +129,7 @@ func _clear_light() -> void:
 
 ## True while a step lights something or a hand points: the reminders' arrows wait (ReminderArrows).
 func is_lighting() -> bool:
-	return not _lit.is_empty() or _hand.point_at.is_finite()
+	return not _lit.is_empty() or (_hand != null and _hand.point_at.is_finite())
 
 
 func _process(delta: float) -> void:

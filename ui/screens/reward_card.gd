@@ -309,6 +309,9 @@ func _what_it_does(card: Dictionary, data: SkillData, tier: int) -> String:
 func _tip(card: Dictionary, data: SkillData, tip: String) -> String:
 	if data == null:
 		return ""
+	var countered := SkillText.counters(data, get_tree() if is_inside_tree() else null)
+	if not countered.is_empty():
+		tip += "\n" + countered
 	# Only a stat card has levels: a skill has one.
 	if data.get_max_level() > 1:
 		tip = UiFormat.tr_fmt(&"reward.card.tip", {"max": data.get_max_level(), "desc": tip})
