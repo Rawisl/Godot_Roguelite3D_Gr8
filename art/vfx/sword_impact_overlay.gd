@@ -46,7 +46,7 @@ func _on_hit(step: int, _direction: Vector3, targets: Array) -> void:
 	if step == 7:
 		_pulse(0.15, 0.050, 1.0, 3)
 	else:
-		_pulse(0.08, 0.032, 0.0, 3)
+		_pulse(0.08, 0.022, 0.0, 3)
 
 
 func _on_hurt(is_boss: bool) -> void:
