@@ -140,6 +140,11 @@ func _show_chain(area: DemonArea, caught: Node3D) -> void:
 	lend(links, area.origin)
 	var goal := area.origin + area.way * area.reach + Vector3.UP * 0.3
 	links.colour(look_of_fx()).dragging(look_of_fx())
+	if _model.has_hammer():
+		# The hammer itself goes out on the chain.
+		links.bearing(_model.hammer().duplicate(0) as Node3D)
+		_model.hold_hammer(false)
+		links.tree_exited.connect(_model.hold_hammer.bind(true))
 	links.throw_at(self, Vector3.UP * 2.4 + _facing() * 1.6, goal, caught, PULL_TIME)
 	sound(&"chain_throw", global_position)
 	if caught == null:
@@ -184,6 +189,11 @@ func _drift_to_hero(step: float, stay: float = 0.0) -> void:
 	way = way.limit_length(maxf(way.length() - stay, 0.0))
 	var spot := floor_spot(feet() + way.limit_length(step))
 	global_position = Vector3(spot.x, global_position.y, spot.z)
+
+
+## Without its hammer it strikes with its fists.
+func take_pose(pose_name: StringName, windup: float) -> void:
+	super(&"slam" if pose_name == &"hammer" and stage > 1 else pose_name, windup)
 
 
 ## A thin thread from the eye to the commander for as long as the eye would catch it: gone once it stands behind

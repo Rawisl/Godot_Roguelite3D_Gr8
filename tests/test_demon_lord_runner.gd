@@ -16,6 +16,7 @@ func run() -> void:
 	test_data()
 	await test_armour_moves()
 	await test_whirl()
+	await test_hammer()
 	await test_chain()
 	await test_sides()
 	await test_plates()
@@ -74,7 +75,7 @@ func test_data() -> void:
 	for m in data.moves:
 		ids[m.id] = true
 		sound = sound and (m.windup >= 0.6 or m.id == &"soul_reap") and m.power <= 2.2
-	assert_true(ids.size() == 16 and sound, "sixteen moves, none without a wind-up")
+	assert_true(ids.size() == 18 and sound, "eighteen moves, none without a wind-up")
 	var poses := preload("res://entities/enemy/demon/boss/demon_lord/lord_poses.gd")
 	assert_true(data.moves.all(func(m: DemonBossMove) -> bool: return poses.POSES.has(m.pose)), "each with a pose that it knows")
 	assert_true(data.armor_hp + data.core_hp == 1400 and is_equal_approx(data.armor_hp / 1400.0, 1.0 - data.stages[0]), "the armour is the first stage")
@@ -110,6 +111,43 @@ func test_whirl() -> void:
 		return lord.move == null, 6.0)
 	await frames(20)
 	assert_true(behind[0] and absf(wrapf(model.rotation.y, -PI, PI)) < 0.2, "the sweep turns it once round")
+
+
+## Out of the first ring and in after it is safe, and so is the side that a blow has just struck. The hammer goes out on the
+## chain, comes back, and is gone with the armour.
+func test_hammer() -> void:
+	await setup(7.5)
+	var gap := lord.own().quake_rings[0]
+	lord.start_move_id(&"hammer_quake", commander)
+	await until(func() -> bool: return lord.move_time >= lord.move.windup + 0.05, 4.0)
+	assert_true(not hurt(), "out of the first ring the hammer does not reach")
+	commander.global_position = lord.feet() + lord._facing() * (gap - 2.0)
+	await until(func() -> bool: return lord.armour.is_open(), 6.0)
+	assert_true(not hurt(), "then it is safe near by")
+	await setup(3.0)
+	lord.start_move_id(&"hammer_quake", commander)
+	await over()
+	assert_true(hurt(), "who stays at its feet is struck")
+	for is_left: bool in [true, false]:
+		await setup(3.0)
+		lord.start_move_id(&"twin_blows", commander)
+		await frames(3)
+		var right := lord._facing().cross(Vector3.UP)
+		commander.global_position = lord.feet() + right * (-4.0 if is_left else 4.0)
+		await until(func() -> bool: return lord.move_time >= lord.move.windup + 0.05, 4.0)
+		assert_true(hurt() == is_left, "the hammer strikes its left, not its right")
+	await setup(9.0)
+	var model := lord.find_child("DemonLordModel", true, false) as DemonLordModel
+	assert_true(model.hammer().visible, "it holds the hammer")
+	lord.start_move_id(&"lord_chain", commander)
+	await until(func() -> bool: return not left("LordLinks").is_empty(), 4.0)
+	assert_true(not model.hammer().visible, "which flies on the chain")
+	await until(func() -> bool: return left("LordLinks").is_empty(), 4.0)
+	await frames(2)
+	assert_true(model.hammer().visible, "and comes back to its hand")
+	set_hp_share(lord, 0.4)
+	await frames(3)
+	assert_true(lord.stage == 2 and not model.hammer().visible, "without its armour it has none")
 
 
 func test_chain() -> void:

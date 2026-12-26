@@ -89,11 +89,6 @@ shake_times = PackedFloat32Array()
 heavy = true
 miss_share = 0.55
 
-[sub_resource type="Resource" id="Cue_stride"]
-script = ExtResource("2_cue")
-shakes = PackedFloat32Array(0.26, 0.3, 0.34, 0.38)
-shake_times = PackedFloat32Array(0, 0.17, 0.32, 0.45)
-
 [sub_resource type="Resource" id="Cue_stuck"]
 script = ExtResource("2_cue")
 stop_ground = 0.07
@@ -152,7 +147,7 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"black_apocalypse": SubResource("Cue_final"),
 &"body_opens": SubResource("Cue_heavy"),
 &"breath_beam": SubResource("Cue_beam"),
-&"charge_run": SubResource("Cue_stride"),
+&"lunge": SubResource("Cue_medium"),
 &"death_burns": SubResource("Cue_huge"),
 &"death_falls": SubResource("Cue_heavy"),
 &"death_knees": SubResource("Cue_light"),
@@ -163,6 +158,7 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"eyes_flash": SubResource("Cue_tremble"),
 &"eyes_last": SubResource("Cue_light"),
 &"great_cleave": SubResource("Cue_heavy"),
+&"hammer_quake": SubResource("Cue_many"),
 &"leap_wave": SubResource("Cue_many"),
 &"lord_chain": SubResource("Cue_medium_only_as_it_hits"),
 &"lord_charge": SubResource("Cue_heavy_only_as_it_hits"),
@@ -175,6 +171,7 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"reap_miss": SubResource("Cue_light"),
 &"ruin_gathers": SubResource("Cue_gather"),
 &"sword_stuck": SubResource("Cue_stuck"),
+&"twin_blows": SubResource("Cue_many"),
 &"wide_sweep": SubResource("Cue_medium_only_as_it_hits"),
 &"wing_dash": SubResource("Cue_light"),
 &"wing_glide": SubResource("Cue_medium_only_as_it_hits"),

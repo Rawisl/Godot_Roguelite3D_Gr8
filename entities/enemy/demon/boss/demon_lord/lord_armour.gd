@@ -11,11 +11,14 @@ const SIDES := 4
 ## The side each move leaves open. When that plate is gone it is the next one clockwise.
 const OPENS: Dictionary[StringName, Flank] = {
 	&"great_cleave": Flank.BACK, &"wide_sweep": Flank.RIGHT, &"armour_stomp": Flank.FRONT, &"lord_chain": Flank.LEFT, &"lord_charge": Flank.BACK,
+	&"hammer_quake": Flank.LEFT, &"twin_blows": Flank.RIGHT,
 }
-## Seconds after its sword has gone into a pillar it is down on its knee behind it.
+## Seconds after its sword has gone into a pillar it hangs on to it there.
 const STUCK_AFTER := 0.4
 ## Metres its body keeps from a pillar it runs into.
 const NOSE := 1.0
+## Degrees before it that hammer and sword strike together.
+const BOTH_ARC := 100.0
 
 var lord: DemonLord
 ## Per side: game seconds it stays open, what it began with, damage it has taken while open, and whether its plate is gone.
@@ -168,7 +171,7 @@ func perform(m: DemonBossMove, target: Node3D) -> bool:
 		&"great_cleave":
 			lord.strike(0.0, m, func() -> DemonArea: return lord.ground_of(m, target), func(area: DemonArea, _bled: bool) -> void:
 				if _break_pillars(area):
-					_stick()
+					_stick(&"kneel")
 				else:
 					_spend(m))
 		&"wide_sweep", &"armour_stomp":
@@ -180,6 +183,10 @@ func perform(m: DemonBossMove, target: Node3D) -> bool:
 				_spend(m))
 		&"lord_charge":
 			_charge(m, target)
+		&"hammer_quake":
+			_quake(m, target)
+		&"twin_blows":
+			_twin_blows(m, target)
 		_:
 			return false
 	return true
@@ -203,8 +210,65 @@ func _spend(m: DemonBossMove) -> void:
 	lord.hold(lord.move_time + lord.own().spent_seconds)
 
 
+## The hammer comes down three times, and each time the ground gives further out: after the first, near it is the safe place.
+func _quake(m: DemonBossMove, target: Node3D) -> void:
+	var rings := lord.own().quake_rings
+	var start := 0.0
+	var windup := m.windup
+	for i in rings.size():
+		var ground: Array[DemonArea] = []
+		lord.beat(start, func() -> void:
+			if i == 0:
+				lord.face(lord.aim_point(target))
+			ground.append(DemonArea.circle(lord.feet(), rings[0]) if i == 0 else DemonArea.ring(lord.feet(), rings[i - 1], rings[i]))
+			lord.mark(ground[0], windup)
+			lord.take_pose(m.pose, windup)
+			lord.fx.hammer_fire(windup)
+			lord.sound(&"hammer_windup", lord.feet(), 1.2 / windup))
+		lord.beat(start + windup, func() -> void:
+			lord._marks.erase(ground[0])
+			lord.land(ground[0], m)
+			lord.fx.quake(ground[0], i)
+			if i == rings.size() - 1:
+				_spend(m))
+		start += windup + m.gap
+		windup = m.windup * lord.own().next_blow
+	lord.hold(start - m.gap + m.recover)
+
+
+## Hammer over all that is on its left, sword over all that is on its right, and both together before it. It does not turn.
+func _twin_blows(m: DemonBossMove, target: Node3D) -> void:
+	var ahead: Array[Vector3] = []
+	var start := 0.0
+	var windup := m.windup
+	for i in 3:
+		var ground: Array[DemonArea] = []
+		lord.beat(start, func() -> void:
+			if i == 0:
+				lord.face(lord.aim_point(target))
+				ahead.append(lord._facing())
+			var right := ahead[0].cross(Vector3.UP)
+			ground.append(DemonArea.cone(lord.feet(), [-right, right, ahead[0]][i], m.size, m.arc_deg if i < 2 else BOTH_ARC))
+			lord.mark(ground[0], windup)
+			lord.take_pose([&"hammer_swing", &"sword_swing", &"both"][i], windup)
+			if i != 1:
+				lord.fx.hammer_fire(windup)
+			if i != 0:
+				lord.fx.sword_fire(windup, 1.1, true)
+			lord.sound(&"hammer_windup" if i != 1 else &"sword_windup_light", lord.feet(), 1.0 / windup))
+		lord.beat(start + windup, func() -> void:
+			lord._marks.erase(ground[0])
+			lord.land(ground[0], m, 1.0 if i < 2 else 1.3)
+			lord.fx.twin_blow(ground[0], i)
+			if i == 2:
+				_spend(m))
+		start += windup + m.gap
+		windup = m.windup * lord.own().next_blow
+	lord.hold(start - m.gap + m.recover)
+
+
 ## Its sword is fast in the stone: every side is open.
-func _stick() -> void:
+func _stick(stuck_pose: StringName) -> void:
 	if not is_worn():
 		return
 	var sides: Array[int] = []
@@ -213,7 +277,7 @@ func _stick() -> void:
 			sides.append(side)
 	open(sides, lord.own().stuck_seconds)
 	lord.hold(lord.move_time + lord.own().stuck_seconds)
-	lord.beat(lord.move_time + STUCK_AFTER, func() -> void: lord.take_pose(&"kneel", 0.3))
+	lord.beat(lord.move_time + STUCK_AFTER, func() -> void: lord.take_pose(stuck_pose, 0.3))
 	lord.feel(&"sword_stuck", true, lord.global_position)
 	lord.sound(&"sword_stuck", lord.feet() + lord._facing() * 2.0)
 
@@ -235,7 +299,8 @@ func _pull_down(area: DemonArea, m: DemonBossMove) -> void:
 		lord.break_pillar(pillar, -area.way)
 
 
-## Runs through the commander and on. The first pillar in its way stops it, and falls.
+## Shoots forward behind the point of its sword, through the commander and on. The first pillar in its way stops the sword,
+## and falls.
 func _charge(m: DemonBossMove, target: Node3D) -> void:
 	var strip: Array[DemonArea] = []
 	var stone: Array[Node3D] = []
@@ -250,8 +315,9 @@ func _charge(m: DemonBossMove, target: Node3D) -> void:
 		lord._pass_through()
 		lord.show_blow()
 		lord.fx.fire_behind(strip[0], m.duration, 0.5, lord.look_of_fx(), 1.3)
-		lord.feel(&"charge_run", true, lord.global_position)
-		lord.sound(&"charge_run", lord.global_position))
+		lord.fx.lunges(strip[0], m.duration)
+		lord.feel(&"lunge", true, lord.global_position)
+		lord.sound(&"lunge", lord.global_position))
 	lord.slide(m.windup, m.duration, func() -> Vector3: return lord.floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
 	lord.run_strip(m.windup, m.duration, m, strip)
 	lord.beat(m.windup + m.duration, func() -> void:
@@ -259,7 +325,7 @@ func _charge(m: DemonBossMove, target: Node3D) -> void:
 		if stone.is_empty() or not lord.break_pillar(stone[0], strip[0].way):
 			_spend(m)
 			return
-		_stick())
+		_stick(&"impaled"))
 	lord.hold(m.windup + m.duration + m.recover)
 
 

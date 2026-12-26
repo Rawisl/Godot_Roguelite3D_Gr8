@@ -344,14 +344,27 @@ def _(rng):
     return climb(mix((grind, 0.6, 0.0), (hum(1.1, 78, 1.2), 0.5, 0.0), (growl(rng, 1.0, 15, 26), 0.6, 0.05)), 0.5)
 
 
-@sound("charge_run", 0.9)
+@sound("lunge", 0.92)
 def _(rng):
-    # Four strides of a man in plate, each nearer to the last, and the air he pushes before him.
-    out = [(sweep(rng, 0.75, 90, 620, 0.6), 0.8, 0.0)]
-    for i, at in enumerate((0.0, 0.17, 0.32, 0.45)):
-        out.append((mix((thump(0.26, 140, 46, 26, 15, 2.6), 1.0, 0.0), (steel(0.25, 17, 1.5), 0.3, 0.0), (stone(rng, 1.1, 3, 0.06), 0.4, 0.0)),
-                    0.65 + 0.12 * i, at))
-    return mix(*out)
+    # The blade goes first and sings; he is only the weight behind it.
+    t = times(0.75)
+    song = steel(0.75, 3.2, 1.5)[:len(t)] * np.minimum(1, t / 0.05)
+    return mix((sweep(rng, 0.7, 160, 2100, 0.35), 1.0, 0.0), (sweep(rng, 0.7, 60, 420, 0.45), 0.9, 0.0), (song, 0.5, 0.0), (thump(0.3, 150, 48, 26, 13, 2.6), 0.8, 0.0))
+
+
+@sound("hammer_windup", 0.7)
+def _(rng):
+    # A block of stone leaves the ground, and hangs.
+    t = times(1.2)
+    drag = noise(rng, 0.5, 160, 1200) * np.hanning(int(0.5 * RATE))
+    return climb(mix((drag, 0.5, 0.0), (swell(rng, 1.2, 70, 620), 0.9, 0.0), (drone(1.2, 44, 70, 9), 0.6, 0.0), (rising_fire(rng, 1.2), 0.4, 0.0)), 0.6)
+
+
+@sound("hammer_impact", 1.0)
+def _(rng):
+    # Heavier than his fists and duller than his sword: one blow, a bell of iron in it, and the ground after it.
+    return mix((slam(rng, 0.72, 1.3, 1.1), 1.0, 0.0), (iron.strike(3.4, 0.5, 0.5, 0.9), 0.5, 0.0), (stone(rng, 0.8, 14, 0.7), 0.7, 0.03),
+               (rumble(rng, 1.4, 32, 140, 0.1), 0.6, 0.04), (debris(rng, 1.0, 14, 260, 2000), 0.3, 0.15))
 
 
 @sound("sword_stuck", 0.95)

@@ -37,6 +37,10 @@ extends DemonBossData
 @export_range(0.0, 1.0) var plate_worth: float = 0.2
 @export_range(0.0, 1.0) var plate_loss: float = 0.08
 @export var torn_pause: float = 0.6
+## Metres from its feet to the outer edge of each ring its hammer sends out, one after the other.
+@export var quake_rings: Array[float] = [5.0, 9.5, 14.0]
+## Share of the wind-up the blows after the first keep, of the quake and of hammer and sword in turn.
+@export var next_blow: float = 0.8
 ## Metres round its feet the sweep passes over.
 @export var sweep_hole: float = 4.0
 ## Metres the commander keeps from the lord when the chain has pulled it in.

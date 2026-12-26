@@ -27,6 +27,9 @@ const SWEEP_HEIGHT := 1.8
 ## Metres from its feet to each fist as they come down, to the side and ahead.
 const FIST_SIDE := 1.1
 const FIST_AHEAD := 2.6
+## The middle of the head of its hammer, in the space of that, and metres before its feet it strikes the ground.
+const HAMMER_HEAD := Vector3(0.0, -0.1, 2.75)
+const HAMMER_AHEAD := 4.6
 ## Seconds before a blow lands its fire is drawn in: the arm is on its way by then (DemonLordModel.THROW_LEAD).
 const LEAD := 0.09
 ## A blow in the lord's chain is thicker and brighter, not fuller.
@@ -64,6 +67,9 @@ func windup(m: DemonBossMove, _area: DemonArea) -> void:
 			sword_fire(m.windup, 0.8, true, 0.5)
 			AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 1.6 - lord._facing() * 1.5, 2.6, m.windup, 14, look())
 			lord.sound(&"sword_windup_light", lord.feet(), 0.9 / m.windup)
+		&"armour_stomp" when lord.model().has_hammer():
+			hammer_fire(m.windup)
+			lord.sound(&"hammer_windup", lord.feet(), 1.2 / m.windup)
 		&"armour_stomp":
 			fists(m, look())
 			lord.sound(&"fists_windup", lord.feet(), 0.85 / m.windup)
@@ -164,6 +170,9 @@ func hit(m: DemonBossMove, area: DemonArea) -> void:
 			_cleave(area)
 		&"wide_sweep":
 			_sweep(area)
+		&"armour_stomp" when lord.model().has_hammer():
+			hammer_falls(area.reach, 1.2)
+			_creep(area)
 		&"armour_stomp":
 			pound(look(), area.reach, 1.0)
 			# What slows whoever stood there: dust and dull light that crawls out low over the ground.
@@ -172,6 +181,66 @@ func hit(m: DemonBossMove, area: DemonArea) -> void:
 		&"pounce":
 			pound(WINGS, area.reach * 1.2, 1.35)
 			lord.sound(&"pounce_impact", area.origin)
+
+
+## The head of the hammer burns, up to where it is held.
+func hammer_fire(seconds: float) -> void:
+	var fire := _fire_of("PlateHammer", Vector3(0.0, 0.0, 1.9), Vector3(0.0, 0.0, 3.3), true)
+	if fire != null:
+		fire.wear(look())
+		fire.charge(maxf(seconds - LEAD, 0.05), 2.0)
+	lord.charge_on("PlateHammer", seconds, 2.2, HAMMER_HEAD)
+
+
+## Where the hammer comes down.
+func hammer_spot() -> Vector3:
+	return lord.feet() + lord._facing() * HAMMER_AHEAD - lord._facing().cross(Vector3.UP) * 0.7
+
+
+## One point of contact, and all of its weight in it.
+func hammer_falls(reach: float, weight: float) -> void:
+	var at := hammer_spot()
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, reach, look(), 1.2 * weight, 0.4)
+	AbyssRupture.burst(level(), at, reach * 0.62, 9, look(), 1.2 * weight).with_stones(14, 20).with_crystals(10, Vector3.ZERO, 2.2 * weight) \
+			.crystals_of(SPIKES).with_embers(16, 9.0).smoulder(1.6)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.2, Vector3.UP, 12, look(), 4.5, 75.0, 0.5)
+	AbyssFlash.light(level(), at + Vector3.UP * 1.2, look(), 12.0, 6.5 * weight, 0.4)
+	lord.sound(&"hammer_impact", at, 1.08 - 0.08 * weight)
+
+
+## The blow, and the ring of ground that gives because of it.
+func quake(area: DemonArea, index: int) -> void:
+	hammer_falls(4.5, 0.8 + 0.15 * index)
+	if index == 0:
+		return
+	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, area.reach, look(), 1.1, 0.35)
+	var starts: Array = []
+	var middle := (area.inner + area.reach) * 0.5
+	var count := 9 + 4 * index
+	for i in count:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / count)
+		starts.append([area.origin + out * middle, out.cross(Vector3.UP) if i % 2 == 0 else out, (area.reach - area.inner) * 0.6])
+	AbyssRupture.from_places(level(), starts, look(), 1.0).with_stones(mini(count, 16), 14).crystals_of(SPIKES).smoulder(1.0)
+
+
+## 0 the hammer on its left, 1 the sword on its right, 2 both before it.
+func twin_blow(area: DemonArea, index: int) -> void:
+	if index == 2:
+		hammer_falls(6.0, 1.2)
+		AbyssRupture.along(level(), area.origin + area.way * 1.5, area.way, area.reach - 1.5, look(), 1.1, 0.16).with_stones(10, 14).smoulder(1.4)
+		return
+	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
+	AbyssBlade.sweep(level(), over, area.way, area.reach, area.arc_deg * (-1.0 if index == 0 else 1.0), look(), 3.4 if index == 0 else 2.4, 0.9,
+			4.0, 0.16).linger(0.3).with_embers(20, 10.0).with_chips(14, 11.0)
+	AbyssScar.arc(level(), area.origin, area.way, area.reach * 0.85, area.arc_deg * 0.95, look(), 1.2 if index == 0 else 0.8, 0.16).with_dust(8, 8).smoulder(0.7)
+	lord.sound(&"hammer_impact" if index == 0 else &"sweep_end", area.origin + area.way * 4.0, 1.15)
+
+
+## The point of its sword goes before it all the way.
+func lunges(area: DemonArea, seconds: float) -> void:
+	AbyssBlade.thrust(level(), area.origin + Vector3.UP * 1.9, area.way, area.reach + 2.5, area.width * 0.55, look(), 1.1, seconds * 0.8) \
+			.linger(0.25).with_embers(18, 13.0)
+	AbyssScar.line(level(), area.origin, area.way, area.reach, look(), 1.2, seconds).with_dust(8, 8).smoulder(0.8)
 
 
 ## The sword comes down through the air, and its force runs on along the ground, which splits after it.

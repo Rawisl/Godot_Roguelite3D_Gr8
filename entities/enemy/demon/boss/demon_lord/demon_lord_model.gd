@@ -22,6 +22,10 @@ signal wings_out
 const LordPoses := preload("res://entities/enemy/demon/boss/demon_lord/lord_poses.gd")
 const LordGait := preload("res://entities/enemy/demon/boss/demon_lord/lord_gait.gd")
 const LordShed := preload("res://entities/enemy/demon/boss/demon_lord/lord_shed.gd")
+## In its left hand for as long as it is in armour: a plate like the others, so it goes with them.
+const HAMMER := preload("res://contents/assets/characters/demons/bosses/demon_lord_hammer.glb")
+const HAMMER_PART := "PlateHammer"
+const FIST_L := Vector3(-0.13, -1.24, 0.31)
 const CORE_LOOK := preload("res://art/materials/abyss_soft_charge.tres")
 const CAPE := preload("res://art/materials/demon_lord_cape.tres")
 const WING := preload("res://art/materials/demon_lord_wing.tres")
@@ -160,7 +164,8 @@ var _lost_plates: Array[String] = []
 func _ready() -> void:
 	_give_joints()
 	super()
-	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape"]:
+	_take_hammer()
+	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape", HAMMER_PART]:
 		_add_part(joint)
 	_hips = find_child("Hips") as Node3D
 	_gait.landed.connect(_on_foot_down)
@@ -199,8 +204,35 @@ func _give_joints() -> void:
 	hips.position = body.position + WAIST
 
 
+func _take_hammer() -> void:
+	var hand := find_child("ForeL", true, false) as Node3D
+	var kit := HAMMER.instantiate()
+	var hammer := kit.find_child(HAMMER_PART, true, false) as Node3D
+	if hand != null and hammer != null:
+		hammer.owner = null
+		hammer.get_parent().remove_child(hammer)
+		hand.add_child(hammer)
+		hammer.position = FIST_L
+	kit.queue_free()
+
+
+func hammer() -> MeshInstance3D:
+	return find_child(HAMMER_PART, true, false) as MeshInstance3D
+
+
+func has_hammer() -> bool:
+	return _shown_stage < 2
+
+
+## It has thrown the hammer, or has it back.
+func hold_hammer(is_held: bool) -> void:
+	var it := hammer()
+	if it != null and has_hammer():
+		it.visible = is_held
+
+
 func _add_part(part_name: String) -> void:
-	var part := find_child(part_name) as Node3D
+	var part := find_child(part_name, true, false) as Node3D
 	if part == null:
 		return
 	_parts[part_name] = part
@@ -800,9 +832,12 @@ func _wanted_turns() -> Dictionary:
 ## The pose of its move over its stance.
 func _blend_pose(turns: Dictionary) -> void:
 	var stage := _stage_of_motion()
-	var shape: Dictionary = LordPoses.POSES.get(_pose_now() if stage == 0 else _thrown, {})
+	var pose := _pose_now() if stage == 0 else _thrown
+	var shape: Dictionary = LordPoses.POSES.get(pose, {})
 	if shape.is_empty():
 		return
+	if has_hammer() and LordPoses.WITH_HAMMER.has(pose):
+		shape = shape.merged(LordPoses.WITH_HAMMER[pose], true)
 	var share := 1.0
 	if stage == 0:
 		share = _coiled(_wind_now())
@@ -818,8 +853,6 @@ func _blend_pose(turns: Dictionary) -> void:
 	if stage == 0:
 		_work(turns)
 		_strain(turns)
-	elif stage == 1 and _thrown == &"charge" and _is_rushing():
-		_run(turns)
 
 
 ## A long wind-up in two parts: into one pose, and out of that into the one the blow is thrown from.
@@ -841,16 +874,6 @@ func _work(turns: Dictionary) -> void:
 	var beat := sin(TAU * (facts[0] as float) * wind * (0.6 + 0.4 * wind)) * smoothstep(0.0, 0.25, wind)
 	for part: String in facts[1]:
 		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[1][part] as Vector3) * beat
-
-
-## Its legs carry it as it charges.
-func _run(turns: Dictionary) -> void:
-	var at := _since_blow * TAU * LordPoses.STRIDES
-	for i in 2:
-		var swing := sin(at + PI * i)
-		turns["Leg" + SIDES[i]] = Vector3(-18.0 - 44.0 * swing, 0.0, -5.0 if i == 0 else 5.0)
-		turns["Shin" + SIDES[i]] = Vector3(48.0 + 34.0 * cos(at + PI * i), 0.0, 0.0)
-	turns["Body"] = (turns.get("Body", Vector3.ZERO) as Vector3) + Vector3(4.0 * sin(at * 2.0), 9.0 * sin(at), 0.0)
 
 
 ## Radians it has still to go of the turn all the way round that a sweep takes it through.

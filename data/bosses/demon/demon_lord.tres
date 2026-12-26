@@ -51,7 +51,7 @@ max_range = 6.5
 cooldown = 5.0
 windup = 1.35
 recover = 0.5
-pose = &"slam"
+pose = &"hammer"
 size = 8.0
 slows = true
 strength = 1.3
@@ -82,7 +82,7 @@ cooldown = 6.0
 hits_barrier = false
 windup = 1.1
 duration = 0.55
-pose = &"charge"
+pose = &"lunge"
 ground = 0
 size = 18.0
 width = 3.0
@@ -90,6 +90,43 @@ power = 1.3
 push = 2.0
 strength = 1.1
 recover = 0.5
+
+[sub_resource type="Resource" id="Move_hammer_quake"]
+script = ExtResource("2_move")
+id = &"hammer_quake"
+last_stage = 1
+max_range = 14.0
+cooldown = 9.0
+hits_barrier = false
+windup = 1.25
+recover = 0.5
+hits = 3
+gap = 0.15
+pose = &"hammer"
+ground = 0
+size = 14.0
+push = 1.0
+strength = 1.3
+
+[sub_resource type="Resource" id="Move_twin_blows"]
+script = ExtResource("2_move")
+id = &"twin_blows"
+last_stage = 1
+weight = 1.2
+max_range = 8.0
+cooldown = 8.0
+hits_barrier = false
+windup = 1.05
+recover = 0.5
+hits = 3
+gap = 0.15
+pose = &"hammer_swing"
+ground = 0
+size = 9.0
+arc_deg = 172.0
+power = 0.9
+push = 1.5
+strength = 1.1
 
 [sub_resource type="Resource" id="Move_eclipse"]
 script = ExtResource("2_move")
@@ -288,7 +325,7 @@ strength = 1.6
 [resource]
 script = ExtResource("1_data")
 stages = Array[float]([0.5])
-moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_chain"), SubResource("Move_lord_charge"), SubResource("Move_eclipse"), SubResource("Move_abyss_eye"), SubResource("Move_abyss_pit"), SubResource("Move_abyss_rifts"), SubResource("Move_execution"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_slashes"), SubResource("Move_abyss_breath"), SubResource("Move_black_apocalypse"), SubResource("Move_soul_reap")])
+moves = Array[ExtResource("2_move")]([SubResource("Move_great_cleave"), SubResource("Move_wide_sweep"), SubResource("Move_armour_stomp"), SubResource("Move_lord_chain"), SubResource("Move_lord_charge"), SubResource("Move_hammer_quake"), SubResource("Move_twin_blows"), SubResource("Move_eclipse"), SubResource("Move_abyss_eye"), SubResource("Move_abyss_pit"), SubResource("Move_abyss_rifts"), SubResource("Move_execution"), SubResource("Move_wing_glide"), SubResource("Move_pounce"), SubResource("Move_lord_slashes"), SubResource("Move_abyss_breath"), SubResource("Move_black_apocalypse"), SubResource("Move_soul_reap")])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("7_look")

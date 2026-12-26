@@ -23,7 +23,8 @@ const CUES: Dictionary[StringName, Array] = {
 	&"fall": [Kind.WARNING, -2.0, 0], &"fall_body": [Kind.HEAVY, -1.0, 0], &"burn_out": [Kind.PLAIN, -3.0, 0],
 	&"step_armour": [Kind.BODY, -13.0, 3], &"step_rite": [Kind.BODY, -15.0, 3], &"step_flesh": [Kind.BODY, -12.0, 3],
 	&"idle_armour": [Kind.BODY, -15.0, 0], &"idle_rite": [Kind.BODY, -15.0, 0], &"idle_flesh": [Kind.BODY, -14.0, 0],
-	&"heart": [Kind.BODY, -14.0, 0], &"charge_windup": [Kind.WINDUP, -7.0, 0], &"charge_run": [Kind.PLAIN, -5.0, 0],
+	&"heart": [Kind.BODY, -14.0, 0], &"charge_windup": [Kind.WINDUP, -7.0, 0], &"lunge": [Kind.PLAIN, -4.0, 0],
+	&"hammer_windup": [Kind.WINDUP, -7.0, 0], &"hammer_impact": [Kind.HEAVY, -1.5, 0],
 	&"sword_stuck": [Kind.HEAVY, -3.0, 0], &"side_open": [Kind.PLAIN, -8.0, 0], &"plate_off": [Kind.HEAVY, -2.0, 0],
 	&"pillar_fall": [Kind.HEAVY, -4.0, 0], &"sun_near": [Kind.WINDUP, -7.0, 0], &"sun_far": [Kind.WINDUP, -9.0, 0],
 	&"sun_burn": [Kind.HEAVY, -3.0, 0], &"sun_burst": [Kind.HEAVY, -3.0, 0], &"sun_rises": [Kind.WARNING, -4.0, 0],
@@ -45,7 +46,8 @@ const STEPS: Array[StringName] = [&"step_armour", &"step_rite", &"step_flesh"]
 const IDLES: Array[StringName] = [&"idle_armour", &"idle_rite", &"idle_flesh"]
 ## The sound of a limb on its way, by the pose that is thrown.
 const SWINGS: Dictionary[StringName, StringName] = {&"strike": &"cleave_swing", &"sweep": &"sweep_swing", &"slam": &"fist_swing",
-		&"dive": &"fist_swing", &"sun_in": &"fist_swing", &"doom": &"cleave_swing"}
+		&"dive": &"fist_swing", &"sun_in": &"fist_swing", &"doom": &"cleave_swing",
+		&"hammer": &"fist_swing", &"hammer_swing": &"sweep_swing", &"sword_swing": &"sweep_swing", &"both": &"cleave_swing"}
 
 var _lord: DemonLord
 

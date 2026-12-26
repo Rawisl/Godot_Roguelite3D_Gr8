@@ -7,6 +7,8 @@ extends MultiMeshInstance3D
 const OUT_TIME := 0.08
 ## Share of its time a chain that caught nobody stays stuck in the ground.
 const STUCK_SHARE := 0.4
+## Metres from the grip of what it bears to the middle of its head.
+const HEAD_BACK := 2.2
 
 @export var link_mesh: Mesh
 @export var link_length: float = 0.42
@@ -27,6 +29,8 @@ var _anchor := Vector3.ZERO
 var _end := Vector3.ZERO
 var _lets_go := false
 var _wake: Array[AbyssSparks] = []
+## What hangs on its far end.
+var _head: Node3D
 
 
 func _init() -> void:
@@ -85,6 +89,14 @@ func throw_at(hand: Node3D, lift: Vector3, goal: Vector3, caught: Node3D, second
 	_draw_throw()
 
 
+## Something heavy flies at its far end, and comes back with it. In the tree already.
+func bearing(head: Node3D) -> LordLinks:
+	_head = head
+	add_child(head)
+	head.top_level = true
+	return self
+
+
 ## Smoke and embers behind its head as it flies.
 func dragging(look: DemonFxLook) -> LordLinks:
 	for kind: AbyssSparks.Kind in [AbyssSparks.Kind.SMOKE, AbyssSparks.Kind.EMBER]:
@@ -117,6 +129,9 @@ func _draw_throw() -> void:
 	else:
 		out *= 1.0 - clampf((share - STUCK_SHARE) / (1.0 - STUCK_SHARE), 0.0, 0.95)
 	span(from, from.lerp(to, out))
+	if _head != null:
+		var way := (_end - from).normalized()
+		_head.global_transform = Transform3D(Basis.looking_at(-way, Vector3.UP), _end - way * HEAD_BACK)
 	for trail in _wake:
 		trail.global_position = _end
 		trail.flow(share < 0.5 or is_instance_valid(_caught))
