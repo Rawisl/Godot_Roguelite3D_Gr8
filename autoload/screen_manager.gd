@@ -225,6 +225,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			await late_warmup.on_map_opened()
 		if RunLoader.is_run_scene(scene_path):
 			await WarmupView.shaders_compiled(get_tree())
+			WarmupView.allow_background_effects(get_tree().current_scene)
 		cover.free()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])

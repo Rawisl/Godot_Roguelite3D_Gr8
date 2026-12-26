@@ -17,6 +17,11 @@
 // shadow map is left out. Needs KHR_parallel_shader_compile; a browser without it has no
 // godotShadersPending, and the game warms up as before.
 //
+// In a run godotShadersBackground is 3. What no loading screen drew still compiles while the fight goes on: a see-through
+// effect or a shadow whose program is new is left out for the few frames that takes, instead of holding the page for a
+// tenth of a second or more. Solid things are always drawn, waiting for their program: the ground takes another one
+// when a lamp comes near, and must not blink.
+//
 // patch_web_build.py puts this file at the top of index.js and calls gr8LazyShaders on Godot's context.
 // ?lazy_shaders=0 in the address turns it off, to compare or to rule it out when something looks wrong.
 globalThis.gr8LazyShaders = function (gl) {
@@ -24,7 +29,7 @@ globalThis.gr8LazyShaders = function (gl) {
 			|| /[?&]lazy_shaders=0/.test(globalThis.location ? location.search : '')) {
 		return;
 	}
-	const COMPILE_STATUS = 35713, LINK_STATUS = 35714, CURRENT_PROGRAM = 35725, INVALID_INDEX = 4294967295;
+	const COMPILE_STATUS = 35713, LINK_STATUS = 35714, CURRENT_PROGRAM = 35725, BLEND = 3042, INVALID_INDEX = 4294967295;
 	const COMPLETION_STATUS = 0x91B1;
 	// Programs the browser compiles at once; the rest wait their turn, so a phone does not hold hundreds of them.
 	const MOST_AT_ONCE = 24;
@@ -60,6 +65,7 @@ globalThis.gr8LazyShaders = function (gl) {
 	const has = (program, ...names) => program.gr8.shaders.some((shader) => names.some((name) => (shader.gr8Source || '').includes(name)));
 	const isRedrawn = (program) => has(program, 'mat4 world_transform;', 'canvas_data');
 	const movesParticles = (program) => has(program, 'emission_transform');
+	const isInterface = (program) => has(program, 'canvas_data');
 
 	const compile = (shader) => {
 		if (shader.gr8Source === undefined || shader.gr8Source === null) {
@@ -165,15 +171,19 @@ globalThis.gr8LazyShaders = function (gl) {
 	if (background) {
 		Object.defineProperty(globalThis, 'godotShadersPending', {get: advance, configurable: true});
 		globalThis.godotShadersHiddenViews = true;
+		globalThis.godotShadersEffects = true;
 	}
 	// Whether the picture drawn into is the hidden view (WarmupView.HIDDEN_SIZE), and whether only depth is drawn.
 	let hiddenView = false, depthOnly = false;
+	// Whether what is drawn is mixed with the picture behind it, and whether it hides what is drawn after it.
+	let blends = false, hides = true;
 	// A particle step is being left out, up to its endTransformFeedback.
 	let skipsStep = false;
 	// True when what is drawn now has to be left out: its program is not ready, and nobody sees it missing.
-	const leftOut = (program, unseen) => {
+	const leftOut = (program, unseen, isEffect = false) => {
 		const asked = globalThis.godotShadersBackground;
-		if (!background || !(asked === true || (asked === 2 && unseen))) {
+		if (!background || !(asked === true || ((asked === 2 || asked === 3) && unseen)
+				|| (asked === 3 && isEffect && !isInterface(program)))) {
 			return false;
 		}
 		const state = program.gr8;
@@ -303,6 +313,18 @@ globalThis.gr8LazyShaders = function (gl) {
 		depthOnly = !(r || g || b || a);
 		then(r, g, b, a);
 	});
+	wrap('depthMask', (then) => (on) => {
+		hides = !!on;
+		then(on);
+	});
+	for (const [name, on] of [['enable', true], ['disable', false]]) {
+		wrap(name, (then) => (what) => {
+			if (what === BLEND) {
+				blends = on;
+			}
+			then(what);
+		});
+	}
 
 	// The values lie in the game's memory, which has moved on by the time the program is real.
 	const keep = (args) => {
@@ -341,7 +363,7 @@ globalThis.gr8LazyShaders = function (gl) {
 					// drawn from an empty buffer. A skinned mesh is only posed when it moves, so its step is never left out.
 					skipsStep = movesParticles(current) && leftOut(current, false);
 				}
-				if (skipsStep || (name.startsWith('draw') && leftOut(current, hiddenView || depthOnly))) {
+				if (skipsStep || (name.startsWith('draw') && leftOut(current, hiddenView || depthOnly, blends && !hides))) {
 					return;
 				}
 				build(current);

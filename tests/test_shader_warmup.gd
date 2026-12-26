@@ -51,6 +51,7 @@ func _ready() -> void:
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
+	await test_effects_asked_for_in_a_run()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
@@ -428,6 +429,28 @@ func _preload_list() -> ShaderWarmupList:
 	list.ui_scenes = PackedStringArray([ENCYCLOPEDIA])
 	list.scenes = PackedStringArray(["res://data/weapons/frost.tres"])
 	return list
+
+
+## The page is told of the run's effects only while nothing asks for more, and no longer once the run is gone.
+func test_effects_asked_for_in_a_run() -> void:
+	# The warm-up of the test before goes at the end of its frame, and asks until then.
+	await get_tree().process_frame
+	var run := Node.new()
+	var hidden := Node.new()
+	var cover := Node.new()
+	for node: Node in [run, hidden, cover]:
+		add_child(node)
+	_check(WarmupView._asked() == "false", "nothing asked for: every shader compiles as it is drawn")
+	WarmupView.allow_background_effects(run)
+	_check(WarmupView._asked() == "window.godotShadersEffects === true ? 3 : false", "a run lets its effects come in late")
+	WarmupView.allow_background_hidden(hidden)
+	_check(WarmupView._asked().ends_with("? 3 : 2"), "a hidden view of the run keeps its own way on an older page")
+	WarmupView.allow_background(cover)
+	_check(WarmupView._asked() == "true", "a loading screen covers everything")
+	cover.free()
+	hidden.free()
+	run.free()
+	_check(WarmupView._asked() == "false", "the run takes it with it")
 
 
 func test_preload_paths() -> void:

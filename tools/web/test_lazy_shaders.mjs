@@ -15,7 +15,7 @@ for (const name of ['createShader', 'shaderSource', 'compileShader', 'getShaderP
 	'detachShader', 'deleteShader', 'createProgram', 'linkProgram', 'deleteProgram', 'getProgramParameter', 'getProgramInfoLog', 'getUniformLocation',
 	'getUniformBlockIndex', 'uniformBlockBinding', 'useProgram', 'getParameter', 'uniform1i', 'uniform4fv', 'uniformMatrix4fv', 'drawArrays', 'drawElements',
 	'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'beginTransformFeedback', 'endTransformFeedback', 'validateProgram',
-	'viewport', 'colorMask']) {
+	'viewport', 'colorMask', 'depthMask', 'enable', 'disable']) {
 	WebGL2RenderingContext.prototype[name] = function (...args) {
 		calls.push([name, ...args]);
 		return returns[name] ? returns[name](...args) : undefined;
@@ -142,8 +142,32 @@ many.useProgram(makeOf(STEP));
 calls.length = 0;
 many.beginTransformFeedback(0);
 check(count('beginTransformFeedback') === 1, 'particles in the menu are never left out');
+globalThis.godotShadersBackground = 3;
+check(globalThis.godotShadersEffects === true && drawWith(makeOf(SCENE)) === 1, 'in a fight a solid thing is always drawn');
+many.enable(3042);
+check(drawWith(makeOf(SCENE)) === 1, 'and so is one that blends but hides what is behind it');
+many.depthMask(false);
+const effect = makeOf(SCENE);
+check(drawWith(effect) === 0, 'an effect whose program is not ready is left out');
+globalThis.godotShadersPending;
+ready.add(effect);
+globalThis.godotShadersPending;
+check(drawWith(effect) === 1 && count('linkProgram') === 0, 'and drawn once it is');
+check(drawWith(makeOf(SCENE + 'canvas_data')) === 1, 'the interface is always drawn');
+many.useProgram(makeOf(STEP));
+calls.length = 0;
+many.beginTransformFeedback(0);
+check(count('beginTransformFeedback') === 1, 'particles in a fight are never left out');
+many.disable(3042);
+many.depthMask(true);
+many.colorMask(false, false, false, false);
+check(drawWith(makeOf(SCENE)) === 0, 'a shadow is left out');
+many.colorMask(true, true, true, true);
+many.viewport(0, 0, 61, 59);
+check(drawWith(makeOf(SCENE)) === 0, 'and so is what a hidden view draws during the fight');
+many.viewport(0, 0, 1600, 900);
 globalThis.godotShadersBackground = false;
-check(drawWith(makeOf(SCENE)) === 1, 'in a fight every draw is made');
+check(drawWith(makeOf(SCENE)) === 1, 'when nothing asks for it every draw is made');
 
 globalThis.location.search = '?lazy_shaders=0';
 const plain = new WebGL2RenderingContext();
