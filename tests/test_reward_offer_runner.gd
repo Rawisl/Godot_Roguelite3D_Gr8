@@ -96,9 +96,9 @@ func test_odds_rows_hold_between_levels() -> void:
 	assert_true(CONFIG.odds_at(14) == PackedFloat32Array([85, 15, 0, 0]), "level 14 keeps the level 10 row, no blend")
 	assert_true(CONFIG.odds_at(15) == PackedFloat32Array([75, 25, 0, 0]), "level 15 row")
 	assert_true(CONFIG.odds_at(39)[3] == 0.0, "no S before level 40")
-	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([30, 45, 20, 5]), "level 40 row")
-	assert_true(CONFIG.odds_at(60) == PackedFloat32Array([5, 25, 40, 30]), "level 60 row")
-	assert_true(CONFIG.odds_at(99) == PackedFloat32Array([5, 25, 40, 30]), "past level 60 the odds stay")
+	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([25, 45, 20, 10]), "level 40 row")
+	assert_true(CONFIG.odds_at(60) == PackedFloat32Array([0, 20, 40, 40]), "level 60 row")
+	assert_true(CONFIG.odds_at(99) == PackedFloat32Array([0, 20, 40, 40]), "past level 60 the odds stay")
 	assert_true(CONFIG.odds_at(0) == PackedFloat32Array([100, 0, 0, 0]), "level 0 reads the first row")
 
 func test_reroll_price_by_level() -> void:
