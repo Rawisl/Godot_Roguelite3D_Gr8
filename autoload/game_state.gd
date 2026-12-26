@@ -98,6 +98,8 @@ func take_warmed_run() -> PackedScene:
 
 var _pause_layer: CanvasLayer
 var _pause_menu: Control
+## The window lost the focus and has not got it back.
+var _is_away := false
 
 func _exit_tree() -> void:
 	# Finish any unclaimed request before Godot tears down its resource loaders.
@@ -116,6 +118,7 @@ func _ready() -> void:
 	EventBus.sync_state_changed.connect(_on_sync_state_changed)
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_sync_with_current_scene.call_deferred()
+	(func() -> void: ScreenManager.screen_opened.connect(_pause_when_away)).call_deferred()
 	# Deferred so every autoload that applies a setting (AudioManager) is listening already.
 	load_settings.call_deferred()
 	_restore_session.call_deferred()
@@ -139,13 +142,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Regaining focus does not resume: the player closes the pause menu.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro():
-		open_pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_is_away = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_is_away = true
+		_pause_when_away()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_dirty:
 		# A window change still waiting for Keep counts as no answer, so it is not saved.
 		get_tree().call_group(&"pending_window_change", &"revert_pending")
 		save_settings()
+
+## Regaining focus does not resume: the player closes the pause menu. Behind the loading screen and the story the run
+## waits anyway, so the menu only opens as the run comes into view, and only if the player is still away then.
+func _pause_when_away() -> void:
+	if _is_away and current == AppState.RUN and _pause_menu == null and not _in_outro() and not ScreenManager.is_fading():
+		open_pause()
 
 ## Returns false if the transition is not allowed or a fade is running.
 func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false,

@@ -6,6 +6,8 @@ uniform float ink_width : hint_range(0.5, 3.0, 0.05) = 1.15;
 uniform float dot_strength : hint_range(0.0, 1.0) = 0.38;
 
 void fragment() {
+	// The picture comes and goes with the comic (ScreenManager._show_opening).
+	float shown = COLOR.a;
 	vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0) * ink_width;
 	vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y) * ink_width;
 	vec3 c = texture(TEXTURE, UV).rgb;
@@ -22,5 +24,5 @@ void fragment() {
 	float radius = 0.44 * (1.0 - smoothstep(0.05, 0.83, luma));
 	float dots = 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(cell));
 	color = mix(color, ink, dots * dot_strength);
-	COLOR = vec4(mix(color, ink, edge * ink_strength), 1.0);
+	COLOR = vec4(mix(color, ink, edge * ink_strength), shown);
 }

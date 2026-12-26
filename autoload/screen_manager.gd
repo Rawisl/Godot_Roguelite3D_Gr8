@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Where a finger is the pointer, focus that code puts on a button is not drawn: see _hide_focus_from_finger.
 
 signal screen_changed(scene_path: String)
+## A screen change is over: the new screen is in full view and takes input.
+signal screen_opened
 signal dialog_context_changed
 ## The boot warm-up drew a batch: the share of it done, 0 to 1. Boot moves its bar with it on the Web.
 signal boot_warm_progress(ratio: float)
@@ -35,6 +37,8 @@ const HAZARD_SHADERS := [
 
 ## Fade duration of each half (out, then in), in real time
 @export var fade_duration: float = 0.25
+## Each half of the way from the loading screen to a story, and from the story to the run, through black, in real time.
+@export var story_fade_duration: float = 0.5
 
 var _is_fading: bool = false
 ## The story now shown by change_scene, null for none.
@@ -128,8 +132,8 @@ func _exit_tree() -> void:
 	_pending_notices.clear()
 
 func _input(event: InputEvent) -> void:
-	# The story reads its own.
-	if _opening != null:
+	# The story reads its own, but not while it comes or goes.
+	if _opening != null and _opening.can_process():
 		return
 	# Lock all input while fading
 	if _is_fading:
@@ -221,33 +225,54 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	hide_loading()
 	if still != null:
 		still.queue_free()
-	if opening != null and err == OK:
+	var told := opening != null and err == OK
+	if told:
 		await _show_opening(opening)
 	_holding = false
 	TimeManager.release_pause(TimeManager.REASON_OPENING)
 	if not cut:
-		await _tween_fade(0.0)
+		await _tween_fade(0.0, story_fade_duration if told else fade_duration)
 
 	_fade.visible = false
 	_arena_loading_card.hide()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+	screen_opened.emit()
 
 func _hold_run() -> void:
 	if _holding:
 		TimeManager.request_pause(TimeManager.REASON_OPENING)
 
 
-## The story over the scene that is ready behind it. It leaves the screen black, and the fade goes on
-## from there.
+## The story over the scene that is ready behind it. The loading screen goes to black and the story comes out of it;
+## it goes back to black, and the fade goes on from there. The story stands still and takes no input on the way.
 func _show_opening(opening: PackedScene) -> void:
-	_fade.color = Color.BLACK
-	_arena_loading_card.hide()
 	_opening = opening.instantiate() as Control
-	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	_opening.modulate.a = 0.0
 	add_child(_opening)
+	# Building it may take a long frame, whose time the next one hands to every tween: the fade starts after both.
+	for i in 2:
+		await get_tree().process_frame
+	var coming := create_tween().set_ignore_time_scale(true)
+	if _arena_loading_card.visible:
+		_fade.color = Color.BLACK
+		coming.tween_property(_arena_loading_card, "modulate:a", 0.0, story_fade_duration)
+		coming.tween_callback(_arena_loading_card.hide)
+	else:
+		coming.tween_property(_fade, "color", Color.BLACK, story_fade_duration)
+	coming.tween_property(_opening, "modulate:a", 1.0, story_fade_duration)
+	await coming.finished
+	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
 	await _opening.finished
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	# A comic hides itself as it ends.
+	_opening.show()
+	_opening.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	var going := create_tween().set_ignore_time_scale(true)
+	going.tween_property(_opening, "modulate:a", 0.0, story_fade_duration)
+	await going.finished
 	_opening.queue_free()
 	_opening = null
 
@@ -737,11 +762,11 @@ func _show_startup_load_failure(_scene_path: String) -> void:
 func _on_run_recovered(prestige_gain: int) -> void:
 	show_notice(&"dialog.run_recovered.title", &"dialog.run_recovered.body", {"value": prestige_gain})
 
-func _tween_fade(target_alpha: float) -> void:
+func _tween_fade(target_alpha: float, seconds := fade_duration) -> void:
 	# Real time: ignores Engine.time_scale (x2/x3) and keeps running while paused.
 	var tween := create_tween()
 	tween.set_ignore_time_scale(true)
-	tween.tween_property(_fade, "color:a", target_alpha, fade_duration)
+	tween.tween_property(_fade, "color:a", target_alpha, seconds)
 	if _arena_loading_card.visible and target_alpha == 0.0:
-		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
+		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, seconds)
 	await tween.finished
