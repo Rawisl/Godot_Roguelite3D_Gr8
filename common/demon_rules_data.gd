@@ -19,8 +19,8 @@ extends Resource
 
 @export_group("Living Altar")
 ## First wave one rises in, then one every living_altar_every waves; never on a boss wave.
-@export var living_altar_from: int = 4
-@export var living_altar_every: int = 3
+@export var living_altar_from: int = 2
+@export var living_altar_every: int = 2
 ## How far along a lane of the wave (0 to 1) it stands, and metres to the side of the lane.
 @export_range(0.0, 1.0) var living_altar_lane_share: float = 0.55
 @export var living_altar_side: float = 1.8

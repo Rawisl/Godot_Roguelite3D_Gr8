@@ -698,14 +698,14 @@ func test_moves_unlock_by_appearance() -> void:
 				return true
 		return false
 
-	for wave: int in [5, 15, 25]:
+	for wave: int in [3, 9, 15]:
 		bulwark.spawn_wave = wave
 		cmd.global_position = behind
 		assert_true(bulwark.choose_attack() == Bulwark.MOVE_TRIPLE, "Wave %d, behind: triple stomp" % wave)
 		assert_true(saw_combo.call(), "Wave %d, front at full HP: the combo shows up" % wave)
 
 	bulwark.in_hazard_trial = true
-	assert_true(bulwark.get_moveset_appearance() == 2, "Hazard Trial boss on wave 25 fights like appearance 2")
+	assert_true(bulwark.get_moveset_appearance() == 2, "Hazard Trial boss on wave 15 fights like appearance 2")
 	bulwark.spawn_wave = 5
 	assert_true(bulwark.get_moveset_appearance() == 1, "Hazard Trial never drops below appearance 1")
 	cmd.free()

@@ -46,6 +46,10 @@ func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
 			look.counter(target)
 
 
+func on_commander_died() -> void:
+	_gathering.clear()
+
+
 func on_removed() -> void:
 	super()
 	_gathering.clear()

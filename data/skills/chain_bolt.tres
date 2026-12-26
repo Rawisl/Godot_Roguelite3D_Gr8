@@ -16,7 +16,7 @@ damage_type = 3
 single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(35),
-&"jump_range": PackedFloat32Array(7),
+&"jump_range": PackedFloat32Array(9.1),
 &"radius": PackedFloat32Array(2.5),
 &"range": PackedFloat32Array(8),
 &"strikes": PackedFloat32Array(8),

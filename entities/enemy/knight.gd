@@ -126,6 +126,11 @@ func _counts_as_caster() -> bool:
 	return false
 
 
+## The ward is no attack: it always comes.
+func _rolls_for_skill() -> bool:
+	return false
+
+
 func is_steady() -> bool:
 	return skill == WARD
 

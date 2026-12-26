@@ -14,8 +14,15 @@ uniform float rim_width = 0.1;
 uniform float end_round = 0.95;
 uniform float strength = 1.0;
 
+// The strips of one blow lie side by side: no two alike.
+varying flat float own;
+
+void vertex() {
+	own = seed + float(INSTANCE_ID) * 0.37;
+}
+
 void fragment() {
-	vec2 at = UV + vec2(seed * 7.0, seed * 3.0);
+	vec2 at = UV + vec2(own * 7.0, own * 3.0);
 	float coarse = texture(noise_tex, at * 0.21).r;
 	float lumps = texture(noise_tex, at * 0.62).b;
 	float veins = texture(noise_tex, at * vec2(0.34, 0.27)).g;

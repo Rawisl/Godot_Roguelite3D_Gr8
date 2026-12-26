@@ -63,5 +63,19 @@ func active_particles() -> int:
 	return total
 
 
+## A piece that is drawn several times over, each with a transform of its own, in one draw call.
+static func many(mesh: Mesh) -> MultiMesh:
+	var all := MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.mesh = mesh
+	return all
+
+
+## Shares the bits of an emitter out between ways that fan out from its own place evenly, in radians.
+static func fan_out(emitter: GPUParticles3D, turns: PackedFloat32Array) -> void:
+	_set_motion(emitter, &"arms", turns.size())
+	_set_motion(emitter, &"arm_turn", turns[1] - turns[0] if turns.size() > 1 else 0.0)
+
+
 static func _set_motion(emitter: GPUParticles3D, param: StringName, value: Variant) -> void:
 	(emitter.process_material as ShaderMaterial).set_shader_parameter(param, value)

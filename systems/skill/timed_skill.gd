@@ -2,7 +2,7 @@ class_name TimedSkill
 extends Node3D
 ## Base of the skills whose hits come over time after the cast (pulls, delayed blows, dashes). It
 ## sits beside the caster, ticks on game time (follows x2 / x3, holds while paused) and frees itself
-## when _advance says it is over, when the caster is gone, or, for a gathering cast, when
+## when _advance says it is over, when the caster is gone or dies, or, for a gathering cast, when
 ## EventBus.skill_cast_interrupted cuts that skill.
 
 
@@ -41,8 +41,8 @@ static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_leve
 func _ready() -> void:
 	if stops_with_cast():
 		EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.commander_died.connect(_on_commander_died)
 	if ends_with_commander():
-		EventBus.commander_died.connect(_on_commander_cut)
 		EventBus.town_state_changed.connect(_on_town_state_changed)
 
 
@@ -78,8 +78,9 @@ func stops_with_cast() -> bool:
 	return false
 
 
-## True for a skill carried on the commander that goes when the commander dies or enters Commander mode
-## (the fortress quarter). Skills that place things on the field leave it false and play on.
+## True for a skill carried on the commander that also goes when the commander enters Commander mode
+## (the fortress quarter). Skills that place things on the field leave it false and play on there. The
+## commander's death ends every skill.
 func ends_with_commander() -> bool:
 	return false
 
@@ -110,7 +111,7 @@ func _advance(_from: float, _to: float) -> bool:
 	return false
 
 
-func _on_commander_cut() -> void:
+func _on_commander_died() -> void:
 	queue_free()
 
 
@@ -196,14 +197,14 @@ static func push_out(targets: Array[Node3D], centre: Vector3, out_radius: float,
 		enemy.call(&"apply_skill_slide", dir * out_radius, duration)
 
 
-## Calls step after seconds of game time, unless node is gone by then.
+## Calls step after seconds of game time, unless node is gone or dead by then.
 static func later(node: Node, seconds: float, step: Callable) -> void:
 	if node == null or not node.is_inside_tree():
 		return
 	var ref: WeakRef = weakref(node)
 	node.get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
 		var alive: Object = ref.get_ref()
-		if alive != null and (alive as Node).is_inside_tree():
+		if alive != null and (alive as Node).is_inside_tree() and alive.get(&"is_dead") != true:
 			step.call())
 
 

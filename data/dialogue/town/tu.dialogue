@@ -1,0 +1,125 @@
+~ hello_1
+Lính già Tư: Nghiêm! ...À, lưng lão không nghiêm được lâu, chỉ huy thông cảm.
+Lính già Tư: Lão là Tư, gác cổng này từ hồi nó còn mới sơn.
+- Trông bác vẫn còn khỏe.
+	Lính già Tư: Khỏe chứ! Sáng nào cũng chống đẩy. Hôm nay được tận bảy cái.
+	=> END
+- Bác nên nghỉ hưu rồi.
+	Lính già Tư: Lão nghỉ hai lần rồi. Lần nào chuông kêu lại lò dò ra.
+	=> END
+
+~ chat_1
+Lính già Tư: Năm đó lão một mình chặn một trăm con xương ở đầu cầu.
+- Một trăm thật à?
+	Lính già Tư: Tám mươi. Thôi, năm chục. Nói chung là đông.
+	=> END
+- Kể tiếp đi bác.
+	Lính già Tư: Lão vung giáo một cái, chúng nó... ờ, đứng dậy lại. Đoạn sau lão chạy. Chạy rất anh dũng.
+	=> END
+
+~ chat_2
+Lính già Tư: Đánh lũ này nhớ một điều, ngã rồi chưa chắc đã nằm yên.
+Lính già Tư: Đừng quay lưng sớm.
+=> END
+
+~ chat_3
+Lính già Tư: Cổng này có hai cánh. Cánh trái kêu cót két, cánh phải kêu cọt kẹt.
+Lính già Tư: Nghe tiếng là lão biết ai vừa đi qua. Chỉ huy đi qua thì nó chẳng kêu gì cả.
+- Vì tôi đi nhẹ.
+	Lính già Tư: Vì chỉ huy toàn đi lúc nó mở sẵn.
+	=> END
+- Để tôi bảo bác Đe tra dầu.
+	Lính già Tư: Đừng! Tra dầu thì lão ngủ quên mất.
+	=> END
+
+~ chat_4
+Lính già Tư: Lũ tự nổ ấy, thấy nó nhún chân là lướt ngay. Đừng đợi.
+Lính già Tư: Hạ được nó trước khi chạm đất thì còn nhặt được tiền thưởng.
+=> END
+
+~ chat_5
+Lính già Tư: Bác Đe bảo lão khuân than chậm. Lão khuân chậm mà chắc.
+Lính già Tư: Chắc tới mức cả buổi mới được một bao.
+=> END
+
+~ war_1
+Lính già Tư: Báo động! Lão giữ cổng trong, chỉ huy lo ngoài kia!
+=> END
+
+~ war_2
+Lính già Tư: Đừng đứng tám chuyện nữa! Chuyện của lão để hết trận kể, dài lắm.
+=> END
+
+~ low_1
+Lính già Tư: Lão không kể chuyện đùa lúc này đâu.
+Lính già Tư: Tường yếu lắm rồi. Còn đá cuối thì mình vẫn còn giữ, nghe chưa.
+- Bác ở trong này cho an toàn.
+	Lính già Tư: An toàn cái gì. Tường đổ thì chỗ nào chẳng như chỗ nào. Lão đứng cổng.
+	=> END
+- Nghe rõ.
+	Lính già Tư: Tốt. Đó, lâu lắm lão mới được ra lệnh cho chỉ huy.
+	=> END
+
+~ boss_1
+Lính già Tư: Hạ được con đại tướng rồi hả! Khá lắm!
+Lính già Tư: Con lão hạ năm xưa to gấp đôi. Đừng hỏi ai làm chứng.
+=> END
+
+~ revived_1
+Lính già Tư: Lão thấy chỉ huy gục ngoài tường. Tim lão muốn gục theo.
+- Tôi không sao.
+	Lính già Tư: Không sao thì lần sau biết lui. Lui đúng lúc không ai cười đâu, lão lui suốt.
+	=> END
+- Bác lo cho tôi à?
+	Lính già Tư: Lo chứ. Chỉ huy mà mất thì ai nghe lão kể chuyện.
+	=> END
+
+~ rare_1
+Lính già Tư: Đêm đầu tiên chuông kêu, lão đứng ngay đây. Lính trẻ chạy ra, lão chạy chậm hơn.
+Lính già Tư: Vì chậm nên lão còn. Mấy đứa kia thì không.
+Lính già Tư: ...Đấy là chuyện duy nhất lão không thêm bớt.
+=> END
+
+~ chat_6
+Lính già Tư: Lính bây giờ sướng. Hồi lão còn trẻ, khiên bằng ván cửa, giáp bằng hai lớp áo bông.
+Lính già Tư: Áo bông của má lão. Lủng một lỗ là bả la hơn giặc.
+=> END
+
+~ chat_7
+Lính già Tư: Chỉ huy muốn nghe mẹo không? Đánh thằng cầm cung trước, rồi muốn đánh gì thì đánh.
+- Mẹo hay đấy.
+	Lính già Tư: Hay chứ. Lão trả giá cho mẹo đó bằng một cái lỗ trên mông.
+	=> END
+- Cái đó ai chẳng biết.
+	Lính già Tư: Biết mà vẫn ăn tên là do thích hả?
+	=> END
+
+~ chat_8
+Lính già Tư: Đội áo bây giờ [[hăng|ngoan|ồn]] lắm. Lão bảo tụi nó ngủ, tụi nó bảo lão ngủ trước.
+Lính già Tư: Lão ngủ trước thiệt. Nêu gương.
+=> END
+
+~ chat_9
+Lính già Tư: Tối tối lão đi dọc tường, gõ từng viên đá, chào một tiếng.
+Lính già Tư: Đừng cười. Đá cũng đang gác với mình đó.
+=> END
+
+~ hurt_1
+Lính già Tư: Tường ăn đòn đau quá. Lão xót như xót cái đầu gối của lão.
+=> END
+
+~ clean_1
+Lính già Tư: Đẹp! Một đợt sạch trơn. Lão sẽ kể lại, và trong bản kể của lão thì lão cũng ở ngoài đó.
+=> END
+
+~ busy_1
+Lính già Tư: Lão nghỉ cái lưng chút. Chuyện để dành.
+=> END
+
+~ busy_2
+Lính già Tư: Kể nữa là mai hết chuyện kể.
+=> END
+
+~ busy_3
+Lính già Tư: Để lão ngồi nhìn cổng cái đã.
+=> END

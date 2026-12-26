@@ -21,7 +21,7 @@ varying flat float left;
 
 void vertex() {
 	at = UV;
-	own = UV2.y + seed;
+	own = UV2.y + seed + float(INSTANCE_ID) * 0.23;
 	float burnt = burning_for(VERTEX.x, VERTEX.z);
 	hot = fresh(burnt);
 	left = still_burning(UV2.y);

@@ -15,7 +15,6 @@
 [ext_resource type="PackedScene" uid="uid://dw7gllddxxuad" path="res://contents/assets/fortress/fbx/full/_kazarm_1.fbx" id="kazarm"]
 [ext_resource type="PackedScene" uid="uid://bcoie34xo2o13" path="res://contents/assets/fortress/fbx/full/_watchtoer_1.fbx" id="kiosk"]
 [ext_resource type="PackedScene" uid="uid://ctvnkbi4mry3t" path="res://contents/assets/house/fbx/full/_counter1.fbx" id="market_counter"]
-[ext_resource type="PackedScene" uid="uid://4p4wugdwpn01" path="res://contents/assets/fortress/fbx/parts/_FENSE_LINE.fbx" id="market_fence"]
 [ext_resource type="Script" uid="uid://c63l43mvehfmf" path="res://levels/arena_blockout/scenery_batches.gd" id="scenery_batches"]
 [ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="toon"]
 [ext_resource type="PackedScene" uid="uid://b0ogau7gqiwfg" path="res://contents/assets/fortress/fbx/full/tower_5_full.fbx" id="tower"]
@@ -89,7 +88,7 @@ shader_parameter/rim_width = 0.3
 
 [node name="FortressQuarter" type="Node3D" unique_id=1263200608]
 script = ExtResource("scenery_batches")
-sections = Array[NodePath]([NodePath("WestWard"), NodePath("NorthWard"), NodePath("SouthWard"), NodePath("MarketFence")])
+sections = Array[NodePath]([NodePath("WestWard"), NodePath("NorthWard"), NodePath("SouthWard")])
 
 [node name="Buildings" type="Node3D" parent="." unique_id=1023763305]
 
@@ -937,122 +936,6 @@ transform = Transform3D(-2.171994e-06, 0, 0.59, 0, 0.65, 0, -0.6, 0, -2.1357941e
 [node name="watchtoer_1" parent="InfillNearGate/RowHouse34_02" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="MarketFence" type="Node3D" parent="." unique_id=1518686438]
-
-[node name="West01" parent="MarketFence" unique_id=997027950 instance=ExtResource("market_fence")]
-transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -11.35)
-
-[node name="FENSE_LINE_1" parent="MarketFence/West01" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="West02" parent="MarketFence" unique_id=757394664 instance=ExtResource("market_fence")]
-transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -9.1)
-
-[node name="FENSE_LINE_1" parent="MarketFence/West02" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="West03" parent="MarketFence" unique_id=454114709 instance=ExtResource("market_fence")]
-transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -6.85)
-
-[node name="FENSE_LINE_1" parent="MarketFence/West03" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="West04" parent="MarketFence" unique_id=1931963993 instance=ExtResource("market_fence")]
-transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -4.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/West04" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="West05" parent="MarketFence" unique_id=1737070453 instance=ExtResource("market_fence")]
-transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -2.35)
-
-[node name="FENSE_LINE_1" parent="MarketFence/West05" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North01" parent="MarketFence" unique_id=1823668262 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -48.74286, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North01" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North02" parent="MarketFence" unique_id=1455245259 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -46.58571, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North02" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North03" parent="MarketFence" unique_id=1958532259 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -44.42857, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North03" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North04" parent="MarketFence" unique_id=13619173 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -42.27143, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North04" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North05" parent="MarketFence" unique_id=2068728540 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -40.11429, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North05" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North06" parent="MarketFence" unique_id=40841141 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -37.95714, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North06" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="North07" parent="MarketFence" unique_id=268716421 instance=ExtResource("market_fence")]
-transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -35.8, 0, -13.6)
-
-[node name="FENSE_LINE_1" parent="MarketFence/North07" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="East01" parent="MarketFence" unique_id=1410563867 instance=ExtResource("market_fence")]
-transform = Transform3D(3.106537e-07, 0, -1, 0, 0.78, 0, 0.9896062, 0, 3.1391647e-07, -35.8, 0, -11.62079)
-
-[node name="FENSE_LINE_1" parent="MarketFence/East01" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="East02" parent="MarketFence" unique_id=511576061 instance=ExtResource("market_fence")]
-transform = Transform3D(3.106537e-07, 0, -1, 0, 0.78, 0, 0.9896062, 0, 3.1391647e-07, -35.8, 0, -9.641575)
-
-[node name="FENSE_LINE_1" parent="MarketFence/East02" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="South01" parent="MarketFence" unique_id=564890739 instance=ExtResource("market_fence")]
-transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -48.81392, 0, -2.35)
-
-[node name="FENSE_LINE_1" parent="MarketFence/South01" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="South02" parent="MarketFence" unique_id=1166027909 instance=ExtResource("market_fence")]
-transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -46.72784, 0, -2.35)
-
-[node name="FENSE_LINE_1" parent="MarketFence/South02" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="South03" parent="MarketFence" unique_id=870628063 instance=ExtResource("market_fence")]
-transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -44.64175, 0, -2.35)
-
-[node name="FENSE_LINE_1" parent="MarketFence/South03" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="PlazaSouth01" parent="MarketFence" unique_id=1847208056 instance=ExtResource("market_fence")]
-transform = Transform3D(0.18636926, 0, 0.95530415, 0, 0.78, 0, -0.60224783, 0, 0.29562467, -44.26901, 0, -3.554496)
-
-[node name="FENSE_LINE_1" parent="MarketFence/PlazaSouth01" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
-[node name="PlazaNorth04" parent="MarketFence" unique_id=396328711 instance=ExtResource("market_fence")]
-transform = Transform3D(0.81269425, 0, 0.1281296, 0, 0.78, 0, -0.10499562, 0, 0.99175745, -35.8, 0, -9.641575)
-
-[node name="FENSE_LINE_1" parent="MarketFence/PlazaNorth04" index="0" unique_id=576534438]
-material_override = ExtResource("fortress_material")
-
 [editable path="Buildings/NorthGateKeeper"]
 [editable path="Buildings/SouthGateKeeper"]
 [editable path="Buildings/SouthRoundHouse"]
@@ -1186,22 +1069,3 @@ material_override = ExtResource("fortress_material")
 [editable path="InfillNearGate/RowHouse33_02"]
 [editable path="InfillNearGate/RowHouse34_01"]
 [editable path="InfillNearGate/RowHouse34_02"]
-[editable path="MarketFence/West01"]
-[editable path="MarketFence/West02"]
-[editable path="MarketFence/West03"]
-[editable path="MarketFence/West04"]
-[editable path="MarketFence/West05"]
-[editable path="MarketFence/North01"]
-[editable path="MarketFence/North02"]
-[editable path="MarketFence/North03"]
-[editable path="MarketFence/North04"]
-[editable path="MarketFence/North05"]
-[editable path="MarketFence/North06"]
-[editable path="MarketFence/North07"]
-[editable path="MarketFence/East01"]
-[editable path="MarketFence/East02"]
-[editable path="MarketFence/South01"]
-[editable path="MarketFence/South02"]
-[editable path="MarketFence/South03"]
-[editable path="MarketFence/PlazaSouth01"]
-[editable path="MarketFence/PlazaNorth04"]

@@ -288,33 +288,32 @@ func test_breach(fx: FortressDamageFx) -> void:
 	assert_true(_burning(fx) == sacked + FortressDamageFx.RAZE_SPOTS.size() * 2, "The invaders set the quarter alight")
 
 
+## The sack on a map with no town: the battle's enemy still comes in by the gate.
 func test_invaders(model: Node3D) -> void:
-	var enemy := Node3D.new()
+	var enemy := (load(TownSack.UNITS % "grunt") as PackedScene).instantiate() as Node3D
 	add_child(enemy)
-	enemy.global_position = model.global_transform * Vector3(2.0, 0.0, 4.0)
-	var far := Node3D.new()
-	add_child(far)
-	far.global_position = model.global_transform * Vector3(60.0, 0.0, 0.0)
-	var invaders := BreachInvaders.new()
-	add_child(invaders)
-	invaders.setup(model, [enemy, far])
-	invaders.set_process(false)
-	assert_true(invaders.runners.size() == BreachInvaders.COUNT, "A full band comes")
-	assert_true(not enemy.visible and far.visible, "The enemy at the gate is taken over, the far one stays")
-	var first := invaders.runners[0]["node"] as Node3D
-	assert_true(first.global_position.is_equal_approx(enemy.global_position), "Its stand-in starts where it stood")
+	enemy.global_position = model.global_transform * Vector3(4.0, 0.0, 4.0)
+	var sack := TownSack.new()
+	add_child(sack)
+	sack.setup(model, null, null, [enemy])
+	sack.alarm()
+	assert_true(sack.raiders.size() == TownSack.LEAST, "A full band comes")
+	assert_true(sack.raiders.any(func(r: SackActor) -> bool: return r.node == enemy) and enemy.visible,
+			"The enemy at the gate is one of them, itself")
+	sack.breach()
 	var through := true
-	for i in 200:
-		invaders.advance(0.1)
-		for runner in invaders.runners:
-			var at := model.global_transform.affine_inverse() * (runner["node"] as Node3D).global_position
+	for i in 400:
+		sack.advance(0.05)
+		for raider in sack.raiders:
+			var at := model.global_transform.affine_inverse() * raider.node.global_position
 			# Whoever is level with the wall is inside the gateway.
-			through = through and (at.x > 0.0 or at.x < -4.5 or absf(at.z) <= 1.8)
-	assert_true(through, "Runners pass the wall through the gate")
-	assert_true(invaders.running() == 0, "All of them reach the quarter")
-	invaders.queue_free()
+			through = through and (at.x > 0.0 or at.x < -4.5 or absf(at.z) <= 2.2)
+	assert_true(through, "Raiders pass the wall through the gate")
+	var inside := sack.raiders.filter(func(r: SackActor) -> bool:
+		return (model.global_transform.affine_inverse() * r.node.global_position).x < -5.0)
+	assert_true(inside.size() == sack.raiders.size(), "All of them reach the quarter (%d)" % inside.size())
+	sack.queue_free()
 	enemy.queue_free()
-	far.queue_free()
 
 
 ## The fires keep to a share of the limit and follow it when it changes during a run.

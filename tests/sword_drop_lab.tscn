@@ -76,10 +76,6 @@ popup/item_0/id = 0
 popup/item_1/text = "Rết"
 popup/item_1/id = 1
 
-[node name="LabSky" type="Button" parent="LabUI/LabPanel/Margin/Rows"]
-unique_name_in_owner = true
-text = "T  Kiếm rơi từ trên trời xuống"
-
 [node name="LabSlow" type="Button" parent="LabUI/LabPanel/Margin/Rows"]
 unique_name_in_owner = true
 toggle_mode = true

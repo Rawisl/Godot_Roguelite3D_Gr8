@@ -67,7 +67,7 @@ var _rolled_chance: float = 0.0
 var _rolled_on: bool = false
 var _fallen_wave: int = 0
 var _watched_boss: BossEnemy
-## The hidden boss after the wave 30 victory never pulls the commander into the room.
+## The hidden boss after the last wave's victory never pulls the commander into the room.
 var _hidden_fight: bool = false
 var _next_fortress_alert := 0.0
 

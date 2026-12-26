@@ -66,6 +66,18 @@ func throw(key: StringName, mesh: Mesh, material: ShaderMaterial, place: Transfo
 	_thrown_count += 1
 
 
+## Stops everything at once, the beats still to come too.
+func clear() -> void:
+	_waiting.clear()
+	for entry in _live:
+		(entry.node as Node3D).visible = false
+		_pool[entry.key].append(entry.node)
+	_live.clear()
+	for kind: Dictionary in _thrown.values():
+		(kind.pieces as Array).clear()
+	_thrown_count = 0
+
+
 ## Reduce flashing: 0 takes the white fronts down on everything thrown.
 func set_flicker(flicker: float) -> void:
 	for kind: Dictionary in _thrown.values():

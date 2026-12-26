@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bf7xlj0qe4gpt"]
+
+[ext_resource type="Script" uid="uid://c1wu2n7fuk6x6" path="res://tests/test_campaign_hud_runner.gd" id="1_run"]
+
+[node name="TestCampaignHudRunner" type="Node" unique_id=652589573]
+script = ExtResource("1_run")

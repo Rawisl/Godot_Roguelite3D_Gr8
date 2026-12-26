@@ -1,0 +1,89 @@
+~ hello_1
+Người trùm mũ: Ngươi nhìn thấy ta. Không phải đêm nào cũng thế.
+- Ngươi là ai?
+	Người trùm mũ: Kẻ đếm chuông.
+	=> END
+- Trong thành này không có chỗ cho kẻ giấu mặt.
+	Người trùm mũ: Kẻ đáng sợ nhất ngoài kia đâu có giấu mặt.
+	=> END
+
+~ chat_1
+Người trùm mũ: Mỗi lần một tên cầm đầu ngã, có kẻ ở xa mỉm cười.
+- Ý ngươi là gì?
+	Người trùm mũ: Ngươi đang dọn đường cho ai, hỏi thử xem.
+	=> END
+- Đừng nói úp mở.
+	Người trùm mũ: Nói thẳng thì ngươi không tin.
+	=> END
+
+~ chat_2
+Người trùm mũ: Đôi tai ấy. Lần cuối ta thấy đôi tai như vậy, có một cánh cửa đang đóng.
+=> END
+
+~ chat_3
+Người trùm mũ: Thành này ấm. Giữ lấy. Có những nơi mặt trời không còn mọc nữa.
+=> END
+
+~ chat_4
+Người trùm mũ: Con bé chạy việc hỏi ta có đói không.
+Người trùm mũ: ...Lâu lắm rồi không ai hỏi.
+=> END
+
+~ chat_5
+Người trùm mũ: Ngươi nghe tiếng người chết gọi mình chưa? Khi nghe thấy, đừng vội tin.
+=> END
+
+~ war_1
+Người trùm mũ: Chúng tới. Chúng luôn tới. Câu hỏi là vì sao hôm nay.
+=> END
+
+~ war_2
+Người trùm mũ: Đi đi. Ta không biến mất đâu... có lẽ.
+=> END
+
+~ low_1
+Người trùm mũ: Đá sắp vỡ.
+- Ta sẽ giữ.
+	Người trùm mũ: Ai cũng nói vậy. Thử làm kẻ đầu tiên đúng xem.
+	=> END
+- Ngươi giúp được gì không?
+	Người trùm mũ: Ta vừa giúp đấy. Ta nhắc ngươi.
+	=> END
+
+~ boss_1
+Người trùm mũ: Một sợi xích nữa đứt. Vui đi, trong lúc còn vui được.
+=> END
+
+~ revived_1
+Người trùm mũ: Ngươi quay lại từ bên kia. Có ai đi theo ngươi về không?
+=> END
+
+~ rare_1
+Người trùm mũ: Nếu một ngày chiến thắng đến quá dễ, đừng cất kiếm.
+Người trùm mũ: Ta chỉ nói một lần.
+=> END
+
+~ chat_6
+Người trùm mũ: Người ta đếm người chết. Ta đếm người đứng dậy. Hai con số không bằng nhau.
+=> END
+
+~ chat_7
+Người trùm mũ: Ngươi có nhớ mình đến đây từ đâu không?
+- Tôi nhớ.
+	Người trùm mũ: Nhớ cho kỹ. Sẽ có lúc có người kể khác đi.
+	=> END
+- Sao ngươi hỏi vậy?
+	Người trùm mũ: Vì những kẻ ngoài kia không còn nhớ.
+	=> END
+
+~ chat_8
+Người trùm mũ: Đừng nhìn ta lâu. Đám trẻ nhìn rồi về hỏi mẹ nhiều câu khó.
+=> END
+
+~ busy_1
+Người trùm mũ: Im lặng cũng là một câu trả lời.
+=> END
+
+~ busy_2
+Người trùm mũ: Ta đã nói đủ cho một đêm.
+=> END

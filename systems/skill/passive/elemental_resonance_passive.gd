@@ -130,6 +130,13 @@ func burst_at(centre: Vector3, direction: Vector3) -> Array[Node3D]:
 	return hit
 
 
+func on_commander_died() -> void:
+	left = 0.0
+	hits = 0
+	magic_ready = false
+	_show()
+
+
 func on_removed() -> void:
 	super()
 	left = 0.0

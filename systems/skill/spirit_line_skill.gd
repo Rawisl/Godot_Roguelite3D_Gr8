@@ -2,8 +2,8 @@ class_name SpiritLineSkill
 extends TimedSkill
 ## Spirit Line: two posts go up, one at the caster's feet and one where the cursor points (at least MIN_SPAN and
 ## at most range metres from the caster, along the way to the cursor), and a taut line of light joins them for
-## duration seconds, width metres wide. The line is left on the field: it plays on when the commander dies or
-## enters Commander mode and never reads the commander's place after the cast. It is looked at in steps of
+## duration seconds, width metres wide. The line is left on the field: it plays on when the commander enters
+## Commander mode and never reads the commander's place after the cast. It is looked at in steps of
 ## SCAN_STEP game seconds, and every enemy whose hurt box touches it is hit at once on its first touch and then
 ## once every TICK_GAP seconds while it still touches, at most MAX_TICKS times for the whole cast. The first
 ## touch also stuns the enemy for stun seconds (a knockback-immune knight too; a boss is never stunned), the

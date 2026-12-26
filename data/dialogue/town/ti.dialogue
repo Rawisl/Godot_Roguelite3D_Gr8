@@ -1,0 +1,104 @@
+~ hello_1
+Cu Tí: Đứng lại! Ai đó!
+Cu Tí: À... chỉ huy. Con là Cu Tí, lính gác tập sự. Chưa ai cho gác hết.
+- Cho gác luôn từ bây giờ.
+	Cu Tí: Thiệt hả! Con gác cái thùng nước trước.
+	=> END
+- Lính gác phải ngủ đủ.
+	Cu Tí: Lính gác không có ngủ. Lính gác chỉ nhắm mắt nghe ngóng.
+	=> END
+
+~ chat_1
+Cu Tí: Con chạy một vòng thành hết có ba hồi thở.
+Cu Tí: Ba hồi thiệt dài.
+- Nhanh đấy.
+	Cu Tí: Mai con chạy hai hồi thôi cho chỉ huy coi.
+	=> END
+- Nấm chạy nhanh hơn chứ?
+	Cu Tí: Nấm ăn gian! Nấm chui qua chân người lớn!
+	=> END
+
+~ chat_2
+Cu Tí: Con muốn cái mũ giáp như ông Tư.
+Cu Tí: Đội thử rồi. Nó che tới cằm, con đi đụng tường.
+=> END
+
+~ chat_3
+Cu Tí: Con đặt bẫy bắt xương ngay cổng.
+Cu Tí: Bẫy bằng cái rổ. Xương chưa vô, mà chị Lá vô rồi.
+- Chị Lá nói gì?
+	Cu Tí: Chị nói rổ của chị.
+	=> END
+- Gỡ bẫy trước khi có người ngã.
+	Cu Tí: Dạ... lính gác gỡ bẫy đây.
+	=> END
+
+~ chat_4
+Cu Tí: Chỉ huy chém một nhát được mấy con?
+- Đếm không kịp.
+	Cu Tí: Vậy lần sau con đếm giùm. Con đếm được tới mười.
+	=> END
+- Tùy con to hay con nhỏ.
+	Cu Tí: Con nhỏ thì con chém được. Nhỏ cỡ con gián á.
+	=> END
+
+~ chat_5
+Cu Tí: Con với Đậu chơi giữ thành. Con làm chỉ huy, Đậu làm tường.
+Cu Tí: Tường đi uống nước rồi. Nên thành thất thủ.
+=> END
+
+~ war_1
+Cu Tí: Báo động! Lính gác tập sự rút về bếp!
+=> END
+
+~ war_2
+Cu Tí: Chỉ huy đánh đi, con giữ cái cửa nhà con!
+=> END
+
+~ low_1
+Cu Tí: Tường nứt kìa chỉ huy. Con lấy đất sét trét được không?
+- Được, trét phía trong thôi.
+	Cu Tí: Rõ! Con kêu Đậu đi nặn đất.
+	=> END
+- Để người lớn lo.
+	Cu Tí: Người lớn lo hết thì con lo cho người lớn.
+	=> END
+
+~ boss_1
+Cu Tí: Con thấy con trùm ngã! Con la to hơn nó luôn!
+=> END
+
+~ revived_1
+Cu Tí: Con gác chỗ này từ lúc chỉ huy ngã. Không cho ai nói bậy.
+- Giỏi lắm, lính gác.
+	Cu Tí: Lên chức chưa ạ? Hay còn tập sự?
+	=> END
+- Lần sau đừng đứng ngoài lâu vậy.
+	Cu Tí: Dạ. Lần sau chỉ huy đừng ngã lâu vậy.
+	=> END
+
+~ rare_1
+Cu Tí: Con nghe dưới đất có tiếng gõ. Gõ chậm chậm.
+Cu Tí: Bác Đe bảo là búa bác. Mà lúc đó bác đang ngủ.
+=> END
+
+~ chat_6
+Cu Tí: Con đi tuần sau lưng {{tuan}} nguyên một vòng. Không ai biết hết. Trừ cả đội.
+=> END
+
+~ chat_7
+Cu Tí: Chỉ huy phong cho con chức gì đi.
+- Đội trưởng đội thùng nước.
+	Cu Tí: Rõ! Đội thùng nước tập hợp! ...Đội có mình con.
+	=> END
+- Phải ăn hết rau mới được.
+	Cu Tí: Chức gì kỳ vậy. Cho con làm lính thường cũng được.
+	=> END
+
+~ busy_1
+Cu Tí: Lính gác đang gác, không nói chuyện riêng.
+=> END
+
+~ busy_2
+Cu Tí: Con mỏi miệng rồi, mai gác tiếp.
+=> END

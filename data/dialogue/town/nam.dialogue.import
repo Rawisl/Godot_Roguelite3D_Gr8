@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://5801ggw4yjah"
+path="res://.godot/imported/nam.dialogue-d3bbd8dfa9479d364346a2f01b1bcdec.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/nam.dialogue"
+dest_files=["res://.godot/imported/nam.dialogue-d3bbd8dfa9479d364346a2f01b1bcdec.tres"]
+
+[params]
+
+defaults=true

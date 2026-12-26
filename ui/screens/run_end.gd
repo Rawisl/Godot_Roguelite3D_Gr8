@@ -2,6 +2,7 @@ extends Control
 ## The last wave, battle stats and prestige for defeat, endless and won runs.
 ## A won run (a mode that ends at the victory wave) is ranked by its time.
 ## Defeat shows the cause and a tactical tip. Endless shows rank and record instead.
+## A campaign map (GameModeData.campaign_map) leaves out the waves and the record, won or lost.
 ## It opens in steps: the panel and its boxes drop in first, then the words fall into place one by
 ## one in reading order. On the balance line the old balance shows with the gain beside it; the gain
 ## fades and every digit that changes drops out for the new one. A click or key skips to the end.
@@ -138,7 +139,15 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	if _cause_holder.visible:
 		_cause_text.text = tr(StringName("run_end.type." + String(end_type).to_lower()))
 
-	_rank_row.visible = survived
+	var campaign := GameModeData.load_mode(StringName(summary.get("mode", GameModeData.ENDLESS))).campaign_map
+	_hero_label.visible = not campaign
+	_hero_wave.visible = not campaign
+	_waves.visible = not campaign
+	%Divider1.visible = not campaign
+	_record.visible = not campaign
+	# Without a win the rank counts waves.
+	_rank_row.visible = survived and (won or not campaign)
+	%Hero.visible = _rank_row.visible or not campaign
 	if survived:
 		_rank.rank = RunRank.victory_rank(float(summary.get("run_elapsed", 0.0))) if won else RunRank.endless_rank(wave)
 		_rank_label.text = tr(&"victory.rank_label" if won else &"run_end.rank_label")
