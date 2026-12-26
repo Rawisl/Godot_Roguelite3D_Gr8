@@ -453,9 +453,8 @@ func _fill_won_card() -> void:
 	_rays.rotation = 0.0
 	_slot_note.text = _slot_text()
 	_slot_note.visible = _slot_note.text != ""
-	_deck_note.visible = _result.get("joined_deck", false) or not _result.get("in_deck", true)
-	_deck_note.text = tr(&"wheel.deck_joined") if _result.get("in_deck", true) \
-			else UiFormat.tr_fmt(&"wheel.deck_full", {"max": SkillCollection.CONFIG.pool_max})
+	_deck_note.visible = _result.get("joined_deck", false)
+	_deck_note.text = &"wheel.deck_joined"
 
 
 ## What becomes of the won skill in the run.

@@ -39,13 +39,12 @@ static func draw(cards: Array[StringName], run_seed: int, wave: int, chances: Pa
 
 ## Pays the won card: a card the account does not own is unlocked; it never gets shards. The
 ## card joins the saved deck while the deck has room; in a full deck it stays owned but out of it. Returns
-## a result ChestResultCard can show, with "in_deck" (after this) and "joined_deck" (by this).
+## a result ChestResultCard can show, with "joined_deck".
 static func award(meta: Dictionary, card_id: StringName) -> Dictionary:
 	var is_new := not SkillCollection.is_owned(meta, card_id)
 	var was_in_deck := SkillCollection.in_pool(meta, card_id)
 	SkillCollection.unlock(meta, card_id)
 	SkillCollection.add_to_pool(meta, card_id)
-	var in_deck := SkillCollection.in_pool(meta, card_id)
 	return {
 		"card": card_id,
 		"tier": SkillCard.tier_of(card_id),
@@ -55,6 +54,5 @@ static func award(meta: Dictionary, card_id: StringName) -> Dictionary:
 		"prestige": 0,
 		"level": SkillCollection.get_level(meta, card_id),
 		"shards_total": SkillCollection.get_shards(meta, card_id),
-		"in_deck": in_deck,
-		"joined_deck": in_deck and not was_in_deck,
+		"joined_deck": not was_in_deck and SkillCollection.in_pool(meta, card_id),
 	}

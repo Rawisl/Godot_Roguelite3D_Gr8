@@ -3,8 +3,8 @@ extends Node
 ## The skill wheel after a boss, with the skill cards the deck of the run lacks (BossWheelConfig). Once the boss was paid and its
 ## fall was seen, the game freezes, the card is drawn, paid and saved, and the HUD is asked to turn the wheel
 ## (EventBus.boss_wheel_opened). The skill goes free into a slot of the run: an empty one, or that of the held skill the
-## player gave up for it. When the HUD is done (boss_wheel_closed) it is put there and the game goes on. Either way the
-## card joins the cards of the run, so a skill that was not taken may still come with a later reward set.
+## player gave up for it. When the HUD is done (boss_wheel_closed) it is put there and the game goes on. The
+## won card never joins the cards of the run: no reward set brings it, also not after the skill was given up.
 ## The tutorial run and the training room have no wheel: nothing they do reaches the account.
 
 @export var config: BossWheelConfig = preload("res://data/config/boss_wheel_config.tres")
@@ -16,13 +16,15 @@ var _wave := 0
 var _wait := 0.0
 ## What the open wheel gives (BossWheel.award); empty while none is open.
 var _result: Dictionary = {}
+## The cards won in this run: they do not come on a later wheel.
+var _won: Array[StringName] = []
 
 
 func _ready() -> void:
 	add_to_group(&"boss_wheel_service")
 	EventBus.boss_reward_paid.connect(_on_boss_reward_paid)
 	EventBus.boss_wheel_closed.connect(_on_wheel_closed)
-	EventBus.run_started.connect(_drop_waiting)
+	EventBus.run_started.connect(_on_run_started)
 	EventBus.run_ended.connect(_drop_waiting.unbind(2))
 
 
@@ -93,16 +95,23 @@ func _is_hidden_boss_ahead() -> bool:
 	return waves != null and waves.has_method(&"is_hidden_wave_ahead") and waves.call(&"is_hidden_wave_ahead")
 
 
+func _on_run_started() -> void:
+	_won.clear()
+	_drop_waiting()
+
+
 func _drop_waiting() -> void:
 	_wave = 0
 
 
-## The cards on the wheel now. A card won earlier in the run is in its deck by then, so it does not come again.
+## The cards on the wheel now: none of the deck of the run, and none won earlier in it.
 func _cards() -> Array[StringName]:
 	var rewards := _reward_service()
 	if rewards == null:
 		return []
-	return config.cards_for(SkillCard.all_cards(rewards.get_catalog(), rewards.config), rewards.state.pool)
+	var left_out := rewards.state.pool.duplicate()
+	left_out.append_array(_won)
+	return config.cards_for(SkillCard.all_cards(rewards.get_catalog(), rewards.config), left_out)
 
 
 ## Not over a dialog, a lesson or cards risen for a quick buy, in the Hazard room, or while the commander is down: the reward cards the
@@ -137,11 +146,10 @@ func _on_wheel_closed(slot: int) -> void:
 		return
 	var card_id: StringName = _result["card"]
 	_result = {}
+	_won.append(card_id)
 	var rewards := _reward_service()
-	if rewards != null:
-		rewards.state.add_to_pool(card_id)
-		if slot >= 0:
-			rewards.take_won(card_id, slot)
+	if rewards != null and slot >= 0:
+		rewards.take_won(card_id, slot)
 	TimeManager.release_pause(TimeManager.REASON_BOSS_WHEEL)
 
 

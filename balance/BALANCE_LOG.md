@@ -1254,3 +1254,8 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 - Bài học mua thẻ của run hướng dẫn vẫn ra khi có 100 gold (`beginner_run.tres`, `cards_at_gold`, mới); các bộ thẻ trong bài miễn phí.
 - Theo `model.py`, gold một wave mua được 1.5 thẻ kỹ năng ở wave 1 và 2.4-3 thẻ từ wave 5 tới wave 18 (giá cũ: 3 và 4.7-6).
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: thẻ trúng vòng quay không vào pool của run
+
+- Thẻ trúng ở vòng quay sau boss không vào pool thẻ của run đang chơi (cũ: có). Bỏ kỹ năng đó rồi thì nó không ra lại ở thẻ thưởng trong run.
+- Thẻ đó vẫn không ra lại ở vòng quay sau của cùng run. Tài khoản vẫn mở khóa thẻ và thêm vào bộ thẻ khi còn chỗ, dùng từ run sau.

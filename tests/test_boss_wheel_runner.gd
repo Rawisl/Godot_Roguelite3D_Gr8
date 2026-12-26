@@ -162,12 +162,12 @@ func test_award() -> void:
 	assert_true(result["is_new"] and SkillCollection.is_owned(meta, &"spirit_line:A") and SkillCollection.get_shards(meta, &"spirit_line:A") == 0, "a new card is unlocked, without shards")
 	assert_true(result["joined_deck"] and SkillCollection.in_pool(meta, &"spirit_line:A") and SkillCollection.get_pool(meta).size() == SkillCollection.CONFIG.starter_cards.size() + 1, "with room in the deck it joins it")
 	result = BossWheel.award(meta, &"spirit_line:A")
-	assert_true(not result["is_new"] and not result["joined_deck"] and result["in_deck"] and result["shards_total"] == 0, "the second time the account gets nothing")
+	assert_true(not result["is_new"] and not result["joined_deck"] and SkillCollection.in_pool(meta, &"spirit_line:A") and result["shards_total"] == 0, "the second time the account gets nothing")
 	for card: StringName in [&"arcane_lance:A", &"star_shower:A", &"spirit_shield:A"]:
 		BossWheel.award(meta, card)
 	assert_true(SkillCollection.get_pool(meta).size() == 24, "the deck is full")
 	result = BossWheel.award(meta, &"soul_lantern:S")
-	assert_true(result["is_new"] and SkillCollection.is_owned(meta, &"soul_lantern:S") and not result["in_deck"] and SkillCollection.get_pool(meta).size() == 24, "with a full deck the card is owned but stays out of it")
+	assert_true(result["is_new"] and SkillCollection.is_owned(meta, &"soul_lantern:S") and not result["joined_deck"] and SkillCollection.get_pool(meta).size() == 24, "with a full deck the card is owned but stays out of it")
 	SkillCollection.remove_from_pool(meta, &"arcane_lance:A")
 	result = BossWheel.award(meta, &"soul_lantern:S")
 	assert_true(not result["is_new"] and result["joined_deck"], "an owned card out of the deck joins it once there is room")
@@ -309,12 +309,13 @@ func test_service() -> void:
 	assert_true(_opened[0]["shown"] == CONFIG.shown_at(4), "and how often each tier runs past")
 	EventBus.boss_wheel_closed.emit(0)
 	assert_true(not get_tree().paused and not wheel.is_open(), "the game goes on when the wheel is closed")
-	assert_true(rewards.state.pool.has(card) and rewards.state.active[0] == SkillCard.skill_of(card), "the skill is in its slot and its card in the pool of the run")
+	var deck: Array[StringName] = SkillCollection.CONFIG.starter_cards
+	assert_true(SkillCollection.in_pool(meta, card) and rewards.state.pool == deck and rewards.state.active[0] == SkillCard.skill_of(card), "the skill is in its slot, its card in the saved deck but not in the pool of the run")
 	var held := rewards.state.active.duplicate()
 	EventBus.boss_wheel_closed.emit(1)
 	assert_true(rewards.state.active == held, "a second close changes nothing")
 	assert_true(not card in wheel._cards(), "the won card is off the next wheel")
-	rewards.state.pool.erase(card)
+	wheel._won.clear()
 	# The card of the next wheel, held before it opens.
 	var next := BossWheel.draw(wheel._cards(), run_state.run_seed, 4, CONFIG.chances_at(4), SkillCollection.owned_cards(meta), CONFIG.unowned_chance)
 	rewards.take_won(next, 0)
@@ -325,21 +326,26 @@ func test_service() -> void:
 	for i in 3:
 		var taken: StringName = [&"arcane_lance:A", &"star_shower:A", &"triple_dash:A"][i]
 		rewards.take_won(taken, i)
-		rewards.state.add_to_pool(taken)
+		wheel._won.append(taken)
 	held = rewards.state.active.duplicate()
 	var table := rewards.get_current_offer()
 	wheel.open(10)
 	card = _opened[2]["card"]
 	var full := not SkillCard.skill_of(card) in held
 	assert_true(full and _opened[2]["slot"] == -1 and _opened[2]["held"] == [&"arcane_lance:A", &"star_shower:A", &"triple_dash:A"], "with every slot taken it is told what is held (%s)" % card)
-	rewards.state.pool.erase(card)
 	EventBus.boss_wheel_closed.emit(-1)
-	assert_true(rewards.state.active == held and rewards.get_current_offer() == table and rewards.state.pool.has(card) and not get_tree().paused, "none given up: slots and table stay, the card still joins the run")
+	assert_true(rewards.state.active == held and rewards.get_current_offer() == table and rewards.state.pool == deck and not get_tree().paused, "none given up: slots, table and the pool of the run stay")
 	wheel.open(10)
 	assert_true(_opened[3]["card"] != card, "the next wheel gives another card")
 	card = _opened[3]["card"]
 	EventBus.boss_wheel_closed.emit(1)
 	assert_true(rewards.state.active == [&"arcane_lance", SkillCard.skill_of(card), &"triple_dash"], "one given up: the skill has its slot")
+	rewards.take_won(&"star_shower:A", 1)
+	var offered := range(200).any(func(offer_seed: int) -> bool:
+		var rng := RewardOfferGenerator.make_rng(offer_seed, 0)
+		return RewardOfferGenerator.generate(rewards.state, POOL.skills, rng, 60, rewards.config).any(func(some: Dictionary) -> bool:
+			return SkillCard.make_id(some["id"], some["tier"]) == card))
+	assert_true(not offered, "a won skill given up again comes with no reward set")
 	var waves := FakeWaves.new()
 	world.add_child(waves)
 	EventBus.boss_reward_paid.emit(GameConfig.victory_wave)
@@ -359,6 +365,7 @@ func test_service() -> void:
 	EventBus.run_started.emit()
 	await _frames(3)
 	assert_true(not victory.visible and not wheel.is_waiting(), "a new run drops both")
+	assert_true(card in wheel._cards(), "and may win the same cards again")
 	victory.free()
 	waves.ahead = false
 	EventBus.boss_reward_paid.emit(GameConfig.victory_wave)
