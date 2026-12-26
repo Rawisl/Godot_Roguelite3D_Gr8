@@ -2101,7 +2101,9 @@ skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuống một cột năng lượng khổng lồ, nghiền nát kẻ địch trong vùng."
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
+menu.cards,Thẻ Bài
 menu.collection,Bộ thẻ kỹ năng
+menu.upgrades,Nâng cấp thẻ kỹ năng
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
 chest.rates,Tỉ lệ
@@ -2151,6 +2153,14 @@ debug.cheat.campaign_leave,Vào thành (kết thúc)
 debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
+upgrade.shards,{have}/{need} mảnh
+upgrade.ask,Có muốn nâng cấp kỹ năng này không?
+upgrade.no,Không
+upgrade.cost,"Dùng {need} mảnh, còn lại {left}"
+upgrade.msg.done,{name} đã lên cấp {level}.
+upgrade.short,Cần thêm {n} mảnh để nâng cấp.
+upgrade.short.how,Mở rương để nhận mảnh.
+upgrade.max,Kỹ năng này đã đạt cấp tối đa.
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng
