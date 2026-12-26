@@ -1,0 +1,143 @@
+~ chat_1
+{{ten}}: {{Toi}} lượm được cục đá hình cái đuôi cáo nè!
+- Đẹp đấy.
+	{{ten}}: Cho chỉ huy đó. Không được làm mất nha.
+	=> END
+- Nó giống củ khoai mà.
+	{{ten}}: Tại chỉ huy nhìn lộn bên!
+	=> END
+
+~ chat_2
+{{ten}}: {{Toi}} chơi trốn tìm với {{nhoc}}. {{Toi}} trốn kỹ quá, {{nhoc}} đi ăn cơm luôn rồi.
+=> END
+
+~ chat_3
+{{ten}}: Chỉ huy có thấy đường ban đêm không?
+- Thấy chứ.
+	{{ten}}: Đã quá! Vậy tối khỏi cần đèn!
+	=> END
+- Thấy một chút thôi.
+	{{ten}}: {{Toi}} cũng thấy một chút. Đủ để mò đi ăn vụng.
+	=> END
+
+~ chat_4
+{{ten}}: {{Toi}} đang gấp mũ giấy cho cả đội lính. Gấp được một cái rồi.
+=> END
+
+~ chat_5
+{{ten}}: Lính già Tư dạy {{toi}} đứng nghiêm. Đứng tới hơi thở thứ ba thì ông ngủ.
+=> END
+
+~ chat_6
+{{ten}}: Chỉ huy ơi, đuôi có lạnh không?
+- Đuôi ấm lắm.
+	{{ten}}: Cho sờ một cái... một cái thôi!
+	=> END
+- Đó là bí mật quân sự.
+	{{ten}}: Trời, đuôi cũng bí mật luôn.
+	=> END
+
+~ chat_7
+{{ten}}: Má dặn không được lại gần cổng. {{Toi}} đứng cách đúng mười bước, đếm kỹ lắm.
+=> END
+
+~ chat_8
+{{ten}}: {{Toi}} mơ thấy lũ xương biết cười. Biết cười thì đỡ sợ ha?
+=> END
+
+~ chat_9
+{{ten}}: Bác Đe cho {{toi}} thổi bễ lò. Thổi mạnh quá, tro bay đầy mặt bác. Giờ bác hết cho.
+=> END
+
+~ chat_10
+{{ten}}: Hết đánh nhau chỉ huy chơi rượt bắt với tụi {{toi}} nha?
+- Hứa luôn.
+	{{ten}}: Móc ngoéo! Nuốt lời là mọc thêm một cái đuôi!
+	=> END
+- Tôi chạy nhanh lắm đó.
+	{{ten}}: {{Toi}} chạy chậm mà {{toi}} biết ăn gian.
+	=> END
+
+~ low_1
+{{ten}}: Đá rớt kìa. {{Toi}} không sợ... chỉ hơi muốn nắm đuôi chỉ huy thôi.
+=> END
+
+~ low_2
+{{ten}}: Má kêu {{toi}} gói con gấu bông lại. Nhà mình sắp đi đâu hả chỉ huy?
+=> END
+
+~ hurt_1
+{{ten}}: Đất rung, {{toi}} chui gầm giường. Dưới đó có cái bánh cũ, lời to.
+=> END
+
+~ hurt_2
+{{ten}}: Tường bị đau hả chỉ huy? Để {{toi}} thổi cho nó.
+=> END
+
+~ clean_1
+{{ten}}: Đợt này im re! Chắc lũ xương ngủ quên.
+=> END
+
+~ clean_2
+{{ten}}: Chỉ huy đánh hết rồi thì lớn lên {{toi}} đánh cái gì?
+=> END
+
+~ boss_1
+{{ten}}: Con bự té cái rầm, {{toi}} nhảy theo cái rầm, bị má la.
+=> END
+
+~ boss_2
+{{ten}}: {{Toi}} vẽ con trùm bự rồi nè. Vẽ nó đang khóc.
+=> END
+
+~ revived_1
+{{ten}}: Chỉ huy té rồi đứng dậy được hả? {{Toi}} cũng tập té rồi đứng dậy. Đau lắm.
+=> END
+
+~ revived_2
+{{ten}}: {{Toi}} đứng gần chỉ huy một chút nha. Gần thôi, không nói gì.
+=> END
+
+~ fog_1
+{{ten}}: Sương mù nè! {{Toi}} làm ma hù {{nhoc}} được ba lần.
+=> END
+
+~ rain_1
+{{ten}}: Trời mưa mà không cho tắm mưa. Bất công.
+=> END
+
+~ sandstorm_1
+{{ten}}: Gió thổi {{toi}} bay được nửa bước. Chỉ huy bay được mấy bước?
+=> END
+
+~ blood_1
+{{ten}}: Trăng đỏ kìa. Má nói chỉ tay vô là đứt tai. Chỉ huy nhiều tai, cẩn thận đó.
+=> END
+
+~ busy_1
+{{ten}}: {{Toi}} đang bận chơi, chỉ huy đợi tí.
+=> END
+
+~ busy_2
+{{ten}}: Hết chuyện rồi! Để {{toi}} nghĩ ra cái mới.
+=> END
+
+~ busy_3
+{{ten}}: Suỵt, {{toi}} đang trốn {{nhoc}}.
+=> END
+
+~ busy_4
+{{ten}}: Má kêu đi ăn rồi.
+=> END
+
+~ busy_5
+{{ten}}: Mai kể tiếp nha chỉ huy!
+=> END
+
+~ war_1
+{{ten}}: Chuông! {{Toi}} chạy vô nhà đây!
+=> END
+
+~ war_2
+{{ten}}: Chỉ huy đánh lẹ rồi về nha!
+=> END

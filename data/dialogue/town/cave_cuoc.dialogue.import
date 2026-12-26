@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://do8y8ht6b4eox"
+path="res://.godot/imported/cave_cuoc.dialogue-832e84668a3c48187ac87e31592e7402.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/cave_cuoc.dialogue"
+dest_files=["res://.godot/imported/cave_cuoc.dialogue-832e84668a3c48187ac87e31592e7402.tres"]
+
+[params]
+
+defaults=true

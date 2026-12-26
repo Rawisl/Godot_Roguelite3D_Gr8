@@ -150,7 +150,8 @@ func _check_graphics_keep() -> void:
 	if before == other:
 		other = DisplaySettings.RESOLUTIONS[0]
 	graphics._change_window(&"resolution", other)
-	_expect(graphics.has_pending() and (graphics.get_node("%KeepPanel") as Control).visible
+	# Settings moves the question out of the tab, so ask the tab for it rather than its path.
+	_expect(graphics.has_pending() and (graphics.get(&"_keep_panel") as Control).visible
 		and DisplaySettings.current(&"resolution") == other, "graphics: a new resolution applies and asks to keep it")
 	graphics.revert_pending()
 	_expect(DisplaySettings.current(&"resolution") == before and not graphics.has_pending(), "graphics: Back goes to the old resolution")

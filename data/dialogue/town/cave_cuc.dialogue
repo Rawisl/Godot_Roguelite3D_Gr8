@@ -1,0 +1,96 @@
+~ hello_1
+Cô Cúc: Chỉ huy. Tôi là Cúc, lo thuốc thang cả trại. Ngài có vết thương nào đang giấu thì đưa đây luôn.
+=> END
+
+~ hello_2
+Cô Cúc: Tôi xuống theo chuyến dây cuối cùng. Băng gạc mang đủ, mền mang thiếu.
+=> END
+
+~ chat_1
+Cô Cúc: Hôm nay bốn ca cóng ngón, một ca nhện cắn, một ca liếm cán giáo.
+- Nhện cắn nặng không?
+	Cô Cúc: Sưng to, nói nhảm một đêm, sáng ra đòi ăn. Đòi ăn là khỏi.
+	=> END
+- Liếm cán giáo?
+	Cô Cúc: Tôi không hỏi lý do. Nghề tôi hỏi nhiều quá là mất lòng tin vào người ta.
+	=> END
+
+~ chat_2
+Cô Cúc: Thuốc hạ sốt còn bảy gói. Tôi để dành cho người sốt thiệt, không phải người trốn gác.
+=> END
+
+~ chat_3
+Cô Cúc: Nọc nhện dưới này lạnh. Người bị cắn cứ kêu buồn ngủ, phải tát cho tỉnh.
+- Cô tát mạnh không?
+	Cô Cúc: Đủ để họ sợ bị cắn lần nữa.
+	=> END
+- Cần gì tôi báo trên gửi.
+	Cô Cúc: Rượu thuốc, gừng khô, và ai đó biết nấu cháo mà không khê.
+	=> END
+
+~ chat_4
+Cô Cúc: Đội Hãn đi cà nhắc ba hôm rồi mà bảo là kiểu đi. Ngài ra lệnh cho ông ấy ngồi giùm tôi.
+- Được, tôi bảo.
+	Cô Cúc: Cảm ơn. Bảo to lên, cho cả trại nghe.
+	=> END
+- Ông ấy không nghe đâu.
+	Cô Cúc: Vậy tôi giấu giày. Cách đó chưa bao giờ thua.
+	=> END
+
+~ chat_5
+Cô Cúc: Đêm người ta mơ cùng một giấc: có ai đứng ngoài cổng gọi vào. Tôi ghi lại, không thích chút nào.
+=> END
+
+~ chat_6
+Cô Cúc: Nấu băng lấy nước thì dễ, nhưng phải đun sôi. Băng ở đây nằm chung với thứ tôi không muốn biết.
+=> END
+
+~ chat_7
+Cô Cúc: Lính trẻ tới xin thuốc nhớ nhà. Thuốc đó tôi chỉ có một loại: ngồi nghe.
+=> END
+
+~ chat_8
+Cô Cúc: Ngài nhớ ăn. Tôi thấy ngài đi ngang nồi ba lần mà không dừng.
+- Lát tôi ăn.
+	Cô Cúc: Lát của ngài dài lắm. Cầm chén ngay đi.
+	=> END
+- Cô cũng ăn đi.
+	Cô Cúc: Tôi ăn đứng từ hôm sập hầm tới giờ. Quen rồi.
+	=> END
+
+~ war_1
+Cô Cúc: Bị thương thì lui về bếp, đừng ráng! Ráng là tôi phải vá gấp đôi.
+=> END
+
+~ war_2
+Cô Cúc: Nước ấm sẵn rồi. Đi đi, mong là tôi không phải dùng.
+=> END
+
+~ low_1
+Cô Cúc: Tôi đang dời người bị thương vô sâu. Cổng mà đổ thì cũng không còn chỗ sâu hơn.
+=> END
+
+~ boss_1
+Cô Cúc: Xong con đó rồi thì xếp hàng cho tôi coi vết thương. Cả ngài nữa.
+=> END
+
+~ revived_1
+Cô Cúc: Người gục xuống rồi tự dậy, sách thuốc của tôi không có trang đó. Ngồi yên cho tôi bắt mạch.
+=> END
+
+~ rare_1
+Cô Cúc: Tôi trồng được một nhánh gừng trong cái nón sắt, để cạnh bếp. Nó nhú mầm rồi.
+- Mừng cho cô.
+	Cô Cúc: Có cái mọc được dưới này là tôi ngủ được.
+	=> END
+- Nón của ai vậy?
+	Cô Cúc: Của đứa không chịu đội. Giờ nó có việc làm rồi.
+	=> END
+
+~ busy_1
+Cô Cúc: Tôi đang cuộn băng, đừng làm lộn vòng.
+=> END
+
+~ busy_2
+Cô Cúc: Có người đang chờ thay thuốc.
+=> END
