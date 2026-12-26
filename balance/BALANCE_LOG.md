@@ -1104,3 +1104,18 @@ Sàn băng dùng đúng mức chậm của đòn chém (20% trong 3 giây), làm
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Damage lên thành tăng chậm lại từ wave 12, boss đánh thành nhẹ hơn
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Nhịp tăng damage vào công trình sau wave 12 | `balance.xlsx`, sheet `targets`, `structure_slow_from` 12, `structure_slow_share` 0.5 (mới) | tăng đủ | tăng một nửa (`structure_dmg_mult` wave 18: 1.6058 -> 1.3726) |
+| Đòn của boss lên thành | `autoload/game_config.gd`, `boss_fortress_damage_mult` (mới) | 1 | 0.7 |
+
+- Đường damage vào công trình dùng chung cho thành và tháp, và áp cho campaign, endless, nightmare; endless giữ tỉ lệ của wave 18. Vực Băng và Điểm hắc ám có kịch bản wave riêng nên không đổi phần này.
+- Hệ số boss chỉ áp lên thành, ở mọi bản đồ; Chỉ huy và tháp vẫn nhận đủ. Đại pháo của Necromancer lấy phần trăm máu thành (`big_laser_fortress_share`) nên không đổi.
+
+### Số liệu
+- Độ khó theo model giảm nhiều nhất 2 điểm một wave (wave 18: 163 -> 161); `check_targets.py` vẫn đạt mọi mục tiêu. `boss_siege` (3% máu thành mỗi boss) là số đo cũ, chưa giảm theo.
+- Chưa chạy bot sau đổi.

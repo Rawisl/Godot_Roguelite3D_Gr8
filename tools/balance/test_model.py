@@ -368,6 +368,18 @@ class WaveModelTests(unittest.TestCase):
             self.assertAlmostEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(plain, wave, STATS) * hero, places=3)
             self.assertAlmostEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(plain, wave) * walls, places=3)
 
+    def test_structure_damage_climbs_slower_past_its_wave(self):
+        targets = self.result.targets
+        plain = copy.deepcopy(targets)
+        del plain.values["structure_slow_from"]
+        start, share = int(targets.values["structure_slow_from"]), targets.values["structure_slow_share"]
+        self.assertTrue(0.0 < share < 1.0)
+        reached = model.structure_dmg_mult(plain, start)
+        for wave in range(1, 19):
+            before, now = model.structure_dmg_mult(plain, wave), model.structure_dmg_mult(targets, wave)
+            want = before if wave <= start else reached + (before - reached) * share
+            self.assertAlmostEqual(now, want, places=3, msg=f"wave {wave}")
+
     def test_damage_does_not_jump_where_the_second_softening_starts(self):
         targets = self.result.targets
         wave = int(targets.values["damage_scale2_from"])

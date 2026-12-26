@@ -244,8 +244,14 @@ def late_damage(targets: Targets, wave: int, target: str) -> float:
 
 
 def structure_dmg_mult(targets: Targets, wave: int) -> float:
-    """Unit damage multiplier on the Fortress and the towers: _structure_curve softened by late_damage."""
-    return round(_structure_curve(targets, wave) * late_damage(targets, wave, "fortress"), 4)
+    """Unit damage multiplier on the Fortress and the towers: _structure_curve softened by late_damage. Past
+    structure_slow_from it climbs only structure_slow_share as fast; as before without that row."""
+    value = _structure_curve(targets, wave) * late_damage(targets, wave, "fortress")
+    start = targets.values.get("structure_slow_from")
+    if start is not None and wave > start:
+        reached = structure_dmg_mult(targets, int(start))
+        value = reached + (value - reached) * targets.values.get("structure_slow_share", 1.0)
+    return round(value, 4)
 
 
 def _structure_curve(targets: Targets, wave: int) -> float:

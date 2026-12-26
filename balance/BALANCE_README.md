@@ -49,7 +49,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 
 - Máu quân: tâm nhóm × `hp_factor` × damage một nhát ở cấp 0; `hp_mult` của wave bám damage kiếm theo cấp, nên số nhát giữ nguyên suốt run.
 - Damage quân: trần nhóm × `damage_fill`; `dmg_mult` bám máu chỉ huy theo cấp, nên % máu mỗi đòn giữ nguyên.
-- Damage vào Fortress và tower: `structure_dmg_mult`, đường riêng; `common/structure_damage.gd` đổi đòn của quân sang đường này khi trúng công trình.
+- Damage vào Fortress và tower: `structure_dmg_mult`, đường riêng; `common/structure_damage.gd` đổi đòn của quân sang đường này khi trúng công trình. Sau wave `structure_slow_from` (12) đường này chỉ tăng `structure_slow_share` (0.5) phần. Boss đánh thành còn nhân `GameConfig.boss_fortress_damage_mult` (0.7).
 - Roster: giữ tổng `spawn_cost` mỗi wave như kịch bản cũ, quân mới ra 2 con ở wave đầu, các loại khác xoay vòng trong khối, tối đa 5 loại mỗi wave.
 - XP và gold mỗi wave: `xp_mult`, `gold_mult` sao cho người chơi mẫu nhận đúng cột `xp`, `gold` của `target_levels`. Dòng quân nhả lẻ giữa các đợt đang tắt (`cycle_trickle_chance` = 0); bật lên thì model tính thêm 1 con mỗi `cycle_trickle_interval` giây trong `spawn_duration` cho phần wave có dòng này. Thưởng dọn sớm (tối đa 200 gold và 3 Mithril mỗi chu kỳ, không XP) cố ý không tính.
 - Máu boss: `boss_hp_scale` có một số cho mỗi wave, dùng cho boss nào ra ở wave đó, sao cho người chơi trung bình hạ boss trong `boss_avg_seconds` nhân `hp_tune` của wave. Boss khác cỡ (giáp + lõi) thì nhanh hay chậm hơn theo đúng tỉ lệ cỡ. Con nào đánh thực tế khó hay dễ hơn hẳn những con khác thì bù bằng `boss_hp_by_look` trong `GameConfig` (Đồ Tể 0.85, Thiết Bích 1.15, tới wave 18; boss endless không dùng).

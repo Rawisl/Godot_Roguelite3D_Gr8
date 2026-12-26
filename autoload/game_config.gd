@@ -225,6 +225,8 @@ extends Node
 @export var fortress_armor_cap: float = 0.60
 ## Share of a unit hit the Fortress takes while the commander is down or inside the town.
 @export var fortress_unmanned_damage_taken: float = 0.4
+## Share of a boss's hit the Fortress takes, on every map; the commander and the towers take all of it.
+@export var boss_fortress_damage_mult: float = 0.7
 ## How fast the commander's run clip plays at a normal run.
 @export var run_anim_mult: float = 1.2
 ## Move speed multiplier while the dodge recharges, the speed-up after a dash.
