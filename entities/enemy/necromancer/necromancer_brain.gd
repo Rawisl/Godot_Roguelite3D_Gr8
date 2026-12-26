@@ -17,11 +17,12 @@ const PHANTOM_SLAM: StringName = &"phantom_slam"
 const TELEPORT: StringName = &"teleport"
 const VORTEX: StringName = &"vortex"
 const REPOSITION: StringName = &"reposition"
+const CHASE: StringName = &"chase"
 
 ## Fixed order, so a tie roll is the same for the same seed.
 const ACTIONS: Array[StringName] = [
 	STAFF_LASER, BIG_LASER, SHIELD, METEOR, STAR_RAIN, SUMMON,
-	PHANTOM_COMBO, POISON_CLOUD, PHANTOM_SLAM, TELEPORT, VORTEX, REPOSITION,
+	PHANTOM_COMBO, POISON_CLOUD, PHANTOM_SLAM, TELEPORT, VORTEX, REPOSITION, CHASE,
 ]
 
 
@@ -54,6 +55,7 @@ class Situation extends RefCounted:
 	var cd_cloud: float = 0.0
 	var cd_slam: float = 0.0
 	var cd_reposition: float = 0.0
+	var cd_chase: float = 0.0
 	var cd_teleport: float = 0.0
 	var cd_vortex: float = 0.0
 
@@ -88,6 +90,8 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist < d.vortex_trigger_range)
 	scores[REPOSITION] = d.weight_reposition * _g(not close and s.cd_reposition <= 0.0) * clampf(
 			_ramp(d.keep_range_min - s.dist, 0.0, 2.0) + _ramp(s.dist - d.keep_range_max, 0.0, 2.0), 0.0, 1.0)
+	# Goes before the spells, which reach any distance.
+	scores[CHASE] = d.weight_far_chase * _g(s.cd_chase <= 0.0 and s.dist > d.chase_range)
 	scores[SUMMON] = d.weight_summon * _g(s.cd_summon <= 0.0 and NecromancerRules.summon_count(s.summons_alive, d) > 0) \
 			* (1.0 - float(s.summons_alive) / maxf(1.0, float(d.summon_alive_cap)))
 	scores[PHANTOM_COMBO] = d.weight_phantom_combo * stage2 * phantom * _g(s.cd_combo <= 0.0) * _ramp(d.keep_range_max - s.dist, 0.0, 6.0)
