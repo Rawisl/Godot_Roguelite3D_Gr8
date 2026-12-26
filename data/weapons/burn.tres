@@ -22,5 +22,7 @@ params = Dictionary[StringName, float]({
 &"ground_duration": 5,
 &"ground_length": 9,
 &"ground_width": 2.4,
-&"combo_swings": 4
+&"combo_swings": 4,
+&"ground_arms": 3,
+&"ground_arm_deg": 30
 })

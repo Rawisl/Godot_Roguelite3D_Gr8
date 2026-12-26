@@ -1,9 +1,10 @@
 class_name FireGround
 extends SwordFxPart
-## The strip of ground the fire sword's last blow sets on fire: scorched earth with molten cracks, flames that
-## stand all over it and sparks that keep rising. It lights up as the blow's wave (FireWave) runs along it,
-## is white-hot behind the wave, burns on steadily and goes out all at once when it stops hurting.
-## BurningGround places it and deals the damage; the fire covers the ground that hurts, so it also shows with
+## The strips of ground the fire sword's last blow sets on fire: scorched earth with molten cracks, flames that
+## stand all over them and sparks that keep rising. They light up as the blow's waves (FireWave) run along them,
+## are white-hot behind the waves, burn on steadily and go out all at once when they stop hurting. A MultiMesh
+## draws every strip of a blow in one go.
+## BurningGround places them and deals the damage; the fire covers the ground that hurts, so it also shows with
 ## "Reduce flashing" on.
 
 ## Metres of ground one flame stands on, and the same on a phone.
@@ -26,8 +27,8 @@ var _width := 0.0
 var _life := 0.0
 var _spread_time := 0.7
 
-@onready var _ground := $Ground as MeshInstance3D
-@onready var _flames := $Flames as MeshInstance3D
+@onready var _ground := $Ground as MultiMeshInstance3D
+@onready var _flames := $Flames as MultiMeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 
 
@@ -40,24 +41,29 @@ func is_playing() -> bool:
 	return _age >= 0.0
 
 
-## Burns from now on for life seconds. at is where it starts, its z along the strip.
-func burn(at: Transform3D, length: float, width: float, life: float, spread_time: float) -> void:
+## Burns from now on for life seconds. at is where it starts, its z along the middle strip; turns are the ways of all of
+## them, in radians round that one.
+func burn(at: Transform3D, turns: PackedFloat32Array, length: float, width: float, life: float, spread_time: float) -> void:
 	global_transform = at
 	if not is_equal_approx(length, _length) or not is_equal_approx(width, _width):
 		_length = length
 		_width = width
-		_ground.mesh = _ground_mesh()
-		_flames.mesh = _flame_mesh()
+		_ground.multimesh = SwordFxPart.many(_ground_mesh())
+		_flames.multimesh = SwordFxPart.many(_flame_mesh())
 	_life = life
 	_spread_time = spread_time
 	_age = 0.0
-	for part: MeshInstance3D in [_ground, _flames]:
+	for part: MultiMeshInstance3D in [_ground, _flames]:
+		part.multimesh.instance_count = turns.size()
+		for i in turns.size():
+			part.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turns[i]), Vector3.ZERO))
 		ShaderParams.set_param(part, &"seed", randf())
 		ShaderParams.set_param(part, &"whole", length)
 		ShaderParams.set_param(part, &"half_width", width * 0.5)
 		ShaderParams.set_param(part, &"spread_time", spread_time)
 		ShaderParams.set_param(part, &"life", life)
 		ShaderParams.set_param(part, &"fade_time", fade_time)
+	SwordFxPart.fan_out(_bits, turns)
 	show()
 	_thin_out()
 	_bits.restart()

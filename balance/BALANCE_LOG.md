@@ -1015,3 +1015,19 @@ Thời gian cháy, nhịp đốt và luật không cộng dồn giữ nguyên. K
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Đòn cuối của Xích Tiêu Kiếm chém ra ba đường
+
+### Lý do
+- Yêu cầu khi chơi thử: đòn cuối chém thêm một đường bên trái và một đường bên phải, cùng một gốc.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số đường lửa của đòn cuối | `balance.xlsx`, sheet `weapons`, `burn` / `ground_arms` | 1 | 3 |
+| Góc giữa hai đường cạnh nhau | `ground_arm_deg` | không có | 30 độ |
+
+Mỗi đường dài, rộng, cháy và gây sát thương như đường cũ. Chỗ ba đường giao nhau ở gốc không cộng dồn: mỗi nhịp một kẻ địch chỉ trúng một lần.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

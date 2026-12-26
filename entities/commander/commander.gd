@@ -2696,6 +2696,8 @@ func _slam_ground(attack: float) -> bool:
 			add_child(_burning_ground)
 		_burning_ground.lay(from, way, weapon, attack, get_sword_dealt_mult(), get_sword_damage_type(), rate)
 		reach = weapon.get_param(&"ground_length")
+		if _sword_fx is FireSwordFx:
+			(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(weapon))
 	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
 		if _frost_nova == null:
 			_frost_nova = FrostNova.new()
