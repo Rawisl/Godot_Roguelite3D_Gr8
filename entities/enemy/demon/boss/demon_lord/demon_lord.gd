@@ -1,52 +1,49 @@
 class_name DemonLord
 extends DemonBoss
 ## The last boss of the dark point. Three fights in one:
-## - the lord in black armour: slow, heavy blows of a greatsword, a chain that drags the commander in, a ring of fire
-##   with one way out
-## - the rite: it stands on one open spot and calls (LordRitual); each shade comes once a round, and its Dark Seals
-##   call that many of them again
-## - the true body: no armour, wings, dashes and leaps close to the ground, and the moves of the first stage in a row
+## - the lord in black armour (LordArmour): slow, heavy blows, after each of which one side of it can be broken open
+## - the rite (LordEclipse): out of its armour under a black sun, which burns the ground near it or far from it in turn
+## Its HP ends there, and it falls as if it were dead; a while later it rises with all of it back:
+## - the true body (LordTrueBody): wings, dashes and leaps close to the ground, and an echo that does its blows again
 ## What a move puts down only for itself goes through lend() and is gone with the move, cut short or not.
 
-const SHADES: Array[StringName] = [&"shade_black", &"shade_shadow", &"shade_chained", &"shade_brood"]
-const ARMOUR_MOVES: Array[StringName] = [&"great_cleave", &"wide_sweep", &"armour_stomp", &"lord_chain", &"throne_of_fire"]
-## What the lord's chain leaves out against the barrier.
-const HERO_ONLY: Array[StringName] = [&"lord_chain", &"throne_of_fire"]
-const PILLAR_GROUP := &"stone_pillar"
-const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
+const PILLAR_GROUP := StonePillars.GROUP
+const PillarFall := preload("res://levels/dark_point/pillar_fall.gd")
 const LordDeath := preload("res://entities/enemy/demon/boss/demon_lord/lord_death.gd")
 const LINKS := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn")
-const SHADOW := preload("res://entities/enemy/demon/boss/demon_lord/lord_shadow.tscn")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
-const CAST_BAR_HEIGHT := 4.6
-## Metres the lord hovers while it slides to its rite.
-const RITE_LIFT := 0.8
+## After these the commander gets a rest from what cannot be survived many times.
+const GREAT: Array[StringName] = [&"eclipse", &"abyss_eye", &"black_apocalypse", &"pounce"]
 const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
 ## How thick the look of the eye is, and the seconds before it opens it has found whom it looks at.
 const GAZE_WIDTH := 0.3
 const LOCK_LEAD := 0.8
 
-var ritual := LordRitual.new(self)
+var armour := LordArmour.new(self)
+var eclipse := LordEclipse.new(self)
+var true_body := LordTrueBody.new(self)
 var fx := LordFx.new(self)
 var voice: DemonLordSfx
-## Where the rite is held, once it has begun.
-var rite := Vector3.INF
-## Shades still to come before the round is over.
-var shades_left: Array[StringName] = SHADES.duplicate()
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()
-var _seals_round := false
-var _cast_bar: DemonCastBar
-var _cast_from := 0.0
-var _cast_time := 0.0
 ## Effects that let go when the move is over or cut: lights on its parts and threads.
 var _kept: Array[Node] = []
-## Blows of its chain still to come: the last lands harder.
-var _chain_left := 0
-## Landings of the black apocalypse still to come.
-var _landings_left := 0
 var _model: DemonLordModel
+## It lies there as if dead, and the game seconds until it rises.
+var _is_down := false
+var _down_left := 0.0
+## It comes back, before whoever films it or by itself.
+var _is_rising := false
+var _false_death: LordDeath
+var _pools: Array[DemonPool] = []
+## Gone into the dark: nothing reaches it.
+var _is_gone := false
+var _finisher: LordFinisher
+## Game seconds until the pillar it broke lies on the ground, below 0 for none, and where that is. Many that fall together
+## are felt as one.
+var _pillar_lands_in := -1.0
+var _pillar_at := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -74,46 +71,30 @@ func speaker() -> Node:
 func _may_use(m: DemonBossMove, gap: float) -> bool:
 	if not super(m, gap):
 		return false
-	if SHADES.has(m.id):
-		return shades_left.has(m.id)
+	# The sword is for the barrier once the rite has begun.
+	if stage >= 2 and LordArmour.OPENS.has(m.id):
+		return not _is_hero(_target)
 	match m.id:
-		&"open_gates":
-			return ritual.may_open_gates(m)
-		&"soul_drain":
-			return ritual.has_spots()
 		&"wing_glide":
 			return clear_way(_way_to(_target), m.size) >= own().least_glide
-		&"abyss_eye":
-			return has_cover_near(_target, m.windup)
+		&"eclipse":
+			return eclipse.is_due()
+		&"execution", &"soul_reap":
+			return not GREAT.has(_last_move) and _target.get(&"is_stunned") != true
 	return true
 
 
-## A pillar the commander can be behind before the eye opens.
-func has_cover_near(who: Node3D, seconds: float) -> bool:
-	var run: float = who.call(&"get_move_speed") * seconds
-	for node in get_tree().get_nodes_in_group(PILLAR_GROUP):
-		if _flat_length((node as Node3D).global_position - who.global_position) <= run:
-			return true
-	return false
-
-
-## One shade fewer in the round. Once the four have come the Dark Seals call some of them again, then a new round
-## begins.
-func count_shade(id: StringName) -> void:
-	shades_left.erase(id)
-	if not shades_left.is_empty():
-		return
-	_seals_round = not _seals_round
-	if _seals_round:
-		for i in mini(notches, own().notch_cap):
-			shades_left.append(SHADES[roll_index(SHADES.size())])
-	if shades_left.is_empty():
-		_seals_round = false
-		shades_left.assign(SHADES)
+## The sun burns as soon as it is due.
+func _choose(gap: float) -> DemonBossMove:
+	var sun := boss().find_move(&"eclipse")
+	if sun != null and _may_use(sun, gap):
+		return sun
+	return super(gap)
 
 
 func _on_stage(_new_stage: int) -> void:
 	if stage < 3:
+		eclipse.begin()
 		feel(&"armour_burst", true, global_position)
 		fx.armour_goes()
 		sound(&"armour_burst", global_position)
@@ -133,44 +114,15 @@ func _start_armor_break_transition() -> void:
 	_model.strain(_transition_timer)
 	fx.armour_cracks(_transition_timer)
 	feel(&"armour_crack", true, global_position)
-
-
-## It does not walk after the commander while it holds the rite.
-func _walk_to(target: Node3D) -> void:
-	if stage == 2 and rite != Vector3.INF and _is_hero(target):
-		_turn_toward_target(get_physics_process_delta_time())
-		return
-	super(target)
 #endregion
 
 
 #region Moves
 func perform(m: DemonBossMove, target: Node3D) -> void:
-	if SHADES.has(m.id):
-		count_shade(m.id)
-	if ritual.perform(m, target):
+	if armour.perform(m, target) or eclipse.perform(m, target):
 		return
-	match m.id:
-		&"wing_glide": _glide(m, target)
-		&"pounce": _pounce(m)
-		&"lord_combo": _combo(m, target)
-		&"abyss_eye": _open_eye(m)
-		&"black_apocalypse": _ruin(m)
-		_:
-			lay_armour_move(0.0, m, target, PI)
-
-
-## A move of the first stage, from `start` on. gap_spread is how far to either side of the target the way out of the
-## fire may lie, in radians.
-func lay_armour_move(start: float, m: DemonBossMove, target: Node3D, gap_spread: float) -> void:
-	match m.id:
-		&"lord_chain":
-			strike(start, m, func() -> DemonArea: return _chain_ground(m, target), func(area: DemonArea, bled: bool) -> void:
-				_show_chain(area, hero() if bled else null))
-		&"throne_of_fire":
-			strike(start, m, func() -> DemonArea: return _throne_ground(m, target, gap_spread))
-		_:
-			strike(start, m, func() -> DemonArea: return ground_of(m, target))
+	if not true_body.perform(m):
+		super(m, target)
 
 
 ## As far as the first rock or pillar.
@@ -192,18 +144,6 @@ func _show_chain(area: DemonArea, caught: Node3D) -> void:
 		fx.chain_misses(goal)
 	else:
 		fx.chain_catches(caught)
-
-
-## All round it but for one way out, on a side that is open ground.
-func _throne_ground(m: DemonBossMove, target: Node3D, gap_spread: float) -> DemonArea:
-	if is_instance_valid(target):
-		face(target.global_position)
-	var out := _facing()
-	for i in 6:
-		out = _facing().rotated(Vector3.UP, (_ai_roll() * 2.0 - 1.0) * gap_spread)
-		if clear_way(out, m.size) >= m.size:
-			break
-	return DemonArea.cone(feet(), -out, m.size, m.arc_deg)
 
 
 ## Hits the parts of a strip one after the other over some seconds, each body once, and leaves the strip's pool.
@@ -229,131 +169,20 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	return bled
 
 
-func _glide(m: DemonBossMove, target: Node3D) -> void:
-	var strip: Array[DemonArea] = []
-	beat(0.0, func() -> void:
-		face(aim_point(target))
-		strip.append(DemonArea.line(feet(), _facing(), maxf(clear_way(_facing(), m.size), 1.0), m.width))
-		mark(strip[0], m.windup)
-		take_pose(m.pose, m.windup)
-		show_windup(m, strip[0]))
-	beat(m.windup, func() -> void:
-		_marks.erase(strip[0])
-		_leave_ground(RITE_LIFT)
-		show_blow()
-		fx.take_off(true)
-		fx.trail_wings(true)
-		fx.fire_behind(strip[0], m.duration, m.pool_seconds, fx.WINGS, 2.0)
-		feel(&"wing_dash", true, global_position)
-		sound(&"wing_dash", global_position))
-	slide(m.windup, m.duration, func() -> Vector3: return floor_spot(strip[0].origin + strip[0].way * strip[0].reach))
-	run_strip(m.windup, m.duration, m, strip)
-	beat(m.windup + m.duration, func() -> void:
-		_come_down()
-		fx.trail_wings(false)
-		fx.close_wings())
-	hold(m.windup + m.duration + m.recover)
-
-
-## Its body stays under the leaping model, at the shadow, where the sword reaches it.
-func _pounce(m: DemonBossMove) -> void:
-	beat(0.0, func() -> void:
-		_leave_ground(own().leap_lift)
-		take_pose(&"soar", m.duration * 0.4)
-		var shadow := SHADOW.instantiate() as Node3D
-		lend(shadow, feet())
-		fx.take_off(false)
-		fx.trail_smoke(true)
-		sound(&"leap_air", global_position, 1.5 / m.duration)
-		_each_tick = func(delta: float) -> void:
-			if move_time < m.duration:
-				_drift_to_hero(own().leap_speed * delta)
-			shadow.global_position = feet() + Vector3.UP * 0.06
-			# It draws in and its rim lights up as the fall comes nearer.
-			var share := clampf(move_time / maxf(m.duration, 0.01), 0.0, 1.0)
-			var wide := m.size * lerpf(2.0, 1.1, share)
-			shadow.scale = Vector3(wide, 1.0, wide)
-			ShaderParams.set_param(shadow as MeshInstance3D, &"rim_width", lerpf(0.05, 0.22, share)))
-	strike(m.duration, m, func() -> DemonArea:
-		fx.trail_smoke(false)
-		return DemonArea.circle(feet(), m.size))
-	# The model takes a moment to come down.
-	beat(m.duration + maxf(m.windup - 0.3, 0.0), func() -> void: lift = 0.0)
-	beat(m.duration + m.windup, _come_down)
-
-
-func _drift_to_hero(step: float) -> void:
+## So many metres nearer to the commander, no nearer than stay.
+func _drift_to_hero(step: float, stay: float = 0.0) -> void:
 	var who := hero()
 	if who == null:
 		return
 	var way := (who.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
 	face(who.global_position)
+	way = way.limit_length(maxf(way.length() - stay, 0.0))
 	var spot := floor_spot(feet() + way.limit_length(step))
 	global_position = Vector3(spot.x, global_position.y, spot.z)
 
 
-## Three different moves of the first stage in a row, wound up faster, then a rest that is always as long.
-func _combo(m: DemonBossMove, target: Node3D) -> void:
-	var pool := ARMOUR_MOVES.duplicate()
-	_chain_left = 0
-	if not _is_hero(target):
-		for id in HERO_ONLY:
-			pool.erase(id)
-	var start := 0.0
-	for i in mini(m.hits, pool.size()):
-		var id: StringName = pool.pop_at(roll_index(pool.size()))
-		var plain := boss().find_move(id)
-		if plain == null:
-			continue
-		var quick := plain.duplicate() as DemonBossMove
-		quick.windup *= own().combo_haste
-		quick.recover = own().combo_gap
-		quick.pool_seconds *= 0.5
-		lay_armour_move(start, quick, target, PI * 0.5)
-		start += quick.windup + quick.recover
-		_chain_left += 1
-	beat(start, func() -> void:
-		take_pose(&"kneel", 0.3)
-		sound(&"kneel", global_position))
-	# Its breath while it rests, and nothing else.
-	for i in floori(m.recover):
-		beat(start + i + 0.5, func() -> void:
-			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, breast() + Vector3.DOWN * 1.2, _facing() + Vector3.UP, 4, look_of_fx(), 1.4, 35.0, 0.4)
-			sound(&"breath", global_position))
-	hold(start + m.recover)
-
-
-## Whoever looks at the eye as it opens is stunned; a turned back or a pillar between is safe.
-func _open_eye(m: DemonBossMove) -> void:
-	var eyes: Array[LordEye] = []
-	beat(0.0, func() -> void:
-		var eye := EYE.instantiate() as LordEye
-		eyes.append(eye)
-		lend(eye, feet() + _facing() * eye.ahead)
-		eye.open(m.windup)
-		_show_gaze(eye, m.windup)
-		take_pose(m.pose, m.windup)
-		sound(&"eye_windup", global_position, 2.0 / m.windup))
-	beat(m.windup * LordEye.TORN_BY, func() -> void: sound(&"eye_open", global_position))
-	beat(maxf(m.windup - LOCK_LEAD, 0.0), func() -> void: sound(&"eye_lock", global_position))
-	beat(m.windup, func() -> void:
-		show_blow()
-		_each_tick = Callable()
-		var who := hero()
-		var caught := who != null and is_seen_by_eye(who)
-		eyes[0].shut(caught)
-		for thread in _kept:
-			if is_instance_valid(thread) and thread is DemonBeam:
-				(thread as DemonBeam).snap_off()
-		sound(&"eye_hit" if caught else &"eye_close", global_position)
-		if caught:
-			feel(m.id, true, who.global_position)
-			who.call(&"apply_stun", m.stun))
-	hold(m.windup + m.recover)
-
-
-## A thin thread from the eye to the commander for as long as the eye would catch it: gone once it looks away or stands
-## behind a pillar.
+## A thin thread from the eye to the commander for as long as the eye would catch it: gone once it stands behind
+## a pillar.
 func _show_gaze(eye: LordEye, seconds: float) -> void:
 	var who := hero()
 	if who == null:
@@ -363,99 +192,7 @@ func _show_gaze(eye: LordEye, seconds: float) -> void:
 	gaze.set_lifts(Vector3.UP * eye.height, Vector3.UP * 1.2)
 	keep(gaze)
 	_each_tick = func(_delta: float) -> void:
-		gaze.width = GAZE_WIDTH if is_seen_by_eye(who) else 0.0
-
-
-func is_seen_by_eye(who: Node3D) -> bool:
-	var way := (global_position - who.global_position) * Vector3(1.0, 0.0, 1.0)
-	if (who.call(&"model_facing") as Vector3).dot(way) <= 0.0:
-		return false
-	var ray := PhysicsRayQueryParameters3D.create(feet() + Vector3.UP, who.global_position * Vector3(1.0, 0.0, 1.0) + Vector3.UP,
-			Tower.SHOT_BLOCKER_LAYER)
-	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-
-
-## Waves of circles over the field with safe ground between them. It comes down after each and stays down a while.
-func _ruin(m: DemonBossMove) -> void:
-	var landing := own().ruin_landing
-	var start := go_to_rite()
-	_landings_left = m.hits
-	beat(start, func() -> void:
-		# All it has is lit at once: the sword, the wings, the heart.
-		fx.burn_low(0.6)
-		fx.sign_under(look_of_fx(), 22.0, 1.4)
-		_model.feed_core(0.7)
-		sound(&"ruin_start", global_position))
-	for i in m.hits:
-		beat(start, func() -> void:
-			_leave_ground(own().leap_lift)
-			take_pose(&"soar", m.windup * 0.4)
-			fx.take_off(false)
-			fx.trail_smoke(true)
-			show_windup(m, null)
-			_lay_ruin(m))
-		start += m.windup + own().ruin_stagger * 2.0
-		strike(start, landing, func() -> DemonArea: return DemonArea.circle(feet(), landing.size))
-		beat(start + maxf(landing.windup - 0.3, 0.0), func() -> void: lift = 0.0)
-		beat(start + landing.windup, func() -> void:
-			fx.trail_smoke(false)
-			_come_down())
-		start += landing.windup + landing.recover
-	beat(start - landing.recover + 0.8, func() -> void:
-		fx.burn_low(0.0)
-		fx.power_returns(1.2))
-	hold(start)
-
-
-func _lay_ruin(m: DemonBossMove) -> void:
-	var now := move_time
-	var blow := strike_of(m.power)
-	var spots := ruin_spots(m)
-	fx.net(spots, m)
-	# The circle on the commander: the net is grown out from it.
-	var middle := feet()
-	for spot in spots:
-		if spot[1] == 0:
-			middle = spot[0]
-	var layers: Array[Array] = [[], [], []]
-	for spot in spots:
-		var area := DemonArea.circle(spot[0], m.size)
-		layers[spot[1]].append(area)
-		var from: float = now + own().ruin_stagger * float(spot[1])
-		beat(from, func() -> void: mark(area, m.windup))
-		beat(from + m.windup, func() -> void:
-			_marks.erase(area)
-			hit_once(area, m, blow))
-	for ring in 3:
-		beat(now + own().ruin_stagger * ring + m.windup, func() -> void:
-			var areas: Array[DemonArea] = []
-			areas.assign(layers[ring])
-			fx.ruin_bursts(areas, middle)
-			if not areas.is_empty():
-				feel(&"ruin_blast", false, middle))
-
-
-## [middle, ring] of every circle of a wave: a honeycomb round the commander, turned at random, without what falls
-## on rock or on the barrier.
-func ruin_spots(m: DemonBossMove) -> Array[Array]:
-	var spots: Array[Array] = []
-	var who := hero()
-	var middle := who.global_position * Vector3(1.0, 0.0, 1.0) if who != null else feet()
-	var pace := m.size * 2.0 + own().ruin_lane
-	var turn := _ai_roll() * TAU
-	for q in range(-2, 3):
-		for r in range(-2, 3):
-			var ring := maxi(absi(q), maxi(absi(r), absi(q + r)))
-			if ring > 2:
-				continue
-			var at := middle + Vector3(q + r * 0.5, 0.0, r * sqrt(3.0) * 0.5).rotated(Vector3.UP, turn) * pace
-			if ring == 0 or _is_open_ground(at, m.size):
-				spots.append([at, ring])
-	return spots
-
-
-func _is_open_ground(at: Vector3, room: float) -> bool:
-	return _flat_length(floor_spot(at) - at) < 1.0 and barrier_gap(at) > room
+		gaze.width = 0.0 if eclipse.is_hidden(who) else GAZE_WIDTH
 
 
 ## A pull stops short of the lord instead of dragging the commander through it.
@@ -475,10 +212,6 @@ func show_windup(m: DemonBossMove, area: DemonArea) -> void:
 
 
 func show_hit(m: DemonBossMove, area: DemonArea) -> void:
-	if m.id == &"ruin_landing":
-		_landings_left -= 1
-		fx.ruin_lands(_landings_left <= 0)
-		return
 	fx.hit(m, area)
 
 
@@ -492,29 +225,9 @@ func _sound_blow() -> void:
 	pass
 
 
-func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
-	if move != null and move.id == &"lord_combo":
-		_chain_left -= 1
-	return super(area, m, power)
-
-
-## The last move of the lord's chain comes harder: it has a cue of its own.
-func _feel_blow(m: DemonBossMove, area: DemonArea, bled: bool) -> void:
-	var is_last := move != null and move.id == &"lord_combo" and _chain_left == 0
-	feel(StringName("%s_end" % m.id) if is_last else _beat_of(m), bled, middle_of(area))
-
-
-func _beat_of(m: DemonBossMove) -> StringName:
-	match m.id:
-		&"cage_bolt":
-			return StringName("cage_bolt_%d" % clampi(fx.bolts_fallen(), 1, 3))
-		&"ruin_landing":
-			return &"ruin_last" if _landings_left <= 0 else &"ruin_landing"
-	return m.id
-
-
 func lay_pool(area: DemonArea, m: DemonBossMove, seconds: float = -1.0) -> DemonPool:
 	var pool := super(area, m, seconds)
+	_pools.append(pool)
 	fx.burn(pool, area, m, seconds if seconds >= 0.0 else m.pool_seconds)
 	return pool
 
@@ -563,7 +276,242 @@ func _drop_charges() -> void:
 #endregion
 
 
+#region Its false death
+func is_down() -> bool:
+	return _is_down
+
+
+## The blow that empties it before its last stage is no kill.
+func _will_revive() -> bool:
+	return stage < 3 or super()
+
+
+func can_be_targeted() -> bool:
+	return not _is_down and not _is_gone and super()
+
+
+func is_hidden_from_towers() -> bool:
+	return _is_down or _is_gone or super()
+
+
+func _on_died() -> void:
+	if is_dead:
+		return
+	if stage < 3:
+		_fall_down()
+		return
+	super()
+
+
+## Everything looks and sounds as if it were over, but nothing of a kill is paid.
+func _fall_down() -> void:
+	if _is_down:
+		return
+	stop_attack_sequence()
+	_is_down = true
+	_down_left = own().down_seconds
+	# Quiet, as after a last blow.
+	AudioManager.duck(own().hush_db, own().down_seconds)
+	phase_broken = true
+	current_phase = Enums.BossPhase.EXPOSED
+	current_armor_hp = 0
+	velocity = Vector3.ZERO
+	_pass_through()
+	_clear_ground()
+	sound(&"fall", global_position)
+	_model.fall()
+	_false_death = LordDeath.new()
+	_false_death.start(self, true)
+	EventBus.boss_hp_changed.emit(0, 0, _get_phase_name())
+
+
+## What it has put down and what burns goes with it.
+func _clear_ground() -> void:
+	for thing in placed():
+		remove_thing(thing)
+	_things.clear()
+	for pool: Variant in _pools:
+		if is_instance_valid(pool):
+			(pool as Node).queue_free()
+	_pools.clear()
+
+
+func is_rising() -> bool:
+	return _is_rising
+
+
+## It stirs. Whoever films the turns of its fight films this one too, and it is up at the burst of it (_burst).
+func _come_back() -> void:
+	_is_rising = true
+	if is_instance_valid(_false_death):
+		_false_death.hand_over()
+	if is_turn_filmed():
+		begin_break()
+	else:
+		_rise()
+
+
+## The ash on it goes back to flesh: 1 all of it, 0 none.
+func ash_left(share: float) -> void:
+	if is_instance_valid(_false_death):
+		_false_death.show_ash(share)
+
+
+func turn_shot() -> StringName:
+	return &"RISE_SHOT" if _is_rising else super()
+
+
+func _burst() -> void:
+	if _is_rising:
+		_rise()
+		return
+	super()
+
+
+## All of its HP comes back, flesh now, and the last stage begins.
+func _rise() -> void:
+	_is_down = false
+	_is_rising = false
+	_stand_firm()
+	phase_broken = true
+	current_phase = Enums.BossPhase.EXPOSED
+	max_core_hp += max_armor_hp
+	max_armor_hp = 0
+	current_armor_hp = 0
+	current_core_hp = max_core_hp
+	health.max_hp = max_core_hp
+	health.hp = max_core_hp
+	health.hp_changed.emit(health.hp, health.max_hp)
+	if is_instance_valid(_false_death):
+		_false_death.undo()
+	_false_death = null
+	_model.rise()
+	_enter_stage(3)
+	_rest = own().risen_rest
+	EventBus.boss_phase_changed.emit(_get_phase_name())
+	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+
+
+## Straight to a stage, for the lab and the tests.
+func put_in_stage(number: int) -> void:
+	if number < 3 or stage >= 3:
+		return
+	stop_attack_sequence()
+	_clear_ground()
+	if stage < 2:
+		_enter_stage(2)
+	_rise()
+
+
+func _get_phase_name() -> StringName:
+	return &"STAGE_3" if stage >= 3 else super()
+
+
+func _update_state(delta: float) -> void:
+	armour.tick(delta)
+	if not _is_down:
+		super(delta)
+		return
+	velocity = Vector3.ZERO
+	_down_left -= delta
+	if _down_left <= 0.0 and not _is_rising:
+		_come_back()
+
+
+func be_filmed(on: bool) -> void:
+	super(on)
+	armour.film(on)
+	eclipse.film(on)
+#endregion
+
+
 #region Helpers for the moves
+## A blow for the commander alone, over one ground or more: nobody else is struck. True when the commander bled.
+func strike_hero(areas: Array[DemonArea], m: DemonBossMove, is_sheltered: bool) -> bool:
+	show_blow()
+	var who := hero()
+	var blow := strike_of(m.power)
+	blow.is_duel = true
+	if who == null or areas.is_empty():
+		return false
+	if is_sheltered:
+		blow.spared.append(who)
+	var before := _hero_hp(who)
+	for area in areas:
+		blow.spared.append_array(blow.land_in(get_tree(), area))
+	var bled := _hero_hp(who) < before
+	if bled:
+		_afflict(who, m)
+	_feel_blow(m, areas[0], bled)
+	return bled
+
+
+## It has hold of the commander, and the rest is shown (LordFinisher). False when the commander cannot be held: it dodges,
+## it is down, or it is in town. Whatever the move still had to come is dropped.
+func finish_off(who: Node3D, in_chains: bool) -> bool:
+	if not who.call(&"grab", self):
+		return false
+	finish_in(own().finisher_rest)
+	pose = &""
+	_come_down()
+	fx.let_go()
+	_finisher = LordFinisher.new()
+	get_parent().add_child(_finisher)
+	_finisher.take(self, who, in_chains)
+	return true
+
+
+func finisher() -> LordFinisher:
+	return _finisher if is_instance_valid(_finisher) else null
+
+
+## Into the dark, or out of it. Its body stands in nobody's way there.
+func vanish(is_gone: bool) -> void:
+	if is_gone == _is_gone:
+		return
+	_is_gone = is_gone
+	_model.visible = not is_gone
+	if is_gone:
+		_pass_through()
+
+
+## What was put down for the running move stays after all, to go by itself.
+func outlast(thing: Node) -> void:
+	_lent.erase(thing)
+	_things.erase(thing)
+
+
+## It stays down on its knee while something else strikes for it.
+func show_rest() -> void:
+	pose_blow = 0.0
+
+
+## The threads it holds let go.
+func snap_threads() -> void:
+	for thread: Variant in _kept:
+		if is_instance_valid(thread) and thread is DemonBeam:
+			(thread as DemonBeam).snap_off()
+
+
+## Brings a stone pillar down along a blow. False when it had fallen already.
+func break_pillar(pillar: Node3D, way: Vector3) -> bool:
+	if pillar.get_parent() is RaisedPillar:
+		if not pillar.is_in_group(PILLAR_GROUP):
+			return false
+		outlast(pillar.get_parent())
+		(pillar.get_parent() as RaisedPillar).fall(way)
+	else:
+		var field := StonePillars.find(get_tree())
+		if field == null or not field.topple(pillar, way, look_of_fx()):
+			return false
+	sound(&"pillar_fall", pillar.global_position)
+	feel(&"pillar_breaks", true, pillar.global_position)
+	if _pillar_lands_in < 0.0:
+		_pillar_lands_in = PillarFall.FALL_TIME
+		_pillar_at = pillar.global_position
+	return true
+
+
 ## Game seconds until the pose that is being wound up is thrown; INF when none is.
 func seconds_to_blow() -> float:
 	return _pose_to - move_time if _pose_to > _pose_from else INF
@@ -589,63 +537,7 @@ func finish_in(seconds: float) -> void:
 	_drop_charges()
 	_take_back()
 	_ends_at = move_time + seconds
-	take_pose(&"kneel", 0.3)
-
-
-## A bar over its head that fills for so many seconds from now.
-func show_cast(seconds: float) -> void:
-	_close_cast()
-	_cast_bar = CAST_BAR.instantiate() as DemonCastBar
-	add_child(_cast_bar)
-	_cast_bar.position.y = CAST_BAR_HEIGHT
-	_cast_from = move_time
-	_cast_time = maxf(seconds, 0.01)
-
-
-func _close_cast() -> void:
-	if is_instance_valid(_cast_bar):
-		_cast_bar.queue_free()
-	_cast_bar = null
-
-
-## Slides to the spot of the rite as the move begins, a new one when the commander has gone too far from it. Returns
-## the seconds that takes.
-func go_to_rite() -> float:
-	var who := hero()
-	if rite == Vector3.INF or (who != null and _flat_length(who.global_position - rite) > own().rite_leash):
-		rite = _find_rite(who)
-	var way := _flat_length(rite - feet())
-	if way < 1.0:
-		return 0.0
-	var seconds := clampf(way / own().rite_speed, 0.3, 1.6)
-	beat(0.0, func() -> void: _leave_ground(RITE_LIFT))
-	slide(0.0, seconds, func() -> Vector3: return rite)
-	beat(seconds, _come_down)
-	return seconds
-
-
-## Open ground in sight of the commander and well away from the barrier.
-func _find_rite(who: Node3D) -> Vector3:
-	var middle := who.global_position * Vector3(1.0, 0.0, 1.0) if who != null else feet()
-	var turn := _ai_roll() * TAU
-	for i in 12:
-		var way := Vector3.FORWARD.rotated(Vector3.UP, turn + TAU * i / 12.0)
-		var at := middle + way * own().rite_gap
-		var spot := floor_spot(at)
-		if _flat_length(spot - at) > 0.6 or _to_middle(spot) < own().rite_room:
-			continue
-		var ray := PhysicsRayQueryParameters3D.create(middle + Vector3.UP, spot + Vector3.UP, Tower.SHOT_BLOCKER_LAYER)
-		if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-			return spot
-	var out := feet()
-	if _to_middle(out) < own().rite_room:
-		out = (out.normalized() if out.length_squared() > 0.01 else Vector3.RIGHT) * own().rite_room
-	return floor_spot(out)
-
-
-func _to_middle(at: Vector3) -> float:
-	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
-	return _flat_length(at - fortress.global_position) if fortress != null else INF
+	pose = &""
 
 
 ## The model goes up and no body stands in the commander's way; the sword still reaches it.
@@ -660,7 +552,15 @@ func _come_down() -> void:
 
 
 func _process(delta: float) -> void:
-	fx.tick(delta * TimeManager.arena_scale_for(self))
+	delta *= TimeManager.arena_scale_for(self)
+	fx.tick(delta)
+	armour.show(delta)
+	eclipse.show()
+	if _pillar_lands_in < 0.0:
+		return
+	_pillar_lands_in -= delta
+	if _pillar_lands_in < 0.0:
+		feel(&"pillar_lands", true, _pillar_at)
 
 
 func _tick_move(delta: float) -> void:
@@ -669,20 +569,20 @@ func _tick_move(delta: float) -> void:
 		return
 	if _each_tick.is_valid():
 		_each_tick.call(delta)
-	if _cast_bar == null:
-		return
-	var share := (move_time - _cast_from) / _cast_time
-	_cast_bar.show_progress(share)
-	if share >= 1.0:
-		_close_cast()
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	# Nothing reaches it while its armour bursts, nor as it lies there.
+	if _is_down or _is_gone or current_phase == Enums.BossPhase.TRANSITION:
+		return 0
 	var dealt := super(damage_input, p_damage_type)
 	var info := damage_input as DamageInfo
-	if dealt > 0 and move != null and info != null and info.is_from_commander() and not info.is_dot:
-		ritual.on_lord_hit()
+	armour.note_hit(dealt, info)
 	return dealt
+
+
+func get_taken_mult(info: DamageInfo = null) -> float:
+	return super(info) * armour.share_of(info)
 
 
 func _play_death_anim() -> void:
@@ -694,21 +594,29 @@ func _play_death_anim() -> void:
 	LordDeath.new().start(self)
 
 
-func _after_move(_done: DemonBossMove) -> void:
+func _after_move(done: DemonBossMove) -> void:
+	if stage == 2:
+		eclipse.count(done)
 	_tidy()
 
 
 func _on_cut(_cut: DemonBossMove) -> void:
 	voice.let_go()
-	ritual.drop_laid()
+	armour.close()
+	if felt != null:
+		felt.calm()
 	_tidy()
 
 
+## Slower while a side of its armour is open, so that one can get round it.
+func _turn_toward_target(delta: float) -> void:
+	super(delta * (own().open_turn if armour.is_open() else 1.0))
+
+
 func _tidy() -> void:
+	vanish(false)
+	eclipse.calm()
 	_each_tick = Callable()
-	_close_cast()
 	_come_down()
 	_take_back()
-	ritual.forget()
-
 #endregion

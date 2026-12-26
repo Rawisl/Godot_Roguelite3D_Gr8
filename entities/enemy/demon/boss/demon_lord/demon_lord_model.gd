@@ -1,8 +1,9 @@
 class_name DemonLordModel
 extends DemonBossModel
-## The Demon Lord. The plates (children named Plate...) are its armour: those named PlateWhole... break off in the
-## second stage, where cracks (Crack...) show, the rest in the third, when the wings and what grew under it (Growth...)
-## show and the jaws in its breast (MawL, MawR) stand open. Under a false lord it stands in armour and strikes with it.
+## The Demon Lord. The plates (children named Plate...) are its armour: they break off side by
+## side in the first stage and all of them as the second begins, where cracks (Crack...) show and only its cape and skirt
+## are left. Those go in the third, when the wings and what grew under it (Growth...) show and the jaws in its breast
+## (MawL, MawR) stand open. Under a false lord it stands in armour and strikes with it.
 ## Its arms and legs get an elbow, a knee and an ankle as it is built, and its trunk a waist (LimbJoint). Every part moves
 ## on a spring, so weight runs out from the hips to the point of the sword (LordPoses). Between two moves its feet stay on
 ## the ground they stand on and its legs are bent to reach them (LordGait), with the walk of its trunk laid over that.
@@ -50,7 +51,7 @@ const ANKLE_MOST := 52.0
 ## Where the core sits, in the space of the body.
 const CORE_AT := Vector3(0.0, 1.03, 0.6)
 ## Moves that open it all the way.
-const CORE_MOVES: Array[StringName] = [&"abyss_eye", &"black_apocalypse"]
+const CORE_MOVES: Array[StringName] = [&"abyss_eye", &"abyss_breath", &"black_apocalypse", &"soul_reap"]
 ## The longest step a spring is reckoned in, in seconds.
 const SPRING_STEP := 0.008
 ## Seconds a blow is thrown before it lands, and it stops for as it bites: it is held from the moment the hit stop comes
@@ -61,6 +62,17 @@ const BITE_TIME := 0.07
 ## What it does as it dies, and the seconds each lasts: struck through, down on its knees behind its sword, a hand held out
 ## to whoever felled it, and over on its face.
 const DEATH: Array[Array] = [[&"struck", 0.45], [&"broken", 1.0], [&"grasp", 0.75], [&"fallen", 100.0]]
+## The plates on each side of it, in the order of LordArmour.Flank.
+const SIDE_PLATES: Array[Array] = [
+	["PlateWholeChest", "PlateChest", "PlateWholeMask"],
+	["PlateShoulderR", "PlateForeR", "PlateThighR", "PlateShinR"],
+	["PlateCape", "PlateSkirt", "PlateBelt"],
+	["PlateWholeShoulderL", "PlateWholeForeL", "PlateThighL", "PlateWholeShinL"],
+]
+## What it wears in the second stage still: no armour, only what hangs on it.
+const CLOTHES: Array[String] = ["PlateCape", "PlateSkirt", "PlateBelt"]
+## How strongly the plates of an open side glow, against armour that is about to burst.
+const OPEN_GLOW := 0.42
 ## Seconds it roars as its armour goes.
 const BURST_TIME := 1.1
 ## Seconds its wings take to come out: joint by joint.
@@ -96,7 +108,6 @@ const WING_TIME := 1.15
 @export var heart_rate: float = 0.75
 @export var heart_rate_last: float = 1.6
 
-var _double: LordDouble
 var _plates: Array[Node] = []
 var _wings: Array[Node] = []
 var _shown_stage := 0
@@ -140,7 +151,10 @@ var _death_step := -1
 var _next_twitch := 2.0
 ## Shells over the plates that light up along their cracks as the armour gives way.
 var _cracks: Array[MeshInstance3D] = []
-var _crack_power := 0.0
+var _crack_powers: Array[float] = []
+## Names of the plates that glow because their side is open, and of those torn off.
+var _open_plates: Array[String] = []
+var _lost_plates: Array[String] = []
 
 
 func _ready() -> void:
@@ -154,19 +168,12 @@ func _ready() -> void:
 	# Its legs walk by themselves: see LordGait.
 	step_height = 0.0
 	leg_swing_deg = 0.0
-	var node := get_parent()
-	while node != null and not node is LordDouble:
-		node = node.get_parent()
-	_double = node as LordDouble
 	_plates = find_children("Plate*", "Node3D", true, false)
 	_wings = find_children("Wing?", "Node3D", true, false)
 	for maw: String in ["MawL", "MawR"]:
 		_maws.append(find_child(maw) as Node3D)
 	_dress_skins()
-	if _double == null:
-		_build_core()
-	else:
-		_clock = randf() * 6.0
+	_build_core()
 	_dress(1)
 
 
@@ -309,7 +316,7 @@ func _twitch(delta: float) -> void:
 
 ## A step is heard as the foot takes the weight, and felt in all it wears.
 func _on_foot_down() -> void:
-	if _double != null or _boss == null or _boss.is_dead:
+	if _boss == null or _boss.is_dead:
 		return
 	stepped.emit()
 	_root_pace += Vector3(0.0, -0.9 if _shown_stage != 2 else -0.4, 0.0)
@@ -331,8 +338,6 @@ func _watch_blow(delta: float) -> void:
 
 
 func _is_blow() -> bool:
-	if _double != null:
-		return _double.thrown_share() > 0.0
 	if _boss == null:
 		return false
 	if _boss.pose_blow > 0.0:
@@ -341,12 +346,10 @@ func _is_blow() -> bool:
 
 
 func _pose_now() -> StringName:
-	return &"strike" if _double != null else (_boss.pose if _boss != null else &"")
+	return _boss.pose if _boss != null else &""
 
 
 func _wind_now() -> float:
-	if _double != null:
-		return _double.wind_share()
 	return _boss.pose_wind if _boss != null else 0.0
 
 
@@ -413,6 +416,43 @@ func _act_on(delta: float) -> void:
 	# A move it has begun is told by its own pose.
 	if _act_left <= 0.0 or (_boss != null and _boss.move != null):
 		_act = &""
+
+
+## It moves again where it lies: up on its knees first, then bent under what grows in it (see LordPoses.ACTS).
+func stir(act: StringName, seconds: float) -> void:
+	plays_dead = false
+	_death_step = -1
+	_act = act
+	_act_left = seconds
+
+
+## Up again after a fall that was no death.
+func rise() -> void:
+	plays_dead = false
+	_death_step = -1
+	_act = &""
+
+
+## The plates of these sides glow, all others are dull.
+func crack_sides(sides: Array[int]) -> void:
+	_open_plates.clear()
+	for side in sides:
+		for plate: String in SIDE_PLATES[side]:
+			_open_plates.append(plate)
+
+
+## The plates of one side fly off for good.
+func shed_side(side: int) -> void:
+	var lost: Array[MeshInstance3D] = []
+	for plate in _plates:
+		var mesh := plate as MeshInstance3D
+		if mesh != null and mesh.visible and SIDE_PLATES[side].has(String(plate.name)):
+			lost.append(mesh)
+			_lost_plates.append(String(plate.name))
+	_throw_off(lost)
+	for mesh in lost:
+		mesh.hide()
+	jolt(1.2)
 
 
 ## Thrown back by a blow it took, in degrees a second.
@@ -506,7 +546,7 @@ func _feel_way(delta: float) -> void:
 	_went_from = place
 	_went_facing = facing
 	_behind *= exp(-MAKE_UP * delta)
-	if absf(turned) * delta > SNAP and _double == null:
+	if absf(turned) * delta > SNAP:
 		_behind = wrapf(_behind - turned * delta, -PI, PI)
 		turned = 0.0
 	if moved.length() > JUMP_SPEED:
@@ -562,7 +602,7 @@ func _homes(ground: Node3D) -> Array[Vector3]:
 ## Walks its feet, and lays its hips and legs: on their own feet, or as a pose has them.
 func _stand_on_feet(delta: float) -> void:
 	var ground := get_parent() as Node3D
-	var free := _stage_of_motion() == 2 and _death_step < 0 and _act == &"" and _double == null and ground != null
+	var free := _stage_of_motion() == 2 and _death_step < 0 and _act == &"" and ground != null
 	_on_feet = move_toward(_on_feet, 1.0, delta / FEET_TIME) if free and _on_ground() > 0.9 else 0.0
 	_turn_hips(delta)
 	var yaw := ground.global_rotation.y + _behind if ground != null else 0.0
@@ -793,6 +833,10 @@ func _shed(stage: int) -> void:
 		var mesh := plate as MeshInstance3D
 		if mesh != null and mesh.visible and not _wears(plate, stage):
 			lost.append(mesh)
+	_throw_off(lost)
+
+
+func _throw_off(lost: Array[MeshInstance3D]) -> void:
 	if lost.is_empty():
 		return
 	var shed := LordShed.new()
@@ -802,7 +846,9 @@ func _shed(stage: int) -> void:
 
 
 func _wears(plate: Node, stage: int) -> bool:
-	return stage < 2 if plate.name.begins_with("PlateWhole") else stage < 3
+	if _lost_plates.has(String(plate.name)):
+		return false
+	return stage < 2 or (stage < 3 and CLOTHES.has(String(plate.name)))
 
 
 func _dress(stage: int) -> void:
@@ -855,15 +901,22 @@ func _fold_wings(turns: Dictionary) -> void:
 
 ## Light crawls over the plates in cracks while the armour gives way, brighter and brighter.
 func _show_cracks(delta: float) -> void:
-	var wanted := 1.0 if _act == &"strain" else 0.0
-	if wanted <= 0.0 and _crack_power <= 0.0:
-		return
+	var strains := _act == &"strain"
 	if _cracks.is_empty():
+		if not strains and _open_plates.is_empty():
+			return
 		_build_cracks()
-	_crack_power = move_toward(_crack_power, wanted, delta * (0.5 if wanted > 0.0 else 4.0))
-	for shell in _cracks:
-		shell.visible = _crack_power > 0.0
-		ShaderParams.set_param(shell, &"power", _crack_power * (1.0 + 0.35 * sin(_clock * 9.0)))
+	for i in _cracks.size():
+		var shell := _cracks[i]
+		var is_open := _open_plates.has(String(shell.get_parent().name))
+		var wanted := 1.0 if strains else (OPEN_GLOW if is_open else 0.0)
+		if wanted <= 0.0 and _crack_powers[i] <= 0.0:
+			continue
+		# A side that opens is seen at once, the whole armour gives way little by little.
+		var pace := 4.0 if is_open or wanted <= 0.0 else 0.5
+		_crack_powers[i] = move_toward(_crack_powers[i], wanted, delta * pace)
+		shell.visible = _crack_powers[i] > 0.0
+		ShaderParams.set_param(shell, &"power", _crack_powers[i] * (1.0 + 0.35 * sin(_clock * 9.0)))
 		ShaderParams.set_param(shell, &"clock", _clock)
 
 
@@ -879,7 +932,9 @@ func _build_cracks() -> void:
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shell.add_to_group(DarkVeil.SHOWN_GROUP)
 		shell.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+		shell.hide()
 		mesh.add_child(shell)
 		_boss.look_of_fx().paint(shell)
 		_cracks.append(shell)
+		_crack_powers.append(0.0)
 #endregion

@@ -14,6 +14,10 @@ const KNEES_AT := 0.78
 const HEART_AT := 1.45
 const DOWN_AT := 2.62
 const BURN_AT := 3.0
+## A death that is none burns from here, for so long, and no further than that share.
+const FALSE_BURN_AT := 2.7
+const FALSE_BURN_TIME := 1.1
+const FALSE_BURNT := 0.72
 ## Seconds it burns for, and it stays after that for its last sound to die away.
 const BURN_TIME := 2.0
 const OVER_AFTER := 1.5
@@ -31,16 +35,24 @@ var _beats: Array[Array] = []
 var _ash: Dictionary[Material, ShaderMaterial] = {}
 var _leaks: Array[AbyssSparks] = []
 var _breast: Node3D
+## It only looks dead: it burns no further than that, and undo() takes all of it back.
+var _is_false := false
+## [mesh, surface, the material laid over it before].
+var _skins: Array[Array] = []
 
 
-func start(lord: DemonLord) -> void:
+func start(lord: DemonLord, is_false: bool = false) -> void:
 	name = "Death"
+	_is_false = is_false
 	_lord = lord
 	lord.add_child(self)
 	lord.lift = 0.0
 	_breast = lord.model().find_child("Body", true, false) as Node3D
 	_turn_to_ash()
 	_struck()
+	if _is_false:
+		_beats = [[KNEES_AT, _on_its_knees], [HEART_AT, _heart_races], [DOWN_AT, _comes_down], [FALSE_BURN_AT, _catches_fire]]
+		return
 	_beats = [[KNEES_AT, _on_its_knees], [HEART_AT, _heart_races], [DOWN_AT, _comes_down], [BURN_AT, _catches_fire],
 			[BURN_AT + BURN_TIME, _last_fire], [BURN_AT + BURN_TIME + OVER_AFTER, lord.queue_free]]
 	for i in SOULS:
@@ -48,14 +60,42 @@ func start(lord: DemonLord) -> void:
 	_beats.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
+## It stops where it is: from now on show_ash() says how much of it is ash.
+func hand_over() -> void:
+	set_process(false)
+	for leak in _leaks:
+		leak.flow(false)
+
+
+func show_ash(share: float) -> void:
+	_paint_ash(share, share * FALSE_BURNT)
+
+
+## Its body as it was before it fell.
+func undo() -> void:
+	set_process(false)
+	for skin in _skins:
+		if is_instance_valid(skin[0]):
+			(skin[0] as MeshInstance3D).set_surface_override_material(skin[1], skin[2])
+	for leak in _leaks:
+		leak.queue_free()
+	queue_free()
+
+
 func _process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(_lord)
 	while not _beats.is_empty() and _age >= _beats[0][0]:
 		(_beats.pop_front()[1] as Callable).call()
 	var burnt := clampf((_age - BURN_AT) / BURN_TIME, 0.0, 1.0)
+	if _is_false:
+		burnt = clampf((_age - FALSE_BURN_AT) / FALSE_BURN_TIME, 0.0, 1.0) * FALSE_BURNT
+	_paint_ash(smoothstep(0.0, SPLIT_TIME, _age) * (0.82 + 0.18 * sin(_age * 11.0)), burnt)
+
+
+func _paint_ash(split: float, burnt: float) -> void:
 	for ash: ShaderMaterial in _ash.values():
 		ash.set_shader_parameter(&"heart", _heart())
-		ash.set_shader_parameter(&"split", smoothstep(0.0, SPLIT_TIME, _age) * (0.82 + 0.18 * sin(_age * 11.0)))
+		ash.set_shader_parameter(&"split", split)
 		ash.set_shader_parameter(&"burnt", burnt)
 
 
@@ -78,6 +118,7 @@ func _turn_to_ash() -> void:
 			continue
 		for i in mesh.mesh.get_surface_count():
 			var was := mesh.get_active_material(i)
+			_skins.append([mesh, i, mesh.get_surface_override_material(i)])
 			if mesh.mesh.surface_get_material(i) == EYE:
 				mesh.set_surface_override_material(i, DEAD_EYE)
 				continue

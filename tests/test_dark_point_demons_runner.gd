@@ -618,6 +618,11 @@ func test_stalker() -> void:
 	assert_true(_flat(walkable, stalker.global_position) < 0.5 and stalker.collision_mask != 0, "on open ground")
 	var again := await _until(func() -> bool: return stalker.perch_state == PillarStalker.Perch.UP, 30.0)
 	assert_true(again, "then it climbs again")
+	var field := StonePillars.find(get_tree())
+	field.topple(stalker._pillar, Vector3.RIGHT, stalker.look_of_fx())
+	await _frames(3)
+	assert_true(not stalker.is_perched() and stalker.current_state == Enums.EnemyState.STAGGER, "a pillar that falls takes it down with it")
+	field.restore()
 	await _clean()
 
 

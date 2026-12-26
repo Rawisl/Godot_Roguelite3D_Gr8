@@ -33,6 +33,21 @@ const POSES: Dictionary[StringName, Dictionary] = {
 			"Weapon": [Vector3(30, 0, 0), Vector3(30, 0, 0)],
 			"LegL": [Vector3(26, 0, -4), Vector3(-44, 0, -4)], "ShinL": [Vector3(14, 0, 0), Vector3(40, 0, 0)],
 			"LegR": [Vector3(-22, 0, 4), Vector3(30, 0, 4)], "ShinR": [Vector3(20, 0, 0), Vector3(18, 0, 0)]},
+	# Crouched behind its left shoulder with the sword trailing, then low along the ground, shoulder first.
+	&"charge": {"Body": [Vector3(14, -28, 0), Vector3(50, -16, 0)], "Head": [Vector3(-14, 22, 0), Vector3(-42, 10, 0)],
+			"ArmR": [Vector3(40, 0, -24), Vector3(58, 0, -20)], "ForeR": [Vector3(-30, 0, 0), Vector3(-12, 0, 0)],
+			"Weapon": [Vector3(70, 0, 0), Vector3(88, 0, 0)],
+			"ArmL": [Vector3(-60, -40, 0), Vector3(-78, -52, 0)], "ForeL": [Vector3(-80, 0, 0), Vector3(-96, 0, 0)],
+			"LegL": [Vector3(-46, 0, -6), Vector3(34, 0, -4)], "ShinL": [Vector3(60, 0, 0), Vector3(26, 0, 0)],
+			"LegR": [Vector3(8, 0, 6), Vector3(-52, 0, 6)], "ShinR": [Vector3(52, 0, 0), Vector3(50, 0, 0)]},
+	# The left hand shot out and closed round something, held up before its face.
+	&"hold": {"Body": [Vector3(20, 30, 0), Vector3(-10, -14, 0)], "Head": [Vector3(-8, -20, 0), Vector3(6, 16, 0)],
+			"ArmL": [Vector3(-58, 0, 22), Vector3(-104, -8, 0)], "ForeL": [Vector3(-60, 0, 0), Vector3(-26, 0, 0)],
+			"ArmR": [Vector3(20, 0, -40), Vector3(26, 0, -46)], "ForeR": [Vector3(-30, 0, 0), Vector3(-24, 0, 0)],
+			"Weapon": [Vector3(60, 0, 0), Vector3(56, 0, 0)],
+			"WingL": [Vector3(0, 20, 10), Vector3(0, -10, 26)], "WingR": [Vector3(0, -20, -10), Vector3(0, 10, -26)],
+			"LegL": [Vector3(-26, 0, -6), Vector3(-20, 0, -8)], "ShinL": [Vector3(34, 0, 0), Vector3(26, 0, 0)],
+			"LegR": [Vector3(16, 0, 6), Vector3(18, 0, 8)], "ShinR": [Vector3(26, 0, 0), Vector3(18, 0, 0)]},
 	# The sword lifted point down in both hands, and driven into the ground.
 	&"plant": {"Body": [Vector3(-18, 0, 0), Vector3(36, 0, 0)], "Head": [Vector3(14, 0, 0), Vector3(-22, 0, 0)],
 			"ArmR": [Vector3(-150, 26, 0), Vector3(-58, 22, 0)], "ForeR": [Vector3(-56, 0, 0), Vector3(-44, 0, 0)],
@@ -40,13 +55,6 @@ const POSES: Dictionary[StringName, Dictionary] = {
 			"ArmL": [Vector3(-150, -28, 0), Vector3(-58, -26, 0)], "ForeL": [Vector3(-60, 0, 0), Vector3(-50, 0, 0)],
 			"LegL": [Vector3(-12, 0, -8), Vector3(-56, 0, -8)], "ShinL": [Vector3(12, 0, 0), Vector3(62, 0, 0)],
 			"LegR": [Vector3(14, 0, 8), Vector3(12, 0, 8)], "ShinR": [Vector3(12, 0, 0), Vector3(58, 0, 0)]},
-	# Hauls the two sides of a gate apart over its head.
-	&"gate": {"Body": [Vector3(10, 0, 0), Vector3(-18, 0, 0)], "Head": [Vector3(6, 0, 0), Vector3(-22, 0, 0)],
-			"ArmL": [Vector3(-122, -26, 0), Vector3(-146, 0, 44)], "ForeL": [Vector3(-46, 0, 0), Vector3(-18, 0, 0)],
-			"ArmR": [Vector3(-122, 26, 0), Vector3(-146, 0, -44)], "ForeR": [Vector3(-46, 0, 0), Vector3(-18, 0, 0)],
-			"Weapon": [Vector3(66, 0, 0), Vector3(70, 0, 0)],
-			"LegL": [Vector3(-16, 0, -6), Vector3(-8, 0, -10)], "ShinL": [Vector3(22, 0, 0), Vector3(8, 0, 0)],
-			"LegR": [Vector3(8, 0, 6), Vector3(10, 0, 10)], "ShinR": [Vector3(24, 0, 0), Vector3(8, 0, 0)]},
 	# Arms flung wide with the breast thrown open to what is drawn in.
 	&"drain": {"Body": [Vector3(-20, 0, 0), Vector3(-26, 0, 0)], "Head": [Vector3(-20, 0, 0), Vector3(-30, 0, 0)],
 			"ArmL": [Vector3(-56, 0, 62), Vector3(-72, 0, 50)], "ForeL": [Vector3(-30, 0, 0), Vector3(-66, 0, 0)],
@@ -69,19 +77,6 @@ const POSES: Dictionary[StringName, Dictionary] = {
 			"Weapon": [Vector3(76, 40, 0), Vector3(60, 0, 0)],
 			"LegL": [Vector3(-26, 0, -4), Vector3(-20, 0, -8)], "ShinL": [Vector3(38, 0, 0), Vector3(20, 0, 0)],
 			"LegR": [Vector3(4, 0, 4), Vector3(20, 0, 8)], "ShinR": [Vector3(38, 0, 0), Vector3(14, 0, 0)]},
-	# One hand reached up to the sky, and pulled down.
-	&"call_down": {"Body": [Vector3(-16, -14, 0), Vector3(26, 10, 0)], "Head": [Vector3(-26, 8, 0), Vector3(-14, -6, 0)],
-			"ArmL": [Vector3(-178, 0, -8), Vector3(-46, 0, 12)], "ForeL": [Vector3(-8, 0, 0), Vector3(-60, 0, 0)],
-			"ArmR": [Vector3(-24, 0, -32), Vector3(26, 0, -36)], "ForeR": [Vector3(-34, 0, 0), Vector3(-30, 0, 0)],
-			"Weapon": [Vector3(34, 0, 0), Vector3(30, 0, 0)],
-			"LegL": [Vector3(-10, 0, -6), Vector3(-34, 0, -6)], "ShinL": [Vector3(12, 0, 0), Vector3(44, 0, 0)],
-			"LegR": [Vector3(12, 0, 6), Vector3(4, 0, 6)], "ShinR": [Vector3(10, 0, 0), Vector3(40, 0, 0)]},
-	&"guard": {"Body": [Vector3(12, 18, 0), Vector3(12, 18, 0)], "Head": [Vector3(-6, -14, 0), Vector3(-6, -14, 0)],
-			"ArmR": [Vector3(-72, 34, 0), Vector3(-72, 34, 0)], "ForeR": [Vector3(-46, 0, 0), Vector3(-46, 0, 0)],
-			"Weapon": [Vector3(64, 60, 0), Vector3(64, 60, 0)],
-			"ArmL": [Vector3(-62, -24, 0), Vector3(-62, -24, 0)], "ForeL": [Vector3(-64, 0, 0), Vector3(-64, 0, 0)],
-			"LegL": [Vector3(-34, 0, -6), Vector3(-34, 0, -6)], "ShinL": [Vector3(38, 0, 0), Vector3(38, 0, 0)],
-			"LegR": [Vector3(20, 0, 6), Vector3(20, 0, 6)], "ShinR": [Vector3(26, 0, 0), Vector3(26, 0, 0)]},
 	# Low and drawn back under raised wings, then stretched out along the dash.
 	&"wings": {"Body": [Vector3(-22, 0, 0), Vector3(56, 0, 0)], "Head": [Vector3(10, 0, 0), Vector3(-44, 0, 0)],
 			"WingL": [Vector3(0, -10, 40), Vector3(0, 52, -6)], "WingR": [Vector3(0, 10, -40), Vector3(0, -52, 6)],
@@ -122,10 +117,10 @@ const STEPS: Dictionary[StringName, Array] = {
 	&"sweep": [Vector3(-0.2, 0.0, -0.4), Vector3(0.2, 0.0, 0.6), Vector3(-3, 0, -5), Vector3(6, 0, 6)],
 	&"slam": [Vector3(0.0, 0.25, -0.3), Vector3(0.0, 0.0, 0.5), Vector3(-8, 0, 0), Vector3(8, 0, 0)],
 	&"throw": [Vector3(-0.1, 0.0, -0.5), Vector3(0.1, 0.0, 0.7), Vector3(-5, 0, 5), Vector3(8, 0, -4)],
+	&"charge": [Vector3(0.0, 0.0, -0.7), Vector3(0.0, 0.0, 0.5), Vector3(-5, 0, 0), Vector3(12, 0, 0)],
 	&"plant": [Vector3(0.0, 0.3, -0.2), Vector3(0.0, 0.0, 0.2), Vector3(-6, 0, 0), Vector3(6, 0, 0)],
 	&"wings": [Vector3(0.0, 0.0, -0.6), Vector3(0.0, 0.0, 0.4), Vector3(-6, 0, 0), Vector3(20, 0, 0)],
 	&"roar": [Vector3(0.0, 0.0, -0.2), Vector3(0.0, 0.0, 0.3), Vector3(4, 0, 0), Vector3(-6, 0, 0)],
-	&"call_down": [Vector3(0.0, 0.1, -0.2), Vector3(0.0, 0.0, 0.3), Vector3(-4, 0, 0), Vector3(5, 0, 0)],
 }
 ## Poses thrown a moment early, so that the steel is down as the ground is hit.
 const THROWN_EARLY: Array[StringName] = [&"strike", &"sweep", &"slam", &"throw", &"plant", &"call_down"]

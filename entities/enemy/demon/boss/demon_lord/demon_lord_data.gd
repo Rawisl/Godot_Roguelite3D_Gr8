@@ -2,54 +2,70 @@ class_name DemonLordData
 extends DemonBossData
 ## DemonBossData of the Demon Lord, with the numbers of its rite and of its true body that no plain move has.
 
-@export_group("Rite")
-## Metres from the commander it opens the rite at, and how far the commander may go before it moves the rite.
-@export var rite_gap: float = 9.0
-@export var rite_leash: float = 18.0
-## Metres from the middle of the barrier the rite keeps, and how fast the lord slides there.
-@export var rite_room: float = 15.0
-@export var rite_speed: float = 14.0
-## Most shades the Dark Seals call again after each round of the four.
-@export var notch_cap: int = 5
-## Kinds that come out of the gate, how far along the lane it opens (0 to 1) and the most of them alive at once.
-@export var gate_units: Array[StringName] = []
-@export_range(0.0, 1.0) var gate_lane_share: float = 0.2
-@export var gate_most: int = 6
-## Metres round the commander the lord and its doubles stand, and the blow of a double.
-@export var double_ring: float = 6.5
-@export var double_blow: DemonBossMove
-## What comes down inside the cage, how far past it the commander must be for it to let go, and the game seconds
-## between two blows for being outside.
-@export var cage_bolt: DemonBossMove
-@export var cage_slack: float = 4.0
-@export var cage_interval: float = 0.8
-@export var chain_hits: int = 3
-## Metres from the commander the eggs come down, and the most of them on the field.
-@export var egg_ring: float = 3.4
-@export var egg_most: int = 8
-## Share of its core one soul gives back, how far off it draws them from, and how near the commander must walk to put
-## a spot out while it does.
-@export_range(0.0, 1.0) var soul_heal: float = 0.012
-@export var soul_reach: float = 45.0
-@export var soul_sweep: float = 1.6
-## Game seconds a soul flies.
-@export var soul_flight: float = 0.9
+@export_group("Eclipse")
+## Moves of the second stage between two burnings of the sun, and metres the far ground of it reaches to.
+@export var eclipse_every: int = 2
+@export var eclipse_reach: float = 22.0
+## Metres the pit draws from, and how fast, against the commander's own run.
+@export var pit_reach: float = 18.0
+@export var pit_pull: float = 3.0
+
+@export_group("Finishers")
+## Share of its whole HP the commander loses when it is caught, and the game seconds the lord rests after that.
+@export_range(0.0, 1.0) var finisher_share: float = 0.4
+@export var finisher_rest: float = 1.0
+## Game seconds until the lord is gone into the dark.
+@export var reap_gone_after: float = 0.6
 
 @export_group("Armour")
+## What the armour lets through of a hit, against the whole of it: with all four plates on, with none, and from a side that
+## is open.
+@export var closed_share: float = 0.25
+@export var bare_share: float = 0.85
+@export var open_share: float = 2.0
+## Degrees a side takes of the ring, and metres to the ring.
+@export var open_arc_deg: float = 94.0
+@export var compass_radius: float = 4.5
+## Game seconds a side stays open after a blow, those the lord stands there before it fights on, how fast it turns then
+## against its own pace, and the seconds all sides are open with its sword in a pillar.
+@export var open_seconds: float = 5.0
+@export var spent_seconds: float = 1.0
+@export_range(0.0, 1.0) var open_turn: float = 0.4
+@export var stuck_seconds: float = 3.5
+## Share of the armour that must be dealt to an open side to tear its plate off, the share that goes with the plate, and
+## the game seconds it reels then.
+@export_range(0.0, 1.0) var plate_worth: float = 0.2
+@export_range(0.0, 1.0) var plate_loss: float = 0.08
+@export var torn_pause: float = 0.6
+## Metres round its feet the sweep passes over.
+@export var sweep_hole: float = 4.0
 ## Metres the commander keeps from the lord when the chain has pulled it in.
 @export var pull_room: float = 2.6
 
+@export_group("False death")
+## Game seconds it lies as if dead, and rests once it has risen.
+@export var down_seconds: float = 3.8
+@export var risen_rest: float = 1.6
+## Decibels the music sinks by meanwhile.
+@export var hush_db: float = 30.0
+
 @export_group("True body")
+## Game seconds after a blow its echo does it again, and the echo's share of its strength.
+@export var echo_delay: float = 1.2
+@export var echo_power: float = 0.6
+## Share of the wind-up the dashes after the first one keep, and the cuts of the echo.
+@export var next_dash: float = 0.72
+@export var echo_haste: float = 0.65
 ## The shortest dash worth making, metres.
 @export var least_glide: float = 5.0
 ## Metres the model leaps up, and how fast its shadow follows the commander.
 @export var leap_lift: float = 4.0
 @export var leap_speed: float = 7.5
-## Share of the wind-up a move keeps in the lord's chain, and the game seconds between two of them.
-@export var combo_haste: float = 0.75
-@export var combo_gap: float = 0.4
-## The black apocalypse: metres of safe ground between two circles, game seconds from one ring of them to the next,
-## and the landing after each wave.
-@export var ruin_lane: float = 2.4
-@export var ruin_stagger: float = 0.2
-@export var ruin_landing: DemonBossMove
+## Game seconds from its landing to the ring that runs out from it, and metres to the edge of that.
+@export var leap_wave_after: float = 1.0
+@export var leap_wave_reach: float = 14.0
+## Metres a cut at its feet reaches, and from where one far off strikes.
+@export var near_slash: float = 5.5
+@export var far_slash_from: float = 4.5
+## Metres round its feet the black apocalypse leaves alone.
+@export var ruin_hole: float = 4.5

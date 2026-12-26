@@ -60,38 +60,122 @@ shakes = PackedFloat32Array(0.5)
 shake_times = PackedFloat32Array()
 miss_share = 0.0
 
+[sub_resource type="Resource" id="Cue_tremble"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.2)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_again"]
+script = ExtResource("2_cue")
+stop_hit = 0.03
+stop_after = 0.035
+shakes = PackedFloat32Array(0.28)
+shake_times = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Cue_many"]
+script = ExtResource("2_cue")
+stop_hit = 0.06
+stop_after = 0.035
+shakes = PackedFloat32Array(0.42, 0.14)
+shake_times = PackedFloat32Array(0, 0.2)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_cut"]
+script = ExtResource("2_cue")
+stop_hit = 0.075
+stop_after = 0.035
+shakes = PackedFloat32Array(0.45)
+shake_times = PackedFloat32Array()
+heavy = true
+miss_share = 0.55
+
+[sub_resource type="Resource" id="Cue_stride"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.26, 0.3, 0.34, 0.38)
+shake_times = PackedFloat32Array(0, 0.17, 0.32, 0.45)
+
+[sub_resource type="Resource" id="Cue_stuck"]
+script = ExtResource("2_cue")
+stop_ground = 0.07
+stop_hit = 0.07
+stop_after = 0.02
+shakes = PackedFloat32Array(0.6, 0.16, 0.12)
+shake_times = PackedFloat32Array(0, 0.2, 0.4)
+heavy = true
+
+[sub_resource type="Resource" id="Cue_pillar_lands"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.4)
+shake_times = PackedFloat32Array()
+heavy = true
+
+[sub_resource type="Resource" id="Cue_pull"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array()
+shake_times = PackedFloat32Array()
+pulse_from = 0.05
+pulse_to = 0.24
+pulse_grow = 2.4
+pulse_gap = 0.26
+pulse_for = 2.4
+
+[sub_resource type="Resource" id="Cue_beam"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array(0.4)
+shake_times = PackedFloat32Array()
+pulse_from = 0.2
+pulse_to = 0.2
+pulse_grow = 1.0
+pulse_gap = 0.14
+pulse_for = 2.5
+
+[sub_resource type="Resource" id="Cue_gather"]
+script = ExtResource("2_cue")
+shakes = PackedFloat32Array()
+shake_times = PackedFloat32Array()
+pulse_from = 0.05
+pulse_to = 0.34
+pulse_grow = 3.4
+pulse_gap = 0.3
+pulse_for = 3.4
+
 [resource]
 script = ExtResource("1_feel")
 cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"abyss_breath": SubResource("Cue_medium_only_as_it_hits"),
 &"abyss_eye": SubResource("Cue_heavy"),
+&"abyss_pit": SubResource("Cue_huge"),
+&"abyss_rifts": SubResource("Cue_many"),
 &"armour_burst": SubResource("Cue_huge"),
 &"armour_crack": SubResource("Cue_medium"),
 &"armour_stomp": SubResource("Cue_heavy"),
-&"armour_stomp_end": SubResource("Cue_huge"),
-&"black_apocalypse": SubResource("Cue_heavy_only_as_it_hits"),
+&"black_apocalypse": SubResource("Cue_final"),
 &"body_opens": SubResource("Cue_heavy"),
-&"cage_bolt_1": SubResource("Cue_light"),
-&"cage_bolt_2": SubResource("Cue_medium"),
-&"cage_bolt_3": SubResource("Cue_heavy"),
-&"cage_lock": SubResource("Cue_medium"),
+&"breath_beam": SubResource("Cue_beam"),
+&"charge_run": SubResource("Cue_stride"),
 &"death_burns": SubResource("Cue_huge"),
 &"death_falls": SubResource("Cue_heavy"),
 &"death_knees": SubResource("Cue_light"),
 &"death_struck": SubResource("Cue_final"),
-&"dragon_pass": SubResource("Cue_medium"),
+&"echo": SubResource("Cue_again"),
+&"eclipse": SubResource("Cue_many"),
+&"execution": SubResource("Cue_medium"),
+&"eyes_flash": SubResource("Cue_tremble"),
+&"eyes_last": SubResource("Cue_light"),
 &"great_cleave": SubResource("Cue_heavy"),
-&"great_cleave_end": SubResource("Cue_huge"),
+&"leap_wave": SubResource("Cue_many"),
 &"lord_chain": SubResource("Cue_medium_only_as_it_hits"),
-&"lord_chain_end": SubResource("Cue_heavy_only_as_it_hits"),
+&"lord_charge": SubResource("Cue_heavy_only_as_it_hits"),
+&"lord_slashes": SubResource("Cue_cut"),
+&"pillar_breaks": SubResource("Cue_tremble"),
+&"pillar_lands": SubResource("Cue_pillar_lands"),
+&"pit_draws": SubResource("Cue_pull"),
+&"plate_off": SubResource("Cue_huge"),
 &"pounce": SubResource("Cue_huge"),
-&"ruin_blast": SubResource("Cue_medium"),
-&"ruin_landing": SubResource("Cue_heavy"),
-&"ruin_last": SubResource("Cue_final"),
-&"shade_black": SubResource("Cue_heavy_only_as_it_hits"),
-&"throne_of_fire": SubResource("Cue_huge"),
-&"throne_of_fire_end": SubResource("Cue_final"),
+&"reap_miss": SubResource("Cue_light"),
+&"ruin_gathers": SubResource("Cue_gather"),
+&"sword_stuck": SubResource("Cue_stuck"),
 &"wide_sweep": SubResource("Cue_medium_only_as_it_hits"),
-&"wide_sweep_end": SubResource("Cue_heavy_only_as_it_hits"),
 &"wing_dash": SubResource("Cue_light"),
 &"wing_glide": SubResource("Cue_medium_only_as_it_hits"),
 &"wings_out": SubResource("Cue_heavy")

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://7v4oairhj8qj"]
+
+[ext_resource type="Script" path="res://tests/test_demon_lord_true_body_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")

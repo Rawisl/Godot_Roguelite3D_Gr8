@@ -108,7 +108,8 @@ func spawn_boss(id: StringName, point: Vector3, idle: bool = true, notches: int 
 	boss.lane_path = level.get_node(^"LaneCurve3") as Path3D
 	boss.set_ai_seed(7)
 	level.add_child(boss)
-	boss.apply_wave_scale(1.0, 1.0, 1.0, 5)
+	# The hidden boss comes after the last wave, in its armour; the first boss waves have none.
+	boss.apply_wave_scale(1.0, 1.0, 1.0, GameConfig.victory_wave if id == DarkPointGame.HIDDEN_BOSS else 5)
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
 	boss.change_state(Enums.EnemyState.ADVANCE)

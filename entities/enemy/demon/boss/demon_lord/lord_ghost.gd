@@ -1,6 +1,6 @@
 class_name LordGhost
 extends Node3D
-## Something that flies from one point to another and is gone: the dragon's shade, a falling egg, a soul on its way to
+## Something that flies from one point to another and is gone: a soul on its way to
 ## the lord. Only a picture; what it does on the ground is a beat of the lord's move.
 
 ## Laid over every mesh under it but its eyes, null for its own.
@@ -24,8 +24,6 @@ var _side := Vector3.ZERO
 var _dressed: Array[MeshInstance3D] = []
 var _last := Vector3.ZERO
 var _way := Vector3.BACK
-## What it breaks into as it arrives; nothing when null.
-var _breaks_as: DemonFxLook
 
 
 ## Unseen for wait seconds, or gathering for the last of them, then on its way for seconds.
@@ -48,12 +46,6 @@ func fly(from: Vector3, to: Vector3, wait: float, seconds: float) -> void:
 	_show()
 
 
-## Flies to pieces of these colours where it ends.
-func breaking(as_look: DemonFxLook) -> LordGhost:
-	_breaks_as = as_look
-	return self
-
-
 func _dress() -> void:
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		_dressed.append(mesh)
@@ -70,7 +62,7 @@ func _physics_process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(self)
 	_show()
 	if _age - _wait >= _seconds:
-		_arrive()
+		queue_free()
 
 
 func _show() -> void:
@@ -94,10 +86,3 @@ func _show() -> void:
 		ShaderParams.set_param(mesh, &"clock", _age)
 		ShaderParams.set_param(mesh, &"fade", clampf((_age - _wait + gathers) / maxf(gathers, 0.01), 0.0, 1.0) if gathers > 0.0 else 1.0)
 		ShaderParams.set_param(mesh, &"pressed", smoothstep(0.82, 1.0, share))
-
-
-func _arrive() -> void:
-	if _breaks_as != null:
-		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, global_position + Vector3.UP, _way + Vector3.UP * 0.5, 22, _breaks_as, 10.0, 55.0, 2.2)
-		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.SMOKE, global_position + Vector3.UP, _way, 12, _breaks_as, 5.0, 60.0, 2.0)
-	queue_free()

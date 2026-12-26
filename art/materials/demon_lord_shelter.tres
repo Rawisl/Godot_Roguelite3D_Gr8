@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ba86aix25daxh"]
+
+[ext_resource type="Shader" uid="uid://boen17lc163iw" path="res://art/shaders/demon_lord_shelter.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/fill_color = Color(0.05, 0.16, 0.34, 0.85)
+shader_parameter/line_color = Color(0.45, 0.85, 1, 1)

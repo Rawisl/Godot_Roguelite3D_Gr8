@@ -15,6 +15,8 @@ var origin: Vector3
 var way := Vector3.FORWARD
 ## Radius of a circle or a cone, length of a strip.
 var reach: float
+## Metres round the middle of a circle that are safe, 0 for none.
+var inner := 0.0
 var width := 0.0
 var arc_deg := 0.0
 
@@ -26,6 +28,13 @@ static func circle(centre: Vector3, radius: float) -> DemonArea:
 	area.shape = Shape.CIRCLE
 	area.origin = centre
 	area.reach = radius
+	return area
+
+
+## A circle with a safe middle.
+static func ring(centre: Vector3, hole: float, radius: float) -> DemonArea:
+	var area := circle(centre, radius)
+	area.inner = hole
 	return area
 
 
@@ -54,7 +63,8 @@ func touches(point: Vector3, radius: float) -> bool:
 	var to := Vector2(point.x - origin.x, point.z - origin.z)
 	var gap := to.length()
 	if shape == Shape.CIRCLE:
-		return gap <= reach + radius
+		# Who stands in the hole is safe, though its rim is touched.
+		return gap <= reach + radius and (inner <= 0.0 or gap > inner)
 	var ahead := to.dot(Vector2(way.x, way.z))
 	if shape == Shape.LINE:
 		var aside := absf(to.cross(Vector2(way.x, way.z)))
@@ -78,11 +88,14 @@ func point_at(share: float, side: float) -> Vector3:
 			return origin + way * reach * share + right * width * 0.45 * side
 		Shape.CONE:
 			return origin + way.rotated(Vector3.UP, deg_to_rad(arc_deg) * 0.45 * side) * reach * sqrt(share)
-	return origin + Vector3.FORWARD.rotated(Vector3.UP, PI * side) * reach * 0.92 * sqrt(share)
+	return origin + Vector3.FORWARD.rotated(Vector3.UP, PI * side) * lerpf(inner, reach * 0.92, sqrt(share))
 
 
 ## Marks the ground in red for the wind-up.
 func mark(seconds: float) -> void:
+	if inner > 0.0:
+		EventBus.band_telegraph_started.emit(_kind, origin, inner, reach, seconds)
+		return
 	if shape == Shape.CIRCLE:
 		EventBus.telegraph_started.emit(_kind, origin, reach, seconds)
 		return

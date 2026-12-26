@@ -13,6 +13,8 @@ var is_dot := false
 var push := 0.0
 ## Bodies it leaves alone: a blow that lasts adds those it has hit already.
 var spared: Array[Node3D] = []
+## Meant for the commander alone: towers and the barrier are left out of it.
+var is_duel := false
 var _source: WeakRef
 
 
@@ -37,6 +39,8 @@ func land_in(tree: SceneTree, area: DemonArea) -> Array[Node3D]:
 		if hero != null and not spared.has(hero) and area.touches(hero.global_position, Enemy.HERO_HIT_RADIUS):
 			hero.call(&"take_damage", _hit(1.0, _source.get_ref(), hero.global_position - area.origin, push))
 			hits.append(hero)
+	if is_duel:
+		return hits
 	for node in tree.get_nodes_in_group(&"tower"):
 		var tower := node as Tower
 		if tower != null and not spared.has(tower) and tower.health.hp > 0 and area.touches(tower.global_position, DemonEnemy.FOOTING):

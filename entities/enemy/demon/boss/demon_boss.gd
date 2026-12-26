@@ -187,6 +187,17 @@ func _enter_stage(new_stage: int) -> void:
 	_on_stage(stage)
 
 
+## Share of its HP a stage begins at, 1 for the first and for one that begins some other way.
+func stage_line(number: int) -> float:
+	var lines := boss().stages
+	return lines[number - 2] if number >= 2 and lines.size() >= number - 1 else 1.0
+
+
+## Puts it into a stage that does not begin by its HP, for the lab and the tests. Override.
+func put_in_stage(_number: int) -> void:
+	pass
+
+
 ## The fight enters a stage. The running move goes on. Override.
 func _on_stage(_new_stage: int) -> void:
 	pass
@@ -679,6 +690,11 @@ func _sound_blow() -> void:
 #region The turn of its fight
 func break_style() -> StringName:
 	return data.id if data != null else &""
+
+
+## Which shot of its scene its turn is taken with. Override for one that turns more than once.
+func turn_shot() -> StringName:
+	return &"TURN_SHOT"
 
 
 func break_burst_at() -> float:

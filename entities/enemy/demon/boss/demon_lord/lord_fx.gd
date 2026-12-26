@@ -6,15 +6,12 @@ extends RefCounted
 
 const BladeGlow := preload("res://entities/enemy/demon/boss/abyss_duelist/blade_glow.gd")
 const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
-const LordRuin := preload("res://entities/enemy/demon/boss/demon_lord/lord_ruin.gd")
 const MAGIC := preload("res://art/vfx/demon/looks/lord_magic.tres")
 const SPIKES := preload("res://art/vfx/demon/looks/lord_spikes.tres")
 const WINGS := preload("res://art/vfx/demon/looks/lord_void.tres")
-const CHAINS := preload("res://art/vfx/demon/looks/lord_chain.tres")
-const DRAGON := preload("res://art/vfx/demon/looks/lord_dragonfire.tres")
 const WING_POOL := preload("res://art/materials/demon_lord_wing_fire.tres")
-## Pools of the wings and of the dragon burn violet, the lord's own crimson.
-const VIOLET_POOLS: Array[StringName] = [&"wing_glide", &"shade_black"]
+## Pools of the wings burn violet, the lord's own crimson.
+const VIOLET_POOLS: Array[StringName] = [&"wing_glide"]
 
 ## Hilt and point of its greatsword, each fist, its breast and the edge of its left wing, each in the space of its part.
 const HILT := Vector3(-0.05, -0.1, 0.4)
@@ -27,10 +24,9 @@ const WING_ROOT := Vector3(0.2, 0.3, 0.0)
 const WING_TIP := Vector3(6.1, 1.4, -1.2)
 ## Metres over the ground a trail is drawn at the height of its arm.
 const SWEEP_HEIGHT := 1.8
-## Metres from its feet to each fist as they come down, to the side and ahead, and to its sword as it is planted.
+## Metres from its feet to each fist as they come down, to the side and ahead.
 const FIST_SIDE := 1.1
 const FIST_AHEAD := 2.6
-const SWORD_AHEAD := 2.2
 ## Seconds before a blow lands its fire is drawn in: the arm is on its way by then (DemonLordModel.THROW_LEAD).
 const LEAD := 0.09
 ## A blow in the lord's chain is thicker and brighter, not fuller.
@@ -41,7 +37,8 @@ var _fires: Dictionary[String, AbyssBladeFire] = {}
 var _wing_trails: Array[AbyssTrail] = []
 var _wake: Array[AbyssSparks] = []
 var _dash_fire: AbyssBlaze
-var _bolts := 0
+## Seconds until the breath sets the next ground on fire.
+var _breath_clock := 0.0
 
 
 func _init(p_lord: DemonLord) -> void:
@@ -70,19 +67,16 @@ func windup(m: DemonBossMove, _area: DemonArea) -> void:
 		&"armour_stomp":
 			fists(m, look())
 			lord.sound(&"fists_windup", lord.feet(), 0.85 / m.windup)
-		&"pounce", &"ruin_landing":
+		&"pounce":
 			fists(m, WINGS)
 			lord.sound(&"fists_windup", lord.feet(), 0.85 / m.windup)
 		&"lord_chain":
 			_coil(m.windup)
 			lord.sound(&"chain_windup", lord.feet(), 1.0 / m.windup)
-		&"cage_bolt":
-			hand_fire("ForeL", FIST_L, m.windup, 0.9, CHAINS)
-			lord.charge_on("ForeL", m.windup, 1.4, FIST_L)
-		&"throne_of_fire":
-			sword_fire(m.windup, 1.5, true)
-			sign_under(look(), 7.5, m.windup + 0.35)
-			lord.sound(&"plant_windup", lord.feet(), 1.5 / m.windup)
+		&"lord_charge":
+			sword_fire(m.windup, 1.2, true)
+			AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 1.4 - lord._facing() * 1.8, 2.8, m.windup, 16, look())
+			lord.sound(&"charge_windup", lord.feet(), 1.1 / m.windup)
 		&"wing_glide", &"black_apocalypse":
 			_light_wings(m.windup)
 			AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 4.5 - lord._facing(), 4.5, m.windup, 24, WINGS)
@@ -91,15 +85,13 @@ func windup(m: DemonBossMove, _area: DemonArea) -> void:
 		_:
 			lord.charge_on("ForeL", m.windup, 1.5, FIST_L)
 			lord.charge_on("ForeR", m.windup, 1.5, FIST_R)
-	# The cracks of its breast light up as it calls.
-	if lord.ritual.is_rite(m.id):
-		lord.charge_on("Body", m.windup, 1.4, BREAST)
 
 
 ## The greatsword catches fire, drawn into the steel in the last moment and let go with the blow.
 func sword_fire(seconds: float, strength: float, runs_up: bool, from: float = 0.0) -> void:
 	var fire := _fire_of("Weapon", HILT, POINT, false)
 	if fire != null:
+		fire.wear(look())
 		fire.catching_from(from).charge(maxf(seconds - LEAD, 0.05), strength * _weight(), runs_up)
 
 
@@ -177,15 +169,9 @@ func hit(m: DemonBossMove, area: DemonArea) -> void:
 			# What slows whoever stood there: dust and dull light that crawls out low over the ground.
 			_creep(area)
 			lord.sound(&"fists_impact", area.origin)
-		&"throne_of_fire":
-			_plant(area, m.pool_seconds)
 		&"pounce":
 			pound(WINGS, area.reach * 1.2, 1.35)
 			lord.sound(&"pounce_impact", area.origin)
-		&"cage_bolt":
-			_bolt(area)
-		&"shade_brood":
-			egg_lands(area.origin)
 
 
 ## The sword comes down through the air, and its force runs on along the ground, which splits after it.
@@ -205,13 +191,15 @@ func _cleave(area: DemonArea) -> void:
 ## One great sickle at the height of its waist. The dust it drives before it goes out in a fan.
 func _sweep(area: DemonArea) -> void:
 	var over := area.origin + Vector3.UP * SWEEP_HEIGHT
-	AbyssBlade.sweep(level(), over, area.way, area.reach, area.arc_deg, look(), 2.5, 0.85 * _weight(), 4.0, 0.17).linger(0.3) \
+	var round_deg := area.arc_deg if area.shape == DemonArea.Shape.CONE else 340.0
+	var way := area.way if area.shape == DemonArea.Shape.CONE else lord._facing()
+	AbyssBlade.sweep(level(), over, way, area.reach, round_deg, look(), 2.5, 0.85 * _weight(), 4.0, 0.17).linger(0.3) \
 			.with_embers(26, 10.0).with_chips(22, 11.0)
-	AbyssScar.arc(level(), area.origin, area.way, area.reach * 0.88, area.arc_deg * 0.95, look(), 0.9, 0.17).with_dust(8, 8).smoulder(0.7)
+	AbyssScar.arc(level(), area.origin, way, area.reach * 0.88, round_deg * 0.95, look(), 0.9, 0.17).with_dust(8, 8).smoulder(0.7)
 	var points := PackedVector3Array()
 	var ways := PackedVector3Array()
 	for i in 12:
-		var out := area.way.rotated(Vector3.UP, deg_to_rad(area.arc_deg) * ((i + 0.5) / 12.0 - 0.5))
+		var out := way.rotated(Vector3.UP, deg_to_rad(round_deg) * ((i + 0.5) / 12.0 - 0.5))
 		points.append(area.origin + out * area.reach * 0.8 + Vector3.UP * 0.25)
 		ways.append((out + Vector3.UP * 0.2).normalized())
 	AbyssSparks.throw_from(level(), AbyssSparks.Kind.SMOKE, points, ways, 16, look(), 6.0, 12.0)
@@ -247,35 +235,6 @@ func _creep(area: DemonArea) -> void:
 	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.03, area.reach, look(), 0.3, 0.6)
 
 
-## The sword goes in, the ground splits from it, and fire runs out to a wall round the lord with one way through.
-func _plant(area: DemonArea, burns: float) -> void:
-	var at := area.origin + lord._facing() * SWORD_AHEAD
-	AbyssFlash.light(level(), at + Vector3.UP * 2.0, look(), 13.0, 6.0, 0.45)
-	AbyssFire.rise(level(), at, 3.2, 0.9, look(), 0.6)
-	AbyssRupture.burst(level(), at, 3.4, 8, look(), 1.2).with_stones(9, 14).with_embers(14, 5).smoulder(burns)
-	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, area.reach, look(), 0.8, 0.45)
-	# Cracks along the fire, each end to end with the next.
-	var starts: Array = []
-	var count := 9
-	for i in count:
-		var turn := deg_to_rad(area.arc_deg) * ((i + 0.5) / count - 0.5)
-		var out := area.way.rotated(Vector3.UP, turn)
-		starts.append([area.origin + out * area.reach * 0.82, out.cross(Vector3.DOWN), area.reach * 0.48])
-	AbyssRupture.from_places(level(), starts, look(), 0.9).smoulder(burns)
-	lord.sound(&"plant_impact", at)
-
-
-## Each of the blows inside the cage lands harder than the one before, with a sound of its own.
-func _bolt(area: DemonArea) -> void:
-	var weight := 0.75 + 0.2 * _bolts
-	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, area.reach * 1.3, CHAINS, 0.7 * weight, 0.35)
-	AbyssRupture.burst(level(), area.origin, area.reach, 5 + _bolts, CHAINS, weight).with_stones(4 + _bolts, 7 + 3 * _bolts).smoulder(0.8)
-	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, area.origin + Vector3.UP * 0.3, Vector3.UP, 14 + 5 * _bolts, CHAINS, 11.0, 60.0, 0.3)
-	AbyssFlash.light(level(), area.origin + Vector3.UP, CHAINS, 8.0, 4.0 * weight, 0.25)
-	lord.sound([&"cage_bolt_1", &"cage_bolt_2", &"cage_bolt_3"][mini(_bolts, 2)], area.origin)
-	_bolts += 1
-
-
 ## The chain has the commander: drawn tight, light running back along it to the hand.
 func chain_catches(caught: Node3D) -> void:
 	var taut := DemonBeam.link(level(), caught, lord, look(), DemonBoss.PULL_TIME, 0.34)
@@ -306,10 +265,6 @@ func burn(pool: DemonPool, area: DemonArea, m: DemonBossMove, seconds: float) ->
 		# It has been burning since the dash went over it.
 		lord.let_be(_dash_fire)
 		_dash_fire = null
-		return
-	if area.shape == DemonArea.Shape.CONE:
-		AbyssBlaze.sector(level(), area.origin, area.way, area.reach, area.arc_deg, look(), seconds)
-		lord.sound(&"throne_fire", area.origin)
 		return
 	AbyssBlaze.strip(level(), area.origin + area.way * 1.2, area.way, area.reach - 1.4, area.width * 0.75, look(), seconds)
 
@@ -386,129 +341,212 @@ func tick(delta: float) -> void:
 #endregion
 
 
-#region Rite
-## Violet threads run from its hands down into the ground.
-func root_hands(seconds: float) -> void:
-	for piece: Array in [["ForeL", FIST_L, -1.0], ["ForeR", FIST_R, 1.0]]:
-		var hand := part(piece[0])
-		if hand == null:
-			continue
-		var foot := Node3D.new()
-		lord.lend(foot, lord.feet() + lord._facing() * 1.6 + lord._facing().cross(Vector3.UP) * 2.4 * piece[2])
-		var thread := DemonBeam.link(level(), hand, foot, MAGIC, seconds, 0.22)
-		thread.wind(preload("res://art/materials/abyss_soft_stream.tres"), MAGIC)
-		# As good as at the fist: the arm hardly turns while it holds the gate.
-		thread.set_lifts(hand.global_basis * (piece[1] as Vector3), Vector3.UP * 0.05)
-		lord.keep(thread)
-
-
-func soul_leaves(at: Vector3) -> void:
-	AbyssSparks.throw(level(), AbyssSparks.Kind.MOTE, at + Vector3.UP * 0.3, Vector3.UP, 8, WINGS, 2.0, 60.0, 0.5)
-	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.2, Vector3.UP, 4, WINGS, 1.2, 40.0, 0.4)
-
-
-## Pressed to one point of light and gone into its breast; the beat of it runs through the whole body.
-func soul_arrives() -> void:
-	var at := lord.breast()
-	lord.ripple(at, 5.0, look())
-	AbyssSparks.gather(level(), at, 1.6, 0.25, 8, look())
-	lord.model().feed_core(0.35)
-	lord.sound(&"soul_absorb", at)
-
-
-func egg_falls(egg: Node3D, seconds: float) -> void:
-	var tail := AbyssFire.bed(9, preload("res://art/materials/abyss_soft_blade_fire.tres"), true)
-	tail.name = "FireTail"
-	egg.add_child(tail)
+#region The rite under the sun
+## The ground at its feet burns: it breaks open and fire stands up all over it.
+func sun_burns_near(area: DemonArea) -> void:
+	var at := area.origin
+	AbyssFlash.light(level(), at + Vector3.UP * 2.0, look(), 15.0, 7.0, 0.45)
+	AbyssRupture.web(level(), at, area.reach, 10, look(), 1.2).with_stones(12, 16).smoulder(1.4)
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, look(), 1.2, 0.4)
 	for i in 9:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 9.0)
+		AbyssFire.rise(level(), at + out * area.reach * (0.45 if i % 3 == 0 else 0.78), 3.4, 1.0, look(), 0.6)
+	lord.sound(&"sun_burn", at)
+
+
+## All but the ground at its feet burns, out to where it ends.
+func sun_burns_far(area: DemonArea) -> void:
+	var at := area.origin
+	AbyssFlash.light(level(), at + Vector3.UP * 3.0, WINGS, 24.0, 7.0, 0.5)
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, WINGS, 1.6, 0.7)
+	var starts: Array = []
+	var points := PackedVector3Array()
+	var ways := PackedVector3Array()
+	for i in 26:
 		var out := Vector3.BACK.rotated(Vector3.UP, i * 2.4)
-		AbyssFire.set_tongue(tail, i, Vector3.UP * (0.7 + 0.18 * i) + out * 0.4 * (1.0 - i / 9.0), Vector3.UP, out, 2.6 - 0.12 * i, 0.9, 1.0 - i * 0.07)
-	LordRitual.BROOD_LOOK.paint(tail)
-	for kind: AbyssSparks.Kind in [AbyssSparks.Kind.EMBER, AbyssSparks.Kind.SMOKE]:
-		var trail := AbyssSparks.stream(egg, kind, 16 if kind == AbyssSparks.Kind.EMBER else 6, LordRitual.BROOD_LOOK)
-		trail.position = Vector3.UP
-		trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		trail.emission_sphere_radius = 0.4
-		trail.initial_velocity_max = 1.5
-		trail.flow(true)
-	lord.sound(&"egg_fall", egg.global_position, 0.6 / maxf(seconds, 0.1))
+		var place := at + out * sqrt(lerpf(pow(area.inner + 1.0, 2.0), pow(area.reach * 0.9, 2.0), (i + 0.5) / 26.0))
+		points.append(place + Vector3.UP * 0.2)
+		ways.append((Vector3.UP + out * 0.3).normalized())
+		if i % 2 == 0:
+			starts.append([place, out.cross(Vector3.UP), 3.4])
+		else:
+			AbyssFire.rise(level(), place, 3.6, 1.1, WINGS, 0.6)
+	AbyssRupture.from_places(level(), starts, WINGS, 1.0).with_stones(12, 14).smoulder(1.2)
+	AbyssSparks.throw_from(level(), AbyssSparks.Kind.EMBER, points, ways, 40, WINGS, 11.0, 40.0)
+	AbyssSparks.throw_from(level(), AbyssSparks.Kind.SMOKE, points, ways, 24, WINGS, 4.0, 60.0)
+	lord.sound(&"sun_burst", at)
 
 
-func egg_lands(at: Vector3) -> void:
-	var colours := LordRitual.BROOD_LOOK
-	AbyssShock.roll(level(), at + Vector3.UP * 0.05, 3.0, colours, 0.6, 0.4)
-	AbyssRupture.burst(level(), at, 1.6, 5, colours, 0.7).with_stones(4, 7).smoulder(0.9)
-	# Low, and drawn in round the shell as it dies: the egg must be seen.
-	AbyssFire.rise(level(), at, 1.1, 1.0, colours, 0.55)
-	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, at + Vector3.UP * 0.15, Vector3.RIGHT, 6, colours, 3.0, 180.0, 0.6)
-	lord.sound(&"egg_land", at)
+## What the eye sends out over the field: a low wave from the lord.
+func look_goes_out(reach: float) -> void:
+	AbyssShock.roll(level(), lord.feet() + Vector3.UP * 0.05, minf(reach, 24.0), MAGIC, 1.0, 0.45)
+	AbyssFlash.light(level(), lord.breast(), MAGIC, 22.0, 6.0, 0.35)
 
 
-func bolts_fallen() -> int:
-	return _bolts
+## Dust and sparks are drawn in over the ground.
+func pit_draws(reach: float, hole: float) -> void:
+	AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 0.6, reach * 0.55, 0.7, 22, WINGS)
+	AbyssSparks.gather(level(), lord.feet() + Vector3.UP * 0.4, hole, 0.5, 14, look())
 
 
-func blade_comes_first() -> void:
-	_bolts = 0
+func pit_bursts(area: DemonArea) -> void:
+	var at := area.origin
+	AbyssFlash.light(level(), at + Vector3.UP * 2.0, WINGS, 17.0, 8.0, 0.5)
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach * 1.1, WINGS, 1.5, 0.45)
+	AbyssRupture.burst(level(), at, area.reach, 11, look(), 1.3).with_stones(14, 22).with_crystals(16, Vector3.ZERO, 2.2).crystals_of(SPIKES) \
+			.with_embers(22, 8).smoulder(1.6)
+	AbyssFire.rise(level(), at, 6.5, 1.8, WINGS, 0.8)
+	lord.sound(&"pit_burst", at)
+
+
+## Cracks run out from it, crystal in each.
+func rifts_open(strips: Array[DemonArea]) -> void:
+	for i in strips.size():
+		var strip := strips[i]
+		AbyssRupture.along(level(), strip.origin, strip.way, strip.reach, WINGS, 1.0, 0.2).with_stones(4, 6) \
+				.with_crystals(6, strip.way, 1.7).crystals_of(SPIKES).smoulder(1.2)
+	AbyssFlash.light(level(), lord.feet() + Vector3.UP * 1.5, WINGS, 13.0, 6.0, 0.35)
+	AbyssShock.roll(level(), lord.feet() + Vector3.UP * 0.05, 6.0, WINGS, 0.8, 0.35)
+	lord.sound(&"rift_open", lord.feet())
 #endregion
 
 
-#region Its last move
-func net(spots: Array[Array], m: DemonBossMove) -> void:
-	var ruin := LordRuin.new()
-	level().add_child(ruin)
-	ruin.spread(spots, m.size, m.windup, lord.own().ruin_stagger, look())
-	lord.keep(ruin)
+#region Finishers
+## Chains shoot out low over the fan and are drawn back.
+func chains_fan(area: DemonArea) -> void:
+	for i in 9:
+		var out := area.way.rotated(Vector3.UP, deg_to_rad(area.arc_deg) * ((i + 0.5) / 9.0 - 0.5))
+		var links := preload("res://entities/enemy/demon/boss/demon_lord/lord_links.tscn").instantiate() as LordLinks
+		lord.lend(links, area.origin)
+		links.colour(look())
+		links.throw_at(lord, Vector3.UP * 1.6 + out * 1.4, area.origin + out * area.reach * (0.96 if i % 2 == 0 else 0.8) + Vector3.UP * 0.5, null, 0.6)
+	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, 7.0, look(), 0.9, 0.35)
+	AbyssFlash.light(level(), area.origin + area.way * 4.0 + Vector3.UP * 1.5, look(), 13.0, 5.0, 0.35)
+	lord.sound(&"chains_fan", area.origin + area.way * 4.0)
 
 
-## All circles of one layer burst at once: one broken ground and one crop of crystal for the lot, leaning out from the
-## middle of the net.
-func ruin_bursts(areas: Array[DemonArea], middle: Vector3) -> void:
-	if areas.is_empty():
+func goes_dark() -> void:
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, lord.feet() + Vector3.UP * 2.4, Vector3.UP, 18, WINGS, 4.0, 85.0, 1.6)
+	AbyssShock.roll(level(), lord.feet() + Vector3.UP * 0.05, 5.0, WINGS, 0.8, 0.4)
+
+
+## The last flash is another colour, and brighter: now.
+func eyes_flash(at: Vector3, is_last: bool) -> void:
+	var colours := look() if is_last else WINGS
+	AbyssFlash.light(level(), at, colours, 16.0 if is_last else 10.0, 9.0 if is_last else 4.5, 0.4 if is_last else 0.3)
+	lord.ripple(at, 9.0 if is_last else 4.0, colours)
+#endregion
+
+
+#region The true body
+## The greatsword burns in the colour of the cut that comes.
+func sword_in(colours: DemonFxLook, seconds: float) -> void:
+	var fire := _fire_of("Weapon", HILT, POINT, false)
+	if fire == null:
 		return
-	var starts: Array = []
+	fire.wear(colours)
+	fire.charge(maxf(seconds - LEAD, 0.05), 1.3, true)
+
+
+## A cut all round: far off as a wide ring of steel, at its feet as the sword that goes into the ground.
+func slash(area: DemonArea, is_far: bool, colours: DemonFxLook) -> void:
+	var at := area.origin
+	if is_far:
+		AbyssBlade.sweep(level(), at + Vector3.UP * SWEEP_HEIGHT, lord._facing(), area.reach, 340.0, colours, 4.0, 1.0, 4.0, 0.2).linger(0.3) \
+				.with_embers(26, 12.0).with_chips(14, 11.0)
+		AbyssScar.arc(level(), at, lord._facing(), area.reach * 0.8, 330.0, colours, 0.9, 0.2).with_dust(8, 8).smoulder(0.7)
+		AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, colours, 0.8, 0.4)
+		return
+	AbyssRupture.burst(level(), at, area.reach, 9, colours, 1.1).with_stones(8, 12).with_crystals(8, Vector3.ZERO, 1.8).crystals_of(SPIKES).smoulder(1.0)
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, colours, 1.1, 0.35)
+	AbyssFire.rise(level(), at, 3.6, 1.6, colours, 0.5)
+	AbyssFlash.light(level(), at + Vector3.UP * 1.5, colours, 11.0, 5.0, 0.3)
+
+
+func echo_dashes(area: DemonArea) -> void:
+	AbyssScar.line(level(), area.origin, area.way, area.reach, WINGS, 1.6, 0.2).with_dust(6, 6).smoulder(0.6)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, area.origin + Vector3.UP, area.way, 8, WINGS, 8.0, 20.0, 0.6)
+
+
+func echo_strikes(area: DemonArea) -> void:
+	AbyssRupture.burst(level(), area.origin, area.reach, 8, WINGS, 0.9).with_stones(5, 8).smoulder(0.9)
+	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, area.reach, WINGS, 1.0, 0.35)
+	AbyssFlash.light(level(), area.origin + Vector3.UP * 1.5, WINGS, 10.0, 4.0, 0.3)
+	lord.sound(&"echo_strike", area.origin)
+
+
+## The ring that runs out from where it came down.
+func wave_runs_out(area: DemonArea) -> void:
+	AbyssShock.roll(level(), area.origin + Vector3.UP * 0.05, area.reach, WINGS, 1.7, 0.45)
 	var points := PackedVector3Array()
-	for area in areas:
-		var out := (area.origin - middle) * Vector3(1.0, 0.0, 1.0)
-		out = out.normalized() if out.length_squared() > 0.1 else Vector3.BACK
-		for i in 3:
-			starts.append([area.origin, out.rotated(Vector3.UP, TAU * i / 3.0), area.reach * 0.85])
-		points.append(area.origin)
-	var ground := AbyssRupture.from_places(level(), starts, look(), 1.0).with_stones(mini(areas.size() * 2, 16), mini(areas.size() * 3, 30)).smoulder(0.8)
-	ground.crystals_of(SPIKES)
-	for i in areas.size():
-		var out := (areas[i].origin - middle) * Vector3(1.0, 0.0, 1.0)
-		out = out.normalized() if out.length_squared() > 0.1 else Vector3.ZERO
-		ground.with_cluster(areas[i].origin + out * 0.4, (Vector3.UP + out * 0.35).normalized(), randf_range(1.9, 2.6), 0.02 + 0.02 * (i % 3))
 	var ways := PackedVector3Array()
-	for point in points:
-		ways.append(Vector3.UP)
-	AbyssSparks.throw_from(level(), AbyssSparks.Kind.SMOKE, points, ways, mini(areas.size() * 2, 20), SPIKES, 4.0, 45.0)
-	AbyssSparks.throw_from(level(), AbyssSparks.Kind.EMBER, points, ways, mini(areas.size() * 3, 30), SPIKES, 11.0, 45.0)
-	lord.sound(&"ruin_blast", middle)
+	for i in 14:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 14.0)
+		points.append(area.origin + out * lerpf(area.inner, area.reach, 0.4) + Vector3.UP * 0.2)
+		ways.append((out + Vector3.UP * 0.4).normalized())
+		if i % 2 == 0:
+			AbyssFire.rise(level(), area.origin + out * lerpf(area.inner, area.reach, 0.5), 2.8, 1.0, WINGS, 0.5)
+	AbyssSparks.throw_from(level(), AbyssSparks.Kind.CHIP, points, ways, 20, WINGS, 9.0, 30.0)
+	AbyssSparks.throw_from(level(), AbyssSparks.Kind.SMOKE, points, ways, 16, WINGS, 6.0, 30.0)
+	lord.sound(&"wave_out", area.origin)
 
 
-## It comes down after a wave; the last time everything it has left goes into the ground.
-func ruin_lands(is_last: bool) -> void:
-	pound(WINGS, 7.5 if is_last else 5.0, 1.6 if is_last else 1.2)
-	lord.sound(&"ruin_last" if is_last else &"pounce_impact", lord.feet())
-	if not is_last:
+## A beam out of its breast to the end of the ground it burns: a wide violet one round a white one.
+func breath_starts(tip: Node3D, seconds: float, width: float) -> void:
+	for piece: Array in [[width * 0.95, WINGS], [width * 0.35, MAGIC]]:
+		var beam := DemonBeam.link(level(), lord, tip, piece[1], seconds + 0.1, piece[0])
+		beam.flow_speed = 26.0
+		beam.set_lifts(Vector3.UP * 3.4, Vector3.UP * 0.5)
+		lord.keep(beam)
+	_breath_clock = 0.0
+	AbyssFlash.light(level(), lord.breast(), WINGS, 16.0, 7.0, 0.5)
+
+
+## The ground it goes over catches fire behind it.
+func breath_burns(area: DemonArea, delta: float) -> void:
+	_breath_clock -= delta
+	if _breath_clock > 0.0:
 		return
-	AbyssShock.roll(level(), lord.feet() + Vector3.UP * 0.05, 14.0, WINGS, 1.3, 0.7)
-	AbyssRupture.burst(level(), lord.feet(), 7.0, 11, look(), 1.3).with_stones(14, 24).with_crystals(26, Vector3.ZERO, 2.4).crystals_of(SPIKES) \
-			.with_embers(24, 8).smoulder(2.4)
-	AbyssFlash.light(level(), lord.feet() + Vector3.UP * 3.0, look(), 20.0, 8.0, 0.7)
-	lord.model().feed_core(0.7)
+	_breath_clock = 0.12
+	for share: float in [0.3, 0.62, 0.95]:
+		var at := area.origin + area.way * area.reach * share
+		AbyssFire.rise(level(), at, 2.4, 0.9, WINGS, 0.5)
+	AbyssScar.line(level(), area.origin, area.way, area.reach, WINGS, 0.8, 0.05).smoulder(0.5)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, area.origin + area.way * area.reach + Vector3.UP * 0.4, Vector3.UP, 6, WINGS, 9.0, 60.0, 0.4)
 
 
-## What is left of its power is drawn back into its breast.
-func power_returns(seconds: float) -> void:
-	AbyssSparks.gather(level(), lord.breast(), 6.0, seconds, 34, look())
-	lord.sound(&"power_return", lord.feet())
+## Everything is drawn in to it, more and more.
+func ruin_gathers(share: float) -> void:
+	AbyssSparks.gather(level(), lord.breast(), lerpf(7.0, 14.0, share), 0.8, 20 + roundi(20.0 * share), look())
+	lord.model().feed_core(0.25 + 0.3 * share)
+
+
+func ruin_breaks(area: DemonArea) -> void:
+	sun_burns_far(area)
+	var at := area.origin
+	AbyssShock.roll(level(), at + Vector3.UP * 0.05, area.reach, look(), 2.2, 0.8)
+	AbyssRupture.web(level(), at, 14.0, 12, look(), 1.5).with_stones(18, 24).smoulder(2.4)
+	AbyssFlash.light(level(), at + Vector3.UP * 4.0, look(), 28.0, 9.0, 0.8)
+	lord.sound(&"ruin_last", at)
+
+
+## Worn out, on its knee.
+func pants() -> void:
+	AbyssSparks.throw(level(), AbyssSparks.Kind.SMOKE, lord.breast() + Vector3.DOWN * 1.2, lord._facing() + Vector3.UP, 4, look(), 1.4, 35.0, 0.4)
+	lord.sound(&"breath", lord.global_position)
 #endregion
 
 
 #region Stages
+## A plate is torn off its side.
+func plate_goes(at: Vector3, way: Vector3) -> void:
+	AbyssFlash.light(level(), at, look(), 12.0, 5.0, 0.35)
+	lord.ripple(at, 5.0, look())
+	AbyssSparks.throw(level(), AbyssSparks.Kind.CHIP, at, way + Vector3.UP * 0.4, 22, look(), 11.0, 55.0, 0.8)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, at, way + Vector3.UP * 0.3, 24, look(), 12.0, 60.0, 0.7)
+	AbyssShock.roll(level(), lord.feet() + Vector3.UP * 0.05, 5.0, look(), 0.8, 0.4)
+
+
 ## Its armour gives way: light in the cracks (DemonLordModel.strain), and embers forced out of them.
 func armour_cracks(seconds: float) -> void:
 	var heart := lord.feet() + Vector3.UP * 3.6
@@ -551,7 +589,7 @@ func part(part_name: String) -> Node3D:
 
 ## Thicker while the lord strings its blows together.
 func _weight() -> float:
-	return COMBO_WEIGHT if lord.move != null and lord.move.id == &"lord_combo" else 1.0
+	return COMBO_WEIGHT if lord.move != null and lord.move.id == &"lord_slashes" else 1.0
 
 
 ## The fire of its sword or of a fist, made the first time it burns.

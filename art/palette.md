@@ -154,6 +154,9 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | action_icons | cáo chỉ huy chụp từ model, viền ngoài `#140B06`; Lướt: bóng mờ `#96E1FA` và `#5ABEEB`, vệt gió `#FFF0CE`; Khiêu khích: vầng nổ tiếng hét `#EC3E22`, lòng `#FFB048` | Icon nút Lướt và Khiêu khích trên PC, điện thoại và lúc hướng dẫn tặng chiêu | `art/icons/dash_icon.png`, `art/icons/battle_cry_icon.png` |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
+| lord_compass | `#409EFF` vòng, `#0F338C` dải, `#FF7329` mũi chỉ | Vòng dưới chân Quỷ vương ở phase giáp: cung sáng là phía cần đứng để đánh. Xanh lam để không lẫn với `danger`. Phía sau boss hoặc đá vẫn hiện mờ 30%. Chỉnh ở `art/materials/demon_lord_compass.tres`; bán kính, góc cung và thời gian mở ở `data/bosses/demon/demon_lord.tres` (nhóm Armour) |
+| lord_sun | trong `#FF2924`, ngoài `#9E3DFF`, nghỉ `#6B3D99` | Quầng của mặt trời đen trên đầu Quỷ vương ở phase 2: đỏ là sắp cháy vùng gần, tím là sắp cháy vùng xa. Vùng cháy trên đất vẫn dùng `danger`. `art/materials/demon_lord_sun.tres` |
+| lord_shelter | `#73D9FF` viền, `#0D2957` 85% nền | Dải an toàn sau cột đá khi boss tung đòn cột chặn được. Cùng họ xanh lam với `lord_compass`: xanh là chỗ nên đứng. `art/materials/demon_lord_shelter.tres` |
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
@@ -1101,7 +1104,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | abyss_duelist_fence | lấy từ look của vòng, lúc nổi giận lấy từ look `abyss` | Màn lửa và kiếm cắm quanh vòng Thách đấu, dây lửa giữ người ra ngoài | `art/materials/abyss_duelist_fence.tres` (`calm_height`, `wrath_height`, `strength`), `abyss_duelist_ring_sword.tres`, `entities/enemy/demon/boss/abyss_duelist/duel_look.tres` |
 | abyss_duelist_echo | thân `#1F053D`, viền `#CC66FF` | Ảnh kiếm | `art/materials/abyss_duelist_echo.tres` |
 | demon_lord_plate | `#262133` | Giáp của Chúa quỷ | `art/materials/demon_lord_plate.tres` |
-| demon_lord_spirit | thân `#17052B` 72%, viền `#B847FF` | Bóng rồng Chúa quỷ gọi | `art/materials/demon_lord_spirit.tres` (`wind`, `bends`, `wind_speed`) |
+| demon_lord_spirit | thân `#17052B` 72%, viền `#B847FF` | Dư ảnh của Chúa quỷ | `art/materials/demon_lord_spirit.tres` (`wind`, `bends`, `wind_speed`) |
 | demon_lord_fire | khe lửa `#B81252`, tim lửa `#FFC2DB`, đất cháy `#0D030A` 66% | Mặt đất cháy do kiếm Chúa quỷ | `art/materials/demon_lord_fire.tres` (`rim_width`, `detail`) |
 | demon_lord_wing_fire | khe lửa `#9E33FF`, tim lửa `#F5DBFF`, đất cháy `#09030F` 66% | Mặt đất cháy do cánh và bóng rồng | `art/materials/demon_lord_wing_fire.tres` (`rim_width`, `detail`) |
 | demon_lord_shadow | viền `#9429F2`, nền `#05000A` 72% | Bóng đổ khi Chúa quỷ nhảy lên | `art/materials/demon_lord_shadow.tres` |
@@ -1201,13 +1204,9 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | demon_lord_links | sắt `#333040`, ánh lấy từ look | Mắt xích của Chúa quỷ | `art/materials/demon_lord_links.tres` (`spacing`, `pace`, `ember`) |
 | demon_lord_eye | lòng `#1C0526`, mống `#A80F4D`, con ngươi `#FFC2DB` | Mắt vực thẳm | `art/materials/demon_lord_eye_ball.tres`, `demon_lord_eye_iris.tres`, `demon_lord_eye_core.tres` |
 | demon_lord_warp | rìa `#A80F4D` | Méo hình khi trúng Mắt vực thẳm | `art/materials/demon_lord_warp.tres` (`strength`) |
-| demon_lord_ruin | đỏ lấy từ look, đã nổ `#B840FF` | Lưới vòng của Tận thế | `art/materials/demon_lord_ruin.tres` (`line_width`) |
 | demon_lord_soul | lấy từ look `void` | Linh hồn bị hút | `art/materials/demon_lord_soul.tres` (`size`) |
-| demon_lord_double | nhân `#9E8CD9`, viền `#B88CFF` | Thân Chúa quỷ giả | `art/materials/demon_lord_double.tres` (`solid`) |
 | abyss_blaze | lấy từ look của chiêu | Lửa đứng trên đất: vệt chém, vòng lửa, vệt lướt | `art/materials/abyss_blaze.tres` (`pace`, `white_to`, `black_from`) |
 | abyss_portal | lấy từ look của chiêu | Khe nứt không gian | `art/materials/abyss_portal.tres` (`widest`, `ragged`) |
-| demon_lord_double_rim | viền `#B88CFF`, nền `#331459` | Viền Chúa quỷ giả | `art/materials/demon_lord_double_rim.tres` |
-| demon_lord_cage_ring | viền `#F2420F`, nền `#0D0504` 50% | Đất cháy trong lồng xích của Chúa quỷ | `art/materials/demon_lord_cage_ring.tres` |
 | demon_lord_ash | vết nứt và mép cháy `#A80F4D`, tim lửa `#FFC2DB` | Thân Chúa quỷ khi chết, cháy thành tro | `art/materials/demon_lord_ash.tres` (`detail`, `edge_width`) |
 | abyss_soft | lấy từ look của chiêu (look có bật `soft`) | Lửa, khói, vệt chém, sóng, vết nứt, tia dạng mềm của Chúa quỷ | `art/materials/abyss_soft_*.tres`, màu theo nhiệt ở `art/shaders/abyss_vapour.gdshaderinc` |
 | abyss_soft_stone | đá `#1A161F`, ánh `#4D4259` | Đá bật lên quanh đòn của Chúa quỷ | `art/materials/abyss_soft_stone.tres` (`veins`, `foot_heat`) |

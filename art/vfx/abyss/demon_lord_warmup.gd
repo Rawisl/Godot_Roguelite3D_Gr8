@@ -6,12 +6,13 @@ const MATERIALS := "res://art/materials/%s.tres"
 
 
 func get_warmup_nodes() -> Array[Node]:
-	var nodes: Array[Node] = [_many(PlaneMesh.new(), "demon_lord_ruin"), _many(BoxMesh.new(), "demon_lord_links"),
+	var nodes: Array[Node] = [_many(BoxMesh.new(), "demon_lord_links"),
 			_many(AbyssShapes.shard(), "brood_queen_ward_mote"), _body(AbyssShapes.strands(), "abyss_soft_stream")]
-	for piece: String in ["abyss_portal", "demon_lord_soul", "demon_lord_fire", "demon_lord_seal"]:
+	for piece: String in ["abyss_portal", "demon_lord_soul", "demon_lord_fire", "demon_lord_seal", "demon_lord_compass", "demon_lord_sun",
+			"demon_lord_shelter"]:
 		nodes.append(_body(QuadMesh.new(), piece))
 	for piece: String in ["demon_lord_links", "demon_lord_armour_cracks", "demon_lord_cape", "demon_lord_ash", "demon_lord_eye_ball",
-			"demon_lord_spirit"]:
+			"demon_lord_spirit", "dark_point_stone"]:
 		nodes.append(_body(BoxMesh.new(), piece))
 	return nodes
 
