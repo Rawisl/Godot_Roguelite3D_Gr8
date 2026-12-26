@@ -7,12 +7,10 @@
 const int CRACK_STEPS = 6;
 
 // How far to shift what is painted at this spot, in metres. lean: metres the look goes sideways for each metre down.
-vec2 crack_shift(vec2 lean, float deep, Spot spot) {
-	if (deep <= 0.0) {
-		return vec2(0.0);
-	}
-	float above = depth_below(vec2(0.0), spot);
-	if (above <= 0.0) {
+// above: how deep the spot itself lies, which the caller has looked up already. No shift, and what the caller found
+// there holds.
+vec2 crack_shift(vec2 lean, float deep, float above, Spot spot) {
+	if (deep <= 0.0 || above <= 0.0) {
 		return vec2(0.0);
 	}
 	float last = 0.0;

@@ -51,7 +51,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/lesson_intro.tscn" id="63_lessonintro"]
-[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_pointer.tscn" id="66_bpointer"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_pointer.tscn" id="66_beginner_pointer"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_hint.tscn" id="67_bhint"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_card_kinds.tscn" id="70_bkinds"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/beginner_gift.tscn" id="71_bgift"]
@@ -482,7 +482,7 @@ script = ExtResource("75_bmouse")
 [node name="BeginnerViewToast" parent="Root" instance=ExtResource("74_bview")]
 layout_mode = 1
 
-[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "weapon_cell", "weapon_wheel", "status_plate", "wave_clock", "kinds_card") instance=ExtResource("66_bpointer")]
+[node name="BeginnerPointer" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "active_slots", "fortress_repair", "fortress_bar", "commander_status", "avatar", "character_panel", "weapon_cell", "weapon_wheel", "status_plate", "wave_clock", "kinds_card") instance=ExtResource("66_beginner_pointer")]
 layout_mode = 1
 wave_clock = NodePath("../WaveCounter/Clock")
 kinds_card = NodePath("../BeginnerCardKinds")

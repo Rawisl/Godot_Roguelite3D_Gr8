@@ -54,7 +54,7 @@ hit_sounds = Array[AudioStream]([ExtResource("h0"), ExtResource("h1"), ExtResour
 [node name="LastSlash" parent="." instance=ExtResource("2")]
 edge_at = 2.6
 close_time = 0.14
-sheets = PackedFloat32Array(-13, 0, 13)
+sheets = Array[float]([-13, 0, 13])
 band_material = ExtResource("15")
 
 [node name="Glint" parent="." instance=ExtResource("3")]

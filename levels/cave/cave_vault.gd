@@ -152,6 +152,7 @@ func _face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, facing := V
 func _material(crystal: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = VAULT
+	material.set_shader_parameter(&"cell_noise", CELL_NOISE)
 	material.set_shader_parameter(&"crystal", crystal)
 	return material
 

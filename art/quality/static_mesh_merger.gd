@@ -4,10 +4,11 @@ extends RefCounted
 ## towers) into one mesh per material, so the model costs a few draws instead of a hundred.
 ## Each section (a direct child of the root) is joined on its own and the joined meshes go under
 ## it, so code that looks at one section (the tutorial outlining the gatehouse) still finds it.
-## Within a section only parts in the same CELL_SIZE cell join.
+## Within a section only parts in the same cell join.
 ##
 ## Joined: visible MeshInstance3D without bones or blend shapes, and visible root CSG shapes.
-## Left as they are: anything with a script or under a node with one (the gate doors), a part
+## Left as they are: anything with a script or under a node with one (the gate doors), anything in a group
+## (something looks for it, as the OcclusionManager does for what it fades), a part
 ## with children (a collision body hung on it), multimeshes (already one draw), and parts whose
 ## material or arrays match no other. Vertices are moved into the section's space, so world-space
 ## shaders (the wall wear) see the same positions.
@@ -15,7 +16,7 @@ extends RefCounted
 ## Name of the node that replaces the parts of one material in a section.
 const MERGED_NAME := &"MergedStatic"
 
-## Side of the square cells, in metres, a section is cut into before joining: a joined mesh keeps a
+## Side of the square cells, in metres, a section is cut into before joining, unless told otherwise: a joined mesh keeps a
 ## tight box, so camera culling and the OcclusionManager's box test stay as close as for the parts.
 const CELL_SIZE := 10.0
 
@@ -39,9 +40,9 @@ static func merge_sections(root: Node3D, keep: Array[StringName] = []) -> int:
 
 
 ## Joins the parts under `section` into it. Returns how many parts were removed.
-static func merge_section(section: Node3D, keep: Array[StringName] = []) -> int:
+static func merge_section(section: Node3D, keep: Array[StringName] = [], cell_size := CELL_SIZE) -> int:
 	var parts: Array = []
-	_collect(section, section, parts, keep)
+	_collect(section, section, parts, keep, cell_size)
 	var groups := {}
 	var order: Array = []
 	for part in parts:
@@ -110,6 +111,37 @@ static func merge_section(section: Node3D, keep: Array[StringName] = []) -> int:
 	return removable.size()
 
 
+## The mesh with its surfaces of one look joined, so a tree whose bark and needles only differ in the colours of their
+## corners costs one draw instead of two; the mesh itself when no two look the same. override is the material drawn
+## over the whole mesh, null for its own. Meshes with bones, blend shapes or anything but triangles stay as they are.
+static func join_surfaces(mesh: Mesh, override: Material = null) -> Mesh:
+	var source := mesh as ArrayMesh
+	if source == null or source.get_surface_count() < 2 or source.get_blend_shape_count() > 0:
+		return mesh
+	var groups := {}
+	for i in source.get_surface_count():
+		if source.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+			return mesh
+		var arrays := source.surface_get_arrays(i)
+		if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_BONES].size() > 0:
+			return mesh
+		var material := source.surface_get_material(i)
+		var present := PackedStringArray()
+		for slot in _ARRAYS:
+			present.append("1" if arrays[slot] != null and arrays[slot].size() > 0 else "0")
+		var key := "%s|%s" % ["" if override != null else _material_key(material), "".join(present)]
+		if not groups.has(key):
+			groups[key] = {"pieces": [], "material": material}
+		(groups[key].pieces as Array).append({"arrays": arrays, "xform": Transform3D.IDENTITY})
+	if groups.size() == source.get_surface_count():
+		return mesh
+	var joined := ArrayMesh.new()
+	for group: Dictionary in groups.values():
+		joined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _join(group.pieces).surface_get_arrays(0))
+		joined.surface_set_material(joined.get_surface_count() - 1, group.material)
+	return joined
+
+
 ## What the joined meshes are made of: the parts, their places and looks.
 static func _signature(section: Node3D, removable: Array) -> String:
 	var lines := PackedStringArray()
@@ -120,28 +152,33 @@ static func _signature(section: Node3D, removable: Array) -> String:
 	return str(hash("\n".join(lines)))
 
 
-static func _collect(node: Node, section: Node3D, out: Array, keep: Array[StringName]) -> void:
+static func _collect(node: Node, section: Node3D, out: Array, keep: Array[StringName], cell_size: float) -> void:
 	for child in node.get_children():
 		if child.get_script() != null or not (child is Node3D) or not (child as Node3D).visible:
 			continue
-		if StringName(child.name) in keep:
+		if StringName(child.name) in keep or _is_grouped(child):
 			continue
 		if child is MeshInstance3D:
-			var part := _mesh_part(child as MeshInstance3D, section)
+			var part := _mesh_part(child as MeshInstance3D, section, cell_size)
 			if not part.is_empty():
 				out.append(part)
 				continue
 		elif child is CSGShape3D:
-			var part := _csg_part(child as CSGShape3D, section)
+			var part := _csg_part(child as CSGShape3D, section, cell_size)
 			if not part.is_empty():
 				out.append(part)
 			# A CSG root holds its operands as children: never look inside.
 			continue
 		if child.get_class() == "Node3D" or child is MeshInstance3D:
-			_collect(child, section, out, keep)
+			_collect(child, section, out, keep, cell_size)
 
 
-static func _mesh_part(node: MeshInstance3D, section: Node3D) -> Dictionary:
+## True for a node in a group; the engine's own groups start with an underscore.
+static func _is_grouped(node: Node) -> bool:
+	return node.get_groups().any(func(group: StringName) -> bool: return not String(group).begins_with("_"))
+
+
+static func _mesh_part(node: MeshInstance3D, section: Node3D, cell_size: float) -> Dictionary:
 	var mesh := node.mesh
 	if mesh == null or node.get_child_count() > 0 or node.material_overlay != null:
 		return {}
@@ -161,11 +198,11 @@ static func _mesh_part(node: MeshInstance3D, section: Node3D) -> Dictionary:
 			material = node.get_surface_override_material(s)
 		if material == null:
 			material = mesh.surface_get_material(s)
-		surfaces.append(_surface(arrays, material, to_section, node))
+		surfaces.append(_surface(arrays, material, to_section, node, cell_size))
 	return part if not surfaces.is_empty() else {}
 
 
-static func _csg_part(node: CSGShape3D, section: Node3D) -> Dictionary:
+static func _csg_part(node: CSGShape3D, section: Node3D, cell_size: float) -> Dictionary:
 	if not node.is_root_shape() or node.material_overlay != null:
 		return {}
 	var built: Array = node.get_meshes()
@@ -179,7 +216,7 @@ static func _csg_part(node: CSGShape3D, section: Node3D) -> Dictionary:
 		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			return {}
 		var material: Material = node.material_override if node.material_override != null else mesh.surface_get_material(s)
-		surfaces.append(_surface(mesh.surface_get_arrays(s), material, to_section, node))
+		surfaces.append(_surface(mesh.surface_get_arrays(s), material, to_section, node, cell_size))
 	return part if not surfaces.is_empty() else {}
 
 
@@ -194,12 +231,12 @@ static func _to_section(node: Node3D, section: Node3D) -> Transform3D:
 
 ## A surface names its part by node (not by the part's dictionary): a part already holds its
 ## surfaces, and a link back would make a cycle that reference counting never frees.
-static func _surface(arrays: Array, material: Material, xform: Transform3D, node: GeometryInstance3D) -> Dictionary:
+static func _surface(arrays: Array, material: Material, xform: Transform3D, node: GeometryInstance3D, cell_size: float) -> Dictionary:
 	var present := PackedStringArray()
 	for slot in _ARRAYS:
 		present.append("1" if arrays[slot] != null and arrays[slot].size() > 0 else "0")
 	var center: Vector3 = xform * node.get_aabb().get_center()
-	var cell := Vector2i(floori(center.x / CELL_SIZE), floori(center.z / CELL_SIZE))
+	var cell := Vector2i(floori(center.x / cell_size), floori(center.z / cell_size))
 	var key := "%s|%d|%d|%s|%s" % [_material_key(material), node.cast_shadow, node.layers, "".join(present), cell]
 	return {"node": node, "arrays": arrays, "material": material, "xform": xform,
 			"shadow": node.cast_shadow, "layers": node.layers, "key": key}

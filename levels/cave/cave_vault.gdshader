@@ -20,22 +20,10 @@ uniform float crystal = 0.0;
 // Above 0 the surface is hanging ice.
 uniform float ice = 0.0;
 
+#include "res://art/shaders/cell_noise.gdshaderinc"
+
 varying vec3 world_position;
 varying vec3 world_normal;
-
-float hash_cell(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float value_noise(vec2 point) {
-	vec2 cell = floor(point);
-	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
-	return mix(
-		mix(hash_cell(cell), hash_cell(cell + vec2(1.0, 0.0)), blend.x),
-		mix(hash_cell(cell + vec2(0.0, 1.0)), hash_cell(cell + vec2(1.0, 1.0)), blend.x),
-		blend.y
-	);
-}
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

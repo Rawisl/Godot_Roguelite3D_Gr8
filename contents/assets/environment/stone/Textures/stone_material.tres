@@ -1,12 +1,13 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://byjrhtkvs02sk"]
 
+[ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="toon_solid"]
 [ext_resource type="Shader" uid="uid://btrrtobhnajxg" path="res://art/shaders/toon_dither.gdshader" id="1_pd002"]
 [ext_resource type="Texture2D" uid="uid://qqum3rv23tio" path="res://contents/assets/environment/stone/Textures/T_Stone.png" id="2_tex"]
 
 [resource]
 resource_name = "stone"
 render_priority = 0
-shader = ExtResource("1_pd002")
+shader = ExtResource("toon_solid")
 shader_parameter/albedo_texture = ExtResource("2_tex")
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/bands = 2
@@ -16,3 +17,4 @@ shader_parameter/light_strength = 0.75
 shader_parameter/ambient_strength = 0.55
 shader_parameter/rim_strength = 0.0
 shader_parameter/rim_width = 0.3
+metadata/fading_shader = ExtResource("1_pd002")

@@ -10,6 +10,15 @@ signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
+## Units whose helmet, cape and weapon are drawn with the body (MeshMerger.join_gear), each with what stays apart: the
+## Undead throws its scythe, a lit bomb glows alone.
+const JOINED_GEAR := {
+	&"grunt": [], &"archer": [], &"brute": [], &"knight": [], &"rider": [], &"assassin": [], &"sniper": [],
+	&"undead": [&"Scythe"], &"captain": [&"Bomb"], &"suicide_squad": [&"Bomb"],
+}
+## Game seconds between two looks for something to steer around, and the metres to it that are always enough.
+const AVOIDANCE_LOOK_INTERVAL := 0.25
+const AVOIDANCE_MARGIN := 3.0
 ## A stun longer than this shows stars over the unit's head, this many metres above it.
 const STUN_HALO_MIN: float = 0.5
 const STUN_HALO_GAP: float = 1.0
@@ -357,6 +366,10 @@ var _progress_timer: float = 0.0
 var _full_targets_until: Dictionary = {}
 ## Avoidance: safe velocity the NavAgent returned for the last desired velocity.
 var _safe_velocity: Vector3 = Vector3.ZERO
+## True while avoidance is off because nothing to avoid is near (NearObstacles).
+var _avoidance_rests := false
+## Game seconds until the unit looks again.
+var _avoidance_look := 0.0
 var _has_safe_velocity: bool = false
 var _stall_time: float = 0.0
 ## Side of the current sidestep while blocked: +1 left, -1 right, 0 none chosen yet.
@@ -377,6 +390,17 @@ static var _cached_enemies: Array[Node] = []
 static var _last_cache_frame: int = -1
 static var _node_cache_events_connected := false
 
+## The level's CrowdTicks, which lets units of a crowd think every other tick; null when it has none.
+static var crowd_ticks: CrowdTicks = null
+## Which half of the crowd the unit thinks with, 0 or 1; -1 until CrowdTicks puts it in one.
+var crowd_half := -1
+## Physics ticks the current one covers: 2 after one the unit let pass. Whatever turns or slows by a share per
+## tick goes by it; clocks get the time of both in delta.
+var _ticks_covered := 1
+var _has_rested := false
+## True when the unit kept walking in the tick it let pass, so only one step is left to take.
+var _has_glided := false
+
 static func invalidate_node_cache() -> void:
 	_last_cache_frame = -1
 	_cached_towers.clear()
@@ -392,6 +416,7 @@ static var _lane_ref_length: float = 0.0
  
 @onready var health: HealthComponent = %Health
 @onready var nav: NavigationAgent3D = %NavAgent
+@onready var _shown_model := get_node_or_null(^"Model") as Node3D
 @onready var _body_shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 ## The shape of the HurtBox area: what the commander's sword, towers, shots and area skills measure to.
 @onready var _hurt_shape := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
@@ -439,6 +464,8 @@ func _ready() -> void:
 	_collect_hurt_shapes()
 	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
 	MeshMerger.merge_under(self)
+	if data != null and JOINED_GEAR.has(data.id):
+		MeshMerger.join_gear(self, JOINED_GEAR[data.id])
 	# On a dark map the darkness rule hides the unit outside the lights, but never one of the commander's side.
 	if not is_ally:
 		get_tree().call_group(&"darkness", &"watch", self)
@@ -487,13 +514,20 @@ func _ready() -> void:
 	_drop_cheap_shadows.call_deferred()
 
 
-## Moving skinned units are drawn into every shadow cascade; below the top shadow row only the
-## towers and the scenery cast, which is what the eye reads, at a fraction of the cost.
+## Moving skinned units are drawn into every shadow cascade. Only the towers and the scenery cast, which is what the
+## eye reads, at a fraction of the cost; UnitShadows puts a spot under a unit instead.
 func _drop_cheap_shadows() -> void:
-	if int(QualitySettings.current(&"shadow_quality")) >= QualitySettings.SHADOW_HIGH:
-		return
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Whether the unit stands there to be seen, so that it darkens the ground under it (UnitShadows). A unit
+## in stealth does too: its body is faint, and the spot shows where it stands.
+func shows_on_ground() -> bool:
+	if is_dead or not is_visible_in_tree() or (data != null and data.is_flying):
+		return false
+	# A boss still under the floor, or high above it, as it makes its entrance darkens nothing yet.
+	return _shown_model == null or (_shown_model.visible and _shown_model.position.y > -1.0 and _shown_model.position.y < 6.0)
 
 
 ## Locale key of what this unit is called: a boss is named by the look its wave gives it.
@@ -1650,6 +1684,12 @@ func _physics_process(delta: float) -> void:
 	# A tower sold, rebuilt or torn down since the last tick: nothing below may be handed the freed node.
 	if not is_instance_valid(current_target):
 		current_target = null
+	if not _has_rested and crowd_ticks != null and crowd_ticks.lets_rest(self):
+		_rest_tick(delta)
+		return
+	_ticks_covered = 2 if _has_rested else 1
+	_has_rested = false
+	delta *= _ticks_covered
 	# Arena units run on arena time while the boss fight is in the Hazard room.
 	var time_factor := TimeManager.arena_scale_for(self)
 	_apply_arena_time_factor(time_factor)
@@ -1688,15 +1728,42 @@ func _physics_process(delta: float) -> void:
 		_check_charge_contacts()
 
 
-## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not.
+## True while the unit only walks or waits, so a tick can pass without it (CrowdTicks). Override for a unit
+## with something of its own that has to run every tick.
+func can_rest_tick() -> bool:
+	match current_state:
+		Enums.EnemyState.SPAWN, Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT, Enums.EnemyState.FRENZY:
+			return not (is_boss() or is_reviving or is_fuse_lit() or _is_charger()) \
+					and _nudge_timer <= 0.0 and poise_break_timer <= 0.0 and is_on_floor()
+	return false
+
+
+## Lets a tick pass: the unit only keeps going the way it went. Against a wall it stands, and the next tick
+## takes both steps, sliding along it.
+func _rest_tick(delta: float) -> void:
+	_has_rested = true
+	_has_glided = not is_on_wall()
+	if _has_glided and (velocity.x != 0.0 or velocity.z != 0.0):
+		global_position += Vector3(velocity.x, 0.0, velocity.z) * delta * _arena_time_factor
+
+
+## The share of the way to where it faces that a unit turns in this tick.
+func _turn_share() -> float:
+	return 0.2 if _ticks_covered == 1 else 0.36
+
+
+## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not. After a
+## tick the unit stood still in, the step is that much longer.
 func _move_scaled(time_factor: float) -> void:
-	if time_factor >= 1.0:
+	var step := minf(time_factor, 1.0) * (1 if _has_glided else _ticks_covered)
+	_has_glided = false
+	if step == 1.0:
 		move_and_slide()
 		return
-	velocity *= time_factor
+	velocity *= step
 	move_and_slide()
-	if time_factor > 0.0:
-		velocity /= time_factor
+	if step > 0.0:
+		velocity /= step
 
 
 ## Animations follow arena time too. Only touches the player when the factor changed.
@@ -1831,10 +1898,11 @@ func _hit_charge_tower(tower: Tower) -> void:
 func _hit_charge_commander(commander: Node3D) -> void:
 	if TimeManager.game_time < _charge_hit_ready_at or not is_instance_valid(commander) or not commander.has_method(&"take_damage"):
 		return
-	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")) \
+	if commander.is_queued_for_deletion() or commander.get(&"is_dead") == true \
 			or (commander.has_method(&"is_in_town") and commander.is_in_town()):
 		return
-	if bool(commander.get(&"is_dodging")):
+	# Allies stand in the way too, and they have no dodge.
+	if commander.get(&"is_dodging") == true:
 		return
 	_charge_hit_ready_at = TimeManager.game_time + GameConfig.charge_commander_cooldown
 	var hit_direction := commander.global_position - global_position
@@ -2440,7 +2508,7 @@ func _turn_to_attack_target() -> void:
 	var look_dir := _get_attack_point(current_target) - global_position
 	look_dir.y = 0.0
 	if look_dir.length_squared() > 0.001:
-		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), 0.2)
+		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), _turn_share())
 
 
 ## Degrees between the unit's facing and the point it swings at (0 when it stands on it).
@@ -2595,7 +2663,7 @@ func _move_towards_direction(dir: Vector3) -> void:
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -2637,8 +2705,8 @@ func _update_navigation_movement(_delta: float) -> void:
  
 	# Stop if navigation agent finished and enemy reached the target distance
 	if nav.is_navigation_finished() and dist_to_dest <= nav.target_desired_distance:
-		velocity.x = move_toward(velocity.x, 0.0, 1.0)
-		velocity.z = move_toward(velocity.z, 0.0, 1.0)
+		velocity.x = move_toward(velocity.x, 0.0, _ticks_covered)
+		velocity.z = move_toward(velocity.z, 0.0, _ticks_covered)
 		return
  
 	var next_path_pos := nav.get_next_path_position()
@@ -2662,7 +2730,7 @@ func _update_navigation_movement(_delta: float) -> void:
 		velocity.z = move_dir.z * move_speed
  
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -3300,6 +3368,7 @@ func _is_skipped_full_target(t: Node3D) -> bool:
 ## Walking states hand their velocity to the NavAgent and move with the safe velocity it
 ## returns (one physics frame later). Standing, attacking and knockback keep their own velocity.
 func _apply_avoidance(delta: float) -> void:
+	_rest_avoidance(delta)
 	if not nav.avoidance_enabled:
 		return
 	if _following_charge_lane or _steers_without_avoidance():
@@ -3341,6 +3410,29 @@ func _apply_avoidance(delta: float) -> void:
 		velocity.z = _safe_velocity.z
 
 
+## Turns avoidance off while nothing to steer around is near, and on again in good time. Bosses keep theirs, and a
+## unit whose avoidance someone else turned off is left as it is.
+func _rest_avoidance(delta: float) -> void:
+	if is_boss() or not (nav.avoidance_enabled or _avoidance_rests):
+		return
+	_avoidance_look -= delta
+	if _avoidance_look > 0.0:
+		return
+	_avoidance_look = AVOIDANCE_LOOK_INTERVAL
+	# What it may walk until it looks again, with room to turn aside.
+	var reach := nav.radius + AVOIDANCE_MARGIN + _move_speed() * AVOIDANCE_LOOK_INTERVAL * 2.0
+	var rests := not NearObstacles.any_near(nav.get_navigation_map(), global_position, reach)
+	if rests == _avoidance_rests:
+		return
+	_avoidance_rests = rests
+	nav.avoidance_enabled = not rests
+	# The answer still held is an old one, and nothing blocks a unit in the open.
+	_has_safe_velocity = false
+	_stall_time = 0.0
+	_sidestep_sign = 0.0
+	_sidestep_flip_at = 1.0
+
+
 ## True while the unit walks its last metres without avoidance (see BossEnemy).
 func _steers_without_avoidance() -> bool:
 	return false
@@ -3363,6 +3455,8 @@ func _pick_sidestep(left: Vector3, to_dest: Vector3) -> float:
 
 
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	if _avoidance_rests:
+		return
 	_safe_velocity = safe_velocity
 	_has_safe_velocity = true
 

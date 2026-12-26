@@ -5,8 +5,10 @@ extends RefCounted
 ##   graphics_preset: LOW, MEDIUM, HIGH or CUSTOM. Without a saved value it follows the GPU
 ##     (a dedicated card HIGH, a built-in one MEDIUM, a software renderer LOW, unknown MEDIUM).
 ##   shadow_quality: SHADOW_OFF, SHADOW_LOW or SHADOW_HIGH
+##   render_scale: percent of the window's size the 3D is drawn at; the UI stays sharp. A phone browser stays at
+##     PHONE_SCALE whatever the row says
 ##   particle_limit: 500, 1500 or 3000 particles for the hit and skill effects
-##   see_through: SEE_THROUGH_DITHER fades whatever hides the commander, SEE_THROUGH_OFF leaves it
+##   see_through: SEE_THROUGH_OFF, the default, leaves whatever hides the commander, SEE_THROUGH_DITHER fades it
 ## The parts that use a row read current() when they start and follow settings_changed after,
 ## so a value loaded from settings.cfg and a change in the tab work the same way.
 
@@ -23,6 +25,10 @@ const SHADOW_LEVELS: Array[int] = [SHADOW_OFF, SHADOW_LOW, SHADOW_HIGH]
 ## Directional shadow map size per level; off keeps the low size, the lights stop casting.
 const SHADOW_ATLAS := {SHADOW_OFF: 2048, SHADOW_LOW: 2048, SHADOW_HIGH: 4096}
 
+const RENDER_SCALES: Array[int] = [50, 75, 100]
+## A phone draws at up to three device pixels a point: the 3D at half size keeps its buffers to a quarter.
+const PHONE_SCALE := 50
+
 const PARTICLE_LIMITS: Array[int] = [500, 1500, 3000]
 const COMBAT_LEVELS: Array[StringName] = [LOW, MEDIUM, HIGH]
 
@@ -32,11 +38,14 @@ const SEE_THROUGH_STYLES: Array[int] = [SEE_THROUGH_DITHER, SEE_THROUGH_OFF]
 
 ## Values each preset puts on the rows it covers. See-through is a taste, not a cost: no preset sets it.
 const PRESETS := {
-	LOW: {&"shadow_quality": SHADOW_OFF, &"particle_limit": 500},
-	MEDIUM: {&"shadow_quality": SHADOW_LOW, &"particle_limit": 1500},
-	HIGH: {&"shadow_quality": SHADOW_HIGH, &"particle_limit": 3000},
+	LOW: {&"shadow_quality": SHADOW_OFF, &"particle_limit": 500, &"render_scale": 50},
+	MEDIUM: {&"shadow_quality": SHADOW_LOW, &"particle_limit": 1500, &"render_scale": 75},
+	HIGH: {&"shadow_quality": SHADOW_HIGH, &"particle_limit": 3000, &"render_scale": 100},
 }
-const KEYS: Array[StringName] = [&"graphics_preset", &"shadow_quality", &"particle_limit", &"see_through", &"combat_effects"]
+## Read from the browser once.
+static var _web_card_name: Variant = null
+
+const KEYS: Array[StringName] = [&"graphics_preset", &"shadow_quality", &"render_scale", &"particle_limit", &"see_through", &"combat_effects"]
 
 
 ## Current value of a row: the one set last and valid, or the default of the GPU preset.
@@ -53,7 +62,15 @@ static func default_value(key: StringName) -> Variant:
 		&"graphics_preset", &"combat_effects":
 			return preset
 		&"see_through":
-			return SEE_THROUGH_DITHER
+			return SEE_THROUGH_OFF
+		&"render_scale":
+			# A settings.cfg older than this row: the preset picked there says it.
+			var picked: Variant = GameState.get_setting(&"graphics_preset")
+			if is_valid(&"graphics_preset", picked) and PRESETS.has(StringName(picked)):
+				preset = StringName(picked)
+			# Every browser counts as Medium (default_preset), but only a built-in card gains by drawing fewer pixels.
+			if preset == MEDIUM and OS.has_feature("web") and is_strong_card(_web_card()):
+				return PRESETS[HIGH][key]
 	return PRESETS[preset].get(key)
 
 
@@ -70,10 +87,32 @@ static func default_preset() -> StringName:
 	return MEDIUM
 
 
+## The graphics card as the browser names it, empty when it does not say. The engine only sees "WebKit WebGL".
+static func _web_card() -> String:
+	if _web_card_name == null:
+		_web_card_name = str(JavaScriptBridge.eval("""(() => {
+			const gl = document.createElement('canvas').getContext('webgl2');
+			const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+			const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+			const lose = gl && gl.getExtension('WEBGL_lose_context');
+			if (lose) lose.loseContext();
+			return name || '';
+		})()""", true))
+	return _web_card_name
+
+
+## True for the name of a card with memory of its own, or an Apple chip. A built-in or unknown one is not.
+static func is_strong_card(card: String) -> bool:
+	var words := card.to_lower()
+	return ["nvidia", "geforce", "radeon rx", "radeon pro", "intel(r) arc", "apple m"].any(func(word: String) -> bool:
+		return words.contains(word))
+
+
 ## The preset whose values match these rows, or CUSTOM.
-static func preset_for(shadow: int, particles: int) -> StringName:
+static func preset_for(shadow: int, particles: int, scale: int) -> StringName:
 	for id: StringName in PRESETS:
-		if PRESETS[id][&"shadow_quality"] == shadow and PRESETS[id][&"particle_limit"] == particles:
+		if PRESETS[id][&"shadow_quality"] == shadow and PRESETS[id][&"particle_limit"] == particles \
+				and PRESETS[id][&"render_scale"] == scale:
 			return id
 	return CUSTOM
 
@@ -86,6 +125,8 @@ static func is_valid(key: StringName, value: Variant) -> bool:
 			return (value is StringName or value is String) and PRESET_IDS.has(StringName(value))
 		&"shadow_quality":
 			return value is int and SHADOW_LEVELS.has(value)
+		&"render_scale":
+			return value is int and RENDER_SCALES.has(value)
 		&"particle_limit":
 			return value is int and PARTICLE_LIMITS.has(value)
 		&"see_through":
@@ -103,6 +144,15 @@ static func apply(key: StringName, value: Variant) -> void:
 		return
 	if key == &"shadow_quality":
 		RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[value], true)
+	# The preset too: it stands in for a scale that was never set.
+	if key == &"render_scale" or key == &"graphics_preset":
+		apply_render_scale()
+
+
+## Draws the 3D of the window at the current render scale.
+static func apply_render_scale() -> void:
+	var percent := PHONE_SCALE if RunPreload.is_phone_web() else int(current(&"render_scale"))
+	(Engine.get_main_loop() as SceneTree).root.scaling_3d_scale = percent / 100.0
 
 
 ## Shadow casting of the sun lights under root for the current shadow row. A light the scene

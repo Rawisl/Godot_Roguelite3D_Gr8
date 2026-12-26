@@ -31,6 +31,9 @@ func capture(camera: Camera3D) -> void:
 		_snapshot.size = capture_size
 	if _snapshot.msaa_3d != view.msaa_3d:
 		_snapshot.msaa_3d = view.msaa_3d
+	# At another scale the whole arena would ask for other shader versions: a freeze of over a second on the web.
+	_snapshot.scaling_3d_mode = view.scaling_3d_mode
+	_snapshot.scaling_3d_scale = view.scaling_3d_scale
 	if _snapshot.positional_shadow_atlas_size != view.positional_shadow_atlas_size:
 		_snapshot.positional_shadow_atlas_size = view.positional_shadow_atlas_size
 	for property: StringName in [&"projection", &"keep_aspect", &"size", &"fov", &"near", &"far",

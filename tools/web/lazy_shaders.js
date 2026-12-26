@@ -9,6 +9,14 @@
 // locations and block indices it asks for, and what it sets on the program is kept. The first draw (or
 // transform feedback) with the program does all of it for real. Programs nothing draws with cost nothing.
 //
+// Behind a loading screen (window.godotShadersBackground is true, see art/warmup/warmup_view.gd) the browser
+// compiles many programs at once: the first draw only starts the compile, and what draws with the program is
+// left out until it is ready. window.godotShadersPending counts those not ready yet. One at a time, the 600
+// programs of a first run held the page for 32 seconds. With godotShadersBackground at 2 the player is using
+// the game (the main menu) while a hidden view of 61x59 pixels warms up: only what draws in that view or in a
+// shadow map is left out. Needs KHR_parallel_shader_compile; a browser without it has no
+// godotShadersPending, and the game warms up as before.
+//
 // patch_web_build.py puts this file at the top of index.js and calls gr8LazyShaders on Godot's context.
 // ?lazy_shaders=0 in the address turns it off, to compare or to rule it out when something looks wrong.
 globalThis.gr8LazyShaders = function (gl) {
@@ -17,6 +25,9 @@ globalThis.gr8LazyShaders = function (gl) {
 		return;
 	}
 	const COMPILE_STATUS = 35713, LINK_STATUS = 35714, CURRENT_PROGRAM = 35725, INVALID_INDEX = 4294967295;
+	const COMPLETION_STATUS = 0x91B1;
+	// Programs the browser compiles at once; the rest wait their turn, so a phone does not hold hundreds of them.
+	const MOST_AT_ONCE = 24;
 	// Programs made, compiled for real, and refused by the browser; for the console and the measurements.
 	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0};
 	gl.gr8Lazy = true;
@@ -44,6 +55,12 @@ globalThis.gr8LazyShaders = function (gl) {
 		}
 	}
 
+	// Godot's shaders are told apart by names in their source: what is drawn anew every frame (3D objects, the 2D
+	// canvas) and the particle step. The rest, the sky's light among it, may be drawn a single time and never left out.
+	const has = (program, ...names) => program.gr8.shaders.some((shader) => names.some((name) => (shader.gr8Source || '').includes(name)));
+	const isRedrawn = (program) => has(program, 'mat4 world_transform;', 'canvas_data');
+	const movesParticles = (program) => has(program, 'emission_transform');
+
 	const compile = (shader) => {
 		if (shader.gr8Source === undefined || shader.gr8Source === null) {
 			return;
@@ -60,12 +77,25 @@ globalThis.gr8LazyShaders = function (gl) {
 		}
 	};
 
+	// Programs asked for behind a loading screen: those the browser compiles now, and those waiting to start.
+	const started = new Set(), queued = new Set();
+	const start = (program) => {
+		const state = program.gr8;
+		queued.delete(program);
+		if (!state.started) {
+			state.started = true;
+			state.shaders.forEach(compile);
+			real.linkProgram(program);
+		}
+	};
+
+	// Makes the program real, waiting for the browser where it has to.
 	const build = (program) => {
 		const state = program.gr8;
+		start(program);
+		started.delete(program);
 		state.waiting = false;
 		stats.compiled++;
-		state.shaders.forEach(compile);
-		real.linkProgram(program);
 		if (!real.getProgramParameter(program, LINK_STATUS) && !gl.isContextLost()) {
 			stats.failed++;
 			console.error('gr8LazyShaders: ' + real.getProgramInfoLog(program)
@@ -91,6 +121,70 @@ globalThis.gr8LazyShaders = function (gl) {
 		if (program !== current) {
 			real.useProgram(waits(current) ? null : current);
 		}
+	};
+
+	const forget = (program) => {
+		started.delete(program);
+		queued.delete(program);
+	};
+	// Takes over what the browser has finished and starts what waits for a place.
+	const advance = () => {
+		if (gl.isContextLost()) {
+			started.clear();
+			queued.clear();
+		}
+		for (const program of [...started]) {
+			if (real.getProgramParameter(program, COMPLETION_STATUS)) {
+				build(program);
+			}
+		}
+		for (const program of queued) {
+			if (started.size >= MOST_AT_ONCE) {
+				break;
+			}
+			start(program);
+			started.add(program);
+		}
+		return started.size + queued.size;
+	};
+	// Once a frame while any are left, so a program is taken over as soon as it is ready.
+	let pumping = false;
+	const pump = () => {
+		if (!pumping && globalThis.requestAnimationFrame) {
+			pumping = true;
+			requestAnimationFrame(() => {
+				pumping = false;
+				if (advance()) {
+					pump();
+				}
+			});
+		}
+	};
+	const background = !!(gl.getExtension && gl.getExtension('KHR_parallel_shader_compile'))
+		&& !/[?&]parallel_shaders=0/.test(location.search);
+	if (background) {
+		Object.defineProperty(globalThis, 'godotShadersPending', {get: advance, configurable: true});
+		globalThis.godotShadersHiddenViews = true;
+	}
+	// Whether the picture drawn into is the hidden view (WarmupView.HIDDEN_SIZE), and whether only depth is drawn.
+	let hiddenView = false, depthOnly = false;
+	// A particle step is being left out, up to its endTransformFeedback.
+	let skipsStep = false;
+	// True when what is drawn now has to be left out: its program is not ready, and nobody sees it missing.
+	const leftOut = (program, unseen) => {
+		const asked = globalThis.godotShadersBackground;
+		if (!background || !(asked === true || (asked === 2 && unseen))) {
+			return false;
+		}
+		const state = program.gr8;
+		if (!state.started && !queued.has(program)) {
+			if (!isRedrawn(program) && !movesParticles(program)) {
+				return false;
+			}
+			queued.add(program);
+			pump();
+		}
+		return true;
 	};
 
 	wrap('shaderSource', () => (shader, source) => {
@@ -132,6 +226,7 @@ globalThis.gr8LazyShaders = function (gl) {
 	});
 	wrap('deleteProgram', (then) => (program) => {
 		if (waits(program)) {
+			forget(program);
 			for (const shader of program.gr8.shaders) {
 				if (shader.gr8Deleted) {
 					real.deleteShader(shader);
@@ -192,6 +287,23 @@ globalThis.gr8LazyShaders = function (gl) {
 	});
 	wrap('getParameter', (then) => (name) => (name === CURRENT_PROGRAM ? current : then(name)));
 
+	wrap('endTransformFeedback', (then) => () => {
+		if (skipsStep) {
+			skipsStep = false;
+		} else {
+			then();
+		}
+	});
+	wrap('viewport', (then) => (x, y, width, height) => {
+		// Its 3D is drawn smaller at a 3D resolution below 100%.
+		hiddenView = width >= 30 && width <= 61 && Math.abs(height - width * 59 / 61) <= 1;
+		then(x, y, width, height);
+	});
+	wrap('colorMask', (then) => (r, g, b, a) => {
+		depthOnly = !(r || g || b || a);
+		then(r, g, b, a);
+	});
+
 	// The values lie in the game's memory, which has moved on by the time the program is real.
 	const keep = (args) => {
 		const at = args.findIndex((arg) => ArrayBuffer.isView(arg));
@@ -220,7 +332,18 @@ globalThis.gr8LazyShaders = function (gl) {
 	for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements',
 			'beginTransformFeedback', 'validateProgram']) {
 		wrap(name, (then) => (...args) => {
+			if (skipsStep && name.startsWith('draw')) {
+				return;
+			}
 			if (waits(current)) {
+				if (name === 'beginTransformFeedback') {
+					// Particles go on from where they were, behind a loading screen only: until their first step they are
+					// drawn from an empty buffer. A skinned mesh is only posed when it moves, so its step is never left out.
+					skipsStep = movesParticles(current) && leftOut(current, false);
+				}
+				if (skipsStep || (name.startsWith('draw') && leftOut(current, hiddenView || depthOnly))) {
+					return;
+				}
 				build(current);
 			}
 			then(...args);

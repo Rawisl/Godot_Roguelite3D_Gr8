@@ -131,6 +131,10 @@ func _leave_fight() -> void:
 	change_state(Enums.EnemyState.ADVANCE)
 
 
+func can_rest_tick() -> bool:
+	return not is_casting() and not is_blowing() and super()
+
+
 func is_casting() -> bool:
 	return cast_left >= 0.0
 

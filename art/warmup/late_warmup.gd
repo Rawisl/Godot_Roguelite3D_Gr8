@@ -1,10 +1,9 @@
 class_name LateWarmup
 extends Node
-## Draws the warm-up list's deferred files (what only shows from wave 6 on) during the run instead
-## of at boot, so the first load compiles fewer shaders. Each boss intro draws, while its splash
-## holds still and the battle is frozen, what the waves before the next boss intro first send
-## (ShaderWarmupList.intro_waves); nothing is drawn while the game is in view. A run opened past
-## some of those intros (a recovered run) draws what they would have, behind the opening fade.
+## Draws the warm-up list's deferred files (what only shows from wave 6 on) behind the card of the first
+## run that needs them instead of at boot, so the boot compiles fewer shaders. They used to wait for the
+## boss intros, but there the picture froze for up to a second just as the boss landed: a boss intro of
+## such a map does nothing here, not even look for files, as reading the folders alone takes half a second.
 ## Each part is drawn in a small hidden SubViewport that shares the run's world, far below the
 ## arena, so the run's sun, fog and shadow setup pick the same shader versions and nothing shows.
 ## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and the files of
@@ -33,8 +32,8 @@ var waves_cleared_override := -1
 ## (a script error, a file that fails to load) never holds the boss intro for good.
 var part_timeout := 5.0
 
-## Boss waves whose intro parts were drawn or are being drawn.
-var _done_waves: Array[int] = []
+## The deferred files were drawn or are being drawn.
+var _deferred_done := false
 ## Files of a RunWarmup already drawn this launch: path -> true.
 var _done_paths := {}
 ## What the map of the open run draws as it opens and for each boss, read from the folders once: reading them takes
@@ -49,20 +48,9 @@ func _ready() -> void:
 	EventBus.boss_intro_started.connect(_on_boss_intro_started)
 
 
-## Called once the run scene has opened behind the fade: a run already past some boss intros
-## draws what those intros would have now.
-func on_run_opened() -> void:
-	# A map with files of its own shows none of these.
-	if list == null or _run_warmup() != null:
-		return
-	var cleared := _waves_cleared()
-	for wave in list.intro_wave_list():
-		if wave <= cleared:
-			await _draw_wave(wave)
-
-
 func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
-	if list == null:
+	# Any other map drew all it shows as it opened.
+	if _run_warmup() == null:
 		return
 	# After the splash has slid in and flashed: the art then holds still, and the intro's own tween
 	# only waits through this frame, so a long one lengthens the hold instead of making a jump.
@@ -70,39 +58,27 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	await get_tree().create_timer(BOSS_SPLASH.hold_starts(duration) + 0.05, true, false, true).timeout
 	if _waves_cleared() < 0:
 		return
-	# An intro already over leaves the fight in view: its waves wait for the next intro, or for
-	# on_run_opened in a recovered run.
+	# An intro already over leaves the fight in view: its boss waits for the next intro.
 	if not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
 		return
 	# The intro clock and its splash hold while the parts draw, so the fight never resumes over them.
 	TimeManager.request_pause(TimeManager.REASON_WARMUP)
-	if _run_warmup() != null:
-		await _draw_bosses_at_intro(boss_id, wave_index)
-	else:
-		# An intro that was skipped (a wave sent past it) is caught up here too.
-		for wave in list.intro_wave_list():
-			if wave <= wave_index:
-				await _draw_wave(wave)
+	await _draw_bosses_at_intro(boss_id, wave_index)
 	TimeManager.release_pause(TimeManager.REASON_WARMUP)
 	_draw_ahead(_boss_after(wave_index))
 
 
-## Draws the parts of the intro of boss wave `wave`, once a run.
-func _draw_wave(wave: int) -> void:
-	if wave in _done_waves:
-		return
-	_done_waves.append(wave)
-	for part in list.deferred_parts(wave):
-		if not await _draw(part):
-			_done_waves.erase(wave)
-			return
-
-
 ## Called every time a run scene has opened, still behind its card: what the map of its mode shows from the first wave
-## on, and the first boss.
+## on, and the first boss. A map with no files of its own draws all the deferred ones, once a launch.
 func on_map_opened() -> void:
+	if list == null:
+		return
 	var run := _run_warmup()
 	if run == null:
+		if not _deferred_done:
+			_deferred_done = true
+			for part in list.deferred_parts():
+				await _draw(part)
 		return
 	_sort_files(run)
 	await _draw_new(_opening)

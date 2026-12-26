@@ -48,6 +48,11 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	return done
 
 
+## It holds itself to its own turn rate every tick.
+func can_rest_tick() -> bool:
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	var before := rotation.y
 	super(delta)

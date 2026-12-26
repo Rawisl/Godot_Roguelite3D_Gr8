@@ -492,6 +492,8 @@ settings.gfx.shadows,Chất lượng bóng:
 settings.gfx.shadow_off,Tắt
 settings.gfx.shadow_low,Thấp
 settings.gfx.shadow_high,Cao
+settings.gfx.render_scale,Độ phân giải 3D:
+settings.gfx.percent,{value}%
 settings.gfx.particles,Mật độ hạt:
 settings.gfx.combat_effects,Hiệu ứng chiến đấu:
 settings.gfx.particles_value,{value} hạt

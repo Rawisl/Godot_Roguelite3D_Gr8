@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Where a finger is the pointer, focus that code puts on a button is not drawn: see _hide_focus_from_finger.
 
 signal screen_changed(scene_path: String)
+## A screen change is over: the new screen is in full view and takes input.
+signal screen_opened
 signal dialog_context_changed
 ## The boot warm-up drew a batch: the share of it done, 0 to 1. Boot moves its bar with it on the Web.
 signal boot_warm_progress(ratio: float)
@@ -35,6 +37,8 @@ const HAZARD_SHADERS := [
 
 ## Fade duration of each half (out, then in), in real time
 @export var fade_duration: float = 0.25
+## Each half of the way from the loading screen to a story, and from the story to the run, through black, in real time.
+@export var story_fade_duration: float = 0.5
 
 var _is_fading: bool = false
 ## The story now shown by change_scene, null for none.
@@ -55,12 +59,14 @@ var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_
 var _shaders_warmed := false
 ## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
 var _boot_warmed_shadow := -1
+## Whether the 3D was drawn below the window's size then: that draws with other shader versions than full size.
+var _boot_warmed_scaled := false
 ## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
 var _hazard_shaders_warmed := false
-## Draws the list's deferred files (what only shows from wave 6 on) later in the run. See LateWarmup.
+## Draws the list's deferred files (what only shows from wave 6 on) as a run opens. See LateWarmup.
 var late_warmup: LateWarmup
 ## On while the Web boot's menu list (ShaderWarmupList.menu_paths) is still to be drawn.
 var _menu_warm_left := false
@@ -92,10 +98,8 @@ var _touch_page := false
 @onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
-	if RunPreload.is_phone_web():
-		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
-		# buffers to a quarter. The UI stays sharp.
-		get_viewport().scaling_3d_scale = 0.5
+	# The defaults of this machine; a value from settings.cfg applies itself as it is read.
+	QualitySettings.apply_render_scale()
 	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
 	if WebDiagnostics.wanted():
 		add_child(WebDiagnostics.new())
@@ -128,8 +132,8 @@ func _exit_tree() -> void:
 	_pending_notices.clear()
 
 func _input(event: InputEvent) -> void:
-	# The story reads its own.
-	if _opening != null:
+	# The story reads its own, but not while it comes or goes.
+	if _opening != null and _opening.can_process():
 		return
 	# Lock all input while fading
 	if _is_fading:
@@ -203,6 +207,12 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			# countdown would otherwise run out behind the loading screen.
 			_holding = true
 			_hold_run.call_deferred()
+		# From here to the end of the warm-ups the loading screen covers all that a run draws. Not for the menu, whose
+		# lamps draw their shadows once.
+		var cover := Node.new()
+		add_child(cover)
+		if RunLoader.is_run_scene(scene_path):
+			WarmupView.allow_background(cover)
 		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
@@ -213,6 +223,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		await _warm_hazard(scene_path)
 		if late_warmup != null and RunLoader.is_run_scene(scene_path):
 			await late_warmup.on_map_opened()
+		if RunLoader.is_run_scene(scene_path):
+			await WarmupView.shaders_compiled(get_tree())
+		cover.free()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
@@ -221,33 +234,54 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	hide_loading()
 	if still != null:
 		still.queue_free()
-	if opening != null and err == OK:
+	var told := opening != null and err == OK
+	if told:
 		await _show_opening(opening)
 	_holding = false
 	TimeManager.release_pause(TimeManager.REASON_OPENING)
 	if not cut:
-		await _tween_fade(0.0)
+		await _tween_fade(0.0, story_fade_duration if told else fade_duration)
 
 	_fade.visible = false
 	_arena_loading_card.hide()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+	screen_opened.emit()
 
 func _hold_run() -> void:
 	if _holding:
 		TimeManager.request_pause(TimeManager.REASON_OPENING)
 
 
-## The story over the scene that is ready behind it. It leaves the screen black, and the fade goes on
-## from there.
+## The story over the scene that is ready behind it. The loading screen goes to black and the story comes out of it;
+## it goes back to black, and the fade goes on from there. The story stands still and takes no input on the way.
 func _show_opening(opening: PackedScene) -> void:
-	_fade.color = Color.BLACK
-	_arena_loading_card.hide()
 	_opening = opening.instantiate() as Control
-	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	_opening.modulate.a = 0.0
 	add_child(_opening)
+	# Building it may take a long frame, whose time the next one hands to every tween: the fade starts after both.
+	for i in 2:
+		await get_tree().process_frame
+	var coming := create_tween().set_ignore_time_scale(true)
+	if _arena_loading_card.visible:
+		_fade.color = Color.BLACK
+		coming.tween_property(_arena_loading_card, "modulate:a", 0.0, story_fade_duration)
+		coming.tween_callback(_arena_loading_card.hide)
+	else:
+		coming.tween_property(_fade, "color", Color.BLACK, story_fade_duration)
+	coming.tween_property(_opening, "modulate:a", 1.0, story_fade_duration)
+	await coming.finished
+	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
 	await _opening.finished
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	# A comic hides itself as it ends.
+	_opening.show()
+	_opening.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	var going := create_tween().set_ignore_time_scale(true)
+	going.tween_property(_opening, "modulate:a", 0.0, story_fade_duration)
+	await going.finished
 	_opening.queue_free()
 	_opening = null
 
@@ -286,8 +320,10 @@ func _warm_shaders(scene_path: String) -> void:
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
 	# Boot drew the list already in the run's light; the run only adds what lives in its own tree.
-	# A shadow row changed since boot asks for other shader versions, so the list is drawn again.
-	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality"))
+	# A shadow row changed since boot asks for other shader versions, and so does a 3D resolution that went below
+	# 100% or back, so the list is drawn again.
+	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality")) \
+			and _boot_warmed_scaled == _is_scaled()
 	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list.shared_list()
 	warmup.live_root = get_tree().current_scene
 	warmup.items_per_frame = _covered_batch()
@@ -319,8 +355,6 @@ func _warm_shaders(scene_path: String) -> void:
 		_menu_warm_left = false
 	# What the first fight shows the first time, played for real under the fade (RunRehearsal).
 	await _rehearse()
-	if late_warmup != null:
-		await late_warmup.on_run_opened()
 
 
 ## Lets a scene that has just opened behind the loading screen be drawn a little at a time: what brings a
@@ -458,6 +492,11 @@ func warm_at_boot() -> void:
 		await _warm_menu_room(func(ratio: float) -> void:
 			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
 	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+	_boot_warmed_scaled = _is_scaled()
+
+
+func _is_scaled() -> bool:
+	return not is_equal_approx(get_tree().root.scaling_3d_scale, 1.0)
 
 
 ## Builds the main menu's room in a hidden view with a world of its own and shows its meshes a few
@@ -502,6 +541,11 @@ func _warm_in_menu() -> void:
 	if not menu_can_warm.call():
 		# The first run draws them under its loading card (_warm_shaders, _warm_skills).
 		return
+	if _is_fading:
+		# The menu's own shaders come first: what it shows must not wait behind the hidden view's.
+		await screen_opened
+		if _menu_view != null or _shaders_warmed or GameState.current != GameState.AppState.MAIN_MENU:
+			return
 	var view := WarmupView.make("MenuWarmupView", get_viewport(), true)
 	add_child(view)
 	_menu_view = view
@@ -512,6 +556,12 @@ func _warm_in_menu() -> void:
 		skills = _skills_to_warm(skills)
 	stage.list = shader_warmup_list.menu_list()
 	stage.list.shader_files.append_array(shader_warmup_list.skill_list(skills).shader_files)
+	# The slow ones too, where they compile without stopping the menu.
+	var with_card := _card_warm_left and WarmupView.compiles_hidden_views()
+	if with_card:
+		var card := shader_warmup_list.card_list()
+		stage.list.scenes.append_array(card.scenes)
+		stage.list.shader_files.append_array(card.shader_files)
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
 	# The menu is on screen and in use while this draws. A view of this size lets the patched Web
 	# template compile these in the background rather than stop the menu at each.
@@ -525,6 +575,7 @@ func _warm_in_menu() -> void:
 		await get_tree().process_frame
 	if done[0]:
 		_menu_warm_left = false
+		_card_warm_left = _card_warm_left and not with_card
 		for id in skills:
 			_warmed_skills[id] = true
 		menu_warm_finished.emit()
@@ -732,11 +783,11 @@ func _show_startup_load_failure(_scene_path: String) -> void:
 func _on_run_recovered(prestige_gain: int) -> void:
 	show_notice(&"dialog.run_recovered.title", &"dialog.run_recovered.body", {"value": prestige_gain})
 
-func _tween_fade(target_alpha: float) -> void:
+func _tween_fade(target_alpha: float, seconds := fade_duration) -> void:
 	# Real time: ignores Engine.time_scale (x2/x3) and keeps running while paused.
 	var tween := create_tween()
 	tween.set_ignore_time_scale(true)
-	tween.tween_property(_fade, "color:a", target_alpha, fade_duration)
+	tween.tween_property(_fade, "color:a", target_alpha, seconds)
 	if _arena_loading_card.visible and target_alpha == 0.0:
-		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
+		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, seconds)
 	await tween.finished

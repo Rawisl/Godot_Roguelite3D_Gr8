@@ -7,21 +7,9 @@ uniform vec4 deep : source_color = vec4(0.004, 0.015, 0.028, 1.0);
 uniform vec4 cloud : source_color = vec4(0.045, 0.168, 0.33, 1.0);
 uniform vec4 spark : source_color = vec4(0.22, 0.514, 0.95, 1.0);
 
+#include "res://art/shaders/cell_noise.gdshaderinc"
+
 varying vec2 ground_position;
-
-float hash_cell(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float value_noise(vec2 point) {
-	vec2 cell = floor(point);
-	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
-	return mix(
-		mix(hash_cell(cell), hash_cell(cell + vec2(1.0, 0.0)), blend.x),
-		mix(hash_cell(cell + vec2(0.0, 1.0)), hash_cell(cell + vec2(1.0, 1.0)), blend.x),
-		blend.y
-	);
-}
 
 void vertex() {
 	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;

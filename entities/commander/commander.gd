@@ -424,6 +424,7 @@ func _ready() -> void:
 	_sync_wave_state()
 	_sync_camera_view()
 	_apply_equipped_weapon()
+	_drop_real_shadow(_aim_pivot)
 	_refresh_aura.call_deferred()
 
 
@@ -3258,6 +3259,7 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 		return
 	_weapon_model = weapon.model.instantiate()
 	mount.add_child(_weapon_model)
+	_drop_real_shadow(_weapon_model)
 	default_model.hide()
 	# A weapon that comes in two carries the one for the other hand with it.
 	var off_hand := _weapon_model.get_node_or_null(^"OffHand") as Node3D
@@ -3266,6 +3268,15 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 		off_hand.reparent(left_mount, false)
 		off_hand.transform = Transform3D.IDENTITY
 		_off_hand_model = off_hand
+
+
+## Takes the meshes under root out of the shadow map: like the units, the commander has a spot on the ground instead
+## (UnitShadows).
+func _drop_real_shadow(root: Node) -> void:
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Runs and stands the way the sword in hand is carried.
