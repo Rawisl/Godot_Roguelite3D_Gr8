@@ -74,6 +74,7 @@ func _abyss() -> void:
 	plane.size = Vector2(170.0, 130.0)
 	var storm := ShaderMaterial.new()
 	storm.shader = ABYSS
+	storm.set_shader_parameter(&"cell_noise", CELL_NOISE)
 	add(plane, storm, Transform3D(Basis(), Vector3(0.0, FLOOR_Y, 0.0)))
 
 

@@ -50,9 +50,13 @@ struct Ground {
 // The spawn zone this place is nearest to: its middle, and each zone turned its own way.
 int zone_near(vec2 place) {
 	int near = 0;
-	for (int i = 1; i < 4; i++) {
-		if (distance(place, spawn_zones[i].xy) < distance(place, spawn_zones[near].xy)) {
+	float least = 1e9;
+	for (int i = 0; i < 4; i++) {
+		vec2 gap = place - spawn_zones[i].xy;
+		float far = dot(gap, gap);
+		if (far < least) {
 			near = i;
+			least = far;
 		}
 	}
 	return near;

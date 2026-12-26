@@ -29,6 +29,10 @@
 [ext_resource type="Texture2D" uid="uid://c7mma1wup1a30" path="res://contents/assets/environment/bush/Grass_temp_climate/Textures/T_Grass.png" id="grass_atlas"]
 [ext_resource type="Shader" uid="uid://drdimf3vjbnl2" path="res://levels/arena_blockout/arena_ground.gdshader" id="ground"]
 [ext_resource type="Texture2D" uid="uid://mcxt4luex361" path="res://levels/arena_blockout/textures/ground_cobble_albedo_height.png" id="ground_cobble_map"]
+[ext_resource type="Texture2D" path="res://art/textures/cell_noise.png" id="cell_noise"]
+[ext_resource type="Texture2D" path="res://levels/arena_blockout/textures/arena_lanes.png" id="arena_lanes"]
+[ext_resource type="Script" path="res://art/quality/ground_tiles.gd" id="ground_tiles"]
+[ext_resource type="Script" path="res://levels/arena_blockout/joined_dressing.gd" id="joined_dressing"]
 [ext_resource type="Texture2D" uid="uid://bsm6asfn0r224" path="res://levels/arena_blockout/textures/ground_cobble_normal.png" id="ground_cobble_normal"]
 [ext_resource type="Texture2D" uid="uid://cjbmjd3cai38x" path="res://levels/arena_blockout/textures/ground_dirt_albedo_height.png" id="ground_dirt_map"]
 [ext_resource type="Texture2D" uid="uid://bcknuweht3v8a" path="res://levels/arena_blockout/textures/ground_dirt_normal.png" id="ground_dirt_normal"]
@@ -103,6 +107,8 @@ shader_parameter/silt = Color(0.72, 0.56, 0.36, 1)
 shader_parameter/grass = Color(0.33, 0.49, 0.22, 1)
 shader_parameter/shaded_grass = Color(0.18, 0.34, 0.14, 1)
 shader_parameter/forest_floor = Color(0.115, 0.17, 0.159, 1)
+shader_parameter/cell_noise = ExtResource("cell_noise")
+shader_parameter/lane_map = ExtResource("arena_lanes")
 shader_parameter/dirt_map = ExtResource("ground_dirt_map")
 shader_parameter/dirt_normal = ExtResource("ground_dirt_normal")
 shader_parameter/grass_map = ExtResource("ground_grass_map")
@@ -284,6 +290,8 @@ frontline_depth = 39.0
 unique_name_in_owner = true
 material_override = SubResource("ShaderMaterial_ground")
 mesh = SubResource("PlaneMesh_ground")
+script = ExtResource("ground_tiles")
+tiled = Rect2(-64, -42, 140, 84)
 
 [node name="Floor" type="StaticBody3D" parent="Terrain" unique_id=377734292]
 collision_mask = 0
@@ -451,6 +459,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9767075, 0, 0)
 [node name="MountainRanges" parent="." unique_id=511017525 instance=ExtResource("mountain_ranges")]
 
 [node name="RiverMeadows" type="Node3D" parent="." unique_id=449183595]
+script = ExtResource("joined_dressing")
 
 [node name="Patch01" type="Node3D" parent="RiverMeadows" unique_id=1900496124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0, -30.35)
@@ -897,6 +906,7 @@ transform = Transform3D(0.7573035, 0, 0.07109507, 0, 0.2684, 0, -0.08886884, 0, 
 material_override = ExtResource("stone")
 
 [node name="Dressing" type="Node3D" parent="." unique_id=139868061]
+script = ExtResource("joined_dressing")
 
 [node name="AbandonedRelics" type="MeshInstance3D" parent="Dressing" unique_id=224794373]
 mesh = ExtResource("abandoned_relics")

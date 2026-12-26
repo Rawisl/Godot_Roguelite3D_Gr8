@@ -7,6 +7,8 @@ extends Node3D
 
 const TOON := preload("res://art/shaders/toon.gdshader")
 const ROCK := preload("res://levels/cave/cave_rock.gdshader")
+## The random numbers of cell_noise.gdshaderinc, for every shader of the cave that includes it.
+const CELL_NOISE := preload("res://art/textures/cell_noise.png")
 const GRAIN := preload("res://levels/arena_blockout/textures/ground_dirt_albedo_height.png")
 const STONE_TEXTURE := preload("res://contents/assets/environment/stone/Textures/T_Stone.png")
 const STONE_DIR := "res://contents/assets/environment/stone/Fbx/"
@@ -115,6 +117,7 @@ func rock(trail_band := Vector2.ZERO, seal_radius := 0.0) -> ShaderMaterial:
 		var material := ShaderMaterial.new()
 		material.shader = ROCK
 		material.set_shader_parameter(&"grain_map", GRAIN)
+		material.set_shader_parameter(&"cell_noise", CELL_NOISE)
 		material.set_shader_parameter(&"trail_band", trail_band)
 		material.set_shader_parameter(&"seal_radius", seal_radius)
 		_materials[key] = material

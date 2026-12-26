@@ -12,7 +12,6 @@ extends RefCounted
 ## again, once, on the next update after a child is added or removed on the target or on its
 ## weapon mount (a weapon swapping its model), never by scanning every frame.
 
-const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
 ## Group of the node a weapon model is attached to.
 const WEAPON_MOUNT_GROUP := &"weapon_mount"
 
@@ -181,20 +180,15 @@ func _collect() -> void:
 
 
 func _has_dither(geo: GeometryInstance3D) -> bool:
-	if _is_dither_material(geo.material_override):
+	if DitherFade.can_fade(geo.material_override):
 		return true
 	var mesh_instance := geo as MeshInstance3D
 	if mesh_instance == null or mesh_instance.mesh == null:
 		return false
 	for surface in mesh_instance.mesh.get_surface_count():
-		if _is_dither_material(mesh_instance.get_active_material(surface)):
+		if DitherFade.can_fade(mesh_instance.get_active_material(surface)):
 			return true
 	return false
-
-
-func _is_dither_material(material: Material) -> bool:
-	var shader_material := material as ShaderMaterial
-	return shader_material != null and shader_material.shader == DITHER_SHADER
 
 
 func _apply() -> void:

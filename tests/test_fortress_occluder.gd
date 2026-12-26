@@ -59,23 +59,26 @@ func _test_conversion() -> void:
 	var lit := ember.get_active_material(0) as ShaderMaterial
 	assert_true(lit != null and lit.shader.resource_path.ends_with("unshaded_dither.gdshader")
 		and lit.get_shader_parameter(&"albedo_color") == Color(1, 0.4, 0.1), "an unshaded glow stays unshaded and keeps its colour")
-	assert_true(DitherFade.new() != null and DitherFade._is_dither(lit), "the unshaded dither version can still fade")
+	assert_true(DitherFade.can_fade(lit), "the unshaded dither version can still fade")
 	var made := a.get_active_material(0) as ShaderMaterial
-	assert_true(made != null and made.shader.resource_path.ends_with("toon_dither.gdshader"),
-		"a plain material becomes a toon_dither one")
+	assert_true(made != null and made.shader == TOON and DitherFade.can_fade(made),
+		"a plain material becomes a toon one, drawn solid, that can fade")
 	assert_true(made != null and made.get_shader_parameter(&"albedo_color") == Color(0.2, 0.4, 0.6),
 		"the colour of the plain material is kept")
 	assert_true(a.get_active_material(0) == b.get_active_material(0), "meshes that shared a material still share the copy")
 	var toon_made := c.get_active_material(0) as ShaderMaterial
-	assert_true(toon_made != null and toon_made.shader.resource_path.ends_with("toon_dither.gdshader")
+	assert_true(toon_made != null and toon_made != STONE and toon_made.shader == TOON and DitherFade.can_fade(toon_made)
 			and toon_made.get_shader_parameter(&"albedo_color") == STONE.get_shader_parameter(&"albedo_color"),
-		"a toon material becomes toon_dither with its own parameters")
+		"a toon material becomes a copy that can fade, with its own parameters")
 	assert_true(STONE.shader == TOON, "the shared toon material itself is not touched")
 	assert_true(is_equal_approx(float(a.get_meta(OcclusionManager.ALPHA_META)), holder.occluded_alpha),
 		"each mesh carries the wall's own fade alpha")
 	DitherFade.set_alpha(a, 0.2)
 	assert_true(is_equal_approx(DitherFade.get_alpha(a), 0.2), "a converted mesh fades")
+	assert_true((a.get_active_material(0) as ShaderMaterial).shader.resource_path.ends_with("toon_dither.gdshader"),
+		"it takes the shader that can discard only while it fades")
 	DitherFade.set_alpha(a, 1.0)
+	assert_true(a.get_active_material(0) == made, "at full opacity it is drawn solid again")
 	holder.queue_free()
 
 

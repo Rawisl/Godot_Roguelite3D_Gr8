@@ -1290,9 +1290,9 @@ func test_commander_materials_use_dither() -> void:
 			"res://contents/assets/characters/commander/Textures/commander_material.tres"]:
 		var material := load(path) as ShaderMaterial
 		ok = ok and material != null \
-				and material.shader.resource_path == "res://art/shaders/toon_dither.gdshader" \
+				and DitherFade.can_fade(material) \
 				and material.get_shader_parameter(&"albedo_texture") != null
-	_check(ok, "commander_materials: fox and sword use the dither shader and keep their texture")
+	_check(ok, "commander_materials: fox and sword can fade and keep their texture")
 
 
 func test_commander_aims_along_camera() -> void:
