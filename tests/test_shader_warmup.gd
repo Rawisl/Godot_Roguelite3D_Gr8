@@ -835,6 +835,7 @@ func test_late_warmup() -> void:
 	await late.on_map_opened()
 	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
+	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
 
@@ -940,6 +941,23 @@ func test_bosses_drawn_ahead() -> void:
 	await late.on_map_opened()
 	_check(drawn.size() == count, "bosses_ahead: a second run draws nothing again")
 	late.queue_free()
+
+
+## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
+func test_late_warmup_retry(list: ShaderWarmupList) -> void:
+	var stuck := StuckLateWarmup.new()
+	stuck.list = list
+	stuck.view_parent = self
+	stuck.waves_cleared_override = 0
+	stuck.part_timeout = 0.05
+	add_child(stuck)
+	var views := [0]
+	stuck.view_opened.connect(func() -> void: views[0] += 1)
+	await stuck.on_map_opened()
+	var first: int = views[0]
+	await stuck.on_map_opened()
+	_check(first > 0 and views[0] == 2 * first, "late_warmup: parts given up are drawn again by the next run")
+	stuck.queue_free()
 
 
 ## A part whose warm-up never finishes is given up after part_timeout: the hold is let go and

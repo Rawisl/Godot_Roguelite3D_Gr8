@@ -40,6 +40,10 @@ func _ready() -> void:
 	await _frames(2)
 	_check("a hidden unit has none", _spots.count() == 1)
 	unit.show()
+	unit.in_dark = true
+	await _frames(2)
+	_check("nor has one the dark hides", _spots.count() == 1)
+	unit.in_dark = false
 	unit.is_dead = true
 	await _frames(2)
 	_check("nor has a dead one", _spots.count() == 1)

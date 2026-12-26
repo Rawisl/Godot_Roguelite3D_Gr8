@@ -6,6 +6,7 @@ extends Node3D
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const ARCHER := preload("res://entities/enemy/archer.tscn")
 const BULWARK := preload("res://entities/enemy/bulwark.tscn")
+const TROLL := preload("res://levels/cave/enemies/units/snow_troll.tscn")
 const TICK := 1.0 / 60.0
 const FAR := Vector3(40.0, 0.05, 0.0)
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 	await _test_who_never_rests()
 	await _test_same_walk()
 	await _test_same_turn()
+	await _test_same_troll_turn()
 	await _test_same_wall()
 	await _test_same_burn()
 	await _test_arena_time()
@@ -210,6 +212,19 @@ func _test_same_turn() -> void:
 		return unit.rotation.y)
 	print("     turned to %.3f and %.3f" % yaws)
 	_check("it turns as fast", absf(angle_difference(yaws[0], yaws[1])) < 0.2)
+
+
+## The troll holds its turn to a rate of its own, in a hook that runs every tick on top of the base one.
+func _test_same_troll_turn() -> void:
+	var turned := await _both(func() -> float:
+		var unit := _spawn(TROLL, FAR)
+		await _wait(60)
+		unit.rotation.y += 2.5
+		var from := unit.rotation.y
+		await _wait(20)
+		return absf(angle_difference(from, unit.rotation.y)))
+	print("     the troll turned %.3f and %.3f" % turned)
+	_check("a unit that paces its own turn comes round as fast", turned[0] > 0.5 and absf(turned[0] - turned[1]) < 0.2)
 
 
 func _test_same_wall() -> void:

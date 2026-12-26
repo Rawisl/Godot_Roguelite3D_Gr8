@@ -511,20 +511,21 @@ func _ready() -> void:
 	_init_spawn_zone_bounds()
 	_play_locomotion_anim()
 	_setup_navigation.call_deferred()
-	_drop_cheap_shadows.call_deferred()
+	_drop_real_shadows.call_deferred()
 
 
 ## Moving skinned units are drawn into every shadow cascade. Only the towers and the scenery cast, which is what the
 ## eye reads, at a fraction of the cost; UnitShadows puts a spot under a unit instead.
-func _drop_cheap_shadows() -> void:
+func _drop_real_shadows() -> void:
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Whether the unit stands there to be seen, so that it darkens the ground under it (UnitShadows). A unit
-## in stealth does too: its body is faint, and the spot shows where it stands.
+## in stealth does too: its body is faint, and the spot shows where it stands. A unit the dark hides does
+## not (DarkVeil leaves it visible and takes its meshes off their render layers): the spot would give it away.
 func shows_on_ground() -> bool:
-	if is_dead or not is_visible_in_tree() or (data != null and data.is_flying):
+	if is_dead or in_dark or not is_visible_in_tree() or (data != null and data.is_flying):
 		return false
 	# A boss still under the floor, or high above it, as it makes its entrance darkens nothing yet.
 	return _shown_model == null or (_shown_model.visible and _shown_model.position.y > -1.0 and _shown_model.position.y < 6.0)

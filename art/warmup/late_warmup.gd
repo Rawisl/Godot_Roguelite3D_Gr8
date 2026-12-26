@@ -77,8 +77,12 @@ func on_map_opened() -> void:
 	if run == null:
 		if not _deferred_done:
 			_deferred_done = true
+			var whole := true
 			for part in list.deferred_parts():
-				await _draw(part)
+				if not await _draw(part):
+					whole = false
+			# A part given up or cut off by the run closing is drawn again as the next run opens.
+			_deferred_done = whole
 		return
 	_sort_files(run)
 	await _draw_new(_opening)
