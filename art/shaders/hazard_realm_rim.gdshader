@@ -4,6 +4,8 @@ render_mode unshaded, blend_add, cull_disabled, shadows_disabled;
 #include "res://art/shaders/hazard_realm_outline.gdshaderinc"
 
 uniform float entry_progress = 1.0;
+uniform vec3 rim_color = vec3(0.45, 0.21, 0.95);
+uniform vec3 rim_hot = vec3(0.69, 0.99, 1.0);
 varying vec2 island_point;
 
 void vertex() {
@@ -33,7 +35,7 @@ void fragment() {
 	float glow = exp(-abs(distance_to_rim) * 2.7);
 	float marks = smoothstep(0.55, 0.92, cos(angle * 72.0)) *
 			exp(-abs(distance_to_rim + 0.42) * 14.0);
-	ALBEDO = mix(vec3(0.45, 0.21, 0.95), vec3(0.69, 0.99, 1.0),
+	ALBEDO = mix(rim_color, rim_hot,
 			clamp((line + marks) * landed + wave, 0.0, 1.0));
 	ALPHA = clamp((line + glow * 0.46 + marks * 0.58) * landed * pulse +
 			wave + wave_glow * 0.77 + fragments * 0.56, 0.0, 1.0);

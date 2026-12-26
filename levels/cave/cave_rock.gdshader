@@ -10,6 +10,8 @@ uniform vec4 rock_light : source_color = vec4(0.18, 0.219, 0.275, 1.0);
 uniform vec4 trail : source_color = vec4(0.3, 0.31, 0.365, 1.0);
 uniform vec4 vein : source_color = vec4(0.17, 0.504, 0.95, 1.0);
 uniform vec4 seal : source_color = vec4(1.0, 0.62, 0.2, 1.0);
+// Light thrown up the cliffs by what lies below them.
+uniform vec4 under_light : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 // Radii the worn trail runs between, round the mesh's own origin; an outer radius of 0 is a disc.
 uniform vec2 trail_band = vec2(0.0, 0.0);
 // A straight trampled road along x: from, to, half width; a width of 0 is none.
@@ -112,7 +114,7 @@ void fragment() {
 		color *= 1.0 - 0.85 * smoothstep(-1.0, -7.5, height);
 		// A pale lip right under the edge, so every ledge reads from above.
 		color += rock_light.rgb * 0.7 * smoothstep(-0.4, 0.0, height);
-		shine = vein.rgb * smoothstep(-3.5, -8.0, height) * 0.16;
+		shine = vein.rgb * smoothstep(-3.5, -8.0, height) * 0.16 + under_light.rgb * smoothstep(-2.0, -9.0, height);
 	}
 
 	vec3 glow = texture(glow_map, (world_position.xz - glow_rect.xy) / glow_rect.zw).rgb

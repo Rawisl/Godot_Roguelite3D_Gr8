@@ -41,6 +41,10 @@ var _spot_taken := false
 ## Set by the beginner run to walk the commander somewhere: taken as the movement keys' vector.
 var guided_move := Vector2.ZERO
 
+## While valid, the attack key calls this instead of swinging the weapon: something the commander is
+## working by hand, such as a stone thrower.
+var attack_override := Callable()
+
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
 var _buffered: StringName = &""
@@ -111,7 +115,10 @@ func presses_again(action: StringName) -> bool:
 
 func register_press(action: StringName) -> void:
 	if COMMANDS.has(action) and not BeginnerRun.holds(get_tree(), action):
-		_presses.append(action)
+		if action == &"attack" and attack_override.is_valid():
+			attack_override.call()
+		else:
+			_presses.append(action)
 
 ## Movement vector from WASD with the same diagonal normalisation as Input.get_vector.
 func get_move_vector() -> Vector2:

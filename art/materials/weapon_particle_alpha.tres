@@ -1,4 +1,6 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://ct6hi0h830euv"]
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="uid://ct6hi0h830euv"]
+
+[ext_resource type="Texture2D" uid="uid://uvpodwykn27t" path="res://art/materials/soft_dot.tres" id="1_dot"]
 
 [sub_resource type="Gradient" id="Gradient_soft"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -19,3 +21,4 @@ shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_texture = SubResource("GradientTexture2D_soft")
 billboard_mode = 3
+albedo_texture = ExtResource("1_dot")

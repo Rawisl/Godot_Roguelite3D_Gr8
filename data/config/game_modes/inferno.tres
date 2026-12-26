@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3]
+
+[ext_resource type="Script" uid="uid://bx4n1plnm6563" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"inferno"
+name_key = &"mode.inferno"
+needs_campaign = true
+ends_at_victory = true
+gold_mult = 1.1
+boss_mithril_drop = 2
+enemy_hp_mult = 1.3
+boss_hp_mult = 0.92

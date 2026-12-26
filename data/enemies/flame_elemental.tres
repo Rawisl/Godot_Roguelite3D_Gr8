@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+; An Inferno monster (levels/inferno/enemies). Not in balance.xlsx yet; set against the cave's units, not playtested.
+
+[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"flame_elemental"
+display_name_key = "enemy.flame_elemental"
+base_hp = 160
+base_damage = 7
+attack_interval = 1.5
+attack_range = 9.0
+projectile_speed = 26.0
+is_ranged = true
+move_speed = 2.8
+attack_windup = 0.5
+poise = 3
+agent_radius = 0.7
+aggro_range = 10
+target_rules = Array[StringName]([&"TOWER_WALL", &"FORTRESS"])
+spawn_cost = 5
+gold_reward = 28
+prestige_reward = 1
+xp_value = 7
+anim_walk = &"walk"
+anim_attack = &"aim"
+structure_damage_mult = 0.8

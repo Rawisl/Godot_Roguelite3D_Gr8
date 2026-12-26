@@ -341,7 +341,7 @@ func _build_resources() -> void:
 	_frost_template = _rising_emitter(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end,
 			_particle_quad(Vector2(0.55, 0.55), false), 0.9)
 	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
-			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
+			_particle_quad(Vector2(0.3, 0.4), true), 0.6)
 	var band := MeshRows.new()
 	band.quad([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3.ONE], [Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)], Vector2.ZERO)
 	_bolt_quad = band.done()

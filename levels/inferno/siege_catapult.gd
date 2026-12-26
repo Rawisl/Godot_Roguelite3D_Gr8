@@ -1,0 +1,887 @@
+extends Node3D
+## A dwarven stone thrower that stands on the field for the whole run, fought over.
+## READY: the interact key near it takes the arm. OURS: the commander aims it and the attack key
+## looses a stone, the arc and the landing mark showing where it will come down; the interact key (or
+## walking off) lets go, the stones left staying in it; out of stones it breaks. BROKEN: it is mended
+## again some waves later. Demon sappers (the director's) may work at any that is not theirs, and
+## throw the commander off it; if they finish it is THEIRS and throws at the Fortress until its hull
+## is broken.
+
+const InfernoFx := preload("res://levels/inferno/enemies/inferno_fx.gd")
+
+enum Stage { READY, OURS, BROKEN, THEIRS }
+
+const InfernoKit := preload("res://levels/inferno/inferno_kit.gd")
+const Fx := preload("res://levels/inferno/siege_fx.gd")
+
+const MODEL_SIZE := 2.8
+## The solid footprint: round, so it stays right however the machine turns. The model's frame is
+## 4.9 by 3.4; nothing walks into it, and the tip of its tail overhangs.
+const BODY_RADIUS := 2.1
+const BODY_HEIGHT := 1.6
+## Whole waves it stands broken after its stones run out or the demons' one is destroyed.
+const REPAIR_WAVES := 4
+## The waves the two are first mended by: they never come back together, so one is always scarce.
+const FIRST_READY_WAVES := [4, 13]
+## Waves between one coming back and the other.
+const APART_WAVES := 3
+## Game seconds three sappers need; fewer work slower.
+const REPAIR_SECONDS := 20.0
+## Sappers killed past this share of the work leave a broken engine mended for us.
+const KEEP_FROM := 0.25
+## How near the commander must be to take the arm, and to keep it.
+const USE_RADIUS := 4.5
+const INTERACT := &"interact"
+const OUR_STONES := 3
+## Game seconds between two stones of ours.
+const RELOAD := 1.6
+## Seconds between two looks for the thickest knot of the enemy, a phone's aim: the search weighs
+## every demon against every other.
+const RETARGET := 0.2
+## How near and how far our stones can be laid.
+const MIN_RANGE := 6.0
+const MAX_RANGE := 24.0
+## The part of the field there is anything to shoot at: from the gate to the spawns, edge to edge.
+const FIELD := Rect2(-18.0, -25.0, 63.0, 50.0)
+## Spare screen round the reach in the top-down view, and its glide there and back.
+const VIEW_MARGIN := 1.06
+const VIEW_GLIDE := 0.45
+## Taller than this the orthographic view would start below the ground at the bottom of the screen.
+const VIEW_MAX := 44.0
+## Stones drawn along the arc that shows the flight.
+const DOTS := 16
+const AIM_COLOUR := Color(1.0, 0.82, 0.22)
+const RELOAD_COLOUR := Color(0.55, 0.52, 0.5)
+## One of our stones takes OUR_DAMAGE (before the wave's HP scaling) and a share of the target's full
+## health on top, so it stays as hard a blow late in a run: DIRECT_SHARE within DIRECT_RADIUS of where
+## it lands, SPLASH_SHARE out to OUR_BLAST. A boss gives up only BOSS_SHARE.
+const OUR_DAMAGE := 90.0
+const OUR_BLAST := 3.4
+const DIRECT_RADIUS := 1.7
+const DIRECT_SHARE := 0.75
+const SPLASH_SHARE := 0.45
+const BOSS_SHARE := 0.05
+## A force f slides a demon about 4f - 0.8 metres.
+const OUR_PUSH := 0.6
+const THEIR_INTERVAL := 6.0
+## Damage of one of their stones on the Fortress, out of its 1000.
+const THEIR_DAMAGE := 22
+## Game seconds of the arm's swing before a stone leaves; theirs turns first, for TURN.
+const SWING := 0.16
+const TURN := 0.35
+## Seconds their stones fly, and how high they arc; ours go by the distance.
+const FLIGHT := 1.5
+const LOB := 9.0
+## Where their stones strike the gate.
+const WALL := Vector3(-18.0, 2.2, 0.0)
+## The bar under the words: the sappers' work.
+const BAR := Vector2(3.2, 0.34)
+
+var stage := Stage.BROKEN
+## The wave a broken one is whole again.
+var ready_wave: int = FIRST_READY_WAVES[0]
+var wave := 1
+## The sappers' work, 0 to 1.
+var progress := 0.0
+var stones := 0
+## The commander has the arm and is aiming.
+var manned := false
+## Where our next stone would land.
+var aim := Vector3.ZERO
+## The wave's HP multiplier, for our stones.
+var hp_mult := 1.0
+## What shots hit while it is theirs.
+var hull: Enemy
+
+var _clock := 0.0
+var _reload := 0.0
+var _march := 0.0
+## The knot last found, and the seconds before looking again.
+var _knot := Vector3.INF
+var _knot_wait := 0.0
+var _input: CommanderInput
+var _dots: MultiMeshInstance3D
+var _mark: MeshInstance3D
+var _reach: MeshInstance3D
+## True while the top-down camera is pulled out over our reach.
+var _framing := false
+var _aim_paint: StandardMaterial3D
+var _ring_paint: StandardMaterial3D
+## Seconds left in which the sappers count as at it.
+var _contested := 0.0
+var _spark_clock := 0.0
+var _label: Label3D
+var _bar_back: MeshInstance3D
+var _bar: MeshInstance3D
+var _ring: MeshInstance3D
+var _broken: Node3D
+var _whole: Node3D
+var _arm: Node3D
+var _loaded: MeshInstance3D
+var _flag: MeshInstance3D
+var _smoke: CPUParticles3D
+var _theirs: Material
+var _ours: Material
+
+
+func _ready() -> void:
+	add_to_group(&"interact_prompt")
+	add_to_group(&"siege_catapult")
+	_make_engine()
+	_make_body()
+	_label = _make_label(4.6)
+	_bar_back = _make_bar(Color(0.06, 0.04, 0.04), 0)
+	_bar = _make_bar(Color.WHITE, 1)
+	_ring = _make_ring()
+	_smoke = _make_smoke()
+	_make_preview()
+	_show()
+
+
+## A new wave has started. True when this is the one that sees it mended.
+func begin_wave(number: int) -> bool:
+	wave = number
+	if stage != Stage.BROKEN or number < ready_wave:
+		return false
+	_mend()
+	return true
+
+
+## The sappers' work of this tick, by how many of them are at the engine.
+func work(delta: float, sappers: int) -> void:
+	if stage == Stage.THEIRS or sappers <= 0:
+		return
+	_contested = 0.3
+	if stage == Stage.OURS:
+		_let_go()
+	progress = minf(progress + delta * mini(sappers, 3) / 3.0 / REPAIR_SECONDS, 1.0)
+	_spark_clock += delta
+	if _spark_clock >= 0.45:
+		_spark_clock = 0.0
+		_sound(&"siege_hammer")
+		Fx.burst(get_parent(), global_position + Vector3(randf_range(-1.2, 1.2), 1.6, randf_range(-1.2, 1.2)),
+				Color(1.0, 0.75, 0.25), 10, 4.0, 0.1, 0.5)
+	if progress >= 1.0:
+		stage = Stage.THEIRS
+		progress = 0.0
+		_clock = 0.0
+
+
+## The sappers are all gone with the work undone.
+func give_up() -> void:
+	var done := progress
+	progress = 0.0
+	if stage == Stage.BROKEN and done >= KEEP_FROM:
+		_mend()
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult_ready", {})
+
+
+func _mend() -> void:
+	_sound(&"siege_mended")
+	stage = Stage.READY
+	stones = OUR_STONES
+	_loaded.visible = true
+	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color(0.55, 0.8, 1.0), 30, 5.0, 0.16)
+
+
+func _exit_tree() -> void:
+	_leave()
+
+
+func _break() -> void:
+	_sound(&"siege_break")
+	_leave()
+	stage = Stage.BROKEN
+	progress = 0.0
+	stones = 0
+	hull = null
+	ready_wave = wave + REPAIR_WAVES + 1
+	for other: Node in get_tree().get_nodes_in_group(&"siege_catapult"):
+		if other != self and other.stage == Stage.BROKEN and absi(other.ready_wave - ready_wave) < APART_WAVES:
+			ready_wave = other.ready_wave + APART_WAVES
+	var at := global_position + Vector3.UP * 1.4
+	Fx.burst(get_parent(), at, Color(0.45, 0.3, 0.18), 40, 6.0, 0.22)
+	Fx.burst(get_parent(), at, Color(0.2, 0.16, 0.15), 24, 2.5, 0.6, 1.6, -0.5)
+
+
+func _physics_process(delta: float) -> void:
+	delta *= TimeManager.arena_scale
+	_contested = maxf(0.0, _contested - delta)
+	var loading := _reload > 0.0
+	_reload = maxf(0.0, _reload - delta)
+	if loading and _reload <= 0.0 and manned and stones > 0:
+		_sound(&"siege_ready")
+	match stage:
+		Stage.THEIRS:
+			if not is_instance_valid(hull) or hull.is_dead:
+				_break()
+			else:
+				_clock += delta
+				if _clock >= THEIR_INTERVAL:
+					_clock = 0.0
+					_throw(WALL + Vector3(0.0, 0.0, randf_range(-5.0, 5.0)))
+		Stage.OURS:
+			_crew_it(delta)
+	if manned and stage != Stage.OURS:
+		_leave()
+	_show()
+
+
+## The commander, when alive and near enough to have the arm.
+func _hero_at_it() -> Node3D:
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if hero == null or bool(hero.get(&"is_dead")):
+		return null
+	var away := Vector2(hero.global_position.x - global_position.x, hero.global_position.z - global_position.z)
+	return hero if away.length() <= USE_RADIUS else null
+
+
+## True when a press of the interact key would take the arm or give it up: the phone's button asks.
+func can_interact() -> bool:
+	if manned:
+		return true
+	return stage == Stage.READY and _contested <= 0.0 and _hero_at_it() != null
+
+
+## The phone.interact.* label of the interact button.
+func interact_label() -> StringName:
+	return &"phone.interact.leave_thrower" if manned else &"phone.interact.thrower"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(INTERACT) or event.is_echo() or ScreenManager.has_dialog() or not can_interact():
+		return
+	get_viewport().set_input_as_handled()
+	if manned:
+		_let_go()
+		return
+	var first := stones == OUR_STONES
+	stage = Stage.OURS
+	_sound(&"siege_take")
+	_man(_hero_at_it())
+	_knot_wait = 0.0
+	aim = _aim_spot(_hero_at_it())
+	if first:
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult_manned", {})
+
+
+## Gives up the arm: the thrower stands ready again with the stones left in it.
+func _let_go() -> void:
+	if manned:
+		_sound(&"siege_leave")
+	_leave()
+	if stage == Stage.OURS and stones > 0:
+		stage = Stage.READY
+
+
+func _crew_it(delta: float) -> void:
+	# Out of stones it breaks in a moment (_spent).
+	if stones <= 0:
+		_leave()
+		return
+	var hero := _hero_at_it()
+	if hero == null:
+		_let_go()
+		return
+	_knot_wait -= delta
+	aim = _aim_spot(hero)
+	var way := aim - global_position
+	rotation.y = lerp_angle(rotation.y, atan2(-way.z, way.x), minf(1.0, 12.0 * delta))
+	_march += delta
+	_draw_preview()
+	_frame_view()
+
+
+func _man(hero: Node3D) -> void:
+	manned = true
+	for child in hero.get_children():
+		if child is CommanderInput:
+			_input = child
+			_input.attack_override = fire
+
+
+func _leave() -> void:
+	manned = false
+	_frame_view()
+	if _dots != null:
+		_dots.visible = false
+		_mark.visible = false
+		_reach.visible = false
+	if is_instance_valid(_input) and _input.attack_override == fire:
+		_input.attack_override = Callable()
+	_input = null
+
+
+## While the arm is held in the top-down view, the camera pulls out so the whole reach is on screen
+## and the cursor can lay a stone anywhere in it. The third-person view looks for itself.
+func _frame_view() -> void:
+	if not is_inside_tree():
+		return
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	var wanted := manned and rig != null and rig.bounds != null and not rig.is_third_person()
+	if wanted == _framing:
+		return
+	_framing = wanted
+	if rig == null:
+		return
+	if not wanted:
+		rig.release_spot(VIEW_GLIDE)
+		return
+	var view := reach_view(get_viewport().get_camera_3d())
+	var usual := rig.bounds.camera_size_frontline * (CameraRig.PHONE_ZOOM if PhoneInput.enabled else 1.0)
+	rig.show_spot(view.focus, view.size / usual, VIEW_GLIDE)
+
+
+## Ground points round the edge of where our stones can land, blast and all.
+func reach_edge(count := 48) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	for i in count:
+		var around := Vector2.from_angle(TAU * i / count) * (MAX_RANGE + OUR_BLAST)
+		found.append(Vector3(clampf(global_position.x + around.x, FIELD.position.x, FIELD.end.x), 0.0,
+				clampf(global_position.z + around.y, FIELD.position.y, FIELD.end.y)))
+	return found
+
+
+## Where on the ground the orthographic camera must look, and how tall its view must be, for the
+## whole reach to be on screen: {focus, size}.
+func reach_view(camera: Camera3D) -> Dictionary:
+	var right := camera.global_basis.x
+	var up := camera.global_basis.y
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for point in reach_edge():
+		var seen := Vector2(point.dot(right), point.dot(up))
+		low = low.min(seen)
+		high = high.max(seen)
+	var mid := (low + high) / 2.0
+	var turn := right.x * up.z - right.z * up.x
+	var focus := Vector3((mid.x * up.z - right.z * mid.y) / turn, 0.0, (right.x * mid.y - mid.x * up.x) / turn)
+	var screen := get_viewport().get_visible_rect().size
+	var size := minf(maxf(high.y - low.y, (high.x - low.x) * screen.y / screen.x) * VIEW_MARGIN, VIEW_MAX)
+	return {"focus": focus, "size": size}
+
+
+## The ground the commander points at (the cursor, or the crosshair in third person), held within
+## the thrower's reach. A phone has no point to give, so it lays on the thickest knot of the enemy.
+func _aim_spot(hero: Node3D) -> Vector3:
+	var point: Vector3 = hero.get(&"aim_point")
+	if PhoneInput.enabled:
+		if _knot_wait <= 0.0:
+			_knot_wait = RETARGET
+			_knot = best_target()
+		point = _knot
+	if not point.is_finite():
+		var toward: Vector3 = hero.get(&"aim_dir")
+		point = global_position + toward * MAX_RANGE
+	var way := point - global_position
+	way.y = 0.0
+	if way.length_squared() < 0.01:
+		way = global_basis.x
+	var spot := global_position + way.normalized() * clampf(way.length(), MIN_RANGE, MAX_RANGE)
+	spot.y = 0.0
+	return spot
+
+
+## Looses a stone at the mark; the attack key's, while the commander is at it.
+func fire() -> void:
+	if stage != Stage.OURS or not manned or stones <= 0 or _reload > 0.0:
+		return
+	stones -= 1
+	_reload = RELOAD
+	var at := aim
+	var swing := create_tween()
+	swing.tween_property(_arm, "rotation:z", -1.35, SWING).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	swing.tween_callback(_release.bind(at, Stage.OURS))
+	swing.tween_callback(_sound.bind(&"siege_wind")).set_delay(0.25)
+	swing.tween_property(_arm, "rotation:z", 0.0, 0.9)
+	swing.tween_callback(func() -> void: _loaded.visible = true)
+
+
+## Where a stone leaves the arm on its way to at.
+func release_point(at: Vector3) -> Vector3:
+	var way := at - global_position
+	way.y = 0.0
+	return global_position + way.normalized() * 0.8 + Vector3.UP * 4.0
+
+
+## Seconds our stone flies to at, and how high it arcs.
+func flight_to(at: Vector3) -> Vector2:
+	var far := clampf(Vector2(at.x - global_position.x, at.z - global_position.z).length() / MAX_RANGE, 0.0, 1.0)
+	return Vector2(lerpf(0.8, 1.6, far), lerpf(3.0, 9.0, far))
+
+
+static func arc(from: Vector3, to: Vector3, height: float, t: float) -> Vector3:
+	return from.lerp(to, t) + Vector3.UP * sin(t * PI) * height
+
+
+## Where the most of the enemy will be when a stone thrown now lands, INF with none in the field.
+func best_target() -> Vector3:
+	var foes: Array[Vector3] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy != null and not enemy.is_dead and not enemy.in_hazard_room and enemy.can_be_targeted():
+			var ahead := enemy.velocity * (SWING + FLIGHT)
+			ahead.y = 0.0
+			foes.append(enemy.global_position + ahead)
+	var best := Vector3.INF
+	var most := 0
+	for at in foes:
+		var crowd := 0
+		for other in foes:
+			if at.distance_squared_to(other) <= OUR_BLAST * OUR_BLAST:
+				crowd += 1
+		if crowd > most:
+			most = crowd
+			best = at
+	return best
+
+
+## Their stone: turns to face at, swings the arm and lets go.
+func _throw(at: Vector3) -> void:
+	var way := at - global_position
+	var swing := create_tween()
+	swing.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(-way.z, way.x)), TURN)
+	swing.tween_property(_arm, "rotation:z", -1.35, SWING).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	swing.tween_callback(_release.bind(at, Stage.THEIRS))
+	swing.tween_property(_arm, "rotation:z", 0.0, 0.9).set_delay(0.25)
+	swing.tween_callback(func() -> void: _loaded.visible = true)
+
+
+func _release(at: Vector3, by: Stage) -> void:
+	# Broken while it wound up: nothing flies. Letting go of our arm does not call the stone back,
+	# it is already counted out.
+	if stage == Stage.BROKEN or (by == Stage.THEIRS and stage != Stage.THEIRS):
+		return
+	var ours := by == Stage.OURS
+	_loaded.visible = false
+	_sound(&"siege_launch")
+	_recoil()
+
+	var seconds := FLIGHT
+	var height := LOB
+	# The mark stays where ours was laid, closing in as the stone comes down.
+	var mark: MeshInstance3D = null
+	if ours:
+		var flying := flight_to(at)
+		seconds = flying.x
+		height = flying.y
+		mark = _make_mark(_paint(Color(1.0, 0.45, 0.1)))
+		get_parent().add_child(mark)
+		mark.global_position = Vector3(at.x, 0.1, at.z)
+		mark.create_tween().tween_property(mark, "scale", Vector3(0.45, 1.0, 0.45), seconds)
+
+	var rock := _make_stone(0.55)
+	get_parent().add_child(rock)
+	var from := release_point(at)
+	rock.global_position = from
+	var trail := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.4, 0.4)
+	var flame := StandardMaterial3D.new()
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	flame.billboard_keep_scale = true
+	flame.albedo_color = Color(1.0, 0.5, 0.12)
+	flame.albedo_texture = InfernoFx.dot()
+	flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	quad.material = flame
+	trail.mesh = quad
+	trail.amount = 16
+	trail.lifetime = 0.45
+	trail.local_coords = false
+	trail.gravity = Vector3.ZERO
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	trail.scale_amount_curve = shrink
+	rock.add_child(trail)
+
+	# Bound to the stone, so one in the air still lands.
+	var flight := rock.create_tween()
+	flight.tween_method(func(t: float) -> void:
+		rock.global_position = arc(from, at + Vector3.UP * 0.4, height, t)
+		rock.rotate_x(0.2), 0.0, 1.0, seconds)
+	flight.tween_callback(func() -> void:
+		if mark != null:
+			mark.queue_free()
+		Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
+		Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
+		_sound(&"siege_impact")
+		if ours:
+			_scorch(at)
+		rock.queue_free()
+		if ours:
+			_strike_enemies(at)
+		else:
+			_strike_wall())
+
+	if ours and stones <= 0:
+		get_tree().create_timer(0.9, false).timeout.connect(_spent)
+
+
+func _sound(id: StringName) -> void:
+	EventBus.sfx_requested.emit(id, global_position, -1)
+
+
+## The frame kicks back as the arm hits its stop, and throws up dust.
+func _recoil() -> void:
+	var kick := create_tween()
+	kick.tween_property(_whole, "position", Vector3(-0.22, 0.0, 0.0), 0.05)
+	kick.tween_property(_whole, "position", Vector3.ZERO, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Fx.burst(get_parent(), global_position + Vector3.UP * 0.15, Color(0.36, 0.28, 0.24), 14, 3.5, 0.3, 0.8, -0.2)
+
+
+## A ring of dust running out to the blow's width, and the burnt patch it leaves for a while.
+func _scorch(at: Vector3) -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = OUR_BLAST - 0.3
+	torus.outer_radius = OUR_BLAST
+	torus.rings = 32
+	torus.ring_segments = 3
+	var ring := MeshInstance3D.new()
+	ring.mesh = torus
+	ring.material_override = _paint(Color(1.0, 0.66, 0.25))
+	ring.scale = Vector3(0.25, 0.15, 0.25)
+	get_parent().add_child(ring)
+	ring.global_position = Vector3(at.x, 0.12, at.z)
+	var out := ring.create_tween()
+	out.tween_property(ring, "scale", Vector3(1.0, 0.05, 1.0), 0.28).set_ease(Tween.EASE_OUT)
+	out.tween_callback(ring.queue_free)
+
+	var disc := CylinderMesh.new()
+	disc.top_radius = OUR_BLAST * 0.55
+	disc.bottom_radius = OUR_BLAST * 0.55
+	disc.height = 0.02
+	disc.radial_segments = 11
+	disc.rings = 0
+	var burnt := _paint(Color(0.06, 0.04, 0.035, 0.75))
+	burnt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var patch := MeshInstance3D.new()
+	patch.mesh = disc
+	patch.material_override = burnt
+	get_parent().add_child(patch)
+	patch.global_position = Vector3(at.x, 0.03, at.z)
+	var fade := patch.create_tween()
+	fade.tween_interval(2.5)
+	fade.tween_property(burnt, "albedo_color:a", 0.0, 2.5)
+	fade.tween_callback(patch.queue_free)
+
+
+func _spent() -> void:
+	if stage == Stage.OURS and stones <= 0:
+		_break()
+
+
+func _strike_wall() -> void:
+	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
+	if fortress != null:
+		# A stone still in the air when the hull falls has no thrower left to name.
+		fortress.take_damage(DamageInfo.new(THEIR_DAMAGE, Enums.DamageType.PHYSICAL, hull if is_instance_valid(hull) else null))
+	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
+
+
+## What one of our stones does to enemy, off metres from where it lands.
+func stone_damage(enemy: Enemy, off: float) -> int:
+	var share := BOSS_SHARE if enemy.is_boss() else (DIRECT_SHARE if off <= DIRECT_RADIUS else SPLASH_SHARE)
+	return roundi(OUR_DAMAGE * hp_mult + enemy.health.max_hp * share)
+
+
+func _strike_enemies(at: Vector3) -> void:
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.in_hazard_room or not enemy.can_be_targeted():
+			continue
+		# By the nearest part of its body, so a stone on the end of a wagon counts.
+		var near := enemy.get_flat_hit_point(at) - at
+		near.y = 0.0
+		if near.length() > OUR_BLAST:
+			continue
+		var away := enemy.global_position - at
+		away.y = 0.0
+		enemy.take_damage(DamageInfo.new(stone_damage(enemy, near.length()), Enums.DamageType.PHYSICAL, self,
+				OUR_PUSH, away.normalized()))
+	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
+
+
+## The wreck while broken (until the sappers have it most of the way up), the whole engine otherwise;
+## the flag says whose it is, the words what can be done with it.
+func _show() -> void:
+	var standing := stage != Stage.BROKEN or progress > 0.6
+	_whole.visible = standing
+	_broken.visible = not standing
+	_smoke.emitting = stage == Stage.BROKEN
+	_ring.visible = (stage == Stage.READY and _contested <= 0.0) or manned
+	_ring_paint.albedo_color = AIM_COLOUR if manned else Color(0.35, 0.7, 1.0)
+	_flag.visible = standing
+	_flag.material_override = _theirs if stage == Stage.THEIRS else _ours
+	var working := (stage == Stage.READY or stage == Stage.BROKEN) and (_contested > 0.0 or progress > 0.0)
+	if working:
+		_say(tr(&"inferno.catapult.seize" if stage == Stage.READY else &"inferno.catapult.repair")
+				% floori(progress * 100.0), Color(1.0, 0.45, 0.3))
+		_fill_bar(progress, Color(1.0, 0.4, 0.15))
+		return
+	_fill_bar(-1.0, Color.WHITE)
+	match stage:
+		Stage.READY:
+			if _hero_at_it() == null:
+				_say(tr(&"inferno.catapult.idle") % stones, Color(0.6, 0.85, 1.0))
+			else:
+				var prompt := TownMarkers.interact_text(INTERACT, tr(&"inferno.catapult.use"), &"phone.interact.thrower")
+				_say("%s\n%s" % [prompt, tr(&"inferno.catapult.idle") % stones], AIM_COLOUR)
+		Stage.OURS:
+			var keys := "" if PhoneInput.enabled else TownMarkers.interact_text(INTERACT, tr(&"inferno.catapult.leave"), &"")
+			_say("%s\n%s" % [tr(&"inferno.catapult.ours") % stones, keys], AIM_COLOUR)
+		Stage.BROKEN:
+			_say(tr(&"inferno.catapult.broken") % ready_wave, Color(0.7, 0.64, 0.6))
+		Stage.THEIRS:
+			_say(tr(&"inferno.catapult.theirs"), Color(1.0, 0.35, 0.25))
+
+
+func _say(text: String, colour: Color) -> void:
+	_label.text = text
+	_label.modulate = colour
+
+
+func _make_label(height: float) -> Label3D:
+	var label := Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.font_size = 48
+	label.outline_size = 16
+	label.pixel_size = 0.01
+	label.position.y = height
+	add_child(label)
+	return label
+
+
+func _make_bar(colour: Color, order: int) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = BAR
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.no_depth_test = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.render_priority = order
+	material.albedo_color = colour
+	var bar := MeshInstance3D.new()
+	bar.mesh = quad
+	bar.material_override = material
+	bar.position.y = 3.9
+	add_child(bar)
+	return bar
+
+
+## Fills the bar from its left end; a negative share hides it.
+func _fill_bar(share: float, colour: Color) -> void:
+	_bar_back.visible = share >= 0.0
+	_bar.visible = share > 0.0
+	if share <= 0.0:
+		return
+	var quad := _bar.mesh as QuadMesh
+	quad.size = Vector2(BAR.x * minf(share, 1.0), BAR.y * 0.7)
+	quad.center_offset.x = (quad.size.x - BAR.x) / 2.0
+	(_bar.material_override as StandardMaterial3D).albedo_color = colour
+
+
+## The ground to stand in to take it.
+func _make_ring() -> MeshInstance3D:
+	var torus := TorusMesh.new()
+	torus.inner_radius = USE_RADIUS - 0.16
+	torus.outer_radius = USE_RADIUS
+	torus.rings = 48
+	torus.ring_segments = 3
+	_ring_paint = _paint(Color(0.35, 0.7, 1.0))
+	var ring := MeshInstance3D.new()
+	ring.mesh = torus
+	ring.material_override = _ring_paint
+	ring.scale.y = 0.2
+	ring.position.y = 0.06
+	add_child(ring)
+	return ring
+
+
+func _paint(colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = colour
+	return material
+
+
+## The arc of the flight as a row of stones and the landing mark under it. Both stay put on the
+## field while the machine turns.
+func _make_preview() -> void:
+	_aim_paint = _paint(AIM_COLOUR)
+	var bead := SphereMesh.new()
+	bead.radius = 0.13
+	bead.height = 0.26
+	bead.radial_segments = 6
+	bead.rings = 3
+	var beads := MultiMesh.new()
+	beads.transform_format = MultiMesh.TRANSFORM_3D
+	beads.mesh = bead
+	beads.instance_count = DOTS
+	_dots = MultiMeshInstance3D.new()
+	_dots.multimesh = beads
+	_dots.material_override = _aim_paint
+	_dots.top_level = true
+	_dots.visible = false
+	add_child(_dots)
+	_mark = _make_mark(_aim_paint)
+	_mark.top_level = true
+	_mark.visible = false
+	add_child(_mark)
+	_reach = _make_reach()
+	_reach.top_level = true
+	_reach.visible = false
+	add_child(_reach)
+
+
+## A dashed line on the ground at the farthest a stone goes, only where it crosses the field.
+func _make_reach() -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dashes := 72
+	for i in dashes:
+		var from := Vector2.from_angle(TAU * i / dashes)
+		var to := Vector2.from_angle(TAU * (i + 0.55) / dashes)
+		var middle := Vector2(global_position.x, global_position.z) + from.lerp(to, 0.5) * MAX_RANGE
+		if not FIELD.has_point(middle):
+			continue
+		var corners: Array[Vector2] = [from * (MAX_RANGE - 0.16), from * (MAX_RANGE + 0.16),
+				to * (MAX_RANGE + 0.16), to * (MAX_RANGE - 0.16)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(Vector3(corners[k].x, 0.0, corners[k].y))
+	var reach := MeshInstance3D.new()
+	reach.mesh = tool.commit()
+	reach.material_override = _paint(AIM_COLOUR)
+	return reach
+
+
+## The landing mark, flat on the ground: a broken rim as wide as the blow, four arrowheads pointing
+## in and a small cross at the middle. Nothing like the arcane circles of the skills and spawns.
+func _make_mark(paint: StandardMaterial3D) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var flat := func(angle: float, out: float) -> Vector3:
+		return Vector3(cos(angle) * out, 0.0, sin(angle) * out)
+	var triangle := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		for point: Vector3 in [a, b, c]:
+			tool.add_vertex(point)
+	for i in 16:
+		var from := TAU * i / 16.0
+		var to := from + TAU / 16.0 * 0.55
+		var a: Vector3 = flat.call(from, OUR_BLAST - 0.2)
+		var b: Vector3 = flat.call(from, OUR_BLAST)
+		var c: Vector3 = flat.call(to, OUR_BLAST)
+		var d: Vector3 = flat.call(to, OUR_BLAST - 0.2)
+		triangle.call(a, b, c)
+		triangle.call(a, c, d)
+	for i in 4:
+		var angle := TAU * i / 4.0
+		var along: Vector3 = flat.call(angle, 1.0)
+		var across := Vector3(-along.z, 0.0, along.x)
+		triangle.call(along * (OUR_BLAST - 1.2), along * (OUR_BLAST - 0.3) + across * 0.55,
+				along * (OUR_BLAST - 0.3) - across * 0.55)
+		# The cross.
+		triangle.call(along * 0.6 + across * 0.08, along * 0.6 - across * 0.08, -across * 0.08)
+		triangle.call(along * 0.6 + across * 0.08, -across * 0.08, across * 0.08)
+	var mark := MeshInstance3D.new()
+	mark.mesh = tool.commit()
+	mark.material_override = paint
+	return mark
+
+
+func _draw_preview() -> void:
+	var from := release_point(aim)
+	var height := flight_to(aim).y
+	_reach.visible = true
+	_reach.global_position = Vector3(global_position.x, 0.08, global_position.z)
+	_dots.global_transform = Transform3D.IDENTITY
+	_dots.visible = true
+	for i in DOTS:
+		# The beads run along the arc, so it reads as a flight and which way it goes.
+		var t := (i + fposmod(_march * 3.0, 1.0)) / DOTS
+		_dots.multimesh.set_instance_transform(i, Transform3D(Basis(), arc(from, aim + Vector3.UP * 0.3, height, t)))
+	_mark.visible = true
+	_mark.global_transform = Transform3D(Basis(Vector3.UP, _march * 0.8), aim + Vector3.UP * 0.1)
+	_aim_paint.albedo_color = AIM_COLOUR if _reload <= 0.0 else RELOAD_COLOUR
+
+
+func _make_smoke() -> CPUParticles3D:
+	var smoke := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.45, 0.45)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.albedo_color = Color(0.17, 0.14, 0.14, 0.85)
+	material.albedo_texture = InfernoFx.dot()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	quad.material = material
+	smoke.mesh = quad
+	smoke.amount = 14
+	smoke.lifetime = 2.4
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = 0.6
+	smoke.direction = Vector3.UP
+	smoke.spread = 18.0
+	smoke.gravity = Vector3.ZERO
+	smoke.initial_velocity_min = 0.6
+	smoke.initial_velocity_max = 1.3
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.3))
+	swell.add_point(Vector2(0.5, 1.0))
+	swell.add_point(Vector2(1.0, 0.0))
+	smoke.scale_amount_curve = swell
+	smoke.position.y = 1.0
+	add_child(smoke)
+	return smoke
+
+
+func _make_stone(radius: float) -> MeshInstance3D:
+	var rock := MeshInstance3D.new()
+	var shape := SphereMesh.new()
+	shape.radius = radius
+	shape.height = radius * 1.8
+	shape.radial_segments = 6
+	shape.rings = 3
+	rock.mesh = shape
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.3, 0.16, 0.12)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.4, 0.06)
+	glow.emission_energy_multiplier = 0.9
+	rock.material_override = glow
+	return rock
+
+
+func _make_body() -> void:
+	var form := CylinderShape3D.new()
+	form.radius = BODY_RADIUS
+	form.height = BODY_HEIGHT
+	var shape := CollisionShape3D.new()
+	shape.shape = form
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.position.y = BODY_HEIGHT / 2.0
+	body.add_child(shape)
+	add_child(body)
+
+
+func _make_engine() -> void:
+	var kit := InfernoKit.new()
+	add_child(kit)
+	_broken = kit.model("castle/siege-catapult-demolished", Vector3.ZERO, MODEL_SIZE)
+	_whole = kit.model("castle/siege-catapult", Vector3.ZERO, MODEL_SIZE)
+	_arm = _whole.find_child("catapult", true, false) as Node3D
+	# The stone in the cup, at the far end of the arm.
+	_loaded = _make_stone(0.16)
+	_loaded.position = Vector3(-1.25, 0.14, 0.0)
+	_arm.add_child(_loaded)
+	_theirs = kit.shine(Color(1.0, 0.18, 0.06), 1.2)
+	_ours = kit.shine(Color(0.35, 0.7, 1.0), 1.2)
+	kit.rod(Vector3(-1.4, 0.0, 1.7), Vector3(-1.4, 3.4, 1.7), 0.09, 0.07, kit.toon(Color(0.2, 0.15, 0.16), 0.4))
+	_flag = kit.box(Vector3(1.0, 0.7, 0.06), Vector3(-0.9, 3.0, 1.7), _ours)

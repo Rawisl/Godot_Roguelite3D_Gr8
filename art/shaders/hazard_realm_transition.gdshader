@@ -15,6 +15,9 @@ uniform vec3 base_offset;
 uniform float expansion_progress = 0.0;
 uniform float descent_progress = 0.0;
 uniform float wall_height = 0.8;
+uniform vec3 entry_shade = vec3(0.48, 0.37, 0.66);
+uniform vec3 entry_glow = vec3(0.56, 0.26, 0.97);
+uniform vec3 entry_core = vec3(0.82, 1.0, 0.97);
 
 float island_scale(float drop) {
 	return mix(1.0, 0.45 / rim_radius, pow(drop, 1.3));
@@ -84,13 +87,13 @@ void fragment() {
 	vec3 arena = texture(arena_frame, UV).rgb;
 	float darkness = smoothstep(0.0, 1.0, expansion_progress);
 	float luminance = dot(arena, vec3(0.299, 0.587, 0.114));
-	vec3 shade = mix(arena, luminance * vec3(0.48, 0.37, 0.66), darkness * 0.72) * (1.0 - darkness);
+	vec3 shade = mix(arena, luminance * entry_shade, darkness * 0.72) * (1.0 - darkness);
 	float halo = exp(-abs(edge) * 2.15) * glow_fade;
 	float core = (1.0 - smoothstep(0.035, feather + 0.11, abs(edge))) * glow_fade;
 	float fragments = smoothstep(0.40, 0.94, sin(angle * 51.0 + motion * 24.0)) *
 			exp(-abs(edge - 0.52) * 6.0) * glow_fade;
 	float glow = clamp(halo * 0.67 + core + fragments * 0.48, 0.0, 1.0);
-	vec3 light = mix(vec3(0.56, 0.26, 0.97), vec3(0.82, 1.0, 0.97), core);
+	vec3 light = mix(entry_glow, entry_core, core);
 
 	float lit = hazard_light_amount(hazard_light_edge(UV));
 	COLOR = vec4(mix(shade, light, glow), max(outside * (1.0 - lit), glow));

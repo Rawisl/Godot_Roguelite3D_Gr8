@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://1wgmowqwuawo" path="res://tests/cheat_main.tscn" id="1_cheat"]
+[ext_resource type="Script" path="res://tools/inferno/dragon_fight.gd" id="2_fight"]
+
+[node name="Main" instance=ExtResource("1_cheat")]
+script = ExtResource("2_fight")

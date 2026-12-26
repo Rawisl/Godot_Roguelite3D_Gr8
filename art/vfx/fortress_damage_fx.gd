@@ -14,6 +14,7 @@ const WEAR_PARAM := &"fortress_wear"
 ## HP share at or under which stages 1, 2 and 3 start. Stage 4 is the fortress destroyed.
 const STAGE_RATIOS: Array[float] = [0.75, 0.5, 0.25]
 const FALLEN := 4
+const IRON_SHARD := Color(0.24, 0.2, 0.2)
 ## No stage reaches it: see raze().
 const RAZED := 99
 ## HP share a repair has to climb above a threshold before that stage is left.
@@ -87,6 +88,10 @@ var block_reach := Vector2(0.5, 2.2)
 ## A wall of logs, not masonry: it sheds planks and splinters, splits along the grain and gives way
 ## with the sound of timber. Set before setup().
 var timber := false
+## A wall of iron plate: it sheds bent sheets and its gate bursts into shards. Set before setup().
+var metal := false
+## Whether the timber fieldworks stand at the wall's foot. Set before setup().
+var fieldworks := true
 ## What the shaders are showing now, on its way to WEAR[stage].
 var wear := 0.0
 ## Null on a model without the gate.
@@ -115,9 +120,10 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 	gate = GateDoors.find(model)
 	if gate != null:
 		gate.merge.call_deferred()
-	defences = OuterDefences.new()
-	add_child(defences)
-	defences.build()
+	if fieldworks:
+		defences = OuterDefences.new()
+		add_child(defences)
+		defences.build()
 	for spot: Array in smoke_spots:
 		_add_smoke(spot[0], spot[1], spot[2])
 	for spot: Array in fire_spots:
@@ -307,6 +313,8 @@ func _drop_stones() -> void:
 
 ## What flies off the wall when it is struck or breaks.
 func chip_mesh() -> BoxMesh:
+	if metal:
+		return FortressFxParts.block(Vector3(0.36, 0.05, 0.26), IRON_SHARD)
 	if timber:
 		return FortressFxParts.block(Vector3(0.5, 0.07, 0.1), FortressFxParts.GATE_TIMBER)
 	return FortressFxParts.block(Vector3(0.34, 0.24, 0.3))
@@ -419,8 +427,10 @@ func _add_blocks() -> void:
 	random.seed = 20260
 	var mesh := FortressFxParts.block(Vector3(1.1, 0.12, 0.17), FortressFxParts.GATE_TIMBER) if timber \
 			else FortressFxParts.block(Vector3(0.6, 0.32, 0.4))
-	# Planks lie nearly flat; lumps of stone come to rest any way up.
-	var tilt := 0.18 if timber else 0.5
+	if metal:
+		mesh = FortressFxParts.block(Vector3(0.75, 0.07, 0.55), IRON_SHARD)
+	# Planks and plates lie nearly flat; lumps of stone come to rest any way up.
+	var tilt := 0.18 if timber or metal else 0.5
 	for count in BLOCKS:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D

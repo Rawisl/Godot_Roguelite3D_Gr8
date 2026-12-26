@@ -48,6 +48,8 @@
 
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
 
+[ext_resource type="Resource" path="res://data/config/hazard_theme_cave.tres" id="22_hazardtheme"]
+
 [ext_resource type="Script" uid="uid://orfh3cxbo0go" path="res://levels/arena/town_area.gd" id="23_townarea"]
 
 [ext_resource type="Script" uid="uid://dn0s61kkjrhi4" path="res://levels/arena/town_gate.gd" id="24_towngate"]
@@ -286,6 +288,7 @@ camera_size_frontline = 11.0
 [node name="HazardRoom" parent="." unique_id=2013969149 node_paths=PackedStringArray("sun") instance=ExtResource("22_hazardroom")]
 transform = Transform3D(0.8290376, 0, -0.5591929, 0, 1, 0, 0.5591929, 0, 0.8290376, 0, 0, 100)
 sun = NodePath("../DirectionalLight3D")
+theme = ExtResource("22_hazardtheme")
 
 [node name="LaneMain" type="Path3D" parent="." groups=["lane_curve"]]
 curve = SubResource("Curve_SpawnMain")

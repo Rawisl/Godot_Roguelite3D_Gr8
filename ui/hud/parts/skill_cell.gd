@@ -45,6 +45,8 @@ var level := 0
 ## Rarity tier of the skill in the slot (RewardConfig.Tier), for the ring colour.
 var tier := 0
 var locked := false
+## What the tooltip of a locked slot says.
+var lock_tip := &"hud.skill.locked_tip"
 ## Charges ready now and the most there can be, from EventBus.skill_charges_changed; 0 of 0 for a skill with none.
 var charges := 0
 var charge_most := 0
@@ -170,7 +172,7 @@ func _tooltip() -> String:
 		return tr(&"hud.skill.empty")
 	var lines := PackedStringArray([tr(skill.name_key)])
 	if locked:
-		lines.append(tr(&"hud.skill.locked_tip"))
+		lines.append(tr(lock_tip))
 	if skill.description_key != &"":
 		var high := tier > SkillRunner.REWARD_CONFIG.tier_of(skill.id)
 		lines.append(UiFormat.plain(SkillText.description(skill, maxi(level, 1), high)))
