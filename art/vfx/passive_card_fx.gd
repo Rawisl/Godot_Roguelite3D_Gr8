@@ -73,8 +73,7 @@ const MAX_HIT_FLASHES := 6
 ## Metres of the blade from the hand mount to the tip, and the light's thickness.
 @export var blade_length := 1.0
 @export var blade_radius := 0.045
-## Strength of a lasting glow, and seconds a swing light takes to fade after its hold.
-@export var aura_strength := 0.35
+## Seconds a swing light takes to fade after its hold.
 @export var blade_fade := 0.25
 ## Seconds between two corpse sparks running up the blade while Corpse Blast is held.
 @export var corpse_spark_gap := 0.1

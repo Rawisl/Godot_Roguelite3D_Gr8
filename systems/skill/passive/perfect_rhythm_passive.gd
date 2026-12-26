@@ -106,9 +106,7 @@ func _is_close(dealer: Enemy) -> bool:
 func riposte(dealer: Enemy, percent: float) -> void:
 	_rest = value(&"parry_rest")
 	var who := caster()
-	var way := dealer.global_position - who.global_position
-	way.y = 0.0
-	way = way.normalized() if not way.is_zero_approx() else Vector3.FORWARD
+	var way := way_to(dealer)
 	var at := dealer.global_position
 	# Cut off before the damage: the unit may be freed by it.
 	dealer.take_damage(sword_hit_info(percent, way))
@@ -145,6 +143,7 @@ func _warn(origin: Vector3, reach: float, duration: float) -> void:
 
 
 func on_removed() -> void:
+	super()
 	_clear()
 
 

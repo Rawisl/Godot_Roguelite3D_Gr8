@@ -32,11 +32,10 @@ func on_enemy_killed(_world_pos: Vector3) -> void:
 
 
 func on_removed() -> void:
+	super()
 	if is_instance_valid(_fox):
 		_fox.queue_free()
 	_fox = null
-	if fx() != null:
-		fx().tell_steps(data.id, 0, 0, -1.0, fx().streak_color)
 
 
 ## The enemy to hunt now: the nearest of those a sword has trouble with, else the nearest one it does not reach, else the nearest.
@@ -60,9 +59,7 @@ func hunt(prey: Enemy) -> void:
 
 
 func bite(prey: Enemy) -> void:
-	var way := prey.global_position - caster().global_position
-	way.y = 0.0
-	way = way.normalized() if not way.is_zero_approx() else Vector3.FORWARD
+	var way := way_to(prey)
 	var countered := is_hard_to_reach(prey)
 	prey.reveal()
 	prey.take_damage(sword_hit_info(value(&"bite_damage"), way))
@@ -83,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _bite_in >= 0.0:
 		_bite_in -= delta
-		if _bite_in < 0.0 and is_instance_valid(_prey) and not _prey.is_dead:
+		if _bite_in < 0.0 and can_act() and is_instance_valid(_prey) and not _prey.is_dead:
 			bite(_prey)
 		return
 	wait = maxf(0.0, wait - delta)

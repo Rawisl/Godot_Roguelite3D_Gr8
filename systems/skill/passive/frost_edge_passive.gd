@@ -10,11 +10,15 @@ extends PassiveEffect
 const BLADE_AFTER := 0.15
 const AURA_STRENGTH := 0.35
 const AURA_PRIORITY := 20
+const RING := preload("res://art/materials/passive_frost_ring.tres")
+## Seconds between two looks for lunges.
+const LOOK_INTERVAL := 0.1
 
 ## Per enemy (instance id): {target, layers, left (seconds the layers stay), rest (seconds before it may freeze again)}.
 var _cold: Dictionary[int, Dictionary] = {}
 var shards := 0
 var _grow_left := 0.0
+var _look_left := 0.0
 
 
 func on_level_changed() -> void:
@@ -22,7 +26,7 @@ func on_level_changed() -> void:
 	var look := fx()
 	if look != null:
 		look.set_aura_source(data.id, look.frost_color, AURA_STRENGTH, AURA_PRIORITY)
-		look.props.floor_ring(data.id, value(&"guard_radius"))
+		look.props.floor_ring(data.id, value(&"guard_radius"), RING)
 	_show()
 
 
@@ -81,10 +85,10 @@ func layers_of(target: Node3D) -> int:
 func guard() -> void:
 	if shards <= 0:
 		return
-	for enemy in foes_near(value(&"guard_radius")):
+	for enemy in foes_near(value(&"guard_radius"), func(foe: Enemy) -> bool: return foe.is_lunging()):
 		if shards <= 0:
 			return
-		if not enemy.is_lunging() or not enemy.break_lunge(value(&"freeze")):
+		if not enemy.break_lunge(value(&"freeze")):
 			continue
 		if shards >= int(value(&"shards")):
 			_grow_left = value(&"shard_time")
@@ -99,11 +103,9 @@ func guard() -> void:
 
 
 func on_removed() -> void:
+	super()
 	var look := fx()
 	if look != null:
-		look.clear_aura_source(data.id)
-		look.props.clear(data.id)
-		look.tell_steps(data.id, 0, 0, -1.0, look.frost_color)
 		for entry: Dictionary in _cold.values():
 			var target = entry.get("target")
 			if is_instance_valid(target):
@@ -128,7 +130,10 @@ func _physics_process(delta: float) -> void:
 			shards += 1
 			_grow_left = value(&"shard_time")
 			_show()
-	guard()
+	_look_left -= delta
+	if _look_left <= 0.0:
+		_look_left = LOOK_INTERVAL
+		guard()
 	for key in _cold.keys():
 		var entry: Dictionary = _cold[key]
 		entry.left = float(entry.left) - delta

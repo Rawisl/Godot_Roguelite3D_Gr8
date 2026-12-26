@@ -14,11 +14,6 @@ const GHOST := preload("res://art/materials/passive_spirit_sword.tres")
 const ORB_PHYSICAL := preload("res://art/materials/passive_orb_physical.tres")
 const ORB_MAGIC := preload("res://art/materials/passive_orb_magic.tres")
 const HALO := preload("res://art/materials/passive_halo.tres")
-## The rings on the floor by card.
-const RINGS: Dictionary[StringName, ShaderMaterial] = {
-	&"frost_edge": preload("res://art/materials/passive_frost_ring.tres"),
-	&"soul_harvest": preload("res://art/materials/passive_soul_ring.tres"),
-}
 ## Inner edge of a reach ring as a share of its radius: only a band is drawn, never the whole disc.
 const RING_INNER := 0.78
 const HALO_INNER := 0.5
@@ -49,6 +44,9 @@ var _time := 0.0
 var _orbits: Dictionary[StringName, Dictionary] = {}
 var _rings: Dictionary[StringName, MeshInstance3D] = {}
 var _fan: PassiveBatch
+## The cards the fan and the orbs belong to.
+var _fan_card: StringName
+var _orbs_card: StringName
 var _fan_sizes: Array[float] = [0.0, 0.0, 0.0]
 var _fan_lit: Array[bool] = [false, false, false]
 var _orbs: Array[MeshInstance3D] = []
@@ -98,22 +96,24 @@ func piece_at(card: StringName, i: int) -> Vector3:
 	return caster.global_position + Vector3.UP * orbit_height
 
 
-## A thin ring on the floor radius metres round the commander.
-func floor_ring(card: StringName, radius: float) -> void:
+## A thin ring on the floor radius metres round the commander, in material.
+func floor_ring(card: StringName, radius: float, material: ShaderMaterial) -> void:
 	if not _rings.has(card):
-		_rings[card] = _piece(PassiveShapes.ring(RING_INNER), RINGS[card].duplicate())
+		_rings[card] = _piece(PassiveShapes.ring(RING_INNER), material.duplicate())
 	_rings[card].scale = Vector3(radius, 1.0, radius)
 
 
 ## The three magic swords behind the commander: small, middle, big; there says which it has.
-func fan(there: Array[bool]) -> void:
+func fan(card: StringName, there: Array[bool]) -> void:
+	_fan_card = card
 	if _fan == null:
 		_fan = PassiveBatch.make(self, PassiveShapes.sword(), MAGIC)
 	_fan_lit = there.duplicate()
 
 
 ## The orbs of the elemental card: how full each is (0 to 1), whether they are joined and whether they rest.
-func orbs(physical: float, magic: float, joined: bool, resting: bool) -> void:
+func orbs(card: StringName, physical: float, magic: float, joined: bool, resting: bool) -> void:
+	_orbs_card = card
 	if _orbs.is_empty():
 		for material: Material in [ORB_PHYSICAL, ORB_MAGIC]:
 			_orbs.append(_piece(PassiveShapes.ball(), material.duplicate()))
@@ -130,11 +130,11 @@ func clear(card: StringName) -> void:
 		_rings[card].queue_free()
 		_rings.erase(card)
 	var own: Array[MeshInstance3D] = []
-	if card == &"spell_echo" and _fan != null:
+	if card == _fan_card and _fan != null:
 		_fan.queue_free()
 		_fan = null
 		_fan_sizes = [0.0, 0.0, 0.0]
-	elif card == &"elemental_resonance" and not _orbs.is_empty():
+	if card == _orbs_card and not _orbs.is_empty():
 		own.append_array(_orbs)
 		own.append(_halo)
 		_orbs.clear()

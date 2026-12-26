@@ -70,10 +70,10 @@ func on_level_changed() -> void:
 
 
 func on_removed() -> void:
+	super()
 	charge = 0
 	if fx() != null:
 		fx().set_quake_charge(0.0)
-		fx().tell_steps(data.id, 0, 0, -1.0, fx().quake_color)
 
 
 func _show() -> void:

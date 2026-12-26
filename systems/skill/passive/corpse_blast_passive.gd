@@ -47,10 +47,8 @@ func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
 
 
 func on_removed() -> void:
+	super()
 	_gathering.clear()
-	var look := fx()
-	if look != null:
-		look.clear_aura_source(data.id)
 
 
 func _physics_process(delta: float) -> void:

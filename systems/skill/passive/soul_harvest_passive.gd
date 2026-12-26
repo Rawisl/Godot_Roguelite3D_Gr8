@@ -14,6 +14,7 @@ const SEAL_HOLD := 0.4
 const SOUL_SPEED := 16.0
 const SOUL_RADIUS := 0.5
 const SOUL_MATERIAL := preload("res://art/materials/passive_soul_body.tres")
+const RING := preload("res://art/materials/passive_soul_ring.tres")
 const TRAIL := preload("res://art/materials/passive_trail_soul.tres")
 const TRAIL_WIDTH := 0.45
 const TRAIL_LIFE := 0.3
@@ -28,7 +29,7 @@ var _watched: Dictionary[int, bool] = {}
 
 func on_level_changed() -> void:
 	if fx() != null:
-		fx().props.floor_ring(data.id, value(&"seal_radius"))
+		fx().props.floor_ring(data.id, value(&"seal_radius"), RING)
 	_show()
 
 
@@ -114,10 +115,8 @@ func _on_heal_blocked(enemy: Enemy) -> void:
 
 
 func on_removed() -> void:
+	super()
 	souls = 0
-	if fx() != null:
-		fx().props.clear(data.id)
-		fx().tell_steps(data.id, 0, 0, -1.0, fx().soul_color)
 
 
 func _show() -> void:

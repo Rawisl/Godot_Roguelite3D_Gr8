@@ -131,12 +131,8 @@ func burst_at(centre: Vector3, direction: Vector3) -> Array[Node3D]:
 
 
 func on_removed() -> void:
+	super()
 	left = 0.0
-	var look := fx()
-	if look != null:
-		look.clear_aura_source(data.id)
-		look.props.clear(data.id)
-		look.tell_steps(data.id, 0, 0, -1.0, look.resonance_magic_color)
 
 
 func _show() -> void:
@@ -144,7 +140,7 @@ func _show() -> void:
 	if look == null:
 		return
 	var need := maxi(int(value(&"charge_hits")), 1)
-	look.props.orbs(float(hits) / need, 1.0 if magic_ready else 0.0, is_active(), _rest > 0.0)
+	look.props.orbs(data.id, float(hits) / need, 1.0 if magic_ready else 0.0, is_active(), _rest > 0.0)
 	if is_active():
 		look.set_aura_source(data.id, look.resonance_core_color, 0.9, AURA_PRIORITY, 0.0, true, look.resonance_magic_color)
 		look.tell_steps(data.id, need + 1, need + 1, clampf(left / value(&"duration"), 0.0, 1.0), look.resonance_magic_color)

@@ -459,10 +459,10 @@ func _strike_foe(hero: Node3D, centre: Vector3, radius: float, damage_mult: floa
 	info.is_ranged = data.is_ranged
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
 		return false
-	# A dodge through the blow is a miss: no slow either. The commander still gets the call.
+	# A dodge through the blow or a parry is a miss: no slow either. The commander still gets the call.
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## Hits the commander, and any ally of it, that stands in the warned cone along forward. True on a hit that landed.
@@ -501,7 +501,7 @@ static func in_strip(offset: Vector3, forward: Vector3, reach: float, width: flo
 
 
 ## One hit on the commander from a skill or from something a skill left in the world, whose source may
-## be gone by then. A dodge or the fortress quarter makes it a miss. Returns true on a hit that landed.
+## be gone by then. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
 static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, from: Variant, knockback: float,
 		away: Vector3, is_dot := false, is_ranged := false) -> bool:
 	if hero == null or not is_instance_valid(hero) or not hero.has_method(&"take_damage") or amount <= 0:
@@ -517,7 +517,7 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	info.is_ranged = is_ranged or (is_instance_valid(from) and from is Enemy and from.data != null and from.data.is_ranged)
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## From now until the skill ends, or _pass_through_done, the unit goes through the commander's body and

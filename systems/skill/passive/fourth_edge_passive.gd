@@ -78,11 +78,9 @@ func on_level_changed() -> void:
 
 
 func on_removed() -> void:
-	var look := fx()
-	if look != null:
-		look.clear_aura_source(data.id)
-		look.set_blade_growth(0.0)
-		look.tell_steps(data.id, 0, 0, -1.0, look.edge_color)
+	super()
+	if fx() != null:
+		fx().set_blade_growth(0.0)
 
 
 func _show() -> void:

@@ -191,6 +191,12 @@ func cover(who: Node3D, seconds: float) -> void:
 	_cover_left = seconds
 
 
+## The cover of who is over, or was broken before its time.
+func uncover(who: Node3D) -> void:
+	if _covered == who:
+		_cover_left = 0.0
+
+
 func is_covering() -> bool:
 	return _cover_left > 0.0
 

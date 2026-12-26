@@ -43,6 +43,8 @@ var is_area: bool = false
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
 var sword_knockback: float = 0.0
+## Written by the commander's take_damage: a passive card parried it, so nothing else it brings (a slow, a stun, a pull) may follow.
+var parried: bool = false
 ## Written by DamageCalc.resolve.
 var resist: float = 1.0
 var immune: bool = false

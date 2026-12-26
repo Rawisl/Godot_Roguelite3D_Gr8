@@ -2949,6 +2949,7 @@ func take_damage(damage_input: Variant) -> void:
 			passive_runner.on_hit_dodged(info)
 		return
 	if passive_runner != null and passive_runner.parries(info):
+		info.parried = true
 		return
 	if not info.is_true and shield.absorb(info, self):
 		return

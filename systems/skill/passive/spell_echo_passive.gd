@@ -48,10 +48,11 @@ func on_sword_hit(_combo_step: int, direction: Vector3, _targets: Array) -> void
 	fire(size, direction, nearest_enemy())
 
 
-## The live enemy nearest to the commander within range that is not hidden in the dark, null when there is none.
+## The live enemy nearest to the commander within range that is not hidden in the dark, null when there is none
+## or the commander cannot act.
 func nearest_enemy() -> Node3D:
 	var who := caster()
-	if who == null:
+	if not can_act():
 		return null
 	var near := Enemy.seen_only(PassiveFx.enemies_round(who, who.global_position, value(&"range")))
 	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return flat_gap(a) < flat_gap(b))
@@ -59,10 +60,8 @@ func nearest_enemy() -> Node3D:
 
 
 func on_removed() -> void:
+	super()
 	blades = [false, false, false]
-	if fx() != null:
-		fx().props.clear(data.id)
-		fx().tell_steps(data.id, 0, 0, -1.0, fx().spell_color)
 
 
 func _fill() -> void:
@@ -91,7 +90,7 @@ func _physics_process(delta: float) -> void:
 func snatch() -> void:
 	if blade_count() == 0:
 		return
-	var casters := seen_foes(value(&"range")).filter(func(enemy: Enemy) -> bool: return enemy.is_channeling())
+	var casters := seen_foes(value(&"range"), func(enemy: Enemy) -> bool: return enemy.is_channeling())
 	if casters.is_empty():
 		return
 	var next := 0
@@ -150,7 +149,7 @@ func _show() -> void:
 	var look := fx()
 	if look == null:
 		return
-	look.props.fan(blades)
+	look.props.fan(data.id, blades)
 	look.tell_steps(data.id, blade_count(), int(value(&"bolts")), -1.0, look.spell_color)
 
 

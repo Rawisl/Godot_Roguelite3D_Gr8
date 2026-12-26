@@ -53,6 +53,8 @@ var _stepping := false
 var _twist: Twist
 ## The commander dodging through its body, when one is.
 var _passing: CharacterBody3D
+## True while the blow landing is something it threw (DamageInfo.is_ranged).
+var _thrown := false
 static var _cave_data_defaults: CaveBossData
 
 ## This boss's numbers, from its data (CaveBossData). The defaults when the data is of another kind,
@@ -443,12 +445,8 @@ func _warn_line(kind: StringName, forward: Vector3, reach: float, width: float, 
 	send_swing_warning(kind, global_position, forward, reach, 0.0, width, seconds)
 
 
-## True while the blow landing is something it threw (DamageInfo.is_ranged).
-var _thrown := false
-
-
 ## Hits the commander, and any ally of it, that stands within radius of centre; a dodge through it is a miss. True when
-## it landed. It is thrown away from centre, or along push when one is given.
+## it landed or was parried (was_parried). It is thrown away from centre, or along push when one is given.
 func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float,
 		push := Vector3.ZERO) -> bool:
 	var landed := false
@@ -472,6 +470,8 @@ func _strike_foe(cmd: Node3D, centre: Vector3, radius: float, damage_mult: float
 	var info := DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction)
 	info.is_ranged = _thrown
 	cmd.take_damage(info)
+	if cmd.is_in_group(&"commander"):
+		was_parried = info.parried
 	return not dodged
 
 

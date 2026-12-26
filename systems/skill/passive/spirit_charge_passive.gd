@@ -64,9 +64,7 @@ func burst(enemy: Enemy) -> void:
 	if enemy.is_dead:
 		return
 	var most := maxi(int(value(&"swords")), 1)
-	var way := enemy.global_position - caster().global_position
-	way.y = 0.0
-	way = way.normalized() if not way.is_zero_approx() else Vector3.FORWARD
+	var way := way_to(enemy)
 	var info := sword_hit_info(value(&"burst_damage") * count / most, way)
 	var share := value(&"boss_hp_share") if enemy.is_boss() else value(&"hp_share")
 	info.raw += enemy.health.max_hp * share * count / maxf(info.dealt_mult, 0.001)
@@ -80,9 +78,9 @@ func burst(enemy: Enemy) -> void:
 
 
 func on_removed() -> void:
+	super()
 	var look := fx()
 	if look != null:
-		look.clear_aura_source(data.id)
 		for entry: Dictionary in _stuck.values():
 			look.props.drop_swords(entry.target)
 	_stuck.clear()

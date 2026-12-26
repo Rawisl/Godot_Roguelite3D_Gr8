@@ -37,6 +37,7 @@ func _ready() -> void:
 	await test_riposte()
 	await test_riposte_on_commander()
 	await test_riposte_against_shots()
+	await test_parried_blow_brings_nothing()
 	await test_soul_snatcher()
 	await test_spirit_swords()
 	await test_resonance()
@@ -44,6 +45,8 @@ func _ready() -> void:
 	await test_no_healing()
 	await test_looks()
 	await test_swapped_steps()
+	await test_commander_out_of_the_fight()
+	await test_guard_breaker_on_a_covered_whelp()
 	# Let the blast looks fade and free themselves before quitting.
 	await _frames(40)
 	print("=======================================================")
@@ -585,6 +588,138 @@ func test_riposte_against_shots() -> void:
 	strike.land(get_tree(), commander.global_position, 1.0)
 	assert_true(parry.parry_count == 0 and commander.health.hp < full, "and a meteor")
 	await _clear([commander, archer, caller, arrow])
+
+
+## What a blow brings besides its damage stays away with it, through the units' own code.
+func test_parried_blow_brings_nothing() -> void:
+	print("\n[GROUP 10d] What a parried blow brings")
+	var commander := _new_commander()
+	var spider := _unit("res://levels/cave/enemies/units/spider.tscn", Vector3(0, 0, 1)) as SkillEnemy
+	var bulwark := _unit("res://entities/enemy/bulwark.tscn", Vector3(0, 0, 3)) as Bulwark
+	await _frames(2)
+	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
+	parry.set_physics_process(false)
+	assert_true(spider.strike_hero(spider.global_position, 3.0, 1.0, 0.0), "with no swing a bite lands")
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not spider.strike_hero(spider.global_position, 3.0, 1.0, 0.0) and parry.parry_count == 1, "a parried one is a miss, so it slows nobody")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not SkillEnemy.hurt_commander(commander, 5, Enums.DamageType.PHYSICAL, spider, 0.0, Vector3.FORWARD) and parry.parry_count == 2,
+			"the same for a cone or a strip")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	assert_true(not bulwark._apply_combo_hit(commander, 5, 0.0) and parry.parry_count == 3, "and for the Bulwark's swings")
+
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	bulwark.data = bulwark.data.duplicate()
+	(bulwark.data as BossData).stomp_stun_duration = 1.5
+	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
+	assert_true(parry.parry_count == 4 and commander.status.strength(StatusComponent.STUN) <= 0.0, "a parried stomp stuns nobody")
+	bulwark.execute_stomp(4.0, 0.1, 1.0, Vector3.ZERO)
+	assert_true(commander.status.strength(StatusComponent.STUN) > 0.0, "one that lands does")
+	commander.status.remove(StatusComponent.STUN)
+	var priest := _unit("res://levels/cave/enemies/units/cave_priest.tscn", Vector3(0, 0, 3))
+	var centipede := _unit("res://entities/enemy/skeletal_centipede.tscn", Vector3(0, 0, -4)) as SkeletalCentipede
+	await _frames(2)
+	for slows: Callable in [_tide_of.bind(priest), _tail_of.bind(centipede)]:
+		parry._physics_process(2.1)
+		parry.on_swing_started(_swing(-1.0))
+		var parried := parry.parry_count
+		slows.call()
+		assert_true(parry.parry_count == parried + 1 and commander.status.strength(StatusComponent.SLOW) <= 0.0, "a parried tide or tail slows nobody")
+		slows.call()
+		assert_true(commander.status.strength(StatusComponent.SLOW) > 0.0, "one that lands does")
+		commander.status.remove(StatusComponent.SLOW)
+	await _clear([bulwark, priest, centipede])
+
+	var parried_before := parry.parry_count
+	var jailer := _unit("res://levels/cave/enemies/units/cave_jailer.tscn", Vector3(0, 0, 4))
+	await _frames(2)
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	jailer.set(&"_aim", Vector3.FORWARD)
+	jailer.call(&"_hook")
+	assert_true(parry.parry_count == parried_before and bool(jailer.get(&"_caught")), "the Jailer's chain is thrown: it cannot be parried and drags")
+	assert_true(jailer.get(&"_thrown") == false, "its other blows are struck by hand")
+	parry._physics_process(2.1)
+	parry.on_swing_started(_swing(-1.0))
+	jailer.call(&"_strike_hero", jailer.global_position, 6.0, 1.0, 0.0)
+	assert_true(parry.parry_count == parried_before + 1 and bool(jailer.get(&"was_parried")), "those are parried, and it knows")
+	await _clear([commander, spider, jailer])
+
+
+## The priest's half of ice, turned on the commander.
+func _tide_of(priest: Node3D) -> void:
+	priest.set(&"_aim", (-priest.global_position).normalized().rotated(Vector3.UP, PI * 0.5))
+	priest.call(&"_land_half", 0)
+
+
+func _tail_of(centipede: SkeletalCentipede) -> void:
+	var tip := SphereShape3D.new()
+	tip.radius = 1.5
+	var hit: Array[Node3D] = []
+	centipede._hit_with_tail(tip, Transform3D(Basis.IDENTITY, Vector3.UP), 5, 0.0, hit)
+
+
+## Down or in the fortress quarter the commander fights nobody, so no card does it for him.
+func test_commander_out_of_the_fight() -> void:
+	print("\n[GROUP 17] The commander is down or in the quarter")
+	var commander := _new_commander()
+	var mage := _unit("res://levels/cave/enemies/units/frost_mage.tscn", Vector3(0, 0, 4))
+	var bomber := _unit("res://entities/enemy/suicide_squad.tscn", Vector3(2, 0, 0))
+	await _frames(2)
+	var fox := _card(commander, &"kill_streak") as KillStreakPassive
+	var spell := _card(commander, &"spell_echo") as SpellEchoPassive
+	var frost := _card(commander, &"frost_edge") as FrostEdgePassive
+	var harvest := _card(commander, &"soul_harvest") as SoulHarvestPassive
+	for effect: PassiveEffect in [fox, spell, frost, harvest]:
+		effect.set_physics_process(false)
+	mage.start_skill(&"spell")
+	bomber._light_fuse()
+	for out: String in ["down", "in the quarter"]:
+		commander.is_dead = out == "down"
+		commander.town_state.in_town = out != "down"
+		harvest.souls = int(harvest.value(&"souls"))
+		assert_true(fox.pick_prey() == null, "%s: the fox hunts nobody" % out)
+		spell.snatch()
+		assert_true(spell.blade_count() == 3 and spell.nearest_enemy() == null, "%s: the blades stay" % out)
+		frost.guard()
+		assert_true(frost.shards == 3 and bomber.is_fuse_lit(), "%s: no shard flies" % out)
+		harvest.seal()
+		assert_true(not harvest.release() and harvest.souls > 0 and not mage.is_heal_sealed(), "%s: the souls wait and seal nobody" % out)
+		fox._prey = mage
+		fox._bite_in = 0.01
+		fox._physics_process(0.02)
+		assert_true(mage.health.hp == 1000, "%s: a bite under way does not land" % out)
+	commander.is_dead = false
+	commander.town_state.in_town = false
+	assert_true(fox.pick_prey() != null, "back in the fight the fox hunts again")
+	frost._physics_process(0.01)
+	assert_true(frost.shards == 2, "and a shard puts the fuse out")
+	spell.snatch()
+	assert_true(spell.blade_count() == 0, "and the blades fly")
+	await _clear(_bolts())
+	await _clear([commander, mage, bomber])
+
+
+func test_guard_breaker_on_a_covered_whelp() -> void:
+	print("\n[GROUP 18] Guard Breaker on a covered Dragon Whelp")
+	var commander := _new_commander()
+	var whelp := _unit("res://entities/enemy/demon/boss/brood_queen/dragon_whelp.tscn", Vector3(0, 0, 4)) as DragonWhelp
+	await _frames(2)
+	var edge := _card(commander, &"fourth_edge") as FourthEdgePassive
+	var told := [0]
+	whelp.cover_over.connect(func() -> void: told[0] += 1)
+	whelp.guard(5.0)
+	whelp.take_damage(edge.sword_hit_info(100.0, Vector3.BACK))
+	assert_true(whelp.health.hp == 1000, "covered, a plain hit does nothing")
+	var cutting := edge.sword_hit_info(100.0, Vector3.BACK)
+	cutting.guard_break = 4.0
+	whelp.take_damage(cutting)
+	assert_true(whelp.guard_left <= 0.0 and not whelp.is_invulnerable() and told[0] == 1, "the wave ends its mother's cover")
+	assert_true(whelp.health.hp < 1000, "and hurts it")
+	await _clear([commander, whelp])
 
 
 func test_riposte_on_commander() -> void:

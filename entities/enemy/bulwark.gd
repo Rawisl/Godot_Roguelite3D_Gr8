@@ -1430,10 +1430,11 @@ func _apply_combo_hit(target: Node3D, base_damage: int, knockback: float) -> boo
 	var diff := target.global_position - global_position
 	diff.y = 0.0
 	var hit_dir := diff.normalized() if diff.length_squared() > 0.001 else _combo_forward()
-	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.PHYSICAL, self, kb, hit_dir))
+	var info := DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.PHYSICAL, self, kb, hit_dir)
+	target.take_damage(info)
 	if is_cmd:
 		_on_commander_hit()
-	return true
+	return not info.parried
 
 
 ## Ground point the mace hits: stomp_forward_offset_heights boss heights straight ahead.
@@ -2475,9 +2476,11 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 		var info := DamageInfo.new(dmg, Enums.DamageType.PHYSICAL, self, kb, hit_dir)
 		info.is_area = true
 		tgt.take_damage(info)
-		hits.append(tgt)
 		if is_cmd:
 			_on_commander_hit()
+		if info.parried:
+			continue
+		hits.append(tgt)
 
 		if is_cmd and not is_dodge and tgt.has_method("apply_stun") and stomp_stun_duration > 0.0:
 			tgt.apply_stun(stomp_stun_duration)
