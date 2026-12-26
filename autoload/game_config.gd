@@ -30,8 +30,9 @@ extends Node
 ## fill wave_max_units.
 @export var boss_escort_count: int = 29
 ## They come in groups of boss_group_size, boss_group_interval game seconds apart, with at most
-## boss_escort_max_alive of them on the map: a group waits until all of it fits.
-@export var boss_escort_max_alive: int = 8
+## boss_escort_max_alive of them on the map: a group waits until all of it fits, so with one group's worth it comes
+## once the one before is dead.
+@export var boss_escort_max_alive: int = 3
 @export var boss_group_size: int = 3
 @export var boss_group_interval: float = 8.0
 ## Most of them of each type that walks past the commander (EnemyData.ignores_hero): with everyone busy at the boss,
@@ -266,6 +267,10 @@ extends Node
 @export var bat_max_per_target: int = 6
 ## Arena units that may use a skill on the commander at the same time.
 @export var enemy_skill_max_casters: int = 3
+## Chance of an arena unit that could use its skill on the commander to use it. One that does not fights on without
+## it and decides again after enemy_skill_scan_interval game seconds.
+@export_range(0.0, 1.0) var enemy_skill_chance: float = 0.7
+@export var enemy_skill_scan_interval: float = 2.0
 ## An elite's skill reaches this many times as wide as the same skill of a normal unit: radii, widths and
 ## the reach of a swing. How far a dash or a charge travels is not changed.
 @export var enemy_elite_skill_size: float = 1.3

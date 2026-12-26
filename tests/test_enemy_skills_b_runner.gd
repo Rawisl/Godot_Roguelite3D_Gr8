@@ -57,6 +57,8 @@ class Structure extends Node3D:
 
 
 func _ready() -> void:
+	# The chance of using a skill has cases of its own in test_enemy_skill_base_runner.
+	GameConfig.enemy_skill_chance = 1.0
 	EventBus.telegraph_started.connect(func(kind: StringName, at: Vector3, radius: float, _d: float) -> void:
 		_rings.append([kind, at, radius]))
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, at: Vector3, forward: Vector3, _r: float,

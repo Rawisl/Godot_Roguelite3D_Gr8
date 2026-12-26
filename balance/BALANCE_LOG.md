@@ -970,6 +970,46 @@ Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ
 ### Số liệu
 - Chưa chạy bot sau đổi.
 
+## 2026-12-26: Skill của quân thường dễ né hơn, wave boss ít quân cùng lúc
+
+### Lý do
+- Góp ý chơi thử: cú lướt của Sát thủ và cú húc, chém quạt của Kỵ binh quá rộng; quân dùng skill quá dày; quân đi cùng boss quá đông.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Bề rộng cú lướt của Sát thủ | `data/enemies/skills/assassin.tres`, `dash_width` | 3.2 m | 2.2 m |
+| Bề rộng đường húc của Kỵ binh | `data/enemies/skills/rider.tres`, `charge_width` | 3.1 m | 2.6 m |
+| Góc chém quạt của Kỵ binh | như trên, `slash_arc_deg` | 170° | 140° |
+| Tầm chém quạt của Kỵ binh | như trên, `slash_reach` | 4.8 m | 3.8 m |
+| Tỉ lệ dùng skill lên Chỉ huy | `autoload/game_config.gd`, `enemy_skill_chance` (mới) | luôn dùng | 70% |
+| Giây chờ trước khi xét lại nếu không dùng | như trên, `enemy_skill_scan_interval` (mới) | | 2 |
+| Quân đi cùng boss còn sống cùng lúc | như trên, `boss_escort_max_alive` | 8 | 3 |
+
+Tinh anh vẫn to gấp 1.3 lần. Tỉ lệ 70% áp cho mười loại quân thường khi đánh Chỉ huy; khiên của Hiệp sĩ, cú nhảy vào công trình của Lính cảm tử, quái riêng của Vực Băng và boss không đổi.
+
+### Số liệu
+- Chưa chạy bot sau đổi. `model.py` tính độ khó wave boss theo nhịp 8 giây một tốp, chưa tính giới hạn 3 con, nên wave boss thật dễ hơn số của bảng.
+
+## 2026-12-26: Sát thủ, Kỵ binh và Đội trưởng cảm tử đánh Chỉ huy nhẹ hơn
+
+### Lý do
+- Ba loại này đánh Chỉ huy quá đau, nhất là Sát thủ: một đòn 12% máu ở wave 18, đánh mỗi 0.8 giây.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Trần damage của Sát thủ | `balance.xlsx`, sheet `target_groups`, `damage_cap_pct` | 0.2 (damage gốc 18) | 0.134 (12) |
+| Trần damage của Kỵ binh, Đội trưởng cảm tử | như trên | 0.1 (9) | 0.078 (7, cả cú nổ của Đội trưởng) |
+| Damage của Sát thủ vào công trình | sheet `enemies`, `structure_damage_mult` | 0.5 | 0.75 |
+| Damage của Kỵ binh, Đội trưởng vào công trình | như trên | 1 | 1.2857 |
+
+Cột công trình tăng đúng phần damage gốc giảm, nên damage vào thành và tháp giữ như cũ (lệch nhiều nhất 1 do làm tròn). Skill của ba loại này tính theo damage gốc nên cũng nhẹ đi.
+
+### Số liệu
+- Độ khó theo model giảm nhiều nhất 8% một wave (wave 11: 109 -> 100); `check_targets.py` vẫn đạt mọi mục tiêu.
+- Chưa chạy bot sau đổi.
+
 ## 2026-12-26: Song đao chém thêm một nhát trước đòn cuối
 
 ### Lý do

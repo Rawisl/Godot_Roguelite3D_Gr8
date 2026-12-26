@@ -82,7 +82,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 6.0 (nhanh nhất)
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
-- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém quạt 170°. **Tinh anh:** húc được nửa đường thì gọi một bóng ma kỵ sĩ húc theo.
+- **Đặc điểm:** Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Ngắm thẳng Chỉ huy rồi húc tới, vòng lại và chém quạt 140°. **Tinh anh:** húc được nửa đường thì gọi một bóng ma kỵ sĩ húc theo.
 - _Thưởng:_ 8 vàng · 2 uy tín · 2 XP
 
 ### Sát thủ (`assassin`)
