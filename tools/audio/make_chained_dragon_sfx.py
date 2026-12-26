@@ -4,12 +4,17 @@ Usage: python tools/audio/make_chained_dragon_sfx.py [name ...]
 Needs numpy, scipy and ffmpeg on PATH. Its world is dry and heavy: struck iron, chains under load, weight on the ground,
 a throat. Fire is only ever heat on metal. A big blow is built in four layers: the crack of the contact, a low body,
 debris that comes down, and what rings on after it.
+
+A chain is many heavy links that knock, slide and bind (strike, run, drag, strain), crowded and uneven. What makes them
+steel and not plastic is above 1.5 kHz: a hard contact, and high partials that go on ringing.
 """
 
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import fftconvolve
 
 from sfx_synth import SR, band, churn, export_ogg, highpass, lowpass
 
@@ -70,19 +75,101 @@ def clang(seconds, base, rate, partials=RING, dull=0.6):
     return y
 
 
-def link(size=1.0):
-    return clang(0.16, RNG.uniform(650, 1500) / size, RNG.uniform(28, 48))
+# How a closed ring of steel swings: in its plane, out of it and in twist, each a little off the next.
+LINK = (1.0, 1.09, 1.94, 2.83, 3.02, 4.17, 5.42, 5.71, 6.95, 8.77, 9.16, 10.9, 12.87, 13.4, 15.6, 17.7)
+
+
+def strike(size=1.0, hard=0.6, ring=0.25, seconds=0.5):
+    """One link on another. size 1 is as long as a hand; hard (0 to 1) is how bright the contact is; ring, how long it is
+    free to sound before its neighbours choke it."""
+    t = times(seconds)
+    base = 500 / size * RNG.uniform(0.84, 1.2)
+    top = 3000 + 3800 * hard
+    choke = 26 * (1 - ring) ** 2
+    y = np.zeros(len(t))
+    for i, ratio in enumerate(LINK):
+        f = base * ratio * RNG.uniform(0.975, 1.025)
+        if f > 15000:
+            break
+        level = RNG.uniform(0.4, 1.0) * np.exp(-(f / top) ** 2) * min(1.0, (f / 900) ** 0.6)
+        # Steel swallows little: even the high ones ring on for a good part of a second.
+        fall = (4.5 + choke + 9.0 * (f / 4500) ** 1.2) * RNG.uniform(0.75, 1.3)
+        # Never quite round, so every part of it beats against itself.
+        for off in (-1, 1):
+            y += np.sin(2 * np.pi * f * (1 + off * RNG.uniform(0.0008, 0.004)) * t + RNG.uniform(0, 6.28)) * np.exp(-t * fall) * level * 0.5
+    y *= np.minimum(t / 0.0002, 1)
+    add(y, 0, noise(0.004, 1500, 8000) * decay(0.004, 1100, 0.0001), 0.4 + 0.6 * hard)
+    if size > 1.5:
+        # A heavy one is held in lighter ones, and they answer.
+        add(y, 0.002, strike(size * 0.5, hard * 0.8, ring * 0.7, seconds), 0.42)
+    # It bounces before it lies still.
+    out = y.copy()
+    at, level = 0.0, 1.0
+    for _ in range(RNG.integers(0, 3)):
+        at += RNG.uniform(0.007, 0.022)
+        level *= RNG.uniform(0.25, 0.5)
+        add(out, at, y, level)
+    return out
+
+
+def run(seconds, rate, size=1.0, hard=0.5, ring=0.12, tail=0.35):
+    """Links going by: rate(share) of them a second, in uneven bunches, a few heard far over the rest."""
+    y = silence(seconds + tail)
+    kinds = [strike(size * RNG.uniform(0.75, 1.3), hard * RNG.uniform(0.6, 1.2), ring, 0.35) for _ in range(18)]
+    at = RNG.uniform(0, 0.02)
+    while at < seconds:
+        level = min(1.4, RNG.lognormal(-1.15, 0.65))
+        spot = at
+        for _ in range(1 if RNG.uniform() < 0.6 else RNG.integers(2, 5)):
+            add(y, spot, kinds[RNG.integers(len(kinds))], level)
+            spot += RNG.uniform(0.006, 0.02)
+            level *= RNG.uniform(0.45, 0.95)
+        at += RNG.uniform(0.35, 1.75) / max(rate(at / seconds), 0.5)
+    return y
 
 
 def rattle(seconds, count, size=1.0, shape=None, level=0.35):
-    """Links that knock against each other; shape(share) is how dense they are."""
-    y = silence(seconds + 0.2)
-    for _ in range(count):
-        at = RNG.uniform()
-        if shape and RNG.uniform() > shape(at):
-            continue
-        add(y, at * seconds, link(size), level * RNG.uniform(0.35, 1.0))
-    return y
+    """A chain that is shaken; shape(share) is how dense the knocks are."""
+    dense = shape or (lambda share: 1.0)
+    return run(seconds, lambda share: count / seconds * 0.75 * dense(share), size * 1.1, tail=0.2) * level * 1.5
+
+
+def drag(seconds, size=1.0):
+    """Iron pulled over stone: grit through what the links let through, and the ground under it."""
+    grit = noise(seconds, 700, 6500) * churn(RNG, int(seconds * SR), 34, 0.95)
+    y = silence(seconds)
+    for ratio in LINK[2:12]:
+        f = 540 / size * ratio * RNG.uniform(0.95, 1.05)
+        y += band(grit, f * 0.985, f * 1.015) * RNG.uniform(0.6, 1.2)
+    return y * 2.6 + grit * 0.09 + noise(seconds, 60, 240) * churn(RNG, int(seconds * SR), 16, 0.8) * 0.2
+
+
+def strain(seconds, start=16, end=62, size=1.0):
+    """A chain pulled tight: it slips a hair, holds, slips again, ever faster, and all its length answers."""
+    pulls = silence(seconds)
+    at = 0.0
+    while at < seconds:
+        share = at / seconds
+        pulls[int(at * SR)] = RNG.uniform(0.25, 1.0) * (0.35 + 0.65 * share)
+        at += RNG.uniform(0.45, 1.6) / (start + (end - start) * share ** 1.4)
+    t = times(0.5)
+    slack, tight = np.zeros(len(t)), np.zeros(len(t))
+    for ratio in LINK[:13]:
+        f, turn = 300 / size * ratio * RNG.uniform(0.96, 1.04), RNG.uniform(0, 6.28)
+        fade = np.exp(-t * (9 + 9 * (f / 5000)) * RNG.uniform(0.8, 1.3)) * np.exp(-(f / 3200) ** 2)
+        fade = fade * np.minimum(t / 0.0008, 1)
+        slack += np.sin(2 * np.pi * f * t + turn) * fade
+        tight += np.sin(2 * np.pi * f * 1.32 * t + turn) * fade
+    share = times(seconds) / seconds
+    y = fftconvolve(pulls, slack)[:len(share)] * (1 - share) + fftconvolve(pulls, tight)[:len(share)] * share
+    return y * 0.45 + noise(seconds, 55, 150) * churn(RNG, len(share), 11, 0.7) * share * 0.3
+
+
+def cavern(y, wet=0.16, seconds=0.45):
+    """The rock round it answers, close by."""
+    back = lowpass(RNG.standard_normal(int(seconds * SR)), 3400) * decay(seconds, 11, 0.012)
+    back = np.concatenate([silence(0.014), back / np.sqrt(np.sum(back ** 2))])
+    return y + fftconvolve(y, back)[:len(y)] * wet
 
 
 def creak(seconds, start, end, rough=34.0):
@@ -98,9 +185,9 @@ def creak(seconds, start, end, rough=34.0):
 def snap(size=1.0):
     """One link of iron torn through."""
     y = silence(0.5)
-    add(y, 0, noise(0.02, 900, 11000) * decay(0.02, 190, 0.0003), 1.5)
-    add(y, 0, clang(0.45, 310 / size, 11, BAR), 0.8)
-    add(y, 0, glide(0.12, 190, 60, 0.5) * decay(0.12, 26), 0.9)
+    add(y, 0, noise(0.012, 500, 13000) * decay(0.012, 330, 0.0002), 1.5)
+    add(y, 0, strike(1.25 * size, 0.95, 0.72, 0.5), 0.5)
+    add(y, 0, glide(0.16, 170, 48, 0.5) * decay(0.16, 21), 1.1)
     return y
 
 
@@ -238,18 +325,22 @@ def tail_swing():
 
 def chain_drag():
     y = silence(0.9)
-    add(y, 0, rattle(0.7, 26, 1.3, lambda s: np.sin(np.pi * s)), 0.8)
-    add(y, 0, noise(0.8, 900, 5200) * swell(0.8, 0.4) * churn(RNG, int(0.8 * SR), 26, 0.9), 0.25)
-    return y
+    shape = swell(0.85, 0.3, 1.4)
+    add(y, 0, drag(0.85, 1.5) * shape, 0.8)
+    add(y, 0, run(0.62, lambda s: 6 + 26 * np.sin(np.pi * s), 1.4, 0.62, 0.1), 0.95)
+    add(y, 0.03, strike(2.1, 0.45, 0.2), 0.5)
+    return cavern(y, 0.1)
 
 
 def chain_tension():
+    """The slack goes out of it link by link, then it holds and groans."""
     y = silence(1.35)
-    s = times(1.3) / 1.3
-    add(y, 0, creak(1.3, 210, 420) * (0.15 + 0.85 * s ** 1.5), 0.75)
-    add(y, 0, rattle(1.1, 34, 1.4, lambda v: 0.25 + 0.75 * v), 0.6)
-    add(y, 0, tone(np.full(len(s), 46.0)) * s * 0.5, 1.0)
-    return y
+    add(y, 0, run(0.55, lambda s: 14 + 46 * s, 1.7, 0.45, 0.1), 0.75)
+    add(y, 0.5, strike(2.4, 0.6, 0.6, 0.7), 1.0)
+    add(y, 0.2, strain(1.12, 14, 66, 1.3) * (0.25 + 0.75 * times(1.12) / 1.12), 0.95)
+    for at in (0.78, 0.97, 1.1, 1.19):
+        add(y, at + RNG.uniform(-0.03, 0.03), strike(1.6, 0.7, 0.4, 0.3), RNG.uniform(0.3, 0.6))
+    return cavern(y, 0.14)
 
 
 def chain_heat():
@@ -257,19 +348,23 @@ def chain_heat():
 
 
 def chain_break():
+    """It parts with a crack, the ends whip off and fall in a heap."""
     y = silence(1.1)
-    for at in (0.0, 0.035, 0.09):
-        add(y, at, snap(1.0 + at * 4), 1.0 - at * 4)
-    add(y, 0.18, rattle(0.7, 14, 1.2, lambda s: 1 - s), 0.7)
-    return y
+    add(y, 0, snap(1.3), 1.8)
+    add(y, 0.028, snap(0.95), 0.95)
+    add(y, 0.02, rush_of_air(0.26, 420, 3000, 0.4), 0.4)
+    add(y, 0.17, run(0.5, lambda s: 40 * (1 - s) ** 1.3 + 4, 1.4, 0.5, 0.16), 0.75)
+    add(y, 0.3, strike(2.2, 0.35, 0.3), 0.55)
+    add(y, 0.3, thud(0.25, 100, 42, 20), 0.18)
+    return cavern(y)
 
 
 def chain_impact():
     y = silence(0.5)
-    add(y, 0, clang(0.45, 420, 12), 0.8)
-    add(y, 0.0, thud(0.2, 130, 60, 24), 0.6)
-    add(y, 0.07, link(1.4), 0.5)
-    return y
+    add(y, 0, strike(2.0, 0.6, 0.45), 1.0)
+    add(y, 0, thud(0.2, 110, 45, 24), 0.22)
+    add(y, 0.045, run(0.16, lambda s: 34 * (1 - s) + 5, 1.4, 0.4, 0.1, 0.2), 0.7)
+    return cavern(y, 0.12)
 
 
 def energy_charge(seconds, low, high):
@@ -294,28 +389,32 @@ def neck_thrust():
 
 
 def chain_whirl():
-    """Round and round, faster: each pass a whoosh, the links ringing through all of it."""
+    """Round and round, faster: each pass a whoosh with the whole length of it clattering by."""
     y = silence(1.05)
     at, gap = 0.0, 0.26
     while at < 0.78:
-        add(y, at, rush_of_air(0.26, 180 + 500 * at, 1500 + 900 * at, 0.5), 0.5 + 0.7 * at)
+        level = 0.55 + 0.6 * at
+        add(y, at, rush_of_air(0.28, 110 + 260 * at, 900 + 1300 * at, 0.5), level)
+        pass_by = run(0.24, lambda s: 95 * np.exp(-((s - 0.5) / 0.22) ** 2) + 4, 1.5 - 0.4 * at, 0.4 + 0.3 * at, 0.08, 0.1)
+        add(y, at, pass_by * np.pad(swell(0.24, 0.5), (0, len(pass_by) - int(0.24 * SR))), level)
         at += gap
         gap = max(gap * 0.72, 0.055)
-    add(y, 0, rattle(0.85, 42, 1.3, lambda s: 0.3 + 0.7 * s), 0.55)
-    s = times(0.85) / 0.85
-    add(y, 0, (tone(130 + 260 * s ** 2) + 0.5 * tone(195 + 390 * s ** 2)) * s ** 2, 0.25)
-    add(y, 0, heat(0.85), 0.4)
-    return y
+    s = times(0.9) / 0.9
+    add(y, 0, noise(0.9, 60, 210) * churn(RNG, len(s), 9, 0.7) * s, 0.7)
+    add(y, 0, heat(0.85), 0.25)
+    return cavern(y, 0.08)
 
 
 def chain_whirl_hit():
     y = silence(1.5)
-    add(y, 0, rush_of_air(0.4, 140, 1300, 0.3), 1.3)
-    add(y, 0.04, clang(0.9, 210, 6, BAR), 0.55)
+    add(y, 0, rush_of_air(0.36, 120, 1300, 0.25), 1.1)
+    add(y, 0.04, strike(2.9, 0.75, 0.75, 1.0), 1.0)
+    add(y, 0.04, noise(0.012, 700, 11000) * decay(0.012, 300, 0.0002), 1.2)
     add(y, 0.05, impact(0.7, 1.2), 0.7)
-    add(y, 0.38, clang(0.6, 300, 8), 0.5)
-    add(y, 0.4, rattle(0.6, 16, 1.4, lambda s: 1 - s), 0.7)
-    return y
+    # The rest of its length comes down after the head.
+    add(y, 0.09, run(0.75, lambda s: 62 * (1 - s) ** 1.6 + 4, 1.7, 0.45, 0.14), 0.95)
+    add(y, 0.38, strike(2.4, 0.4, 0.4, 0.7), 0.6)
+    return cavern(y)
 
 
 def binding_breath():
@@ -333,30 +432,37 @@ def binding_breath():
 
 
 def chain_harpoon():
+    """Loosed, it pays out behind the head, bites, and is pulled tight."""
     y = silence(1.2)
-    add(y, 0, noise(0.03, 600, 8000) * decay(0.03, 130, 0.0004), 0.8)
-    add(y, 0, rattle(0.13, 20, 0.8), 0.9)
-    add(y, 0, rush_of_air(0.2, 500, 3200, 0.45), 1.0)
-    add(y, 0.12, clang(0.8, 360, 8, BAR), 0.9)
-    add(y, 0.12, thud(0.25, 140, 60, 18), 0.8)
-    add(y, 0.2, creak(0.8, 260, 330) * swell(0.8, 0.3), 0.4)
-    return y
+    add(y, 0, strike(1.5, 0.8, 0.2), 0.7)
+    add(y, 0, run(0.13, lambda s: 170, 1.0, 0.6, 0.05, 0.1), 0.75)
+    add(y, 0, rush_of_air(0.2, 380, 2800, 0.5), 1.0)
+    add(y, 0.12, noise(0.012, 600, 12000) * decay(0.012, 300, 0.0002), 1.4)
+    add(y, 0.12, strike(2.1, 0.85, 0.65, 0.8), 1.1)
+    add(y, 0.12, thud(0.3, 120, 46, 15), 0.5)
+    add(y, 0.2, run(0.3, lambda s: 26 + 60 * s, 1.5, 0.45, 0.1), 0.6)
+    add(y, 0.48, strike(2.3, 0.6, 0.5, 0.6), 0.7)
+    add(y, 0.45, strain(0.7, 34, 52, 1.2) * swell(0.7, 0.2), 0.6)
+    return cavern(y, 0.13)
 
 
 def chain_cage():
     y = silence(0.8)
     for i in range(6):
-        add(y, 0.03 * i, rush_of_air(0.3, 350 + 60 * i, 2100, 0.5), 0.45)
-    add(y, 0, rattle(0.6, 40, 1.0, lambda s: 0.4 + 0.6 * s), 0.7)
-    return y
+        add(y, 0.03 * i, rush_of_air(0.3, 260 + 50 * i, 1800, 0.5), 0.4)
+        add(y, 0.03 * i, run(0.36, lambda s: 14 + 30 * s, RNG.uniform(1.1, 1.8), 0.45, 0.08), 0.42)
+    return cavern(y, 0.12)
 
 
 def cage_shut():
+    """Six locks, one after the other, and the weight of the whole falling home."""
     y = silence(1.0)
     for i in range(6):
-        add(y, 0.02 + 0.045 * i, clang(0.5, 330 + 35 * i, 12), 0.55)
-    add(y, 0.3, clang(0.65, 180, 6, BAR), 0.5)
-    return y
+        add(y, 0.02 + 0.045 * i, strike(1.5 + 0.12 * i, 0.7, 0.25, 0.4), 0.6 + 0.05 * i)
+    add(y, 0.3, strike(3.3, 0.7, 0.85, 0.7), 1.2)
+    add(y, 0.3, thud(0.35, 95, 36, 13), 0.45)
+    add(y, 0.34, run(0.25, lambda s: 36 * (1 - s) + 4, 1.5, 0.35, 0.1), 0.45)
+    return cavern(y, 0.2)
 
 
 def stake_mark():
@@ -385,21 +491,23 @@ def stake_hit():
 def demonic_link():
     """Chains that crawl: close, uneven, something breathing under them."""
     y = silence(1.4)
-    add(y, 0, rattle(1.15, 48, 1.6, lambda s: 0.35 + 0.65 * abs(np.sin(s * 17))), 0.6)
-    add(y, 0, noise(1.2, 700, 4200) * swell(1.2, 0.7) * churn(RNG, int(1.2 * SR), 9, 0.95), 0.3)
+    add(y, 0, run(1.1, lambda s: 8 + 44 * abs(np.sin(s * 11)) ** 1.5, 1.4, 0.35, 0.08), 0.85)
+    crawl = drag(1.25, 1.2) * swell(1.25, 0.65) * (0.35 + 0.65 * np.abs(np.sin(times(1.25) * 9.5)))
+    add(y, 0, crawl, 0.7)
     s = times(1.3) / 1.3
-    add(y, 0, (tone(np.full(len(s), 61.0)) + tone(np.full(len(s), 64.7))) * np.sin(np.pi * s) * 0.35)
-    return y
+    add(y, 0, (tone(np.full(len(s), 61.0)) + tone(np.full(len(s), 64.7))) * np.sin(np.pi * s) * 0.3)
+    return cavern(y, 0.2)
 
 
 def link_connect():
     y = silence(1.2)
-    for at in (0.0, 0.05, 0.1):
-        add(y, at, clang(0.4, 480 - 900 * at, 14), 0.6)
-    add(y, 0.12, clang(1.0, 150, 4.5, BAR), 0.7)
+    for i, at in enumerate((0.0, 0.05, 0.1)):
+        add(y, at, strike(1.3 + 0.35 * i, 0.75, 0.25, 0.4), 0.7)
+    add(y, 0.12, strike(3.4, 0.65, 0.88, 1.0), 1.2)
+    add(y, 0.12, thud(0.3, 92, 38, 14), 0.35)
     t = times(1.0)
-    add(y, 0.15, (np.sin(2 * np.pi * 73 * t) + np.sin(2 * np.pi * 77.5 * t)) * decay(1.0, 3, 0.05), 0.35)
-    return y
+    add(y, 0.15, (np.sin(2 * np.pi * 73 * t) + np.sin(2 * np.pi * 77.5 * t)) * decay(1.0, 3, 0.05), 0.3)
+    return cavern(y, 0.2)
 
 
 def roar():
@@ -552,8 +660,8 @@ def death():
 SOUNDS = {
     "rl_idle_breath_01": idle_breath_01, "rl_idle_growl_01": idle_growl_01,
     **{"rl_footstep_0%d" % i: footstep(i) for i in range(1, 5)},
-    "rl_tail_swing": tail_swing, "rl_chain_drag": chain_drag, "rl_chain_tension": chain_tension, "rl_chain_heat": chain_heat,
-    "rl_chain_break": chain_break, "rl_chain_impact": chain_impact,
+    "rl_tail_swing": tail_swing, **{"rl_chain_drag_0%d" % i: chain_drag for i in range(1, 4)}, "rl_chain_tension": chain_tension, "rl_chain_heat": chain_heat,
+    **{"rl_chain_break_0%d" % i: chain_break for i in range(1, 3)}, **{"rl_chain_impact_0%d" % i: chain_impact for i in range(1, 4)},
     "rl_energy_charge_small": energy_charge(0.9, 58, 150), "rl_energy_charge_large": energy_charge(1.1, 42, 175),
     "rl_neck_thrust": neck_thrust, "rl_chain_whirl": chain_whirl, "rl_chain_whirl_hit": chain_whirl_hit, "rl_binding_breath": binding_breath,
     "rl_chain_harpoon": chain_harpoon, "rl_chain_cage": chain_cage, "rl_cage_shut": cage_shut, "rl_stake_mark": stake_mark,
@@ -565,14 +673,21 @@ SOUNDS = {
 }
 
 
+# Mostly knocks of iron: these keep their contacts, where the others are pressed for body.
+KNOCKS = ("rl_chain_", "rl_cage_shut", "rl_demonic_link", "rl_link_connect")
+
+
 def main():
+    global RNG
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or SOUNDS:
+        # Each from a seed of its own, so one made again alone comes out the same.
+        RNG = np.random.default_rng([20261224, zlib.crc32(name.encode())])
         y = highpass(SOUNDS[name](), 24)
         fade = int(0.03 * SR)
         y[-fade:] *= np.linspace(1, 0, fade)
         # A soft ceiling: the body may be loud without the contact being cut.
-        y = np.tanh(y / (np.percentile(np.abs(y), 99.7) + 1e-9) * 1.1)
+        y = np.tanh(y / (np.percentile(np.abs(y), 99.7) + 1e-9) * (0.55 if name.startswith(KNOCKS) and name != "rl_chain_heat" else 1.1))
         export_ogg(y / np.max(np.abs(y)) * 0.9, str(OUT / f"{name}.ogg"), 5)
         print(f"{name} {len(y) / SR:.2f}s peak {np.max(np.abs(y)):.2f} rms {np.sqrt(np.mean(y ** 2)):.3f}")
 
