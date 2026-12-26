@@ -584,7 +584,7 @@ func test_from_the_second_boss_on() -> void:
 			var seen: Dictionary = {}
 			for weapon in _gained:
 				seen[weapon] = true
-			assert_true(seen.size() == _gained.size() and rs.equipped_weapon == _gained.back(), "None twice, the newest in hand")
+			assert_true(seen.size() == _gained.size() and rs.equipped_weapon == _gained[0], "None twice, and the first stays in hand")
 			_check_wear(rs, id)
 			wm.free()
 			rs.free()

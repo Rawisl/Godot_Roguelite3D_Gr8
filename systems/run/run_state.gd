@@ -521,13 +521,14 @@ func _drop_sword(wave: int) -> void:
 	EventBus.sword_dropped.emit(id)
 
 
-## The commander pulled a sword out of the ground: it is in the run now, and in hand at once, without the change
-## cooldown.
+## The commander pulled a sword out of the ground: it is in the run now. It takes the place of the plain sword in hand
+## at once, without the change cooldown; one that was pulled out before stays in hand, and the player changes to the new
+## one when they like.
 func take_dropped_weapon(id: StringName) -> void:
 	if not dropped_weapons.has(id):
 		return
 	dropped_weapons.erase(id)
-	if grant_weapon(id):
+	if grant_weapon(id) and equipped_weapon == BASE_WEAPON:
 		_set_equipped(id)
 
 

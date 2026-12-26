@@ -211,6 +211,8 @@ var _weapon_run_state: RunState
 var _weapon_model: Node
 ## The blade in the other hand, of a weapon that comes in two.
 var _off_hand_model: Node3D
+## A sword just pulled out that is only held up for the scene of it (hold_up), and its other half.
+var _held_up: Array[Node3D] = []
 ## Radians a second the model is turning, kept between ticks so its turns are smooth.
 var _yaw_speed: float = 0.0
 ## Where the last eased turn left the model; anywhere else means it was placed or snapped since, and starts at rest.
@@ -1972,23 +1974,45 @@ func fox_size() -> float:
 
 
 ## Drops what it was doing and puts the sword in hand away, for the clips that pull out the new one, which run though the
-## battle stands still: whoever asks plays them. The new sword comes into the hand as the run gives it (weapon_equipped).
+## battle stands still: whoever asks plays them. The new sword comes into the hand as the run gives it (weapon_equipped),
+## or is held up for the scene alone (hold_up).
 func begin_sword_draw() -> AnimationPlayer:
 	drop_actions()
 	velocity = Vector3.ZERO
 	_run_in_pause(Node.PROCESS_MODE_ALWAYS)
 	_guard_ring.hide()
-	for held: Node3D in [_weapon_model, _off_hand_model, _weapon_group_node(&"weapon_default_model")]:
-		if is_instance_valid(held):
-			held.hide()
+	_show_sword(false)
 	return _anim_player
 
 
+## Has the sword it pulled out in its hands until end_sword_draw, though the run keeps another one equipped.
+func hold_up(weapon: WeaponData) -> void:
+	var mount := _weapon_group_node(&"weapon_mount")
+	if mount == null or weapon.model == null or (_equipped_weapon_data != null and _equipped_weapon_data.id == weapon.id):
+		return
+	_held_up = _put_in_hands(weapon, mount)
+
+
 func end_sword_draw() -> void:
+	for held in _held_up:
+		if is_instance_valid(held):
+			held.free()
+	_held_up.clear()
+	_show_sword(true)
 	_run_in_pause(Node.PROCESS_MODE_INHERIT)
 	_guard_ring.show()
 	_anim_player.speed_scale = 1.0
 	_anim_player.play(ANIM_IDLE, 0.25)
+
+
+## Shows the sword in hand or puts it out of sight; the plain one is part of the fox and hidden behind any other.
+func _show_sword(shown: bool) -> void:
+	for held: Node3D in [_weapon_model, _off_hand_model]:
+		if is_instance_valid(held):
+			held.visible = shown
+	var plain := _weapon_group_node(&"weapon_default_model")
+	if plain != null:
+		plain.visible = shown and not is_instance_valid(_weapon_model)
 
 
 ## The fox and what its sword shows, for a scene that runs though the battle stands still.
@@ -2000,7 +2024,7 @@ func _run_in_pause(mode: Node.ProcessMode) -> void:
 
 ## The blade in hand flares up.
 func flare_sword() -> void:
-	for held: Node3D in [_weapon_model, _off_hand_model]:
+	for held: Node3D in [_weapon_model, _off_hand_model] + _held_up:
 		var blade := held.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(held) else null
 		if blade != null:
 			blade.flare()
@@ -3257,16 +3281,25 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 			_warned_weapon_mount = true
 			push_warning("Commander: weapon_mount and weapon_default_model groups are required for weapon models")
 		return
-	_weapon_model = weapon.model.instantiate()
-	mount.add_child(_weapon_model)
+	var models := _put_in_hands(weapon, mount)
+	_weapon_model = models[0]
+	_off_hand_model = models[1] if models.size() > 1 else null
 	default_model.hide()
+
+
+## The model of a weapon on the mount of the right hand and, of one that comes in two, its other half in the left hand.
+func _put_in_hands(weapon: WeaponData, mount: Node3D) -> Array[Node3D]:
+	var model := weapon.model.instantiate() as Node3D
+	mount.add_child(model)
+	var models: Array[Node3D] = [model]
 	# A weapon that comes in two carries the one for the other hand with it.
-	var off_hand := _weapon_model.get_node_or_null(^"OffHand") as Node3D
+	var off_hand := model.get_node_or_null(^"OffHand") as Node3D
 	var left_mount := _weapon_group_node(&"weapon_mount_left")
 	if off_hand != null and left_mount != null:
 		off_hand.reparent(left_mount, false)
 		off_hand.transform = Transform3D.IDENTITY
-		_off_hand_model = off_hand
+		models.append(off_hand)
+	return models
 
 
 ## Runs and stands the way the sword in hand is carried.

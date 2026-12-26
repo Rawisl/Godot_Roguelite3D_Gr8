@@ -325,8 +325,13 @@ func test_boss_drop() -> void:
 	assert_true(rs.get_durability(&"frost") == 19, "the killing blow on the boss wears the old weapon")
 	assert_true(rs.dropped_weapons == [expected] and rs.equipped_weapon == &"frost", "the new weapon is on the ground")
 	rs.take_dropped_weapon(expected)
-	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 20 and rs.weapon_swap_cd == 0.0,
-			"the new weapon is in hand, full, without a cooldown")
+	assert_true(rs.equipped_weapon == &"frost" and rs.get_durability(expected) == 20 and rs.weapon_swap_cd == 0.0,
+			"the new weapon is in the pack, full, and the old one stays in hand")
+	rs.reset_weapon_change()
+	rs.owned_weapons.erase(expected)
+	rs.dropped_weapons.append(expected)
+	rs.take_dropped_weapon(expected)
+	assert_true(rs.equipped_weapon == expected and rs.weapon_swap_cd == 0.0, "with the plain sword in hand it is taken up, without a cooldown")
 	assert_true(_cleared == [5], "the boss as last unit: the wave is cleared")
 	boss.free()
 	wm.free()

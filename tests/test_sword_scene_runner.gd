@@ -189,13 +189,16 @@ func _test_sky_sword() -> void:
 	_walk_to(_drops().swords()[0])
 	await _until(_drops().is_drawing, 3.0)
 	await _wait(0.9)
+	var kept := _rs.equipped_weapon
+	assert_true(kept != RunState.BASE_WEAPON and not _in_hand().visible, "The sword won before is put away for it")
 	var skip := InputEventAction.new()
 	skip.action = &"pause"
 	skip.pressed = true
 	Input.parse_input_event(skip)
 	assert_true(await _until(func() -> bool: return not _drops().is_drawing(), 2.0), "Esc skips the scene")
 	await get_tree().process_frame
-	assert_true(_gained.size() == 1 and _rs.equipped_weapon == _gained[0], "The sword is in hand all the same")
+	assert_true(_gained.size() == 1 and _gained[0] in _rs.owned_weapons, "The run has the sword all the same")
+	assert_true(_rs.equipped_weapon == kept and _in_hand().visible, "And the one won before is back in hand")
 	assert_true(not TimeManager.is_paused, "And Esc did not open the pause menu")
 
 
@@ -210,10 +213,15 @@ func _test_ways_to_pull() -> void:
 				"walks up to it" if sword.walk_speed() > 0.0 else "is at it at once"))
 		sword.free()
 	var stood := _hero.global_position
-	var planted := _put_sword(&"burn", stood + Vector3(1.8, 0.0, 0.0))
+	# A sword it does not have yet: which one it fights with is up to the draw of the first one.
+	var other: StringName = &"burn" if _rs.equipped_weapon != &"burn" else &"rampage"
+	var planted := _put_sword(other, stood + Vector3(1.8, 0.0, 0.0))
 	var scene := (load("res://systems/reward/sword_draw_scene.tscn") as PackedScene).instantiate() as SwordDrawScene
 	add_child(scene)
 	var held: Array[bool] = [false]
+	var before := _in_hand()
+	var mount := before.get_parent()
+	var models := mount.get_child_count()
 	scene.gripped.connect(func() -> void: held[0] = true)
 	scene.play(_hero, planted)
 	await _wait(0.5)
@@ -222,10 +230,17 @@ func _test_ways_to_pull() -> void:
 	assert_true(await _until(func() -> bool: return held[0], 4.0), "And takes hold")
 	var off := _hero.global_position - planted.stand_point(Vector3.RIGHT)
 	assert_true(Vector2(off.x, off.z).length() < 0.05, "Where the clip has the sword in its hand")
+	assert_true(mount.get_child_count() == models + 1 and not before.visible, "It holds up the new sword, not the one it fights with")
 	scene.stop()
 	assert_true(not TimeManager.is_paused, "The game goes on after it")
+	assert_true(mount.get_child_count() == models and _in_hand() == before and before.visible, "With the sword it fights with in hand again")
 	scene.free()
 	planted.free()
+
+
+## The model of the sword the commander fights with.
+func _in_hand() -> Node3D:
+	return _hero.get(&"_weapon_model") as Node3D
 
 
 func _put_sword(id: StringName, at: Vector3) -> PlantedSword:
