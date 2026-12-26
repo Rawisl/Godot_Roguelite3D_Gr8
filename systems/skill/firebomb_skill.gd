@@ -1,7 +1,7 @@
 class_name FirebombSkill
 extends RefCounted
 ## Firebomb: a bomb lands at the aim point and leaves a burning zone (see FirebombZone).
-## The landing point is the mouse point held to the cast range and kept out of the spawn zone.
+## The landing point is the mouse point held to the cast range and kept out of the closed spawn zones.
 ## Each tier burns with its own radius and damage (SkillData.get_tier_value).
 
 
@@ -19,6 +19,8 @@ static func landing_point(caster: Node3D, aim_point: Vector3, aim_dir: Vector3 =
 	if offset.length() > max_range:
 		target = origin + offset.normalized() * max_range
 	for node in caster.get_tree().get_nodes_in_group(&"spawn_zone"):
+		if node.get_meta(&"commander_may_enter", false):
+			continue
 		target = _push_out_of_zone(node as Area3D, target)
 	return target
 

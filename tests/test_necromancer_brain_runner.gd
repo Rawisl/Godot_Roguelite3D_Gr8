@@ -7,7 +7,7 @@ extends Node
 ## - a summon respects the per-cast and alive caps; stage 1 is mostly tier C and never A, stage 2 only B and A
 ## - a star stops homing near the commander; the combo is five phantoms in a 2-2-1 beat after a 2 s windup, the last harder
 ## - the brain: nothing while holding, the big laser first, a teleport when crowded, the vortex when far,
-##   no summon at the cap, cooldowns gate (the shared phantom gap, each phantom's own, the step back), the same seed picks the same move
+##   no summon at the cap, a far commander is chased, cooldowns gate (the shared phantom gap, each phantom's own, the step back), the same seed picks the same move
 
 const NECRO_DATA: NecromancerBossData = preload("res://data/bosses/necromancer_boss.tres")
 
@@ -37,6 +37,7 @@ func _ready() -> void:
 	test_b7_same_seed_same_choice()
 	test_b8_stage_2_moves()
 	test_b9_meteors_on_a_hiding_commander()
+	test_b10_chases_a_far_commander()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -197,6 +198,17 @@ func test_b9_meteors_on_a_hiding_commander() -> void:
 	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), &"", "B9 nothing before 10 s in town")
 	s.town_time = 10.5
 	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.METEOR, "B9 meteors after 10 s in town")
+
+
+func test_b10_chases_a_far_commander() -> void:
+	var s := _ready_situation()
+	s.dist = 20.0
+	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.CHASE, "B10 a commander at 20 m is walked after before any spell")
+	s.cd_chase = 2.0
+	var sc := NecromancerBrain.score_all(s, NECRO_DATA)
+	assert_true(sc[NecromancerBrain.CHASE] == 0.0 and sc[NecromancerBrain.METEOR] > 0.0, "B10 a spell comes between two chases")
+	s = _ready_situation()
+	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.CHASE], 0.0, "B10 no chase inside the keep band")
 
 
 func test_b7_same_seed_same_choice() -> void:

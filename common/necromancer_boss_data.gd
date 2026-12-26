@@ -9,13 +9,17 @@ extends BossData
 @export_group("Pacing")
 ## After a move is over the boss waits a random time between these before the next one, wandering
 ## meanwhile: it circles the commander to one side at wander_speed_mult of its run speed, drifting
-## back toward the middle of the keep band.
+## toward a distance rolled after each move between wander_range_min and wander_range_max.
 @export var action_gap_min: float = 1.0
 @export var action_gap_max: float = 1.5
 ## The same gap in stage 2.
 @export var action_gap_min_phase2: float = 0.6
 @export var action_gap_max_phase2: float = 1.0
 @export var wander_speed_mult: float = 0.5
+@export var wander_range_min: float = 5.0
+@export var wander_range_max: float = 10.0
+## Share of the drift kept when it leads away from the commander, so the boss gives little ground.
+@export var wander_back_share: float = 0.4
 
 @export_group("Body")
 ## Size of the model, its bubble and the point its lasers leave from. The collision and hurt boxes in
@@ -29,6 +33,16 @@ extends BossData
 @export var reposition_cooldown: float = 30.0
 ## Most seconds one step lasts, when something holds the boss back.
 @export var reposition_max_time: float = 4.0
+
+@export_group("Chase")
+## A commander farther than this is walked after, between casts too, until it is within
+## chase_stop_range or chase_max_time is over.
+@export var chase_range: float = 13.0
+@export var chase_stop_range: float = 9.0
+@export var chase_speed_mult: float = 1.6
+@export var chase_max_time: float = 4.0
+## Game seconds from the start of one chase to the next, so a far commander still meets a spell.
+@export var chase_cooldown: float = 6.0
 
 @export_group("Staff Laser")
 @export var staff_laser_damage: int = 30
@@ -344,3 +358,4 @@ extends BossData
 @export var weight_teleport: float = 10.0
 @export var weight_vortex: float = 12.0
 @export var weight_reposition: float = 2.0
+@export var weight_far_chase: float = 3.0
