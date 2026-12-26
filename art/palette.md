@@ -668,6 +668,7 @@ Màu chữ và nền của bảng nằm trong `ui/screens/update_log.tscn` (Insp
 | box_style | #7A5232, độ đục 0,10 | Ô nền chứa các ý của một mục (`StyleBoxFlat_box`) |
 | dot_on / dot_off | #602B0B / #BF9F75 | Chấm trang đang xem / trang khác (`StyleBoxFlat_dot_on`, `StyleBoxFlat_dot_off`) |
 | update_log_dim | #0C0D10, độ đục 0,66 | Nền tối sau bảng (node `Dim`) |
+| update_log_foot | #FFF3D6, viền #120A06 dày 8 | Chữ đậm cỡ 28 trên đà gỗ dưới cùng (node `Skip`, `EscHint`) |
 | update_button_bg | #1C1F26, độ đục 0,40 (rê chuột 0,60) | Nền trong mờ của nút UPDATE ở góc trên phải menu (`StyleBoxFlat_update_*` trong `main_menu.tscn`) |
 | update_button_border | #F2EFE6, độ đục 0,35 (rê chuột 0,70) | Viền nút UPDATE |
 | update_button_dot | #7FA05A | Chấm xanh trước chữ UPDATE |
