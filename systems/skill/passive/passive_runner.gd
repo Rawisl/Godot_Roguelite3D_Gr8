@@ -83,6 +83,9 @@ func remove_card(card_id: StringName) -> void:
 		return
 	_effects.erase(card_id)
 	effect.on_removed()
+	# It lives until the end of the frame: without its runner a last tick or signal shows and does nothing any more.
+	effect.set_physics_process(false)
+	effect.runner = null
 	effect.queue_free()
 
 

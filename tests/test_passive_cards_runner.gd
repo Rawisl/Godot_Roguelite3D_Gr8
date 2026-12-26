@@ -43,6 +43,7 @@ func _ready() -> void:
 	await test_resonance_debuffs()
 	await test_no_healing()
 	await test_looks()
+	await test_swapped_steps()
 	# Let the blast looks fade and free themselves before quitting.
 	await _frames(40)
 	print("=======================================================")
@@ -774,3 +775,32 @@ func test_looks() -> void:
 	assert_true(is_instance_valid(fox._fox), "the ghost fox runs along")
 	runner.remove_card(&"kill_streak")
 	await _clear([commander])
+
+
+## A card swapped for another halfway takes its steps off the HUD for good, whatever it was doing.
+func test_swapped_steps() -> void:
+	print("\n[GROUP 16] The steps of a card that was swapped out")
+	var commander := _new_commander()
+	var grunt := _new_enemy(Vector3(0, 0, 2))
+	await _frames(2)
+	var runner: PassiveRunner = commander.passive_runner
+	var shown: Dictionary[StringName, int] = {}
+	var on_steps := func(card: StringName, _steps: int, most: int, _share: float, _color: Color) -> void: shown[card] = most
+	EventBus.card_steps_changed.connect(on_steps)
+	for i in IDS.size():
+		var id := IDS[i]
+		var effect := _card(commander, id)
+		await _frames(3)
+		effect.on_swing_started(_swing(-1.0))
+		effect.on_sword_hit(1, Vector3.BACK, [grunt])
+		effect.on_skill_cast(&"whirlwind", Vector3.ZERO)
+		await _frames(3)
+		var other := IDS[(i + 1) % IDS.size()]
+		EventBus.skill_removed.emit(id, &"PASSIVE")
+		EventBus.skill_granted.emit(other, &"PASSIVE", 1, 0)
+		await _frames(4)
+		assert_true(int(shown.get(id, 0)) == 0, "%s leaves no steps on the HUD" % id)
+		runner.remove_card(other)
+		await _frames(2)
+	EventBus.card_steps_changed.disconnect(on_steps)
+	await _clear([commander, grunt])
