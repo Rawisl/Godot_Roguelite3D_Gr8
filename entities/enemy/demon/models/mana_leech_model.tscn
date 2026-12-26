@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/mana_leech.glb" id="2_utmr7"]
 
 [node name="ManaLeechModel" type="Node3D" unique_id=1035570921]
-transform = Transform3D(1.61, 0, 0, 0, 1.61, 0, 0, 0, 1.61, 0, 0, 0)
+transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, 0, 0)
 script = ExtResource("1_5wwwd")
 walk_length = 2.4
 attack_strike = 0.35
