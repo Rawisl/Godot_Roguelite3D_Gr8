@@ -177,7 +177,7 @@ func test_equip_in_prep() -> void:
 	assert_true(own != base_swing and is_equal_approx(commander._strike_timer, float(own.get_meta(&"contact")) / animator.get_playing_speed()), "Swift strikes when its own swing meets the enemy")
 	assert_true(base_animation_speed > 0.0 and is_equal_approx(animator.get_playing_speed() / own.length, base_animation_speed / base_length * 1.3), "Swift plays its swing in 1/1.3 of the time")
 	commander._end_attack()
-	assert_true(is_equal_approx(commander._combo_reset_timer, 0.75), "Swift keeps the 0.75 s combo window")
+	assert_true(is_equal_approx(commander._combo_reset_timer, commander.stats.combo_window), "Swift keeps the combo window")
 	assert_true(is_equal_approx(commander._cmd_input.buffer_time, input_buffer), "Swift keeps the input buffer")
 
 	run_state.weapon_swap_cd = 0.0
