@@ -260,9 +260,8 @@ func test_town_rules() -> void:
 	_setup(COMBAT)
 	var town: TownState = _commander.town_state
 	_commander.global_position = _area.outside_gate.global_position
-	assert_true(town.gate_refusal() == TownState.REASON_WAVE and not town.try_use_gate(), "no way in during a wave")
+	assert_true(town.gate_refusal() == TownState.REASON_NONE and town.try_use_gate() and town.in_town, "walks in during a wave")
 	_state(PREP)
-	assert_true(town.try_use_gate() and town.in_town, "walks in during PREP")
 	assert_true(town.can_manage() and not _commander.is_management_locked(), "management from inside in PREP")
 	_state(COMBAT)
 	assert_true(_commander.is_management_locked() and town.in_town, "a new wave locks management; the commander may stay")
@@ -271,4 +270,8 @@ func test_town_rules() -> void:
 	assert_true(_commander.health.hp == hp and not _commander.is_dead, "nothing hurts the commander inside")
 	_commander.global_position = _area.inside_gate.global_position
 	assert_true(town.try_use_gate() and not town.in_town and not _commander.is_management_locked(), "walks out any time")
+	_commander.global_position = _area.outside_gate.global_position
+	assert_true(town.gate_refusal() == TownState.REASON_COOLDOWN and not town.try_use_gate(), "no way back in right after")
+	town.reopen_left = 0.0
+	assert_true(town.try_use_gate() and town.in_town, "and back in after the cooldown")
 	_teardown()
