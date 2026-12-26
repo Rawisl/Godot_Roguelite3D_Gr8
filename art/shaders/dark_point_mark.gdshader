@@ -57,10 +57,13 @@ void fragment() {
 		discard;
 	}
 	vec2 lean = look_lean((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	vec2 shift = crack_shift(lean, look_depth(at.across, at.down) * max(depth_share, 1.0), spot);
-	left = mark_at(mark, shift, spot);
-	vec3 lie = mark_lie(shift, spot);
-	at.place += shift;
+	vec3 lie = mark_lie(vec2(0.0), spot);
+	vec2 shift = crack_shift(lean, look_depth(at.across, at.down) * max(depth_share, 1.0), lie.z / max(depth_share, 1.0), spot);
+	if (shift != vec2(0.0)) {
+		left = mark_at(mark, shift, spot);
+		lie = mark_lie(shift, spot);
+		at.place += shift;
+	}
 	vec3 color = mix(mix(mark_dark.rgb, mark_light.rgb, left.r), stain.rgb * (0.5 + left.r), left.g);
 	ALBEDO = mix(ground_color(at), color, left.a) * (1.0 - crack_shade * min(lie.z, 1.0));
 	NORMAL = normalize((VIEW_MATRIX * vec4(relief_normal(lie.xy), 0.0)).xyz);

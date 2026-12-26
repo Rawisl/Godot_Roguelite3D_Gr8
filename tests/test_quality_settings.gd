@@ -11,6 +11,9 @@ var _fail := 0
 
 
 func _ready() -> void:
+	# This machine's own settings are read as the game starts; they come first.
+	for i in 3:
+		await get_tree().process_frame
 	for key in QualitySettings.KEYS:
 		GameState._settings.erase(key)
 	await _run()
@@ -22,14 +25,20 @@ func _ready() -> void:
 
 func _run() -> void:
 	# Rules.
-	_check("presets match their rows", QualitySettings.preset_for(0, 500) == &"LOW"
-		and QualitySettings.preset_for(1, 1500) == &"MEDIUM" and QualitySettings.preset_for(2, 3000) == &"HIGH")
-	_check("any other mix is Custom", QualitySettings.preset_for(2, 500) == &"CUSTOM")
+	_check("presets match their rows", QualitySettings.preset_for(0, 500, 50) == &"LOW"
+		and QualitySettings.preset_for(1, 1500, 75) == &"MEDIUM" and QualitySettings.preset_for(2, 3000, 100) == &"HIGH")
+	_check("any other mix is Custom", QualitySettings.preset_for(2, 500, 100) == &"CUSTOM")
 	var default_preset := QualitySettings.default_preset()
 	_check("with nothing saved the preset follows the GPU (%s)" % default_preset,
 		QualitySettings.current(&"graphics_preset") == default_preset
 		and QualitySettings.current(&"particle_limit") == QualitySettings.PRESETS[default_preset][&"particle_limit"])
-	_check("see-through defaults to fading", QualitySettings.current(&"see_through") == QualitySettings.SEE_THROUGH_DITHER)
+	_check("a browser's own card is told from a built-in one",
+		QualitySettings.is_strong_card("ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025EC) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and QualitySettings.is_strong_card("ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card("ANGLE (Intel, Intel(R) UHD Graphics (0x00004688) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)")
+		and not QualitySettings.is_strong_card(""))
+	_check("see-through defaults to off", QualitySettings.current(&"see_through") == QualitySettings.SEE_THROUGH_OFF)
 
 	# A small level: a sun with shadows, a lamp without, the hit effects and the occlusion.
 	var level := Node3D.new()
@@ -46,6 +55,8 @@ func _run() -> void:
 	level.add_child(QualityApplier.new())
 	add_child(level)
 	await get_tree().process_frame
+
+	_check("nothing fades until the player asks for it", not occlusion.enabled)
 
 	# The tab: picking a preset sets the rows.
 	var tab: Control = TAB_SCENE.instantiate()
@@ -75,11 +86,30 @@ func _run() -> void:
 		and tab._preset.selected == QualitySettings.PRESET_IDS.find(&"CUSTOM"))
 	_check("the hand-picked row applies", hit_fx.particle_budget == 500 and sun.shadow_enabled)
 	tab._shadow.item_selected.emit(0)
+	tab._render_scale.item_selected.emit(0)
 	_check("rows that match a preset show that preset", GameState.get_setting(&"graphics_preset") == &"LOW")
 	tab._preset.item_selected.emit(3)
 	_check("picking Custom keeps the rows", GameState.get_setting(&"particle_limit") == 500 and GameState.get_setting(&"graphics_preset") == &"LOW")
 
+	# The 3D resolution.
+	var window := get_tree().root
+	_check("Low draws the 3D at half size", is_equal_approx(window.scaling_3d_scale, 0.5) and tab._render_scale.selected == 0)
+	tab._render_scale.item_selected.emit(2)
+	_check("a scale picked by hand applies and makes it Custom", is_equal_approx(window.scaling_3d_scale, 1.0)
+		and GameState.get_setting(&"graphics_preset") == &"CUSTOM")
+	GameState._settings.erase(&"render_scale")
+	EventBus.settings_changed.emit(&"settings", &"graphics_preset", &"MEDIUM")
+	_check("settings from before the row take the scale of their preset", QualitySettings.current(&"render_scale") == 75
+		and is_equal_approx(window.scaling_3d_scale, 0.75))
+	EventBus.settings_changed.emit(&"settings", &"render_scale", 30)
+	_check("an unknown scale is ignored", is_equal_approx(window.scaling_3d_scale, 0.75))
+	_check("the row has its text", tr(&"settings.gfx.render_scale") != "settings.gfx.render_scale")
+	tab._preset.item_selected.emit(0)
+
 	# See-through.
+	_check("the tab shows it off", tab._see_through.selected == 1)
+	tab._see_through.item_selected.emit(0)
+	_check("see-through on starts the fading", occlusion.enabled)
 	tab._see_through.item_selected.emit(1)
 	_check("see-through off stops the fading", not occlusion.enabled)
 	_check("a preset does not touch see-through", (func() -> bool:

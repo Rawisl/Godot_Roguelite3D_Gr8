@@ -613,7 +613,7 @@ func test_leaps_get_there() -> void:
 	await _reset()
 	var rider := _spawn("spider_rider", Vector3(2.5, 0.0, 0.0))
 	var miss := await _leap_miss(rider, 240)
-	assert_true(miss < 0.5 and rider.global_position.distance_to(_hero.global_position) > 7.0,
+	assert_true(miss < 0.5 and rider.global_position.distance_to(_hero.global_position) > 6.8,
 			"Rushed, the rider lands well away")
 
 

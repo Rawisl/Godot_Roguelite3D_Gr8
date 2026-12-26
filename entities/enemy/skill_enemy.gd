@@ -233,6 +233,10 @@ func _steers_without_avoidance() -> bool:
 	return skill != &"" or super()
 
 
+func can_rest_tick() -> bool:
+	return skill == &"" and super()
+
+
 ## True while a skill cannot be knocked out of the unit by blows. Override.
 func is_steady() -> bool:
 	return false

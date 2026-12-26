@@ -234,7 +234,7 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 	# Only the chain: other weapon effects (Ma Kiếm's Magic blow, a burn, the dragon's bolts) are not drawn here.
 	if info == null or not info.is_chain or not is_instance_valid(target):
 		return
-	if info.source == null or not info.source.is_in_group(&"commander") or not target.is_in_group(&"enemy"):
+	if not is_instance_valid(info.source) or not info.source.is_in_group(&"commander") or not target.is_in_group(&"enemy"):
 		return
 	# The bolts of one chain all land in the same frame, in chain order.
 	var frame := Engine.get_physics_frames()
