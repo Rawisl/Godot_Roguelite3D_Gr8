@@ -1,21 +1,22 @@
 """Writes the cave mode's waves (levels/cave/waves/) from the run's own WaveScript.
 
 Each cave wave carries as much health as the same wave of data/waves/wave_script.tres, the one the
-endless mode plays, and uses its HP, damage, speed and duration rows and its bosses. Run again after
-the campaign numbers move:  python tools/cave/gen_waves.py
+endless mode plays, and uses its HP, damage, speed and duration rows. Bosses are
+drawn for each run (BossSchedule). Run again after the campaign numbers move:  python tools/cave/gen_waves.py
 """
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "balance"))
+
+import model  # noqa: E402
+
 ENEMIES = ROOT / "data" / "enemies"
 SOURCE = ROOT / "data" / "waves" / "wave_script.tres"
 OUT = ROOT / "levels" / "cave" / "waves"
 
-BOSSES = ("bulwark", "skeletal_centipede")
-# The cave sends a boss of its own on each boss wave.
-CAVE_BOSS = {5: "cave_jailer", 10: "ice_golem", 15: "cave_shield", 20: "cave_crystal", 25: "cave_priest",
-             30: "cave_abyss"}
 ROWS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult", "structure_dmg_mult")
 
 # Health a unit really takes to put down, over its base_hp: a slime's two sizes of children, the
@@ -28,46 +29,36 @@ TOUGHNESS = {
 # riders spiders, the assassins bats, knights and captains jade guards and armour, snipers mages,
 # brutes trolls. Four or five types a wave (five at most), the ranged ones (archers, mages, spider riders) about a
 # third of it at most: no wave is one type poured out. Spider riders, the hardest to put down, come
-# two or three at a time. A boss wave sends at most four units with its boss
-# (GameConfig.boss_escort_count). The chapters' events are in levels/cave/cave_events.gd.
+# two or three at a time. No wave sends more than GameConfig.wave_max_units (model.fit_units). The
+# chapters' events are in levels/cave/cave_events.gd.
 WAVES = {
     # The cave mouth.
     1: {"bone_miner": 8},
     2: {"bone_miner": 6, "ice_spider": 2},
-    3: {"bone_miner": 5, "ice_spider": 2, "frost_archer": 1},
-    4: {"bone_miner": 6, "frost_archer": 2, "ice_spider": 2},
-    5: {"bone_miner": 2, "frost_archer": 1, "ice_spider": 1},
+    3: {"bone_miner": 6, "frost_archer": 2, "ice_spider": 2},
     # The spiders' nest: bones that freeze while spiders close round.
-    6: {"ice_bones": 3, "bone_miner": 4, "ice_spider": 2, "frost_archer": 2},
-    7: {"ice_bat": 3, "ice_bones": 3, "bone_miner": 4, "frost_archer": 2},
-    8: {"spider_rider": 1, "ice_bones": 3, "ice_spider": 3, "bone_miner": 4, "frost_archer": 2},
-    9: {"spider_rider": 1, "ice_bones": 4, "ice_spider": 4, "bone_miner": 4, "frost_archer": 3},
-    10: {"ice_bones": 2, "ice_spider": 1, "frost_archer": 1},
+    4: {"ice_bat": 3, "ice_bones": 3, "bone_miner": 4, "frost_archer": 2},
+    5: {"spider_rider": 1, "ice_bones": 4, "ice_spider": 4, "bone_miner": 4, "frost_archer": 3},
+    6: {"spider_rider": 1, "ice_bones": 3, "ice_spider": 3, "bone_miner": 5, "frost_archer": 3},
     # The shield company: armour walks in front of mages and archers.
-    11: {"haunted_armour": 1, "frost_archer": 3, "bone_miner": 6, "ice_bones": 3, "ice_spider": 2},
-    12: {"jade_guard": 1, "frost_mage": 1, "frost_archer": 3, "bone_miner": 7, "ice_bones": 4},
-    13: {"haunted_armour": 2, "frost_mage": 1, "ice_bat": 4, "bone_miner": 5, "frost_archer": 2},
-    14: {"jade_guard": 2, "frost_archer": 4, "bone_miner": 8, "frost_mage": 1, "ice_bones": 4},
-    15: {"haunted_armour": 1, "frost_archer": 2, "bone_miner": 1},
+    7: {"jade_guard": 1, "frost_mage": 1, "frost_archer": 3, "bone_miner": 7, "ice_bones": 4},
+    8: {"haunted_armour": 2, "frost_mage": 1, "ice_bat": 4, "bone_miner": 5, "frost_archer": 2},
+    9: {"jade_guard": 2, "frost_archer": 4, "bone_miner": 8, "frost_mage": 1, "ice_bones": 4},
     # The blasting pit: slimes slow, bombers come in.
-    16: {"frost_slime": 1, "bone_bomber": 2, "bone_miner": 6, "frost_archer": 3, "ice_bones": 2},
-    17: {"frost_slime": 1, "bone_bomber": 3, "ice_bat": 3, "bone_miner": 6, "frost_archer": 3},
-    18: {"frost_slime": 2, "bone_bomber": 3, "ice_bones": 5, "frost_archer": 3},
-    19: {"frost_slime": 1, "bone_bomber": 2, "bone_miner": 8, "frost_archer": 4, "jade_guard": 1},
-    20: {"bone_miner": 2, "bone_bomber": 1, "jade_guard": 1},
+    10: {"frost_slime": 1, "bone_bomber": 3, "ice_bat": 3, "bone_miner": 6, "frost_archer": 3},
+    11: {"frost_slime": 1, "bone_bomber": 2, "bone_miner": 8, "frost_archer": 4, "jade_guard": 1},
+    12: {"frost_slime": 2, "bone_bomber": 3, "ice_bones": 5, "frost_archer": 3},
     # The hunt.
-    21: {"snow_troll": 1, "fallen_barbarian": 2, "bone_miner": 8, "frost_archer": 4, "frost_mage": 1},
-    22: {"fallen_barbarian": 3, "frost_mage": 2, "bone_miner": 8, "frost_archer": 4, "ice_spider": 4},
-    23: {"snow_troll": 2, "fallen_barbarian": 3, "ice_bat": 5, "frost_archer": 3},
-    24: {"snow_troll": 2, "fallen_barbarian": 3, "spider_rider": 2, "bone_miner": 6, "frost_archer": 3},
-    25: {"fallen_barbarian": 1, "ice_spider": 2, "frost_archer": 1},
+    13: {"snow_troll": 1, "fallen_barbarian": 3, "frost_mage": 2, "bone_miner": 8, "frost_archer": 4},
+    14: {"snow_troll": 2, "fallen_barbarian": 3, "ice_bat": 5, "frost_archer": 3},
+    15: {"snow_troll": 2, "fallen_barbarian": 3, "spider_rider": 2, "bone_miner": 6, "frost_archer": 3},
     # The bottom of the abyss: the earlier companies again.
-    26: {"haunted_armour": 2, "frost_mage": 2, "ice_bones": 9, "frost_archer": 4, "bone_miner": 8},
-    27: {"jade_guard": 3, "ice_bat": 4, "spider_rider": 2, "ice_bones": 7, "bone_miner": 8},
-    28: {"snow_troll": 2, "frost_slime": 1, "bone_miner": 10, "frost_archer": 4, "fallen_barbarian": 2},
-    29: {"fallen_barbarian": 4, "spider_rider": 3, "frost_mage": 2, "bone_miner": 9, "ice_spider": 4},
-    30: {"ice_bones": 2, "frost_mage": 1, "fallen_barbarian": 1},
+    16: {"haunted_armour": 2, "frost_mage": 2, "ice_bones": 9, "frost_archer": 4, "bone_miner": 8},
+    17: {"jade_guard": 3, "ice_bat": 4, "spider_rider": 2, "ice_bones": 7, "bone_miner": 8},
+    18: {"fallen_barbarian": 4, "spider_rider": 3, "frost_mage": 2, "bone_miner": 9, "ice_spider": 4},
 }
+# Units an event adds to its wave (levels/cave/cave_events.gd): they count against GameConfig.wave_max_units too.
+EVENT_UNITS = {11: 7}
 
 
 def field(path: Path, name: str, default: float = 0.0) -> float:
@@ -99,7 +90,7 @@ def read_source():
 
 
 # Every plain wave's count times DENSITY (playtest: the hand counts above cleared too easily), the
-# archers and the riders still held to their caps. Boss waves keep their escort as it is.
+# archers and the riders still held to their caps.
 DENSITY = 1.3
 CAPS = {"frost_archer": 4, "spider_rider": 3}
 
@@ -108,27 +99,38 @@ def denser(counts: dict) -> dict:
     return {unit: min(int(n * DENSITY + 0.5), CAPS.get(unit, 999)) for unit, n in counts.items()}
 
 
-def main() -> None:
-    source, rows = read_source()
+def fitted(waves: dict, event_units: dict, tough=toughness, paid=None) -> list:
+    """Entries of a map's script: its hand counts, cut to what the game may send, with a line on each wave next to
+    the campaign's. tough and paid give the health and the gold a unit is really worth."""
+    source, _ = read_source()
+    config = model.game_numbers()
     entries = []
-    print("wave  hp(run)  hp(cave)  units(run/cave)  gold(run/cave)")
-    for wave in range(1, 31):
-        of_wave = [e for e in source if e[0] == wave]
-        bosses = [e for e in of_wave if e[1] in BOSSES]
-        plain = [e for e in of_wave if e[1] not in BOSSES]
-        budget = sum(c * stat(i, "base_hp") for _, i, c, _ in plain)
-        counts = dict(WAVES[wave])
-        if not bosses:
-            counts = denser(counts)
-        for _, _, count, _ in bosses:
-            entries.append((wave, CAVE_BOSS[wave], count, 0))
-        entries += [(wave, unit, n, 1 if bosses else 0) for unit, n in counts.items()]
-        print("%4d  %7d  %8d  %6d/%-6d  %5d/%-5d" % (
-            wave, budget, sum(n * toughness(u) for u, n in counts.items()),
-            sum(c for _, _, c, _ in plain), sum(counts.values()),
-            sum(c * stat(i, "gold_reward") for _, i, c, _ in plain),
-            sum(n * gold(u) for u, n in counts.items())))
-    write_script(entries, rows)
+    print("wave  hp(run/map)  sent(run/map)  gold(run/map)  xp(run/map)")
+    for wave, wanted in waves.items():
+        plain = {i: c for w, i, c, _ in source if w == wave}
+        cost = {unit: int(stat(unit, "spawn_cost") or 1) for unit in wanted}
+        room = {**config, "wave_max_units": config["wave_max_units"] - event_units.get(wave, 0)}
+        counts = model.fit_units(wanted, sum(cost[u] * n for u, n in wanted.items()), cost, room, CAPS)
+        entries += [(wave, unit, n, 0) for unit, n in counts.items()]
+        print("%4d  %5d/%-5d  %3d/%-3d  %4d/%-4d  %3d/%-3d  %s" % (
+            wave, total(plain, lambda u: stat(u, "base_hp")), total(counts, tough),
+            model.sent_units(plain.values(), config), model.sent_units(counts.values(), config),
+            total(plain, lambda u: stat(u, "gold_reward")), total(counts, paid or gold),
+            total(plain, xp), total(counts, xp), counts))
+    return entries
+
+
+def total(counts: dict, worth) -> float:
+    return sum(n * worth(unit) for unit, n in counts.items())
+
+
+def xp(unit: str) -> float:
+    return stat(unit, "xp_value") or 1
+
+
+def main() -> None:
+    entries = fitted({wave: denser(counts) for wave, counts in WAVES.items()}, EVENT_UNITS)
+    write_script(entries, OUT / "cave_wave_script.tres", HEAD)
     write_table()
 
 
@@ -144,10 +146,11 @@ def gold(unit: str) -> float:
 HEAD = "; AUTO-GENERATED by tools/cave/gen_waves.py. Edit the script, not this file.\n"
 
 
-def write_script(entries: list, rows: dict) -> None:
+def write_script(entries: list, path: Path, head: str, uid: str = "") -> None:
+    _, rows = read_source()
     ids = ", ".join(f'&"{e[1]}"' for e in entries)
     text = (
-        '[gd_resource type="Resource" script_class="WaveScript" format=3]\n' + HEAD
+        '[gd_resource type="Resource" script_class="WaveScript" format=3' + uid + ']\n' + head
         + '\n[ext_resource type="Script" path="res://common/wave_script.gd" id="1_script"]\n'
         + '\n[resource]\nscript = ExtResource("1_script")\n'
         + f"wave_of_entry = PackedInt32Array({', '.join(str(e[0]) for e in entries)})\n"
@@ -156,7 +159,7 @@ def write_script(entries: list, rows: dict) -> None:
         + f"escorts = PackedByteArray({', '.join(str(e[3]) for e in entries)})\n"
         + "".join(rows[name] + "\n" for name in ROWS)
     )
-    (OUT / "cave_wave_script.tres").write_text(text, encoding="utf-8", newline="\n")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def write_table() -> None:

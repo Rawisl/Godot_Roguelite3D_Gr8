@@ -529,13 +529,13 @@ func test_riposte() -> void:
 	var parry := _card(commander, &"perfect_rhythm") as PerfectRhythmPassive
 	parry.set_physics_process(false)
 	var block: StatBlock = commander.stat_block
-	var base := block.get_mul_total(&"sword_damage")
+	var base := block.get_mul_total(&"basic_attack_damage")
 	assert_true(parry.is_perfect(_swing(0.34)) and not parry.is_perfect(_swing(0.36)), "the rhythm window is 0.35 s")
 	assert_true(not parry.is_perfect(_swing(-1.0)) and not parry.is_perfect(_swing(0.05, true)), "no first or rushed swing is on time")
 	parry.on_swing_started(_swing(0.1, false, 0.2))
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base + 0.8), "a swing on time deals 80% more")
+	assert_true(is_equal_approx(block.get_mul_total(&"basic_attack_damage"), base + 0.8), "a swing on time deals 80% more")
 	parry._physics_process(0.3)
-	assert_true(is_equal_approx(block.get_mul_total(&"sword_damage"), base), "for that swing only")
+	assert_true(is_equal_approx(block.get_mul_total(&"basic_attack_damage"), base), "for that swing only")
 	parry._physics_process(0.2)
 	assert_true(not parry.on_blow(_blow(grunt)), "a blow long after the swing began lands")
 	parry.on_swing_started(_swing(-1.0))

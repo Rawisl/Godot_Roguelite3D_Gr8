@@ -25,10 +25,13 @@ uniform float strength = 1.0;
 
 varying vec2 at;
 varying flat vec2 sheet;
+// The cuts of one blow fly side by side: no two alike.
+varying flat float own;
 
 void vertex() {
 	at = UV;
 	sheet = UV2;
+	own = seed + float(INSTANCE_ID) * 0.61;
 }
 
 void fragment() {
@@ -49,7 +52,7 @@ void fragment() {
 		float v = behind / wide;
 
 		// Strands: long up the blade, thin across it, and streaming up from the tip.
-		float grain = seed + sheet.y * 0.37;
+		float grain = own + sheet.y * 0.37;
 		float broad = texture(noise_tex, vec2(v * 0.75 + grain, y * 0.32 - clock * 0.9)).r;
 		float fine = texture(noise_tex, vec2(v * 2.3 - grain, y * 0.5 - clock * 1.4)).g;
 		float s = broad * 0.55 + fine * 0.45;

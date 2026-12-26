@@ -22,6 +22,8 @@ func _ready() -> void:
 	test_equip_refused()
 	await test_late_commander()
 	await test_demon_sword_damage()
+	test_swords_balanced()
+	await test_swords_strike_harder()
 	test_weapon_lookup_outside_tree()
 	test_weapon_model_swap()
 	await test_chain_uses_hurt_box_radius()
@@ -54,6 +56,72 @@ func _new_commander() -> CharacterBody3D:
 	return commander
 
 
+## Seconds from a swing to the next and from the last blow to the next swing with the attack held, measured in the game,
+## and the swings before the last blow. Ma Kiếm's comes once its rage is full.
+const RHYTHM: Dictionary[StringName, Array] = {&"sword_base": [0.41, 1.12, 6], &"frost": [0.58, 1.62, 4],
+		&"chain_lightning": [0.41, 1.12, 6], &"burn": [0.41, 1.12, 4], &"rampage": [0.41, 1.12, 50], &"swift": [0.33, 1.13, 4]}
+
+
+## Damage a second of the blows alone on one enemy, in shares of the Attack.
+func _blows_a_second(id: StringName) -> float:
+	var stats := load("res://data/config/commander_stats.tres") as CharacterStats
+	var beat: Array = RHYTHM[id]
+	var swings := float(beat[2]) * stats.attack_pct_hit1 / 100.0 * _weapon(id).get_param(&"swing_mult", 1.0)
+	return (swings + stats.attack_pct_hit3 / 100.0 * _weapon(id).get_param(&"last_blow_mult", 1.0)) / (float(beat[2]) * beat[0] + beat[1])
+
+
+func test_swords_balanced() -> void:
+	print("\n[GROUP 6b] The swords of the bosses against the plain one")
+	for id in WEAPON_IDS.slice(1):
+		var weapon := _weapon(id)
+		assert_true(weapon.get_param(&"swing_mult") >= 1.5 and weapon.get_param(&"last_blow_mult") >= 2.5, "%s: swings at least 1.5 times as hard, its last blow 2.5 times" % id)
+		var own := roundi(weapon.get_param(&"combo_swings", 6.0))
+		assert_true(id == &"rampage" or own == RHYTHM[id][2], "%s: %d swings before the last blow" % [id, own])
+	var by_beat: Array[StringName] = [&"swift", &"rampage", &"frost"]
+	for i in 2:
+		assert_true(_weapon(by_beat[i]).get_param(&"swing_mult") < _weapon(by_beat[i + 1]).get_param(&"swing_mult"), "%s swings faster than %s and softer" % [by_beat[i], by_beat[i + 1]])
+	assert_true(_weapon(&"burn").get_param(&"swing_mult") < _weapon(&"frost").get_param(&"swing_mult"), "The slowest sword hits hardest")
+	var strong := _blows_a_second(&"chain_lightning")
+	for id: StringName in RHYTHM:
+		if id == &"sword_base":
+			continue
+		var want := strong * (1.0 if id in [&"chain_lightning", &"burn"] else 0.8)
+		assert_true(absf(_blows_a_second(id) / want - 1.0) < 0.02, "%s: %.2f times the Attack a second (want %.2f)" % [id, _blows_a_second(id), want])
+
+
+func test_swords_strike_harder() -> void:
+	print("\n[GROUP 6c] What a blow carries")
+	var commander := _new_commander()
+	await get_tree().process_frame
+	var target := preload("res://entities/enemy/grunt.tscn").instantiate() as Enemy
+	target.position = Vector3(1.2, 0, 0)
+	add_child(target)
+	target.set_physics_process(false)
+	target.spawn_grace = false
+	target.health.max_hp = 100000
+	target.health.hp = 100000
+	commander.aim_dir = Vector3.RIGHT
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var raws: Array[float] = []
+	target.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+		if not info.is_weapon_effect:
+			raws.append(info.raw))
+	for id in WEAPON_IDS:
+		commander._apply_weapon(id)
+		var weapon := _weapon(id)
+		# The first half of a blow of Ma Kiếm; the other one counts as an effect.
+		var half := 1.0 - weapon.get_param(&"magic_share")
+		for hit: int in [1, 7]:
+			raws.clear()
+			commander._attack_strike_dir = Vector3.RIGHT
+			commander._execute_sword_strike(hit)
+			var share: float = commander._attack_pct(hit) / 100.0 * weapon.get_param(&"last_blow_mult" if hit == 7 else &"swing_mult", 1.0)
+			assert_true(raws.size() == 1 and is_equal_approx(raws[0], commander.get_attack() * share * half), "%s: %s does %d%% of the Attack" % [id, "the last blow" if hit == 7 else "a swing", roundi(share * 100.0)])
+	target.free()
+	commander.free()
+
+
 func _weapon(id: StringName) -> WeaponData:
 	return load("res://data/weapons/%s.tres" % id) as WeaponData
 
@@ -77,7 +145,7 @@ func test_weapon_data() -> void:
 	assert_true(chain.effect_id == &"chain" and is_equal_approx(chain.get_param(&"chain_damage_pct"), 0.2) and chain.get_param(&"chain_max_targets") == 3.0
 		and chain.get_param(&"chain_radius") == 2.0, "chain_lightning: 20%, 3 targets, 2 m")
 	var burn := _weapon(&"burn")
-	assert_true(burn.effect_id == &"burn" and is_equal_approx(burn.get_param(&"burn_total_pct"), 0.5) and burn.get_param(&"burn_duration") == 5.0, "burn: 50% over 5 s")
+	assert_true(burn.effect_id == &"burn" and is_equal_approx(burn.get_param(&"burn_total_pct"), 2.5) and burn.get_param(&"burn_duration") == 3.0, "burn: 250% over 3 s")
 	var rampage := _weapon(&"rampage")
 	assert_true(rampage.effect_id == &"rampage" and is_equal_approx(rampage.get_param(&"magic_share"), 0.5) and is_equal_approx(rampage.get_param(&"turn_chance"), 0.01)
 		and rampage.get_param(&"rage_max") == 50.0 and rampage.get_param(&"ally_count") == 10.0 and rampage.get_param(&"ally_time") == 10.0 and rampage.get_param(&"boss_chance") == 0.5
@@ -177,7 +245,7 @@ func test_equip_in_prep() -> void:
 	assert_true(own != base_swing and is_equal_approx(commander._strike_timer, float(own.get_meta(&"contact")) / animator.get_playing_speed()), "Swift strikes when its own swing meets the enemy")
 	assert_true(base_animation_speed > 0.0 and is_equal_approx(animator.get_playing_speed() / own.length, base_animation_speed / base_length * 1.3), "Swift plays its swing in 1/1.3 of the time")
 	commander._end_attack()
-	assert_true(is_equal_approx(commander._combo_reset_timer, 0.75), "Swift keeps the 0.75 s combo window")
+	assert_true(is_equal_approx(commander._combo_reset_timer, commander.stats.combo_window), "Swift keeps the combo window")
 	assert_true(is_equal_approx(commander._cmd_input.buffer_time, input_buffer), "Swift keeps the input buffer")
 
 	run_state.weapon_swap_cd = 0.0
@@ -267,8 +335,9 @@ func test_demon_sword_damage() -> void:
 	commander._start_attack(1)
 	commander._execute_sword_strike(1)
 	commander._end_attack()
-	var raw: float = commander.get_sword_raw_damage()
-	assert_true(absi(before - target.health.hp - roundi(raw * 1.24)) <= 1, "both halves of a swing together do the sword's damage with Sharpness (%d of %.1f)" % [before - target.health.hp, raw * 1.24])
+	var raw: float = commander.get_attack()
+	var swing := 1.24 * _weapon(&"rampage").get_param(&"swing_mult")
+	assert_true(absi(before - target.health.hp - roundi(raw * swing)) <= 1, "both halves of a swing together do the sword's damage with Sharpness (%d of %.1f)" % [before - target.health.hp, raw * swing])
 
 	var runner: SkillRunner = commander.skill_runner
 	var whirlwind := runner.set_skill_level(&"whirlwind", 1)

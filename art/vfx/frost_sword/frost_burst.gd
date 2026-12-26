@@ -2,7 +2,8 @@ class_name FrostBurst
 extends SwordSlam
 ## What the last blow of the ice sword drives out of the ground: crystals that shoot up round the commander, ring
 ## after ring from the inside out, throwing splinters and cold dust, over rime that covers the whole circle. The
-## inner ones break up while the rim still stands. The enemies it freezes are FrostNova's, which keeps time with it.
+## inner ones break up while the rim still stands. The rime lies there for as long as the ground slows (stays), cold
+## dust drifting over it. The enemies it freezes and slows are FrostNova's, which keeps time with it.
 
 ## Metres it reaches where the weapon does not say.
 @export var radius := 6.5
@@ -15,7 +16,7 @@ extends SwordSlam
 ## Heights of a cluster's tall crystal and of its low ones, in metres.
 @export var tall := Vector2(0.65, 1.3)
 @export var low := Vector2(0.22, 0.55)
-## Seconds the last dust and glitter hang after the rim has come up.
+## Seconds the last dust and glitter hang once the ice has lain its time.
 @export var fade_time := 1.3
 
 const GROUND_LIFT := 0.06
@@ -54,6 +55,7 @@ func launch(from: Vector3, way: Vector3, distance: float, rate: float) -> void:
 	_age = 0.0
 	_rate = maxf(rate, 0.1)
 	ShaderParams.set_param(_rime, &"seed", randf())
+	ShaderParams.set_param(_rime, &"lie_time", stays * _rate)
 	show()
 	_thin_out()
 	for emitter: GPUParticles3D in [_bits, _mist]:
@@ -76,7 +78,7 @@ func _process(delta: float) -> void:
 	if _age < 0.0:
 		return
 	_age += delta * _rate
-	if _age >= FrostNova.SPREAD_TIME + fade_time:
+	if _age >= FrostNova.SPREAD_TIME + stays * _rate + fade_time:
 		_age = -1.0
 		hide()
 		return
@@ -86,11 +88,16 @@ func _process(delta: float) -> void:
 func _show_age() -> void:
 	ShaderParams.set_param(_spikes, &"age", _age)
 	ShaderParams.set_param(_rime, &"age", _age)
-	for emitter: GPUParticles3D in [_bits, _mist]:
-		if _age >= FrostNova.SPREAD_TIME:
-			emitter.emitting = false
-			continue
-		_set_motion(emitter, &"ring", maxf(reach(), clear_radius * 0.7))
+	if _age < FrostNova.SPREAD_TIME:
+		for emitter: GPUParticles3D in [_bits, _mist]:
+			_set_motion(emitter, &"ring", maxf(reach(), clear_radius * 0.7))
+		return
+	_bits.emitting = false
+	if _age >= FrostNova.SPREAD_TIME + stays * _rate:
+		_mist.emitting = false
+	elif _mist.emitting:
+		# As much of it over every metre of the ice.
+		_set_motion(_mist, &"ring", radius * sqrt(randf()))
 
 
 func _build() -> void:

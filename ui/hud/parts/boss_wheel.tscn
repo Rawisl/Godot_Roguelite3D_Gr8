@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_rays.gd" id="6_rays"]
 [ext_resource type="PackedScene" uid="uid://byd5vimojyenm" path="res://ui/screens/chest_result_card.tscn" id="7_won"]
 [ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="8_font"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/boss_wheel_swap.tscn" id="9_swap"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/boss_wheel_orb.tscn" id="10_orb"]
 
 [sub_resource type="StyleBox" id="wheel_board"]
 script = ExtResource("4_board")
@@ -62,7 +64,17 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.035, 0.022, 0.015, 0.8)
 
-[node name="Sign" parent="Root" instance=ExtResource("3_sign")]
+[node name="Wheel" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Sign" parent="Root/Wheel" instance=ExtResource("3_sign")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(760, 94)
 layout_mode = 1
@@ -76,7 +88,7 @@ offset_bottom = 148.0
 grow_horizontal = 2
 title = &"wheel.title"
 
-[node name="Board" type="Panel" parent="Root"]
+[node name="Board" type="Panel" parent="Root/Wheel"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 14
@@ -92,7 +104,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("wheel_board")
 
-[node name="Window" type="Control" parent="Root/Board"]
+[node name="Window" type="Control" parent="Root/Wheel/Board"]
 unique_name_in_owner = true
 clip_contents = true
 layout_mode = 1
@@ -107,7 +119,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ShadeLeft" type="TextureRect" parent="Root/Board/Window"]
+[node name="ShadeLeft" type="TextureRect" parent="Root/Wheel/Board/Window"]
+z_index = 6
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -117,7 +130,8 @@ mouse_filter = 2
 texture = SubResource("shade_left_texture")
 expand_mode = 1
 
-[node name="ShadeRight" type="TextureRect" parent="Root/Board/Window"]
+[node name="ShadeRight" type="TextureRect" parent="Root/Wheel/Board/Window"]
+z_index = 6
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -131,8 +145,9 @@ texture = SubResource("shade_left_texture")
 expand_mode = 1
 flip_h = true
 
-[node name="Line" type="TextureRect" parent="Root/Board/Window"]
+[node name="Line" type="TextureRect" parent="Root/Wheel/Board/Window"]
 unique_name_in_owner = true
+z_index = 6
 layout_mode = 1
 anchors_preset = 13
 anchor_left = 0.5
@@ -146,8 +161,9 @@ mouse_filter = 2
 texture = SubResource("line_texture")
 expand_mode = 1
 
-[node name="Tongue" type="Control" parent="Root/Board"]
+[node name="Tongue" type="Control" parent="Root/Wheel/Board"]
 unique_name_in_owner = true
+z_index = 7
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -160,7 +176,8 @@ grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("5_pointer")
 
-[node name="Prize" type="Control" parent="Root"]
+[node name="Prize" type="Control" parent="Root/Wheel"]
+z_index = 8
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
@@ -172,7 +189,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Rays" type="Control" parent="Root/Prize"]
+[node name="Rays" type="Control" parent="Root/Wheel/Prize"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -190,14 +207,15 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_rays")
 
-[node name="Won" parent="Root/Prize" instance=ExtResource("7_won")]
+[node name="Won" parent="Root/Wheel/Prize" instance=ExtResource("7_won")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
 
-[node name="Notes" type="VBoxContainer" parent="Root"]
+[node name="Notes" type="VBoxContainer" parent="Root/Wheel"]
 unique_name_in_owner = true
 visible = false
+z_index = 8
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
@@ -209,7 +227,7 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="BuyNote" type="Label" parent="Root/Notes" groups=["keep_case"]]
+[node name="SlotNote" type="Label" parent="Root/Wheel/Notes" groups=["keep_case"]]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8824, 0.5882, 1)
@@ -217,10 +235,9 @@ theme_override_colors/font_outline_color = Color(0.0549, 0.0353, 0.0235, 1)
 theme_override_constants/outline_size = 8
 theme_override_fonts/font = ExtResource("8_font")
 theme_override_font_sizes/font_size = 32
-text = "wheel.buy"
 horizontal_alignment = 1
 
-[node name="DeckNote" type="Label" parent="Root/Notes" groups=["keep_case"]]
+[node name="DeckNote" type="Label" parent="Root/Wheel/Notes" groups=["keep_case"]]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.8471, 0.7176, 1)
@@ -230,9 +247,10 @@ theme_override_fonts/font = ExtResource("8_font")
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 
-[node name="GoOn" type="Button" parent="Root" groups=["keep_case"]]
+[node name="GoOn" type="Button" parent="Root/Wheel" groups=["keep_case"]]
 unique_name_in_owner = true
 visible = false
+z_index = 8
 custom_minimum_size = Vector2(300, 92)
 layout_mode = 1
 anchors_preset = 8
@@ -249,8 +267,9 @@ grow_vertical = 2
 theme_type_variation = &"ChestPlainGold"
 text = "wheel.go_on"
 
-[node name="Skip" type="Button" parent="Root" groups=["keep_case"]]
+[node name="Skip" type="Button" parent="Root/Wheel" groups=["keep_case"]]
 unique_name_in_owner = true
+z_index = 8
 custom_minimum_size = Vector2(220, 88)
 layout_mode = 1
 anchors_preset = 3
@@ -267,3 +286,15 @@ grow_vertical = 0
 focus_mode = 0
 theme_type_variation = &"ChestPlainSilver"
 text = "chest.skip"
+
+[node name="Swap" parent="Root" instance=ExtResource("9_swap")]
+unique_name_in_owner = true
+visible = false
+z_index = 9
+layout_mode = 1
+
+[node name="Orb" parent="Root" instance=ExtResource("10_orb")]
+unique_name_in_owner = true
+visible = false
+z_index = 9
+layout_mode = 1

@@ -1,5 +1,5 @@
 extends Node
-## The end of a run as it is played: the hidden boss of wave 30 with little HP left, in the real game.
+## The end of a run as it is played: the hidden boss with little HP left, in the real game.
 ## Open preview.tscn and press F6, walk up and kill it; the winning outro and the victory panel follow
 ## as in a run. R plays the outro again from where the fox stands, Esc closes. Nothing of the player's
 ## save or settings is read or written.

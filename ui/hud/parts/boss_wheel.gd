@@ -3,8 +3,9 @@ extends CanvasLayer
 ## The skill wheel after a boss (EventBus.boss_wheel_opened): a strip of skill cards runs past an iron
 ## tongue, fast at first and slower and slower, and stops on the card the run was given, which then rises out
 ## of the strip. The card is known, paid and saved before the wheel turns; the strip only shows it.
-## The game is frozen all the while. The button (or Esc) skips the turning; the next one sends the card down
-## to the skill drawer, which opens with it, and boss_wheel_closed lets the game go on.
+## The game is frozen all the while. The button (or Esc) skips the turning. At the next press the card of a skill with a
+## slot to go to turns into its round icon and flies there. With every slot taken the wheel goes and BossWheelSwap asks which held skill to give up for it.
+## Then boss_wheel_closed says which slot it was and lets the game go on.
 ## Everything on the screen follows one clock (show_at), which stands while the pause menu is open.
 
 const CARD_SCENE := preload("res://ui/hud/parts/boss_wheel_card.tscn")
@@ -45,10 +46,15 @@ const MAX_STEP := 0.05
 @export var won_scale := 1.5
 ## Radians a second the light behind it turns.
 @export var ray_turn := 0.22
-## Seconds the card takes to fly down to the drawer.
-@export var leave_time := 0.38
+## Seconds the screen takes to go. A card with a slot to go to first draws together into a round icon, then flies.
+@export var leave_time := 0.45
+@export var round_time := 0.45
+@export var fly_time := 0.42
 ## Seconds after the card came up before a key closes the screen, so a key still held from the fight does not.
 @export var key_guard := 0.4
+
+## The row of skill cells of the HUD: the card flies there, and the held skills come from it.
+@export var active_slots: Control
 
 ## Seconds since the wheel opened.
 var moment := 0.0
@@ -64,11 +70,14 @@ var _passed := 0
 var _push := 0.0
 var _still := false
 var _leaving := -1.0
+## The active slot the won skill goes into, -1 for none.
+var _slot := -1
 var _revealed := false
 var _skills: Dictionary[StringName, SkillData] = {}
 
 @onready var _root: Control = %Root
 @onready var _dim: ColorRect = %Dim
+@onready var _wheel: Control = %Wheel
 @onready var _sign: Control = %Sign
 @onready var _board: Control = %Board
 @onready var _window: Control = %Window
@@ -76,8 +85,10 @@ var _skills: Dictionary[StringName, SkillData] = {}
 @onready var _line: Control = %Line
 @onready var _rays: BossWheelRays = %Rays
 @onready var _won: ChestResultCard = %Won
+@onready var _swap: BossWheelSwap = %Swap
+@onready var _orb: BossWheelOrb = %Orb
 @onready var _notes: Control = %Notes
-@onready var _buy_note: Label = %BuyNote
+@onready var _slot_note: Label = %SlotNote
 @onready var _deck_note: Label = %DeckNote
 @onready var _skip: Button = %Skip
 @onready var _go_on: Button = %GoOn
@@ -91,6 +102,7 @@ func _ready() -> void:
 			_skills[data.id] = data
 	_skip.pressed.connect(skip)
 	_go_on.pressed.connect(leave)
+	_swap.closed.connect(_on_swap_closed)
 	EventBus.boss_wheel_opened.connect(open)
 
 
@@ -100,7 +112,12 @@ func is_open() -> bool:
 
 ## True once the won card is up and the screen waits to be closed.
 func is_done() -> bool:
-	return visible and _leaving < 0.0 and moment >= _reveal_from() + reveal_time
+	return visible and _leaving < 0.0 and moment >= _done_from()
+
+
+## Every slot is taken: the player may give one up for the won skill.
+func is_swap() -> bool:
+	return not _result.get("held", []).is_empty()
 
 
 func open(cards: Array[StringName], result: Dictionary) -> void:
@@ -108,9 +125,14 @@ func open(cards: Array[StringName], result: Dictionary) -> void:
 	_result = result
 	_still = GameState.get_setting(&"reduced_motion", false) == true
 	_leaving = -1.0
+	_slot = -1
 	_revealed = false
 	_push = 0.0
 	_root.modulate.a = 1.0
+	_wheel.modulate.a = 1.0
+	_wheel.visible = true
+	_orb.visible = false
+	_go_on.disabled = false
 	visible = true
 	_build_tiles()
 	var half := ceili(_tiles.size() * 0.5) + 1
@@ -169,12 +191,15 @@ func skip() -> void:
 		show_at(moment)
 
 
-## Sends the card to the drawer and closes the screen.
+## The button: the skill goes to the slot that is open for it, or the held skills come up to give one of them up.
 func leave() -> void:
 	if not is_done():
 		return
+	_slot = _result.get("slot", -1)
 	_leaving = 0.0
 	_go_on.disabled = true
+	if _flies():
+		_orb.open(_won.get_global_rect(), _won.icon_rect(), _result["card"], _skills.get(SkillCard.skill_of(_result["card"])))
 	AudioManager.play(&"menu_select")
 
 
@@ -182,10 +207,17 @@ func _process(delta: float) -> void:
 	if TimeManager.is_paused_besides(TimeManager.REASON_BOSS_WHEEL):
 		return
 	delta = minf(delta / maxf(Engine.time_scale, 0.001), MAX_STEP)
+	if _swap.visible:
+		_swap.step(delta)
+		return
 	if _leaving >= 0.0:
 		_leaving += delta
-		_show_leaving(clampf(_leaving / leave_time, 0.0, 1.0))
-		if _leaving >= leave_time:
+		_show_leaving(_leaving)
+		if _leaving < _leave_length():
+			return
+		if is_swap():
+			_ask()
+		else:
 			_close()
 		return
 	_push *= exp(-push_return * delta)
@@ -202,21 +234,34 @@ func _input(event: InputEvent) -> void:
 	var back := event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")
 	if not back and not event.is_action_pressed(&"ui_accept"):
 		return
+	if _swap.visible:
+		if _swap.press_key(back):
+			get_viewport().set_input_as_handled()
+		return
 	get_viewport().set_input_as_handled()
-	if moment >= _reveal_from() + reveal_time + key_guard:
+	if moment >= _done_from() + key_guard:
 		leave()
 	elif back:
 		skip()
 
 
+## The wheel is gone, the game still stands: the held skills come to the middle.
+func _ask() -> void:
+	_wheel.visible = false
+	var held: Array[StringName] = []
+	held.assign(_result["held"])
+	_swap.open(held, _result["card"], _skills, active_slots, _still)
+
+
+func _on_swap_closed(slot: int) -> void:
+	_slot = slot
+	_close()
+
+
 func _close() -> void:
 	visible = false
 	set_process(false)
-	_go_on.disabled = false
-	var to_buy: bool = _result.get("can_buy", false)
-	EventBus.boss_wheel_closed.emit()
-	if to_buy:
-		get_tree().call_group(&"reward_drawer", &"expand")
+	EventBus.boss_wheel_closed.emit(_slot)
 
 
 ## The whole screen as it is this many seconds after the wheel opened.
@@ -237,6 +282,10 @@ func _settle_from() -> float:
 
 func _reveal_from() -> float:
 	return _settle_from() + settle_time + 0.1
+
+
+func _done_from() -> float:
+	return _reveal_from() + reveal_time
 
 
 ## The card under the tongue, in cards from the start of the strip: 3.5 is the edge between cards 3 and 4.
@@ -288,8 +337,7 @@ func _show_strip() -> void:
 		var near := clampf(1.0 - absf(index - at), 0.0, 1.0)
 		tile.scale = Vector2.ONE * lerpf(far_scale, near_scale, near)
 		tile.position = middle + Vector2((index - at) * pitch, 0.0) - card_size * 0.5
-		var light := lerpf(lerpf(far_light, 1.0, near), past_light, up)
-		tile.modulate = Color(light, light, light)
+		tile.set_light(lerpf(lerpf(far_light, 1.0, near), past_light, up))
 	_line.modulate.a = 1.0 - up
 
 
@@ -317,7 +365,7 @@ func _show_won() -> void:
 	_rays.scale = Vector2.ONE * lerpf(0.4, 1.0, grown)
 	_rays.modulate.a = up
 	_notes.modulate.a = smoothstep(0.5, 1.0, up)
-	if up >= 1.0 and not _go_on.visible:
+	if moment >= _done_from() and not _go_on.visible:
 		_go_on.visible = true
 		_go_on.grab_focus()
 
@@ -337,16 +385,28 @@ func _overshoot(share: float) -> float:
 	return 1.0 + (back + 1.0) * left * left * left + back * left * left
 
 
-func _show_leaving(share: float) -> void:
-	var eased := share * share
-	_root.modulate.a = 1.0 - smoothstep(0.35, 1.0, share)
-	_rays.modulate.a = 1.0 - share
-	if _still or not _result.get("can_buy", false):
+## The won skill has a slot of the HUD to go to.
+func _flies() -> bool:
+	return not _still and active_slots != null and _slot >= 0 and _slot < active_slots.get_child_count()
+
+
+func _leave_length() -> float:
+	return round_time + fly_time if _flies() else leave_time
+
+
+## The screen this many seconds after the last press.
+func _show_leaving(at: float) -> void:
+	if not _flies():
+		var share := clampf(at / leave_time, 0.0, 1.0)
+		(_wheel if is_swap() else _root).modulate.a = 1.0 - share
 		return
-	# Down to the drawer in the middle of the bottom edge.
-	var way := _root.size.y - _won.get_parent_control().get_global_rect().get_center().y
-	_place_won(Vector2(0.0, way * eased))
-	_won.scale = Vector2.ONE * lerpf(won_scale, 0.35, eased)
+	_wheel.modulate.a = 1.0 - clampf(at / (round_time * 0.7), 0.0, 1.0)
+	if at < round_time:
+		_orb.draw_together(at / round_time)
+		return
+	var flown := clampf((at - round_time) / fly_time, 0.0, 1.0)
+	_orb.fly((active_slots.get_child(_slot) as Control).get_global_rect(), flown)
+	_dim.modulate.a = 1.0 - flown
 
 
 func _fill_won_card() -> void:
@@ -355,10 +415,18 @@ func _fill_won_card() -> void:
 	_won.reveal_now()
 	_rays.colour = TierRing.color(SkillCard.tier_of(card_id))
 	_rays.rotation = 0.0
-	_buy_note.visible = _result.get("can_buy", false)
+	_slot_note.text = _slot_text()
+	_slot_note.visible = _slot_note.text != ""
 	_deck_note.visible = _result.get("joined_deck", false) or not _result.get("in_deck", true)
 	_deck_note.text = tr(&"wheel.deck_joined") if _result.get("in_deck", true) \
 			else UiFormat.tr_fmt(&"wheel.deck_full", {"max": SkillCollection.CONFIG.pool_max})
+
+
+## What becomes of the won skill in the run.
+func _slot_text() -> StringName:
+	if _result.get("slot", -1) >= 0:
+		return &"wheel.better" if _result.get("has_skill", false) else &"wheel.free_slot"
+	return &"wheel.held" if _result.get("has_skill", false) else &""
 
 
 ## Enough tiles for the width of the window and one more on each side; the same ones are used again and again.

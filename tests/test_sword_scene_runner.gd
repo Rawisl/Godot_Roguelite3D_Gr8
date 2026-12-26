@@ -1,8 +1,8 @@
 extends Node
 ## Run headless: godot --headless res://tests/test_sword_scene_runner.tscn
 ## A sword on the ground of a real run, and the smithy: the sword a boss leaves is flung out and sticks in the ground, the
-## commander that comes near pulls it out in a scene that holds the game and can be skipped, one from the sky lands beside
-## it, with less motion it is handed over at once. Fire, lightning and the demon's are walked up to and drawn calmly, the
+## commander that comes near pulls it out in a scene that holds the game and can be skipped,
+## one of a boss that fell nobody knows where lands beside it, with less motion it is handed over at once. Fire, lightning and the demon's are walked up to and drawn calmly, the
 ## ice is a fight. The smithy is shut until the campaign is won and news of it comes once; a
 ## sword that breaks says so without stopping anything, and an arrow leads to the smithy until it was opened.
 
@@ -153,7 +153,7 @@ func _test_boss_sword() -> void:
 	_gained.clear()
 	var from := _hero.global_position + Vector3(4.0, 0.0, 3.0)
 	(_rs.get_tree().get_first_node_in_group(&"wave_manager") as WaveManager).boss_fell_at = from
-	_rs._drop_sword(25, false)
+	_rs._drop_sword(GameConfig.victory_wave + 2 * GameConfig.boss_wave_interval)
 	var drops := _drops()
 	assert_true(drops.swords().size() == 1 and drops.is_busy() and _gained.is_empty(), "It flies out of the boss; the run does not own it yet")
 	assert_true(await _until(func() -> bool: return not _landed.is_empty(), 8.0), "It sticks in the ground")
@@ -171,11 +171,17 @@ func _test_boss_sword() -> void:
 	assert_true(_rs.get_max_durability(_gained[0]) == 0, "In the campaign it never wears")
 
 
+## The sword of the nth endless boss, with the place it fell unknown.
+func _drop_from_sky(nth: int) -> void:
+	(get_tree().get_first_node_in_group(&"wave_manager") as WaveManager).boss_fell_at = Vector3.INF
+	_rs._drop_sword(GameConfig.victory_wave + nth * GameConfig.boss_wave_interval)
+
+
 func _test_sky_sword() -> void:
 	print("\n[a sword from the sky]")
 	_landed.clear()
 	_gained.clear()
-	_rs._drop_sword(24, true)
+	_drop_from_sky(3)
 	assert_true(await _until(func() -> bool: return not _landed.is_empty(), 8.0), "It lands")
 	var off := _landed[0] - _hero.global_position
 	assert_true(Vector2(off.x, off.z).length() < 7.0, "Beside the commander (%.1f m)" % Vector2(off.x, off.z).length())
@@ -183,13 +189,16 @@ func _test_sky_sword() -> void:
 	_walk_to(_drops().swords()[0])
 	await _until(_drops().is_drawing, 3.0)
 	await _wait(0.9)
+	var kept := _rs.equipped_weapon
+	assert_true(kept != RunState.BASE_WEAPON and not _in_hand().visible, "The sword won before is put away for it")
 	var skip := InputEventAction.new()
 	skip.action = &"pause"
 	skip.pressed = true
 	Input.parse_input_event(skip)
 	assert_true(await _until(func() -> bool: return not _drops().is_drawing(), 2.0), "Esc skips the scene")
 	await get_tree().process_frame
-	assert_true(_gained.size() == 1 and _rs.equipped_weapon == _gained[0], "The sword is in hand all the same")
+	assert_true(_gained.size() == 1 and _gained[0] in _rs.owned_weapons, "The run has the sword all the same")
+	assert_true(_rs.equipped_weapon == kept and _in_hand().visible, "And the one won before is back in hand")
 	assert_true(not TimeManager.is_paused, "And Esc did not open the pause menu")
 
 
@@ -204,10 +213,15 @@ func _test_ways_to_pull() -> void:
 				"walks up to it" if sword.walk_speed() > 0.0 else "is at it at once"))
 		sword.free()
 	var stood := _hero.global_position
-	var planted := _put_sword(&"burn", stood + Vector3(1.8, 0.0, 0.0))
+	# A sword it does not have yet: which one it fights with is up to the draw of the first one.
+	var other: StringName = &"burn" if _rs.equipped_weapon != &"burn" else &"rampage"
+	var planted := _put_sword(other, stood + Vector3(1.8, 0.0, 0.0))
 	var scene := (load("res://systems/reward/sword_draw_scene.tscn") as PackedScene).instantiate() as SwordDrawScene
 	add_child(scene)
 	var held: Array[bool] = [false]
+	var before := _in_hand()
+	var mount := before.get_parent()
+	var models := mount.get_child_count()
 	scene.gripped.connect(func() -> void: held[0] = true)
 	scene.play(_hero, planted)
 	await _wait(0.5)
@@ -216,10 +230,17 @@ func _test_ways_to_pull() -> void:
 	assert_true(await _until(func() -> bool: return held[0], 4.0), "And takes hold")
 	var off := _hero.global_position - planted.stand_point(Vector3.RIGHT)
 	assert_true(Vector2(off.x, off.z).length() < 0.05, "Where the clip has the sword in its hand")
+	assert_true(mount.get_child_count() == models + 1 and not before.visible, "It holds up the new sword, not the one it fights with")
 	scene.stop()
 	assert_true(not TimeManager.is_paused, "The game goes on after it")
+	assert_true(mount.get_child_count() == models and _in_hand() == before and before.visible, "With the sword it fights with in hand again")
 	scene.free()
 	planted.free()
+
+
+## The model of the sword the commander fights with.
+func _in_hand() -> Node3D:
+	return _hero.get(&"_weapon_model") as Node3D
 
 
 func _put_sword(id: StringName, at: Vector3) -> PlantedSword:
@@ -236,7 +257,7 @@ func _test_less_motion() -> void:
 	GameState._settings[&"reduced_motion"] = true
 	_landed.clear()
 	_gained.clear()
-	_rs._drop_sword(23, true)
+	_drop_from_sky(1)
 	await _until(func() -> bool: return not _landed.is_empty(), 8.0)
 	await _wait(1.5)
 	_walk_to(_drops().swords()[0])

@@ -1,7 +1,7 @@
 class_name FoxFireFx
 extends Node3D
-## The four orbs of Fox Fire, drawn from a live FoxFireSkill: they circle the commander during the
-## cast and while they wait for a target, then each flies as the skill flies it, a flame trailing behind. An orb is hidden once its
+## The four orbs of Fox Fire, drawn from a live FoxFireSkill: they circle the commander until
+## their turn comes and while they wait for a target, then each flies as the skill flies it, a flame trailing behind. An orb is hidden once its
 ## flight is over. Each time an orb touches an enemy a small flash of light plays there. Time is game
 ## time, so it holds on Pause; flicker 0 (Reduce flashing) keeps the flame edge still. Frees itself
 ## when the skill is gone.
@@ -17,7 +17,7 @@ extends Node3D
 @export var orb_size := 1.0
 @export var tail_length := 1.8
 @export var tail_width := 0.55
-## Seconds an orb takes to form at the start of the cast.
+## Seconds an orb takes to form after the press.
 @export var grow_time := 0.2
 
 var _skill: Node3D

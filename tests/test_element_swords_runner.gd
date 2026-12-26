@@ -16,7 +16,7 @@ const THUNDER := preload("res://data/weapons/chain_lightning.tres")
 ## Metres the band's edge may lie beside the line of the blade.
 const SIDEWAYS := 0.15
 ## Milliseconds the test waits for a swing or an effect to end before it calls that a failure.
-const LONGEST_SWING := 3000
+const LONGEST_SWING := 6000
 
 var _passed := 0
 var _failed := 0
@@ -46,13 +46,18 @@ func _ready() -> void:
 	test_ice_burst()
 	test_thunder_strike()
 	await test_ice_cover()
-	print("\n[freeze]")
+	print("\n[leap and freeze]")
+	await test_last_blow_leaps()
+	await test_leap_cut_short()
 	await test_last_blow_freezes()
+	await test_iced_ground()
 	await test_ice_block()
 	print("\n[dragon and chain]")
 	await test_dragon_hunts()
 	await test_dragon_loses_its_enemy()
 	await test_dragon_touch()
+	await test_dragon_shocks()
+	await test_shock_wave()
 	await test_column_radius()
 	test_dragon_slides()
 	await test_one_dragon_and_its_price()
@@ -180,7 +185,7 @@ func test_last_blow(sword: StringName) -> void:
 		if seen.slam < 0.0 and _slam_of(fx) != null:
 			seen.slam = fx.player.current_animation_position
 			seen.sound = fx._slam_audio.playing)
-	assert_true(seen.glint >= 0.0 and seen.glint < 0.12, "Something gathers as the sword goes up (%.2f s into the clip)" % seen.glint)
+	assert_true(seen.glint >= 0.0 and seen.glint < fx.raised_at + 0.12, "Something gathers as the sword goes up (%.2f s into the clip)" % seen.glint)
 	assert_true(absf(seen.slam - lands) < 0.06, "The slam starts as the blade meets the ground (%.2f s, the ground at %.2f)" % [seen.slam, lands])
 	assert_true(seen.sound, "and is heard then")
 	var slam := _slam_of(fx)
@@ -311,7 +316,7 @@ func test_greatsword_reach() -> void:
 	var blows: Array[int] = [1]
 	while blows[-1] != LAST and blows.size() < 9:
 		blows.append(commander._hit_after(blows[-1]))
-	assert_true(blows == [1, 2, 3, 4, 5, LAST], "Five swings, then the last blow %s" % [blows])
+	assert_true(blows == [1, 2, 3, 4, LAST], "Four swings, then the last blow %s" % [blows])
 	for enemy in crowd:
 		enemy.free()
 	commander.free()
@@ -403,6 +408,95 @@ func _settle() -> void:
 	await get_tree().physics_frame
 
 
+## The ice sword's last blow goes up in the air and comes down a short way ahead; nothing hurts the commander until then.
+func test_last_blow_leaps() -> void:
+	var commander := await _commander(&"frost")
+	var fx: SwordFx = commander._sword_fx
+	commander.aim_dir = Vector3.FORWARD
+	# Further off than a plain last blow would run up to it.
+	var foe := _dummy(commander.global_position + Vector3.FORWARD * 6.0)
+	await _settle()
+	var from := commander.global_position
+	var full: int = commander.health.hp
+	var seen := {"up": 0.0, "hurt": false, "held": false, "waits": true, "at": Vector3.INF, "over": false}
+	await _swing(commander, LAST, func() -> void:
+		if not commander.is_attacking:
+			return
+		if commander._has_struck:
+			if not seen.over:
+				seen.over = true
+				seen.at = commander.global_position
+				seen.free = not commander.has_iframe() and commander._command_busy_left(&"dodge") <= 0.0
+				commander.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, foe))
+				seen.after = full - int(commander.health.hp)
+			return
+		seen.up = maxf(seen.up, fx.blade.middle().y)
+		commander.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, foe))
+		seen.hurt = seen.hurt or commander.health.hp < full
+		seen.held = seen.held or commander.apply_stun(0.5) or commander.grab(foe)
+		seen.waits = seen.waits and commander._command_busy_left(&"dodge") > 0.0)
+	assert_true(seen.up > 3.5, "The ice sword's last blow leaps: the blade is %.1f m up" % seen.up)
+	assert_true(not seen.hurt and not seen.held, "No hit, stun or grab reaches the commander until it is down")
+	assert_true(seen.waits, "and a dodge waits until then")
+	assert_true(seen.free and seen.after > 0, "Down again it can dodge, and be hurt (%d)" % seen.after)
+	var went: Vector3 = seen.at - from
+	var short: float = FROST.get_param(&"leap_distance")
+	assert_true(absf(went.length() - short) < 0.06 and rad_to_deg(went.angle_to(Vector3.FORWARD)) < 5.0, "It comes down %.1f m on towards an enemy, however far off that is (%s)" % [short, went])
+	foe.free()
+	commander.free()
+
+
+func test_leap_cut_short() -> void:
+	var commander := await _commander(&"frost")
+	commander.aim_dir = Vector3.FORWARD
+	commander._start_attack(LAST)
+	await _until(func() -> bool: return commander._take_off_left <= 0.0)
+	assert_true(commander.has_iframe() and commander._shift_timer > 0.0, "It moves ahead once it is off the ground")
+	commander._interrupt_attack()
+	assert_true(not commander.has_iframe() and commander._shift_timer == 0.0, "Cut short, it is an easy mark again and stays where it is")
+	commander._apply_weapon(&"sword_base")
+	commander._start_attack(LAST)
+	assert_true(not commander.has_iframe() and commander._take_off_left == 0.0, "The plain sword's last blow stays on the ground")
+	commander.free()
+
+
+func test_iced_ground() -> void:
+	var commander := await _commander(&"frost")
+	commander._attack_strike_dir = Vector3.FORWARD
+	var radius: float = FROST.get_param(&"freeze_radius")
+	var slow: float = FROST.get_param(&"frost_slow_pct")
+	var boss := _dummy(Vector3(-2, 0, 0))
+	boss.add_to_group(&"boss")
+	var walker := _dummy(Vector3(0, 0, -radius - 2.0))
+	await _settle()
+	commander._swing_speed = commander.TRAIL.FINISHER_SWING_SPEED
+	commander._slam_ground(20.0)
+	var nova := commander._frost_nova as FrostNova
+	nova.set_physics_process(false)
+	nova.tick(FrostNova.SPREAD_TIME)
+	assert_true(boss.frozen_timer <= 0.0 and is_equal_approx(boss.get_slow_factor(), 1.0 - slow), "The iced ground slows a boss, which does not freeze (%.2f)" % boss.get_slow_factor())
+	assert_true(is_equal_approx(walker.get_slow_factor(), 1.0) and nova.floor_count() == 1, "but nobody outside it")
+	walker.global_position = Vector3(0, 0, -radius + 1.0)
+	await _settle()
+	nova.tick(FrostNova.BEAT)
+	assert_true(is_equal_approx(walker.get_slow_factor(), 1.0 - slow) and walker.frozen_timer <= 0.0, "One that walks onto it is slowed and not frozen")
+	walker._slows.clear()
+	boss._slows.clear()
+	var lies: float = FROST.get_param(&"floor_duration")
+	nova.tick(lies - FrostNova.BEAT - 0.02)
+	assert_true(nova.floor_count() == 1 and walker.has_slow(&"frost_sword"), "It lies there for %.0f s" % lies)
+	nova.tick(0.04)
+	walker._slows.clear()
+	nova.tick(FrostNova.BEAT)
+	assert_true(nova.floor_count() == 0 and not walker.has_slow(&"frost_sword") and not nova.is_physics_processing(), "and then slows nobody any more")
+	assert_true(_lost(boss) == 0 and _lost(walker) == 0, "It does no damage")
+	boss.free()
+	walker.free()
+	commander.free()
+	# On to a drawn frame, where the next case starts.
+	await get_tree().process_frame
+
+
 func test_last_blow_freezes() -> void:
 	var commander := await _commander(&"frost")
 	commander._attack_strike_dir = Vector3.FORWARD
@@ -424,7 +518,7 @@ func test_last_blow_freezes() -> void:
 	assert_true(is_equal_approx(near.frozen_timer, time) and is_equal_approx(far.frozen_timer, time), "then everyone within %.1f m, behind the commander too, for %.0f s" % [radius, time])
 	assert_true(outside.frozen_timer <= 0.0 and boss.frozen_timer <= 0.0, "but nobody outside it, and no boss")
 	assert_true(_lost(near) == 0 and _lost(far) == 0, "The cold itself does no damage")
-	assert_true(nova.block_count() == 2 and nova._waves.is_empty() and not nova.is_physics_processing(), "Each frozen enemy stands in a block of ice")
+	assert_true(nova.block_count() == 2, "Each frozen enemy stands in a block of ice")
 	commander._slam_ground(20.0)
 	nova.tick(FrostNova.SPREAD_TIME)
 	assert_true(is_equal_approx(near.frozen_timer, time) and nova.block_count() == 2, "A second blow right after does not freeze them for longer (stun cool-down)")
@@ -471,11 +565,13 @@ func _call_dragon(commander: CharacterBody3D) -> ThunderDragon:
 func _hold(dragon: ThunderDragon) -> void:
 	dragon.set_physics_process(false)
 	dragon._bolts.set_physics_process(false)
+	dragon._shock.set_physics_process(false)
 
 
 func _tick(dragon: ThunderDragon) -> void:
 	dragon.tick(1.0 / 60.0)
 	dragon._bolts.tick(1.0 / 60.0)
+	dragon._shock.tick(1.0 / 60.0)
 	_hold(dragon)
 
 
@@ -493,6 +589,8 @@ func test_dragon_hunts() -> void:
 			hits[enemy].append([amount, info])
 			enemy.health.hp = enemy.health.max_hp)
 	var dragon := _call_dragon(commander)
+	# Its shock waves have a test of their own.
+	dragon._next_shock = INF
 	assert_true(dragon.is_out() and dragon._look.visible, "The last blow lets the dragon loose")
 	var time: float = THUNDER.get_param(&"dragon_time")
 	assert_true(is_equal_approx(time, 15.0), "for 15 seconds")
@@ -506,7 +604,7 @@ func test_dragon_hunts() -> void:
 	assert_true(dragon.is_out(), "It is still there just before they are over")
 	assert_true(hits.values().all(func(each: Array) -> bool: return each.size() >= 2), "It goes for every enemy again and again by itself (%d, %d and %d columns)" % [hits[grunt].size(), hits[other].size(), hits[boss].size()])
 	var share: float = THUNDER.get_param(&"bolt_damage_pct")
-	var hit := DamageInfo.outgoing(commander.get_sword_raw_damage() * share, commander.get_sword_dealt_mult(), THUNDER.damage_type, commander)
+	var hit := DamageInfo.outgoing(commander.get_attack() * share, commander.get_sword_dealt_mult(), THUNDER.damage_type, commander)
 	assert_true(hits.values().all(func(each: Array) -> bool: return each.all(func(one: Array) -> bool: return one[1].amount == hit.amount and not one[1].is_true)), "Each column has %d%% of a swing's damage, for bosses too" % roundi(share * 100.0))
 	assert_true(hits[grunt].all(func(one: Array) -> bool: return one[1].is_weapon_effect and one[1].is_area and one[1].is_from_commander() and one[1].poise_damage == 0), "It is the weapon's own effect: no stagger, no chain")
 	assert_true(fastest > dragon.call_speed * 1.3 and fastest <= dragon.top_speed, "It gathers speed on its way (%.0f m/s at most)" % fastest)
@@ -585,6 +683,87 @@ func test_dragon_touch() -> void:
 	dragon._touch(1.0)
 	assert_true(dragon._bolts._due.size() == 1, "The body touches it as the head does")
 	enemy.free()
+	commander.free()
+
+
+## As long as it flies the dragon sends out a shock wave each second, from the middle of its body.
+func test_dragon_shocks() -> void:
+	var commander := await _commander(&"chain_lightning")
+	var dragon := _call_dragon(commander)
+	var shock := dragon._shock
+	var sent: Array[float] = []
+	var off_middle := 0.0
+	var before := INF
+	for i in roundi(5.5 * 60.0):
+		_tick(dragon)
+		if shock._look._age == 0.0 and before != 0.0:
+			sent.append(snappedf(i / 60.0, 0.1))
+			var head := dragon.spine.place(0.0)
+			var tail := dragon.spine.place(minf(dragon.body_to, dragon.spine.flown))
+			var at: Vector3 = shock._look.global_position
+			off_middle = maxf(off_middle, maxf(Vector2(at.x - head.x, at.z - head.z).length(), Vector2(at.x - tail.x, at.z - tail.z).length()))
+		before = shock._look._age
+		shock._look._process(1.0 / 60.0)
+	assert_true(sent == [1.0, 2.0, 3.0, 4.0, 5.0], "It sends one out each second as it flies (%s)" % [sent])
+	var reach: float = THUNDER.get_param(&"shock_radius")
+	assert_true(is_equal_approx(reach * 2.0, dragon.body_to), "as wide as it is long (%.1f m)" % (reach * 2.0))
+	assert_true(off_middle < reach + 0.5, "round the whole of it: neither head nor tail lies further from its middle than it runs (%.1f m)" % off_middle)
+	dragon._left = 0.0
+	for i in 120:
+		_tick(dragon)
+		shock._look._process(1.0 / 60.0)
+	assert_true(not dragon.is_out() and not shock._look.is_playing() and not shock._look.visible, "None once it is gone")
+	commander.free()
+
+
+## Its front runs outward: whoever it reaches takes one hit, twice as hard as a column's, and a few chains leap on.
+func test_shock_wave() -> void:
+	var commander := await _commander(&"chain_lightning")
+	var reach: float = THUNDER.get_param(&"shock_radius")
+	var middle := Vector3(0, 0, -30)
+	var near := _dummy(middle + Vector3(1.5, 0, 0))
+	var boss := _dummy(middle + Vector3(-4.0, 0, 0))
+	boss.data = BossData.new()
+	var rim := _dummy(middle + Vector3(0, 0, reach - 0.3))
+	# Past the front, but no further from the one at the rim than a chain leaps.
+	var beside := _dummy(middle + Vector3(0, 0, reach + 1.4))
+	var far := _dummy(middle + Vector3(reach + 1.6, 0, 0))
+	await _settle()
+	var hits: Dictionary[Enemy, Array] = {}
+	var clock := {"now": 0.0, "opened": 0}
+	for enemy: Enemy in [near, boss, rim, beside, far]:
+		hits[enemy] = []
+		enemy.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+			hits[enemy].append([clock.now, info])
+			if info.opens_chain:
+				clock.opened += 1)
+	var dragon := _call_dragon(commander)
+	var shock := dragon._shock
+	shock.send(middle, THUNDER, commander)
+	shock.set_physics_process(false)
+	for i in 40:
+		clock.now += 1.0 / 60.0
+		shock.tick(1.0 / 60.0)
+	var own := func(enemy: Enemy) -> Array: return hits[enemy].filter(func(one: Array) -> bool: return not one[1].is_chain)
+	assert_true([near, boss, rim].all(func(enemy: Enemy) -> bool: return own.call(enemy).size() == 1), "Everybody within it takes one hit of it, the boss too")
+	assert_true(own.call(near)[0][0] < own.call(boss)[0][0] and own.call(boss)[0][0] < own.call(rim)[0][0], "The nearest first: it hits as its front comes past")
+	assert_true(own.call(beside).is_empty() and hits[far].is_empty(), "Nobody further out does")
+	var column: float = THUNDER.get_param(&"bolt_damage_pct")
+	var info: DamageInfo = own.call(boss)[0][1]
+	assert_true(is_equal_approx(column, 1.2) and is_equal_approx(info.raw, commander.get_attack() * column * 2.0), "It hurts twice as much as a column, which has %d%% of the Attack" % roundi(column * 100.0))
+	assert_true(info.is_weapon_effect and info.is_area and info.poise_damage == 0 and not info.is_true, "and does not stagger")
+	assert_true(clock.opened == 3 and hits[beside].size() == 1 and hits[beside][0][1].is_chain, "Three chains leap from it, one of them on to an enemy beside it")
+	assert_true(shock._look.find_children("*", "GeometryInstance3D", true, false).size() == 1, "All of it is one mesh")
+	# Enemies that are gone before the front is there are left out.
+	shock.send(middle, THUNDER, commander)
+	shock.set_physics_process(false)
+	rim.free()
+	near.is_dead = true
+	for i in 40:
+		shock.tick(1.0 / 60.0)
+	assert_true(own.call(near).size() == 1 and own.call(boss).size() == 2, "One that fell or is gone before it comes past is passed over")
+	for enemy: Enemy in [near, boss, beside, far]:
+		enemy.free()
 	commander.free()
 
 

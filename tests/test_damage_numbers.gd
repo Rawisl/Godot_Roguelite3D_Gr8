@@ -310,7 +310,7 @@ func _drip_heal(h: HealthComponent) -> void:
 
 ## A levelled commander.
 class StrongCommander extends Node3D:
-	func get_sword_raw_damage() -> float:
+	func get_attack() -> float:
 		return 50.0
 
 	func get_weapon_dealt_bonus() -> float:

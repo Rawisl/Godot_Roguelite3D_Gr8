@@ -1,12 +1,12 @@
 class_name BurningGround
 extends Node3D
-## The ground the fire sword's last blow sets on fire: a strip straight ahead that spreads as the blow's
-## wave runs along it, then burns for the weapon's ground_duration seconds. Every enemy whose hurt box
+## The ground the fire sword's last blow sets on fire: strips that fan out ahead from where the blade landed and spread
+## as the blow's waves run along them, then burn for the weapon's ground_duration seconds. Every enemy whose hurt box
 ## touches it takes a damage-over-time hit on each beat; it does not push, stagger or turn anyone.
-## All strips burn on one beat, and an enemy takes one hit a beat however many of them it stands in, so
-## blows on the same spot keep the fire going instead of adding up.
+## All of them burn on one beat, and an enemy takes one hit a beat however many it stands in, so neither the arms of a
+## blow where they meet nor blows on the same spot add up; those keep the fire going.
 ## The numbers are WeaponData params: ground_total_pct (share of the sword's base damage a whole burn does),
-## ground_duration, ground_length and ground_width. The flames are FireGround (art/vfx/fire_sword).
+## ground_duration, ground_length and ground_width of each strip, ground_arms of them, ground_arm_deg apart. The flames are FireGround (art/vfx/fire_sword).
 
 const FLAMES := preload("res://art/vfx/fire_sword/fire_ground.tscn")
 const BEAT := 0.5
@@ -18,6 +18,7 @@ const SPREAD_POWER := 1.8
 ## Metres above the ground an enemy may be touched.
 @export var hit_height := 2.0
 
+## One for each blow, with all its arms.
 var _strips: Array[Strip] = []
 var _spare: Array[FireGround] = []
 var _clock := 0.0
@@ -44,16 +45,26 @@ func lay(from: Vector3, way: Vector3, weapon: WeaponData, raw: float, dealt_mult
 	if flat.is_zero_approx() or strip.life <= 0.0 or strip.length <= 0.0:
 		return
 	strip.stands = Transform3D(Basis(Vector3.UP.cross(flat), Vector3.UP, flat), from)
+	strip.turns = arms_of(weapon)
 	strip.spread_time = spread_time / maxf(rate, 0.1)
 	strip.raw = raw * weapon.get_param(&"ground_total_pct") * BEAT / strip.life
 	strip.dealt_mult = dealt_mult
 	strip.damage_type = damage_type
 	strip.flames = _take_flames()
-	strip.flames.burn(strip.stands, strip.length, strip.width, strip.life, strip.spread_time)
+	strip.flames.burn(strip.stands, strip.turns, strip.length, strip.width, strip.life, strip.spread_time)
 	if _strips.is_empty():
 		_clock = 0.0
 	_strips.append(strip)
 	set_physics_process(true)
+
+
+## The ways the fire runs from the blow, in radians round the one straight ahead.
+static func arms_of(weapon: WeaponData) -> PackedFloat32Array:
+	var count := maxi(roundi(weapon.get_param(&"ground_arms", 1.0)), 1)
+	var turns := PackedFloat32Array()
+	for i in count:
+		turns.append((i - (count - 1) * 0.5) * deg_to_rad(weapon.get_param(&"ground_arm_deg")))
+	return turns
 
 
 ## Share of the way the fire has spread after this share of its time.
@@ -61,7 +72,7 @@ static func spread(share: float) -> float:
 	return 1.0 - pow(1.0 - clampf(share, 0.0, 1.0), SPREAD_POWER)
 
 
-## Strips burning now.
+## Blows whose fire burns now.
 func count() -> int:
 	return _strips.size()
 
@@ -96,15 +107,16 @@ func _burn() -> void:
 		var strip := _strips[i]
 		var reach := strip.length * spread(strip.age / strip.spread_time)
 		_box.size = Vector3(strip.width, hit_height, maxf(reach, 0.01))
-		var middle := strip.stands * Vector3(0.0, hit_height * 0.5, reach * 0.5)
-		var found := _query.hit(world.direct_space_state, Transform3D(strip.stands.basis, middle))
-		for enemy in SkillGeometry.damageable(found):
-			if burnt.has(enemy):
-				continue
-			burnt[enemy] = true
-			var info := DamageInfo.outgoing(strip.raw, strip.dealt_mult, strip.damage_type, get_parent(), 0.0, Vector3.ZERO, true)
-			info.is_weapon_effect = true
-			enemy.call(&"take_damage", info)
+		for turn in strip.turns:
+			var arm := strip.stands * Transform3D(Basis(Vector3.UP, turn), Vector3.ZERO)
+			arm.origin = arm * Vector3(0.0, hit_height * 0.5, reach * 0.5)
+			for enemy in SkillGeometry.damageable(_query.hit(world.direct_space_state, arm)):
+				if burnt.has(enemy):
+					continue
+				burnt[enemy] = true
+				var info := DamageInfo.outgoing(strip.raw, strip.dealt_mult, strip.damage_type, get_parent(), 0.0, Vector3.ZERO, true)
+				info.is_weapon_effect = true
+				enemy.call(&"take_damage", info)
 
 
 ## Flames that have burnt out, else new ones.
@@ -118,8 +130,9 @@ func _take_flames() -> FireGround:
 
 
 class Strip:
-	## Where the fire starts, its z along the strip.
+	## Where the fire starts, its z along the middle one.
 	var stands: Transform3D
+	var turns := PackedFloat32Array()
 	var length := 0.0
 	var width := 0.0
 	var life := 0.0

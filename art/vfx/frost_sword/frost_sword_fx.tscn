@@ -44,6 +44,7 @@ last_light = 1.9
 light_fade = 4.0
 bit_push = 0.06
 last_clip = &"combo/Sword_Plant"
+raised_at = 0.3
 last_cut_life = 0.8
 hit_shake = 0.16
 slam_shake = 0.3

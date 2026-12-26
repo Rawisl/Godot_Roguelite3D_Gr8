@@ -6,6 +6,7 @@
 script = ExtResource("1_data")
 staff_laser_damage = 12
 big_laser_fortress_share = 0.225
+summon_cooldown = 30.0
 meteor_damage = 15
 star_damage = 6
 teleport_blast_damage = 12

@@ -15,11 +15,16 @@ range_mult = 1
 damage_type = 3
 effect_id = &"burn"
 params = Dictionary[StringName, float]({
-&"burn_total_pct": 0.5,
-&"burn_duration": 5,
-&"max_durability": 40,
-&"ground_total_pct": 1.5,
+&"burn_total_pct": 2.5,
+&"burn_duration": 3,
+&"max_durability": 20,
+&"ground_total_pct": 5,
 &"ground_duration": 5,
 &"ground_length": 9,
-&"ground_width": 2.4
+&"ground_width": 2.4,
+&"combo_swings": 4,
+&"ground_arms": 3,
+&"ground_arm_deg": 30,
+&"swing_mult": 2.05,
+&"last_blow_mult": 3.7
 })

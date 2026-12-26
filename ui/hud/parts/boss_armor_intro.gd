@@ -1,12 +1,13 @@
 class_name BossArmorIntro
 extends Control
 ## Two lessons, one for each damage type a boss's armour can resist. The first time an account fights a boss
-## that resists the type, with its armour up, a moment after its health bar shows, the screen dims, the fight
-## going on, but for the boss's armour bar (beginner_light.gdshader). Then a notice
+## that resists the type, with its armour up, a moment after its health bar shows, the game freezes and the screen dims
+## but for the boss's armour bar (beginner_light.gdshader). Then a notice
 ## comes over the dim: how much the armour takes off the type, every active skill of the other type, which
 ## loses nothing on this boss, and a line that towers always hurt the armour.
 ## Like what the beginner run hands over, a line under it then asks for any key, button or tap, and
-## the press closes it. The first boss waves have no armour (GameConfig.armorless_boss_waves) and do
+## the press closes it and does nothing else. In the first moment (lock_time) every press is swallowed, so one meant for
+## the fight does not close it unseen. The first boss waves have no armour (GameConfig.armorless_boss_last_wave) and do
 ## not bring it up. Each once per account (a guide flag in the save), only in runs the player started.
 
 signal closed
@@ -27,6 +28,8 @@ const MAX_COLUMNS := 9
 ## The shader takes this many points and shapes at most (beginner_light.gdshader).
 const MAX_POINTS := 96
 const MAX_SHAPES := 8
+## Most seconds one frame takes off the lock: a hitch as the lesson opens shows the player nothing.
+const MAX_STEP := 0.05
 
 ## Where the skills come from, the same pool the cards are drawn from.
 @export var pool: RewardPool
@@ -39,10 +42,9 @@ const MAX_SHAPES := 8
 ## Real seconds the fight goes on after the boss intro before the notice stops it.
 @export var delay := 2.0
 ## Real seconds the armour bar is lit alone before the notice comes.
-@export var focus_time := 1.2
-## Real seconds the notice is read before a press is taken, so a key held from the fight lets
-## nothing go by unseen.
-@export var read_time := 1.0
+@export var focus_time := 0.7
+## Real seconds from the start in which presses do nothing. The line that asks for one comes when they are over.
+@export var lock_time := 1.0
 ## Seconds the light and the notice take to come and go.
 @export var fade_time := 0.3
 ## Room left free at each side of the screen.
@@ -57,6 +59,8 @@ const MAX_SHAPES := 8
 var _due := INF
 ## The line under the notice asks for the press, which is taken from now on.
 var _asking := false
+## Seconds of the lock still to run.
+var _lock_left := 0.0
 var _motion: Tween
 ## 0..1: how much of the dim and the gold edges show.
 var _strength := 0.0
@@ -78,13 +82,19 @@ var _strength := 0.0
 func _ready() -> void:
 	hide()
 	set_process(false)
-	# Nothing stops while it shows: every click and touch goes through to the fight.
+	# Presses are taken in _input, wherever they land.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node in find_children("*", "Control", true, false):
 		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_theme_color_override(&"font_color", hot_color)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	resized.connect(_fit_skills)
+
+
+## Freed while it is up, as when the run is left: nothing stays frozen.
+func _exit_tree() -> void:
+	if visible:
+		TimeManager.release_pause(TimeManager.REASON_BOSS_ARMOR)
 
 
 func _on_state_changed(state: StringName) -> void:
@@ -95,8 +105,11 @@ func _on_state_changed(state: StringName) -> void:
 	set_process(due or visible)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if visible:
+		if _lock_left > 0.0 and not TimeManager.is_paused_besides(TimeManager.REASON_BOSS_ARMOR):
+			_lock_left -= minf(delta / maxf(Engine.time_scale, 0.001), MAX_STEP)
+			_asking = _lock_left <= 0.0
 		_follow()
 		return
 	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()) \
@@ -133,15 +146,18 @@ func _unknown_boss() -> BossEnemy:
 	return null
 
 
-## Lights the armour bar, then brings the notice and, after it is read, the line that asks for the press.
+## Freezes the game and lights the armour bar, then brings the notice and, once the lock is over, the line that asks for
+## the press.
 func open() -> void:
 	if visible:
 		return
 	show()
 	set_process(true)
+	TimeManager.request_pause(TimeManager.REASON_BOSS_ARMOR)
 	if drawer != null and drawer.has_method(&"collapse"):
 		drawer.call(&"collapse")
 	_asking = false
+	_lock_left = lock_time
 	_strength = 0.0
 	_notice.modulate.a = 0.0
 	_continue.modulate.a = 0.0
@@ -153,14 +169,13 @@ func open() -> void:
 	_motion.tween_method(_set_strength, 0.0, 1.0, fade_time)
 	_motion.tween_interval(focus_time - fade_time)
 	_motion.tween_property(_notice, "modulate:a", 1.0, fade_time)
-	_motion.tween_interval(read_time)
-	_motion.tween_callback(func() -> void: _asking = true)
 
 
 func close() -> void:
 	if not visible or not _asking:
 		return
 	_asking = false
+	TimeManager.release_pause(TimeManager.REASON_BOSS_ARMOR)
 	if _motion != null:
 		_motion.kill()
 	_motion = create_tween().set_ignore_time_scale().set_parallel()
@@ -175,14 +190,17 @@ func _closed() -> void:
 	closed.emit()
 
 
-## Once it asks, a new key, button or touch closes it; the press still reaches the fight.
+## While it holds the game every press stops here; once it asks, a new key, button or touch closes it. Under the pause
+## menu, say when the window lost the focus, the presses are the menu's.
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_ARMOR) \
+			or TimeManager.is_paused_besides(TimeManager.REASON_BOSS_ARMOR):
 		return
 	var pressed: bool = (event is InputEventMouseButton or event is InputEventScreenTouch \
 			or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed()
 	if not pressed:
 		return
+	get_viewport().set_input_as_handled()
 	if _asking and not event.is_echo():
 		close()
 

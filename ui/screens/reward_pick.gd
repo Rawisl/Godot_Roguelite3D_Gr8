@@ -160,6 +160,7 @@ func _build_holder(i: int) -> void:
 	tray.add_child(holder)
 	var card := CARD_SCENE.instantiate() as RewardCard
 	card.focus_mode = Control.FOCUS_NONE
+	card.described = true
 	holder.add_child(card)
 	card.custom_minimum_size = Vector2.ZERO
 	card.size = CARD_SIZE
