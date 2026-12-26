@@ -1182,3 +1182,14 @@ Bốn quả vẫn bay cách nhau 0.3 giây, sát thương và hồi chiêu khôn
 | Boss để lại kiếm | `data/config/game_modes/campaign.tres`, `sure_boss_sword` (mới) thay cho `first_sword_boss` 1 | mọi boss từ con đầu tiên | boss xa nhất trong wave 6-10 |
 
 Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ luật cũ, từ boss thứ hai trở đi. Run hướng dẫn không còn kiếm ở wave 5, bài học đổi kiếm chờ tới lần rút kiếm đầu tiên.
+
+## 2026-12-26: máu boss wave 12-18 thêm x1.6
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 12-18 | `target_boss.hp_tune`, `GameConfig.boss_hp_scale` | 1.14-2.66 | 1.83-4.25 (x1.6) |
+| Wave sau boss được dễ hơn tối đa | `targets.boss_drop_max` | 50% | 65% |
+
+- Dùng cho campaign, endless và nightmare trên map 1. Vực Băng, Điểm hắc ám, boss ẩn và boss endless sau wave 18 giữ số cũ.
+- Theo `model.py`, người chơi trung bình cầm kiếm thường hạ boss wave 12-15 trong 106-167 giây (cũ 66-105) và boss wave 18 trong 246 giây (cũ 154). Số này chưa tính kỹ năng và kiếm của boss.
+- Chưa đo bằng bot và chưa chơi thử.
