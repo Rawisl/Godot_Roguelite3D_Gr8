@@ -2,7 +2,8 @@ class_name PassiveProps
 extends Node3D
 ## The things a passive card keeps in the world, so one look tells which card is held and how far it is: pieces that
 ## turn round the commander (ice shards, souls), swords fanned behind it, two orbs that join into a halo, a thin ring on
-## the floor at a card's reach, and ghost swords stuck in enemies. PassiveCardFx makes one. Time is game time.
+## the floor at a card's reach, and ghost swords stuck in enemies. All the pieces of a kind are one draw call (PassiveBatch),
+## however many there are. PassiveCardFx makes one. Time is game time.
 
 enum Shape { SHARD, SOUL }
 
@@ -21,6 +22,9 @@ const RINGS: Dictionary[StringName, ShaderMaterial] = {
 ## Inner edge of a reach ring as a share of its radius: only a band is drawn, never the whole disc.
 const RING_INNER := 0.78
 const HALO_INNER := 0.5
+## Seconds a ghost sword takes to drive in, and to break up.
+const STICK_TIME := 0.07
+const BREAK_TIME := 0.3
 
 @export var orbit_radius := 1.0
 @export var orbit_height := 1.2
@@ -41,10 +45,11 @@ const HALO_INNER := 0.5
 
 var caster: Node3D
 var _time := 0.0
-## Turning pieces by card: {nodes, lit, shape}.
+## Turning pieces by card: {batch, sizes, lit, shape}.
 var _orbits: Dictionary[StringName, Dictionary] = {}
 var _rings: Dictionary[StringName, MeshInstance3D] = {}
-var _fan: Array[MeshInstance3D] = []
+var _fan: PassiveBatch
+var _fan_sizes: Array[float] = [0.0, 0.0, 0.0]
 var _fan_lit: Array[bool] = [false, false, false]
 var _orbs: Array[MeshInstance3D] = []
 var _halo: MeshInstance3D
@@ -52,8 +57,11 @@ var _orb_state := {"physical": 0.0, "magic": 0.0, "joined": false, "resting": fa
 ## What the orbs show, running after _orb_state.
 var _filled := [0.0, 0.0]
 var _join := 0.0
-## Ghost swords per enemy (instance id): Array of MeshInstance3D, children of the enemy.
-var _swords: Dictionary[int, Array] = {}
+## Ghost swords: {enemy (untyped: may be freed), local (where it sits in the enemy), world (where it was when it came loose),
+## state (Sword), age, wait, seed}.
+var _swords: Array[Dictionary] = []
+var _sword_batch: PassiveBatch
+enum Sword { STUCK, BURSTING, FALLING }
 
 
 func _ready() -> void:
@@ -75,22 +83,18 @@ func _piece(mesh: Mesh, material: Material, parent: Node = self) -> MeshInstance
 func orbit(card: StringName, shape: Shape, count: int, lit: int) -> void:
 	var entry: Dictionary = _orbits.get(card, {})
 	if entry.is_empty():
-		var nodes: Array[MeshInstance3D] = []
-		for i in count:
-			var node := _piece(PassiveShapes.shard() if shape == Shape.SHARD else PassiveShapes.soul(), ICE if shape == Shape.SHARD else SOUL)
-			ShaderParams.set_param(node, &"seed", 0.37 * i)
-			node.scale = Vector3.ONE * 0.001
-			nodes.append(node)
-		entry = {"nodes": nodes, "shape": shape}
+		var sizes: Array[float] = []
+		sizes.resize(count)
+		entry = {"batch": PassiveBatch.make(self, PassiveShapes.shard() if shape == Shape.SHARD else PassiveShapes.soul(),
+				ICE if shape == Shape.SHARD else SOUL), "sizes": sizes, "shape": shape}
 		_orbits[card] = entry
 	entry.lit = lit
 
 
 ## Where the i-th piece of card is now; the middle of the commander without one.
 func piece_at(card: StringName, i: int) -> Vector3:
-	var nodes: Array = _orbits.get(card, {}).get("nodes", [])
-	if i >= 0 and i < nodes.size():
-		return (nodes[i] as Node3D).global_position
+	if _orbits.has(card) and i >= 0 and i < _orbits[card].sizes.size():
+		return _orbit_place(_orbits[card], i, caster.global_position).origin
 	return caster.global_position + Vector3.UP * orbit_height
 
 
@@ -103,12 +107,8 @@ func floor_ring(card: StringName, radius: float) -> void:
 
 ## The three magic swords behind the commander: small, middle, big; there says which it has.
 func fan(there: Array[bool]) -> void:
-	if _fan.is_empty():
-		for i in there.size():
-			var node := _piece(PassiveShapes.sword(), MAGIC)
-			ShaderParams.set_param(node, &"seed", 0.29 * i)
-			node.scale = Vector3.ONE * 0.001
-			_fan.append(node)
+	if _fan == null:
+		_fan = PassiveBatch.make(self, PassiveShapes.sword(), MAGIC)
 	_fan_lit = there.duplicate()
 
 
@@ -124,16 +124,16 @@ func orbs(physical: float, magic: float, joined: bool, resting: bool) -> void:
 ## Takes everything card keeps round the commander away.
 func clear(card: StringName) -> void:
 	if _orbits.has(card):
-		for node: MeshInstance3D in _orbits[card].nodes:
-			node.queue_free()
+		_orbits[card].batch.queue_free()
 		_orbits.erase(card)
 	if _rings.has(card):
 		_rings[card].queue_free()
 		_rings.erase(card)
 	var own: Array[MeshInstance3D] = []
-	if card == &"spell_echo":
-		own.append_array(_fan)
-		_fan.clear()
+	if card == &"spell_echo" and _fan != null:
+		_fan.queue_free()
+		_fan = null
+		_fan_sizes = [0.0, 0.0, 0.0]
 	elif card == &"elemental_resonance" and not _orbs.is_empty():
 		own.append_array(_orbs)
 		own.append(_halo)
@@ -146,14 +146,10 @@ func clear(card: StringName) -> void:
 #region Ghost swords
 ## Sticks the index-th ghost sword in enemy: it drives in from outside.
 func stick_sword(enemy: Node3D, index: int) -> void:
-	var node := _piece(PassiveShapes.sword(), GHOST, enemy)
-	ShaderParams.set_param(node, &"seed", 0.31 * index)
-	node.transform = _stuck_at(index)
-	var rest := node.position
-	node.position -= node.basis.y.normalized() * 0.9
-	node.create_tween().tween_property(node, ^"position", rest, 0.07).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	var held: Array = _swords.get_or_add(enemy.get_instance_id(), [])
-	held.append(node)
+	if _sword_batch == null:
+		_sword_batch = PassiveBatch.make(self, PassiveShapes.sword(), GHOST)
+	_swords.append({"enemy": enemy, "local": _stuck_at(index), "world": enemy.global_transform * _stuck_at(index), "state": Sword.STUCK,
+			"age": 0.0, "wait": 0.0, "seed": 0.31 * index})
 
 
 ## The swords of a sheaf lean out of the body, points in its middle, hilts up and out where they are seen.
@@ -164,44 +160,70 @@ func _stuck_at(index: int) -> Transform3D:
 	return Transform3D(lean.scaled_local(Vector3.ONE * sword_length), middle - lean.y * sword_length * 1.0)
 
 
-## The swords pull out of enemy, turn once and stab in crosswise, one just behind the other, then break up.
+## The swords pull out of enemy and stab in crosswise, one just behind the other, then break up.
 func burst_swords(enemy: Node3D) -> void:
-	var index := 0
-	for node in _taken(enemy):
-		node.reparent(self)
-		var from := node.global_transform
-		var way := from.basis.y.normalized()
-		var dissolve := func(share: float) -> void: ShaderParams.set_param(node, &"dissolve", share)
-		var tween := node.create_tween()
-		tween.tween_property(node, ^"global_position", from.origin - way * 0.8, burst_time * 0.5) \
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.parallel().tween_property(node, ^"scale", node.scale * 1.2, burst_time * 0.5)
-		tween.tween_interval(0.02 * index)
-		tween.tween_property(node, ^"global_position", from.origin + way * 1.1, burst_time * 0.25) \
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tween.tween_method(dissolve, 0.0, 1.0, 0.28)
-		tween.tween_callback(node.queue_free)
-		index += 1
+	_loosen(enemy, Sword.BURSTING)
 
 
 ## The swords break up with nothing done. enemy may have been freed already.
 func drop_swords(enemy: Variant) -> void:
-	if not is_instance_valid(enemy):
+	if is_instance_valid(enemy):
+		_loosen(enemy, Sword.FALLING)
+
+
+func _loosen(enemy: Node3D, state: Sword) -> void:
+	var nth := 0
+	for sword in _swords:
+		if int(sword.state) != Sword.STUCK or not is_instance_valid(sword.enemy) or sword.enemy != enemy:
+			continue
+		sword.state = state
+		sword.age = 0.0
+		sword.wait = 0.02 * nth
+		nth += 1
+
+
+func _draw_swords(delta: float) -> void:
+	if _sword_batch == null:
 		return
-	for node in _taken(enemy):
-		var dissolve := func(share: float) -> void: ShaderParams.set_param(node, &"dissolve", share)
-		var tween := node.create_tween()
-		tween.tween_method(dissolve, 0.0, 1.0, 0.35)
-		tween.tween_callback(node.queue_free)
-
-
-func _taken(enemy: Node3D) -> Array[MeshInstance3D]:
-	var live: Array[MeshInstance3D] = []
-	for node in _swords.get(enemy.get_instance_id(), []):
-		if is_instance_valid(node):
-			live.append(node)
-	_swords.erase(enemy.get_instance_id())
-	return live
+	_sword_batch.start(_time)
+	for i in range(_swords.size() - 1, -1, -1):
+		var sword := _swords[i]
+		sword.age = float(sword.age) + delta
+		var age := float(sword.age)
+		# Untyped: the enemy may have been freed since; its swords then break up where they were.
+		var enemy = sword.enemy
+		if int(sword.state) == Sword.STUCK:
+			if is_instance_valid(enemy) and enemy.is_inside_tree():
+				sword.world = enemy.global_transform * (sword.local as Transform3D)
+			else:
+				sword.state = Sword.FALLING
+				sword.age = 0.0
+				age = 0.0
+		var place: Transform3D = sword.world
+		var way := place.basis.y.normalized()
+		var gone := 0.0
+		match int(sword.state):
+			Sword.STUCK:
+				var left := 1.0 - minf(age / STICK_TIME, 1.0)
+				place.origin -= way * 0.9 * left * left
+			Sword.BURSTING:
+				var out := burst_time * 0.5
+				var stab := burst_time * 0.25
+				var pulled := clampf(age / out, 0.0, 1.0)
+				var home := clampf((age - out - float(sword.wait)) / stab, 0.0, 1.0)
+				place.origin += way * lerpf(-0.8 * (1.0 - pow(1.0 - pulled, 2.0)), 1.1, home * home)
+				place.basis = place.basis.scaled_local(Vector3.ONE * (1.0 + 0.2 * pulled))
+				gone = clampf((age - out - stab - float(sword.wait)) / BREAK_TIME, 0.0, 1.0)
+			Sword.FALLING:
+				gone = clampf(age / BREAK_TIME, 0.0, 1.0)
+		if gone >= 1.0:
+			_swords.remove_at(i)
+			continue
+		_sword_batch.add(place, Color(gone, sword.seed, 0.0, 0.0))
+	_sword_batch.finish()
+	if _swords.is_empty():
+		_sword_batch.queue_free()
+		_sword_batch = null
 #endregion
 
 
@@ -209,6 +231,7 @@ func _process(delta: float) -> void:
 	if caster == null or not is_instance_valid(caster):
 		return
 	_time += delta
+	_draw_swords(delta)
 	var at := caster.global_position
 	for entry: Dictionary in _orbits.values():
 		_turn(entry, at, delta)
@@ -226,38 +249,52 @@ func _tell_time(node: MeshInstance3D) -> void:
 	ShaderParams.set_param(node, &"game_time", _time)
 
 
-## The next size of a piece on its way to size: it springs in and shrinks away.
-func _grown(node: Node3D, size: float, delta: float) -> float:
-	return move_toward(node.scale.y, maxf(size, 0.001), delta * maxf(size, 0.6) / maxf(grow_time, 0.01))
+## The next size of a piece on its way from now to size: it grows in and shrinks away.
+func _grown(now: float, size: float, delta: float) -> float:
+	return move_toward(now, size, delta * maxf(size, 0.6) / maxf(grow_time, 0.01))
+
+
+## Where the i-th of the turning pieces of entry is, one metre big.
+func _orbit_place(entry: Dictionary, i: int, at: Vector3) -> Transform3D:
+	var turn := _time * orbit_speed + TAU * i / (entry.sizes as Array).size()
+	var out := Vector3(cos(turn), 0.0, sin(turn))
+	var ahead := Vector3(-sin(turn), 0.0, cos(turn))
+	var beat := _time * 2.4 + i * 2.1
+	# A shard stands and leans into its flight, turning on itself; a soul looks where it flies.
+	var pose := Basis(out, -0.35) * Basis(Vector3.UP, _time * 1.3 + i) if int(entry.shape) == Shape.SHARD \
+			else Basis.looking_at((ahead + Vector3.UP * 0.15 * cos(beat)).normalized())
+	return Transform3D(pose, at + out * orbit_radius + Vector3.UP * (orbit_height + 0.12 * sin(beat)))
 
 
 func _turn(entry: Dictionary, at: Vector3, delta: float) -> void:
-	var nodes: Array[MeshInstance3D] = entry.nodes
-	var shards := int(entry.shape) == Shape.SHARD
-	for i in nodes.size():
-		var turn := _time * orbit_speed + TAU * i / nodes.size()
-		var size := _grown(nodes[i], (shard_size if shards else soul_size) if i < int(entry.lit) else 0.0, delta)
-		var out := Vector3(cos(turn), 0.0, sin(turn))
-		var ahead := Vector3(-sin(turn), 0.0, cos(turn))
-		var bob := 0.12 * sin(_time * 2.4 + i * 2.1)
-		# A shard stands and leans into its flight, turning on itself; a soul looks where it flies.
-		var pose := Basis(out, -0.35) * Basis(Vector3.UP, _time * 1.3 + i) if shards \
-				else Basis.looking_at((ahead + Vector3.UP * 0.15 * cos(_time * 2.4 + i * 2.1)).normalized())
-		nodes[i].global_transform = Transform3D(pose.scaled_local(Vector3.ONE * size), at + out * orbit_radius + Vector3.UP * (orbit_height + bob))
-		nodes[i].visible = size > 0.01
-		_tell_time(nodes[i])
+	var batch: PassiveBatch = entry.batch
+	var sizes: Array[float] = entry.sizes
+	var full := shard_size if int(entry.shape) == Shape.SHARD else soul_size
+	batch.start(_time)
+	for i in sizes.size():
+		sizes[i] = _grown(sizes[i], full if i < int(entry.lit) else 0.0, delta)
+		if sizes[i] <= 0.01:
+			continue
+		var place := _orbit_place(entry, i, at)
+		batch.add(Transform3D(place.basis.scaled_local(Vector3.ONE * sizes[i]), place.origin), Color(0.0, 0.37 * i, 0.0, 0.0))
+	batch.finish()
 
 
 func _place_fan(at: Vector3, facing: Vector3, delta: float) -> void:
-	for i in _fan.size():
-		var size := _grown(_fan[i], fan_lengths[i] if _fan_lit[i] else 0.0, delta)
+	if _fan == null:
+		return
+	_fan.start(_time)
+	for i in _fan_sizes.size():
+		_fan_sizes[i] = _grown(_fan_sizes[i], fan_lengths[i] if _fan_lit[i] else 0.0, delta)
+		if _fan_sizes[i] <= 0.01:
+			continue
 		# The big one stands in the middle, the others to its sides.
 		var side: float = [-1.0, 1.0, 0.0][i]
 		var spread := Basis(facing, deg_to_rad(fan_step_deg) * side + 0.04 * sin(_time * 1.8 + i * 1.3))
-		_fan[i].global_transform = Transform3D((spread * Basis.looking_at(facing)).scaled_local(Vector3.ONE * size),
-				at - facing * (fan_back + 0.06 * i) + spread.y * 0.25 + Vector3.UP * (fan_height + 0.05 * sin(_time * 2.2 + i * 1.7)))
-		_fan[i].visible = size > 0.01
-		_tell_time(_fan[i])
+		_fan.add(Transform3D((spread * Basis.looking_at(facing)).scaled_local(Vector3.ONE * _fan_sizes[i]),
+				at - facing * (fan_back + 0.06 * i) + spread.y * 0.25 + Vector3.UP * (fan_height + 0.05 * sin(_time * 2.2 + i * 1.7))),
+				Color(0.0, 0.29 * i, 0.0, 0.0))
+	_fan.finish()
 
 
 func _place_orbs(at: Vector3, facing: Vector3, delta: float) -> void:

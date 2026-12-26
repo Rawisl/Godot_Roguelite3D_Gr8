@@ -353,9 +353,9 @@ func impact(weight: Weight) -> void:
 
 ## A shock wave running out over the floor to radius: a white front, the card's colour torn up behind it.
 func shock(centre: Vector3, radius: float, color: Color, life := 0.4, extra := false) -> void:
-	bursts.play(&"shock", PassiveShapes.ring(SHOCK_INNER), SHOCK, Transform3D(Basis.IDENTITY, centre + Vector3.UP * 0.07), life,
-			radius * 0.25, radius, {&"line_color": color.lerp(Color.WHITE, 0.65), &"pattern_color": color, &"seed": _rng.randf(),
-			&"flicker": _flicker}, Callable(), extra)
+	bursts.throw(&"shock", PassiveShapes.ring(SHOCK_INNER), SHOCK, Transform3D(Basis.IDENTITY, centre + Vector3.UP * 0.07), life,
+			radius * 0.25, radius, color, Callable(), extra)
+	bursts.set_flicker(_flicker)
 
 
 ## A crescent cut in front of from along way: reach metres, lying at tilt degrees.
@@ -477,17 +477,18 @@ func _slab_ring(centre: Vector3, radius: float) -> void:
 		var spot := centre + out * radius * (0.36 if inner else 0.74)
 		var wait := 0.0 if inner else 0.05 + _rng.randf_range(0.0, 0.03)
 		bursts.after(wait, func() -> void:
-			bursts.play(&"rock", PassiveShapes.rock(i % 3), ROCK, Transform3D(pose.scaled_local(Vector3.ONE * size), spot), 0.95, 1.0, 1.0,
-					{}, _raise_rock.bind(spot), inner))
+			var kind := i % 3
+			bursts.throw(StringName("rock%d" % kind), PassiveShapes.rock(kind), ROCK, Transform3D(pose.scaled_local(Vector3.ONE * size), spot),
+					0.95, 1.0, 1.0, Color.WHITE, _raise_rock, inner))
 
 
 ## Up in a blink and a little over, standing, then down into the ground as it goes dark.
-func _raise_rock(node: MeshInstance3D, share: float, spot: Vector3) -> void:
+func _raise_rock(place: Transform3D, share: float) -> Array:
 	var up := minf(share / 0.07, 1.0)
 	var over := sin(clampf((share - 0.07) / 0.12, 0.0, 1.0) * PI) * 0.12
 	var down := smoothstep(0.6, 1.0, share)
-	node.global_position = spot + Vector3.UP * (-1.5 * (1.0 - up) + over - 1.7 * down)
-	ShaderParams.set_param(node, &"heat", 1.0 - smoothstep(0.12, 0.7, share))
+	var height := -1.5 * (1.0 - up) + over - 1.7 * down
+	return [Transform3D(place.basis, place.origin + Vector3.UP * height), 1.0 - smoothstep(0.12, 0.7, share)]
 
 
 ## The ground breaks at centre: the cracks open and a white-hot front runs out with the inner slabs, then the outer slabs, dust rolling
@@ -744,8 +745,8 @@ func corpse_gather(centre: Vector3, time: float) -> void:
 
 ## The flame opens at centre into a flower of fox fire as wide as the blast, a ring of light under it; embers rise when it has burned.
 func corpse_blast(centre: Vector3, radius: float, hit: Array[Node3D]) -> void:
-	bursts.play(&"petal", PassiveShapes.petals(), PETAL, Transform3D(Basis.IDENTITY, centre + Vector3.UP * 0.12), 0.55, radius * 0.55, radius * 0.95,
-			{&"seed": _rng.randf() * TAU})
+	bursts.throw(&"petal", PassiveShapes.petals(), PETAL,
+			Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), centre + Vector3.UP * 0.12), 0.55, radius * 0.55, radius * 0.95)
 	shock(centre, radius, corpse_color, 0.38)
 	_sprites.spawn(SkillSprites.KIND_BURST, centre + Vector3.UP * 0.6, Vector3.ZERO, radius * 0.55, 0.14, corpse_hot_color)
 	impact(Weight.LIGHT)

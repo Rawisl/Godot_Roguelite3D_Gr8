@@ -19,15 +19,22 @@ uniform float seed = 0.0;
 uniform float game_time = 0.0;
 uniform float flicker = 1.0;
 
+// Drawn from a PassiveBatch each ring adds its own: INSTANCE_CUSTOM x to progress, y to seed, and its colour tints both.
+varying vec2 v_own;
+
+void vertex() {
+	v_own = vec2(clamp(progress + INSTANCE_CUSTOM.x, 0.0, 1.0), seed + INSTANCE_CUSTOM.y);
+}
+
 void fragment() {
-	float mark = dot(texture(pattern, vec2(UV.x * tile.x + seed, UV.y * tile.y) + drift * game_time).rgb, channel);
+	float mark = dot(texture(pattern, vec2(UV.x * tile.x + v_own.y, UV.y * tile.y) + drift * game_time).rgb, channel);
 	float front = exp(-pow((UV.y - line_at) / line_width, 2.0));
 	// Strongest at the line, nothing `depth` further in.
 	float behind = clamp(1.0 - (line_at - UV.y) / max(depth, 0.01), 0.0, 1.0) * step(UV.y, line_at);
-	float left = 1.0 - progress;
-	float torn = smoothstep(progress * 0.9, progress * 0.9 + 0.25, mark + behind * 0.35);
-	float glow = mix(mark * behind * behind, torn * behind * behind, step(0.0001, progress));
-	float hot = front * mix(1.0, left * left * 1.6, step(0.0001, progress)) * mix(0.6, 1.0, flicker);
-	vec3 color = pattern_color.rgb * glow * left + line_color.rgb * hot * (0.55 + 0.45 * mark);
+	float left = 1.0 - v_own.x;
+	float torn = smoothstep(v_own.x * 0.9, v_own.x * 0.9 + 0.25, mark + behind * 0.35);
+	float glow = mix(mark * behind * behind, torn * behind * behind, step(0.0001, v_own.x));
+	float hot = front * mix(1.0, left * left * 1.6, step(0.0001, v_own.x)) * mix(0.6, 1.0, flicker);
+	vec3 color = pattern_color.rgb * COLOR.rgb * glow * left + line_color.rgb * mix(COLOR.rgb, vec3(1.0), 0.65) * hot * (0.55 + 0.45 * mark);
 	ALBEDO = clamp(color * brightness, vec3(0.0), vec3(3.0));
 }

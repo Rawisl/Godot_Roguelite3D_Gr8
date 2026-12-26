@@ -1,7 +1,8 @@
 class_name PassiveBursts
 extends Node3D
 ## Plays the short meshes of the passive cards: shock rings, cuts, flowers of fire and slabs of rock. Each runs from 0 to 1 over its life:
-## its shader gets that as `progress`, its size goes from one to another. Nodes go back to a pool. after() puts the beats of one effect
+## its shader gets that as `progress`, its size goes from one to another. What many of are seen at once (rings, flowers, slabs)
+## goes through throw(), all of a kind in one draw call; a single thing through play(), whose nodes go back to a pool. after() puts the beats of one effect
 ## one behind the other. Everything runs in game time, so it holds on Pause and in a hit stop, and speeds up at x2 and x3.
 ## At most MOST at once; past that, and on the low particle setting, the extra ones (`extra`) are left out first.
 
@@ -9,6 +10,9 @@ const MOST := 28
 const LOW_LIMIT := 500
 
 var _live: Array[Dictionary] = []
+## Thrown pieces by kind: {batch, pieces: [{place, age, life, from, to, seed, tint, step}]}.
+var _thrown: Dictionary[StringName, Dictionary] = {}
+var _thrown_count := 0
 var _pool: Dictionary[StringName, Array] = {}
 var _waiting: Array[Dictionary] = []
 var _time := 0.0
@@ -28,14 +32,14 @@ func after(seconds: float, what: Callable) -> void:
 
 ## True when an extra layer may still be drawn.
 func has_room() -> bool:
-	return _live.size() < MOST / 2 and ParticleBudget.limit > LOW_LIMIT
+	return _live.size() + _thrown_count < MOST / 2 and ParticleBudget.limit > LOW_LIMIT
 
 
 ## Plays mesh in material at place for life seconds, growing from size from to size to (it eases out). key names the kind for the pool.
 ## params are set once. step, when given, is called with the node and how far through its life it is, each frame.
 func play(key: StringName, mesh: Mesh, material: Material, place: Transform3D, life: float, from: float, to: float,
 		params := {}, step := Callable(), extra := false) -> MeshInstance3D:
-	if _live.size() >= MOST or (extra and not has_room()):
+	if _live.size() + _thrown_count >= MOST or (extra and not has_room()):
 		return null
 	var held: Array = _pool.get_or_add(key, [])
 	var node: MeshInstance3D = held.pop_back() if not held.is_empty() else _new_node(mesh, material)
@@ -47,6 +51,52 @@ func play(key: StringName, mesh: Mesh, material: Material, place: Transform3D, l
 	_live.append(entry)
 	_show(entry)
 	return node
+
+
+## Throws a piece of mesh in material at place, as play() does, but drawn together with all the others of that key. step, when
+## given, is called with the piece's place and how far through its life it is, and returns [its place now, its heat].
+func throw(key: StringName, mesh: Mesh, material: ShaderMaterial, place: Transform3D, life: float, from: float, to: float,
+		tint := Color.WHITE, step := Callable(), extra := false) -> void:
+	if _thrown_count >= MOST or (extra and not has_room()):
+		return
+	if not _thrown.has(key):
+		_thrown[key] = {"batch": PassiveBatch.make(self, mesh, material), "pieces": []}
+	_thrown[key].pieces.append({"place": place, "age": 0.0, "life": maxf(life, 0.01), "from": from, "to": to, "seed": randf(),
+			"tint": tint, "step": step})
+	_thrown_count += 1
+
+
+## Reduce flashing: 0 takes the white fronts down on everything thrown.
+func set_flicker(flicker: float) -> void:
+	for kind: Dictionary in _thrown.values():
+		((kind.batch as PassiveBatch).material_override as ShaderMaterial).set_shader_parameter(&"flicker", flicker)
+
+
+func _draw_thrown(delta: float) -> void:
+	for kind: Dictionary in _thrown.values():
+		var pieces: Array = kind.pieces
+		var batch: PassiveBatch = kind.batch
+		if pieces.is_empty() and not batch.visible:
+			continue
+		batch.start(_time)
+		for i in range(pieces.size() - 1, -1, -1):
+			var piece: Dictionary = pieces[i]
+			piece.age = float(piece.age) + delta
+			if float(piece.age) >= float(piece.life):
+				pieces.remove_at(i)
+				_thrown_count -= 1
+				continue
+			var share := float(piece.age) / float(piece.life)
+			var place: Transform3D = piece.place
+			var heat := 0.0
+			if (piece.step as Callable).is_valid():
+				var now: Array = (piece.step as Callable).call(place, share)
+				place = now[0]
+				heat = now[1]
+			var size := lerpf(piece.from, piece.to, 1.0 - pow(1.0 - share, 3.0))
+			batch.add(Transform3D(place.basis.scaled_local(Vector3.ONE * size), place.origin), Color(maxf(share, 0.002), piece.seed, heat, 0.0),
+					piece.tint)
+		batch.finish()
 
 
 func _new_node(mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -79,6 +129,7 @@ func _process(delta: float) -> void:
 			_waiting.remove_at(i)
 			if what.is_valid():
 				what.call()
+	_draw_thrown(delta)
 	for i in range(_live.size() - 1, -1, -1):
 		var entry := _live[i]
 		entry.age = float(entry.age) + delta

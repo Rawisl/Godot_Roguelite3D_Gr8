@@ -20,16 +20,20 @@ uniform float heat : hint_range(0.0, 1.0) = 0.0;
 uniform float seed = 0.0;
 uniform float game_time = 0.0;
 
+// Drawn from a PassiveBatch each piece adds its own: INSTANCE_CUSTOM y to seed.
+varying float v_seed;
+
 void vertex() {
+	v_seed = seed + INSTANCE_CUSTOM.y;
 	float back = smoothstep(torn_from * 0.6, 1.0, UV.y);
-	VERTEX.x += sin(UV.y * 7.0 - game_time * 7.0 + seed) * sway * back;
-	VERTEX.y += cos(UV.y * 6.0 - game_time * 5.0 + seed) * sway * 0.5 * back;
+	VERTEX.x += sin(UV.y * 7.0 - game_time * 7.0 + v_seed) * sway * back;
+	VERTEX.y += cos(UV.y * 6.0 - game_time * 5.0 + v_seed) * sway * 0.5 * back;
 }
 
 void fragment() {
 	float edge = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 1.7);
-	float lick = texture(matter, UV * tile + vec2(seed, -game_time * flow)).r;
-	float fine = texture(matter, UV * tile * 2.3 + vec2(seed + 0.4, -game_time * flow * 1.6)).r;
+	float lick = texture(matter, UV * tile + vec2(v_seed, -game_time * flow)).r;
+	float fine = texture(matter, UV * tile * 2.3 + vec2(v_seed + 0.4, -game_time * flow * 1.6)).r;
 	float fire = lick * 0.65 + fine * 0.35;
 	float back = smoothstep(torn_from, 1.0, UV.y) * torn;
 	if (fire < back) {
