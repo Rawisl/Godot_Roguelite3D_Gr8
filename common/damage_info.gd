@@ -24,6 +24,11 @@ var heavy_number: bool = false
 var is_skill: bool = false
 ## The skill it is a hit of, for its look (SkillHitFx) and its feel (SkillFeelFx); empty when nobody said.
 var skill_id: StringName = &""
+## A blow from afar: an arrow, a thrown thing, a beam, a rock out of the sky. It cannot be parried, however near who sent it stands.
+var is_ranged: bool = false
+## Above 0: the hit goes through every guard (a shield, a ward, an invulnerable spell), breaks it, and keeps the
+## target from being warded again for that many game seconds.
+var guard_break: float = 0.0
 ## A hit of a passive card. Passive cards never react to one, so they cannot set each other off.
 var is_passive: bool = false
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
@@ -38,6 +43,8 @@ var is_area: bool = false
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
 var sword_knockback: float = 0.0
+## Written by the commander's take_damage: a passive card parried it, so nothing else it brings (a slow, a stun, a pull) may follow.
+var parried: bool = false
 ## Written by DamageCalc.resolve.
 var resist: float = 1.0
 var immune: bool = false

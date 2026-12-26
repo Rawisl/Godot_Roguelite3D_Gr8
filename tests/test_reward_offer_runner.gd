@@ -45,6 +45,7 @@ func _ready() -> void:
 	test_passive_tier_follows_level_odds()
 	test_pool_holds_every_skill()
 	test_passive_slot_share()
+	test_passive_slot_kinds()
 	test_passive_slot_takes_active_when_tier_has_no_passive()
 	test_single_tier_skill()
 
@@ -182,9 +183,8 @@ func test_held_skills_never_come_again() -> void:
 	print("\n--- Held skills ---")
 	var pool: RewardPool = load(POOL_PATH)
 	var state := _held([&"whirlwind", &"gravity_well", &"blade_tempest"])
-	for i in 3:
-		state.passive[i] = [&"kill_streak", &"frost_edge", &"soul_harvest"][i]
-		state.levels[state.passive[i]] = 1
+	state.passive[0] = &"kill_streak"
+	state.levels[&"kill_streak"] = 1
 	var held := state.active + state.passive
 	var again := 0
 	var short := 0
@@ -194,7 +194,7 @@ func test_held_skills_never_come_again() -> void:
 		for card in cards:
 			again += int(held.has(card["id"]))
 	assert_true(again == 0, "no held skill in 1000 sets, at any commander level (%d)" % again)
-	assert_true(short == 0, "with all six slots full a set still has three cards (%d short)" % short)
+	assert_true(short == 0, "with every slot full a set still has three cards (%d short)" % short)
 	assert_true(RewardOfferGenerator.generate(_held([&"whirlwind"]), _catalog([WHIRLWIND]), _rng(3), 1, _config([0, 100, 0, 0])).is_empty(),
 		"the high tier of a held skill does not come either")
 
@@ -297,7 +297,7 @@ func _ids(cards: Array) -> Array:
 	return out
 
 func test_passive_slot_share() -> void:
-	print("\n--- Passive slot: rarity first, then passive or active by passive_slot_passive_share ---")
+	print("\n--- Passive slot: rarity first, then stat cards by passive_slot_passive_share ---")
 	var config := _config([100, 0, 0, 0])
 	config.active_cards = 0
 	config.passive_cards = 1
@@ -317,7 +317,33 @@ func test_passive_slot_share() -> void:
 	var share := float(passive) / float(runs)
 	assert_true(ok_tier, "the passive slot keeps the rolled tier")
 	assert_true(absf(share - config.passive_slot_passive_share) < 0.05,
-		"the passive slot gives a passive card about %d%% of the time (%.2f)" % [roundi(config.passive_slot_passive_share * 100), share])
+		"without passive skills the slot gives a stat card about %d%% of the time (%.2f)" % [roundi(config.passive_slot_passive_share * 100), share])
+
+## Shares of the kinds the passive slot gives with a passive skill, a stat card and an active card of the same tier to draw.
+func test_passive_slot_kinds() -> void:
+	print("\n--- Passive slot: passive skills come more than active ones, stat cards as before ---")
+	var config := _config([100, 0, 0, 0])
+	config.active_cards = 0
+	config.passive_cards = 1
+	var catalog := _catalog([WHIRLWIND, load("res://data/skills/aftershock.tres"), load("res://data/skills/kill_streak.tres"), VITALITY])
+	for held: bool in [false, true]:
+		var state := RunSkillState.new()
+		if held:
+			state.passive[0] = &"frost_edge"
+			state.levels[&"frost_edge"] = 1
+		var seen: Dictionary[StringName, int] = {&"ACTIVE": 0, &"PASSIVE": 0, &"STAT": 0}
+		var swaps := true
+		for s in 2000:
+			var card := RewardOfferGenerator.generate(state, catalog, _rng(s), 1, config)[0]
+			seen[card["kind"]] += 1
+			if card["kind"] == &"PASSIVE":
+				swaps = swaps and card["needs_slot"] == held
+		var active_share := config.passive_slot_active_share_held if held else config.passive_slot_active_share
+		var stat_share := config.passive_slot_passive_share / 3.0
+		var words := "slot taken" if held else "slot free"
+		assert_true(absf(seen[&"STAT"] / 2000.0 - stat_share) < 0.03, "%s: stat cards keep their part, one of three cards (%d)" % [words, seen[&"STAT"]])
+		assert_true(absf(seen[&"ACTIVE"] / 2000.0 - active_share) < 0.03, "%s: active cards have theirs (%d)" % [words, seen[&"ACTIVE"]])
+		assert_true(seen[&"PASSIVE"] > seen[&"ACTIVE"] and swaps, "%s: passive skills have the rest (%d)" % [words, seen[&"PASSIVE"]])
 
 func test_passive_slot_takes_active_when_tier_has_no_passive() -> void:
 	print("\n--- Passive slot: an active card when the rolled tier has no passive card ---")

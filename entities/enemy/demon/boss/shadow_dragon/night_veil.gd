@@ -41,7 +41,7 @@ func _tick(delta: float) -> void:
 		return
 	var status := who.get(&"status") as StatusComponent
 	# A hand's grip is stronger and short: slowing on top of it would draw it out.
-	if status.strength(StatusComponent.SLOW) <= slow:
+	if status.strength(StatusComponent.SLOW) <= slow and not (who.has_method(&"resists_debuff") and who.call(&"resists_debuff")):
 		status.apply(StatusComponent.SLOW, slow, linger, MOST_SECONDS)
 	held.emit(who)
 

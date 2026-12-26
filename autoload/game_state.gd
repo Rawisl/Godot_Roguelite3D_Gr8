@@ -35,6 +35,8 @@ const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
+## Meta of a run scene: the script of its own film of a lost run, played as DefeatOutro is.
+const DEFEAT_FILM := &"defeat_film"
 ## Pages of the main menu: they open and close with a plain cut, as the white fade flashes between two dark screens.
 const MENU_PAGES: Array[AppState] = [AppState.SETTINGS, AppState.LEADERBOARD]
 const SETTINGS_PATH := "user://settings.cfg"
@@ -98,6 +100,8 @@ func take_warmed_run() -> PackedScene:
 
 var _pause_layer: CanvasLayer
 var _pause_menu: Control
+## The window lost the focus and has not got it back.
+var _is_away := false
 
 func _exit_tree() -> void:
 	# Finish any unclaimed request before Godot tears down its resource loaders.
@@ -116,6 +120,7 @@ func _ready() -> void:
 	EventBus.sync_state_changed.connect(_on_sync_state_changed)
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_sync_with_current_scene.call_deferred()
+	(func() -> void: ScreenManager.screen_opened.connect(_pause_when_away)).call_deferred()
 	# Deferred so every autoload that applies a setting (AudioManager) is listening already.
 	load_settings.call_deferred()
 	_restore_session.call_deferred()
@@ -139,13 +144,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Regaining focus does not resume: the player closes the pause menu.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro():
-		open_pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_is_away = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_is_away = true
+		_pause_when_away()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_dirty:
 		# A window change still waiting for Keep counts as no answer, so it is not saved.
 		get_tree().call_group(&"pending_window_change", &"revert_pending")
 		save_settings()
+
+## Regaining focus does not resume: the player closes the pause menu. Behind the loading screen and the story the run
+## waits anyway, so the menu only opens as the run comes into view, and only if the player is still away then.
+func _pause_when_away() -> void:
+	if _is_away and current == AppState.RUN and _pause_menu == null and not _in_outro() and not ScreenManager.is_fading():
+		open_pause()
 
 ## Returns false if the transition is not allowed or a fade is running.
 func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false,
@@ -238,6 +251,12 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var has_summary := not summary.is_empty() and not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	# A map without a gate brings a film of its own, about what the group fortress holds there.
+	var own_film: GDScript = null
+	if battlefield != null and battlefield.has_meta(DEFEAT_FILM):
+		own_film = battlefield.get_meta(DEFEAT_FILM)
+	if own_film != null:
+		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
 	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
 	# A won run has had its own film.
@@ -248,10 +267,11 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		resume()
 		ScreenManager.close_all_dialogs()
 		if fortress_falls:
-			var fall := preload("res://ui/screens/defeat_outro.gd").new()
-			fall.ends_black = not has_summary
+			var film: GDScript = own_film if own_film != null else preload("res://ui/screens/defeat_outro.gd")
+			var fall: CanvasLayer = film.new()
+			fall.set(&"ends_black", not has_summary)
 			battlefield.add_child(fall)
-			await fall.play(fortress)
+			await fall.call(&"play", fortress)
 		if has_summary and _still_in(battlefield):
 			var outro := (load(RUN_OUTRO) as PackedScene).instantiate() as RunOutro
 			battlefield.add_child(outro)

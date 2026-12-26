@@ -3,8 +3,8 @@ extends Node3D
 ## tufts on the turf, and pebbles, a few half-sunk rocks and old bones (skulls, arm bones) on the grass
 ## beside the dirt lanes. Nothing is scattered on the lanes, where the monsters walk: they carry only the
 ## floor shader's paving and wheel ruts. It is drawn only: nothing collides.
-## Placement follows the floor shader's zones (arena_ground.gdshader): the lane shape is the shader's
-## dirt_distance without its edge noise, and the rivers come from the floor material's courses.
+## Placement follows the floor shader's zones (arena_ground.gdshader): the shader reads the lanes from a picture
+## baked from _dirt_distance here (lane_image), and the rivers come from the floor material's courses.
 ## Nothing lands in the fortress quarter, on a river or near a build slot.
 ## Each model is one MultiMeshInstance3D over the whole area (about 14 draw calls in all): splitting it
 ## into cells for culling cost far more draw calls than the few small meshes it would skip.
@@ -23,9 +23,16 @@ const EDGE_IN := 0.9
 const EDGE_OUT := 2.4
 const TURF_IN := 1.2
 const RIVER_CLEAR := 1.2
-## The floor shader's SIDE_TRAIL: x, metres from the middle, half width. Change both together.
+## The side trails follow where the monsters walk from the causeways to the gate. Per point: x, metres from the middle
+## (both sides are alike) and half width there. After a change to the lanes run tools/ground/bake_ground_maps.tscn.
 const SIDE_TRAIL: Array[Vector3] = [Vector3(-12.0, 2.0, 2.6), Vector3(1.0, 10.1, 2.8),
 		Vector3(13.5, 17.7, 2.8), Vector3(20.5, 22.4, 3.0), Vector3(23.3, 27.0, 3.3)]
+
+## What the picture of the lanes covers, x and z in metres, how fine it is, and the farthest distance it tells apart
+## to either side of an edge. The floor shader has the same numbers: change both together.
+const LANE_RECT := Rect2(-24.0, -41.0, 74.0, 82.0)
+const LANE_PIXELS_PER_METRE := 4.0
+const LANE_REACH := 2.0
 
 const GRASS_DIR := "res://contents/assets/environment/bush/Grass_temp_climate/Fbx/"
 const STONE_DIR := "res://contents/assets/environment/stone/Fbx/"
@@ -230,7 +237,21 @@ func _segment(point: Vector2, start: Vector2, end: Vector2, half_widths: Vector2
 	return point.distance_to(start.lerp(end, along)) - lerpf(half_widths.x, half_widths.y, along)
 
 
-## The floor shader's dirt_distance without its edge noise: below 0 on a lane, above 0 off it.
+## The lanes as the floor shader reads them: black LANE_REACH metres inside a lane, white as far outside it.
+static func lane_image() -> Image:
+	var scatter := new()
+	var size := Vector2i(LANE_RECT.size * LANE_PIXELS_PER_METRE)
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_L8)
+	for y in size.y:
+		for x in size.x:
+			var distance: float = scatter._dirt_distance(LANE_RECT.position + (Vector2(x, y) + Vector2.ONE * 0.5) / LANE_PIXELS_PER_METRE)
+			var shade := clampf(0.5 + 0.5 * distance / LANE_REACH, 0.0, 1.0)
+			image.set_pixel(x, y, Color(shade, shade, shade))
+	scatter.free()
+	return image
+
+
+## Metres to the edge of the nearest lane: below 0 on a lane, above 0 off it. The floor shader frays it with noise.
 func _dirt_distance(point: Vector2) -> float:
 	var main_lane := _main_lane(point)
 	var side := Vector2(point.x, absf(point.y))

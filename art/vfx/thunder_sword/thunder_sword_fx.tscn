@@ -62,7 +62,7 @@ ring_life = 0.3
 guard_at = 0.4
 edge_at = 2.5
 close_time = 0.06
-sheets = PackedFloat32Array(-14, 0, 14)
+sheets = Array[float]([-14, 0, 14])
 band_material = ExtResource("l")
 
 [node name="Glint" parent="." instance=ExtResource("3")]

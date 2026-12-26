@@ -21,7 +21,7 @@ func _armour_data() -> HauntedArmourData:
 
 
 func blocks_hit(info: DamageInfo) -> bool:
-	if info == null or is_dead or info.is_dot or info.is_true or info.typeless:
+	if info == null or is_dead or info.is_dot or info.is_true or info.typeless or info.guard_break > 0.0:
 		return false
 	var from := info.source as Node3D
 	if from == null:
@@ -46,6 +46,11 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		Fx.flash(get_parent(), global_position + _facing() * 0.8 + Vector3.UP * 1.3, Color(1.0, 0.85, 0.45), 1.4)
 		Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, 1.0, Color(1.0, 0.85, 0.45), 100.0, 0.0)
 	return done
+
+
+## It holds itself to its own turn rate every tick.
+func can_rest_tick() -> bool:
+	return false
 
 
 func _physics_process(delta: float) -> void:

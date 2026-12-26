@@ -27,15 +27,28 @@ func fx() -> PassiveCardFx:
 	return runner.fx if runner != null else null
 
 
+## False while the commander is down or in the fortress quarter, where it can neither fight nor be hurt: a card then
+## finds nobody to act on by itself.
+func can_act() -> bool:
+	var who := caster()
+	return who != null and who.get(&"is_dead") != true \
+			and not (who.has_method(&"is_untouchable") and bool(who.call(&"is_untouchable")))
+
 
 ## The card was taken or went up a level (level is already set).
 func on_level_changed() -> void:
 	pass
 
 
-## The card left its slot or the run ended: undo whatever it still holds (stat sources, nodes).
+## The card left its slot or the run ended: undo whatever it still holds (stat sources, nodes). What every card may
+## show goes here: its blade glow, its things round the commander, its steps on the HUD. Overrides call super().
 func on_removed() -> void:
-	pass
+	var look := fx()
+	if look == null:
+		return
+	look.clear_aura_source(data.id)
+	look.props.clear(data.id)
+	look.tell_steps(data.id, 0, 0, -1.0, Color.WHITE)
 
 
 ## A plain sword swing begins (EventBus.commander_swing_started).
@@ -67,6 +80,58 @@ func on_enemy_killed(_world_pos: Vector3) -> void:
 ## The commander cast an active skill.
 func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
 	pass
+
+
+## A blow reached the commander and is about to land. True keeps it off whole.
+func on_blow(_info: DamageInfo) -> bool:
+	return false
+
+
+## A blow went through the commander's dodge.
+func on_dodged(_info: DamageInfo) -> void:
+	pass
+
+
+## An ill effect is about to take hold of the commander; from is who did it, or null. True keeps it off.
+func on_debuff(_from: Node3D) -> bool:
+	return false
+
+
+## True while the enemies the commander kills lose what they do in death.
+func cleanses() -> bool:
+	return false
+
+
+## Live enemies that can be fought within radius of the commander over the floor, whatever their height, nearest first;
+## with which (Enemy -> bool) only those it is true for. None while the commander cannot act.
+func foes_near(radius: float, which := Callable()) -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	if not can_act() or not is_inside_tree():
+		return found
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy != null and not enemy.is_ally and enemy.can_be_targeted() and flat_gap(enemy) <= radius \
+				and (not which.is_valid() or bool(which.call(enemy))):
+			found.append(enemy)
+	found.sort_custom(func(a: Enemy, b: Enemy) -> bool: return flat_gap(a) < flat_gap(b))
+	return found
+
+
+## Those of foes_near something may pick by itself: none hidden in the dark.
+func seen_foes(radius: float, which := Callable()) -> Array[Enemy]:
+	return foes_near(radius, which).filter(func(enemy: Enemy) -> bool: return Enemy.is_seen(enemy))
+
+
+func flat_gap(node: Node3D) -> float:
+	var to := node.global_position - caster().global_position
+	return Vector2(to.x, to.z).length()
+
+
+## The way over the floor from the commander to node; forward when they stand in the same place.
+func way_to(node: Node3D) -> Vector3:
+	var way := node.global_position - caster().global_position
+	way.y = 0.0
+	return way.normalized() if not way.is_zero_approx() else Vector3.FORWARD
 
 
 ## A hit of percent of the commander's plain sword damage (100 = one sword hit), with the sword's type
@@ -127,4 +192,5 @@ func _copy(info: DamageInfo) -> DamageInfo:
 	each.is_skill = info.is_skill
 	each.is_area = info.is_area
 	each.heavy_number = info.heavy_number
+	each.guard_break = info.guard_break
 	return each

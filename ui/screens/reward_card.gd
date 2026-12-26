@@ -267,6 +267,9 @@ func _tip(card: Dictionary, data: SkillData, tier: int) -> String:
 		return ""
 	var high := tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)
 	var tip := UiFormat.plain(SkillText.description(data, maxi(int(card.get("next_level", 1)), 1), high))
+	var countered := SkillText.counters(data, get_tree() if is_inside_tree() else null)
+	if not countered.is_empty():
+		tip += "\n" + countered
 	# Only a stat card has levels: a skill has one.
 	if data.get_max_level() > 1:
 		tip = UiFormat.tr_fmt(&"reward.card.tip", {"max": data.get_max_level(), "desc": tip})
