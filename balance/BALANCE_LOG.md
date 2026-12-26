@@ -969,3 +969,18 @@ Thời gian giữ chuỗi áp dụng cho mọi kiếm. Né vẫn cho lại đủ
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Song đao chém thêm một nhát trước đòn cuối
+
+### Lý do
+- Yêu cầu khi chơi thử: thêm một nhát trước đòn cuối gọi lốc.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số nhát thường trước đòn cuối của song đao | `balance.xlsx`, sheet `weapons`, `swift`, `combo_swings` | 3 | 4 |
+
+Đòn cuối là nhát thứ năm. Sát thương đòn cuối giữ nguyên hệ số 1.5.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

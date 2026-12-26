@@ -114,7 +114,7 @@ func test_swings_change_hands() -> void:
 	var blows: Array[int] = [1]
 	while blows[-1] != LAST and blows.size() < 9:
 		blows.append(commander._hit_after(blows[-1]))
-	assert_true(blows == [1, 2, 3, LAST], "Three of them, and the last blow is the fourth %s" % [blows])
+	assert_true(blows == [1, 2, 3, 4, LAST], "Four of them, and the last blow is the fifth %s" % [blows])
 	commander.free()
 
 
