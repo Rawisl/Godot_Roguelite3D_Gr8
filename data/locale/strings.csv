@@ -2156,7 +2156,6 @@ debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
 upgrade.shards,{have}/{need} mảnh
-upgrade.msg.done,{name} đã lên cấp {level}.
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng

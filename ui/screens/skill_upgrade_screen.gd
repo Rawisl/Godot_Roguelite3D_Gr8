@@ -10,19 +10,12 @@ signal closed
 
 const CARD_SCENE := preload("res://ui/screens/upgrade_card.tscn")
 
-## The line at the foot that says a card went up; seconds it stays.
-@export var done_color := Color(0.48, 0.83, 0.54, 1.0)
-@export var message_time := 2.4
-@export var phone_message_size := 34
-
 var _skills: Dictionary[StringName, SkillData] = {}
 var _cards: Dictionary[StringName, UpgradeCard] = {}
 var _detail: SkillDetailPanel
-var _message_tween: Tween
 
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _grid: GridContainer = %Cards
-@onready var _message: Label = %Message
 @onready var _back: Button = %Back
 
 
@@ -37,8 +30,6 @@ func _ready() -> void:
 		_skills[data.id] = data
 	_scroll.get_v_scroll_bar().theme_type_variation = &"ChestScrollBar"
 	_back.pressed.connect(close)
-	if PhoneInput.enabled:
-		_message.add_theme_font_size_override(&"font_size", phone_message_size)
 	_fill()
 	_back.grab_focus.call_deferred(true)
 
@@ -111,26 +102,14 @@ func _hold_focus(held: bool) -> void:
 		behind.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if held else FOCUS_BEHAVIOR_INHERITED
 
 
+## The panel stays open for the next level, until the player leaves it.
 func _upgrade(view: UpgradeCard) -> void:
-	_detail.close()
 	var meta := SaveManager.get_section(SaveManager.META)
 	if not SkillCollection.level_up(meta, view.card_id):
 		return
 	SaveManager.save_now()
 	var data := _skill(view.card_id)
 	view.show_card(view.card_id, meta, data)
-	view.pop()
+	_detail.show_card(view.card_id, meta, data)
+	_detail.pop()
 	AudioManager.play(&"level_up")
-	_say(UiFormat.tr_fmt(&"upgrade.msg.done", {"name": tr(data.name_key), "level": SkillCollection.get_level(meta, view.card_id)}))
-
-
-## A short line at the foot of the screen, gone after message_time seconds.
-func _say(text: String) -> void:
-	_message.text = text
-	_message.add_theme_color_override(&"font_color", done_color)
-	_message.modulate = Color.WHITE
-	if _message_tween != null:
-		_message_tween.kill()
-	_message_tween = create_tween()
-	_message_tween.tween_interval(message_time)
-	_message_tween.tween_property(_message, ^"modulate:a", 0.0, 0.4)

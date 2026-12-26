@@ -492,11 +492,21 @@ func test_upgrade_screen() -> void:
 	await get_tree().process_frame
 	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 1 and SkillCollection.get_shards(meta, &"sword_wave:C") == 1, "Upgrade spends the shards on one level")
 	assert_true(_repo.writes == writes_before + 1 and view._count.text.begins_with("1/4") and not view._arrow.visible, "it is saved, and the card shows it")
-	assert_true(screen._grid.get_child(0) == view and not is_instance_valid(screen._detail), "the card stays where it was, the panel closes")
-	view.pressed.emit()
-	assert_true(screen._detail._shards.text == "1 / 4" and screen._detail.upgrade_button.disabled, "1 shard is short of 4: Upgrade is off")
-	screen._detail.close()
+	assert_true(screen._grid.get_child(0) == view and is_instance_valid(screen._detail), "the card stays where it was, and the panel stays open")
+	assert_true(screen._detail._shards.text == "1 / 4" and screen._detail.upgrade_button.disabled, "it shows the new count: 1 shard is short of 4, Upgrade is off")
+	SkillCollection.add_shards(meta, &"sword_wave:C", 11)
+	screen._detail.show_card(&"sword_wave:C", meta, screen._skill(&"sword_wave:C"))
+	screen._detail.upgrade_button.pressed.emit()
+	screen._detail.upgrade_button.pressed.emit()
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 3 and screen._detail._shards.text == "0 / 16", "with more shards it goes up level after level")
+	var outside := InputEventMouseButton.new()
+	outside.button_index = MOUSE_BUTTON_LEFT
+	outside.pressed = true
+	outside.position = Vector2(20.0, 300.0)
+	outside.global_position = outside.position
+	get_viewport().push_input(outside, true)
 	await get_tree().process_frame
+	assert_true(not is_instance_valid(screen._detail), "a press outside the panel closes it")
 	top.pressed.emit()
 	assert_true(screen._detail._shards.text == tr(&"collection.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
 	screen.queue_free()

@@ -115,6 +115,7 @@ func _ready() -> void:
 
 ## Shows the card of the account in meta (the "meta" save section); data is the skill of the card.
 func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> void:
+	var is_new_card := card_id != new_card_id
 	card_id = new_card_id
 	var config := SkillCollection.CONFIG
 	var tier := SkillCard.tier_of(card_id)
@@ -142,7 +143,9 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		upgrade_button.text = tr(&"collection.upgrade")
 		upgrade_button.disabled = not SkillCollection.can_level_up(meta, card_id)
 	_fill_text(data, tier, level, owned)
-	_fill_clip(data, tier)
+	# After an upgrade the clip plays on.
+	if is_new_card:
+		_fill_clip(data, tier)
 	CapsText.apply(_name)
 	CapsText.apply(upgrade_button)
 

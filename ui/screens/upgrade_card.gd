@@ -16,9 +16,8 @@ const PHONE_SCALE := 1.28
 @export var count_color := Color.WHITE
 @export var ready_bar_color := Color(0.94, 0.64, 0.23, 1.0)
 @export var ready_text_color := Color("1c1f26")
-## The card grows by this share under the mouse, and by this one for a moment after an upgrade.
+## The card grows by this share under the mouse.
 @export var hover_scale := 1.04
-@export var pop_scale := 1.12
 
 var card_id: StringName
 
@@ -81,15 +80,12 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 	end_bulk_theme_override()
 
 
-## The card jumps up a little: it was upgraded.
-func pop() -> void:
-	_restart_motion()
-	_motion.tween_property(self, ^"scale", Vector2.ONE * pop_scale, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion.tween_property(self, ^"scale", Vector2.ONE * _resting_scale(), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
 func _grow() -> void:
-	_restart_motion()
+	if _motion != null:
+		_motion.kill()
+	# Over its neighbours while it is larger than them.
+	z_index = 1 if _is_lit() else 0
+	_motion = create_tween()
 	_motion.tween_property(self, ^"scale", Vector2.ONE * _resting_scale(), 0.12)
 
 
@@ -100,14 +96,6 @@ func _is_lit() -> bool:
 
 func _resting_scale() -> float:
 	return hover_scale if _is_lit() else 1.0
-
-
-func _restart_motion() -> void:
-	if _motion != null:
-		_motion.kill()
-	# Over its neighbours while it is larger than them.
-	z_index = 1 if _is_lit() else 0
-	_motion = create_tween()
 
 
 ## Real font sizes, so the letters stay sharp on a small display.
