@@ -207,6 +207,12 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			# countdown would otherwise run out behind the loading screen.
 			_holding = true
 			_hold_run.call_deferred()
+		# From here to the end of the warm-ups the loading screen covers all that a run draws. Not for the menu, whose
+		# lamps draw their shadows once.
+		var cover := Node.new()
+		add_child(cover)
+		if RunLoader.is_run_scene(scene_path):
+			WarmupView.allow_background(cover)
 		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
@@ -217,6 +223,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		await _warm_hazard(scene_path)
 		if late_warmup != null and RunLoader.is_run_scene(scene_path):
 			await late_warmup.on_map_opened()
+		if RunLoader.is_run_scene(scene_path):
+			await WarmupView.shaders_compiled(get_tree())
+		cover.free()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
@@ -532,6 +541,11 @@ func _warm_in_menu() -> void:
 	if not menu_can_warm.call():
 		# The first run draws them under its loading card (_warm_shaders, _warm_skills).
 		return
+	if _is_fading:
+		# The menu's own shaders come first: what it shows must not wait behind the hidden view's.
+		await screen_opened
+		if _menu_view != null or _shaders_warmed or GameState.current != GameState.AppState.MAIN_MENU:
+			return
 	var view := WarmupView.make("MenuWarmupView", get_viewport(), true)
 	add_child(view)
 	_menu_view = view
@@ -542,6 +556,12 @@ func _warm_in_menu() -> void:
 		skills = _skills_to_warm(skills)
 	stage.list = shader_warmup_list.menu_list()
 	stage.list.shader_files.append_array(shader_warmup_list.skill_list(skills).shader_files)
+	# The slow ones too, where they compile without stopping the menu.
+	var with_card := _card_warm_left and WarmupView.compiles_hidden_views()
+	if with_card:
+		var card := shader_warmup_list.card_list()
+		stage.list.scenes.append_array(card.scenes)
+		stage.list.shader_files.append_array(card.shader_files)
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
 	# The menu is on screen and in use while this draws. A view of this size lets the patched Web
 	# template compile these in the background rather than stop the menu at each.
@@ -555,6 +575,7 @@ func _warm_in_menu() -> void:
 		await get_tree().process_frame
 	if done[0]:
 		_menu_warm_left = false
+		_card_warm_left = _card_warm_left and not with_card
 		for id in skills:
 			_warmed_skills[id] = true
 		menu_warm_finished.emit()
