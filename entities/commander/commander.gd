@@ -76,9 +76,8 @@ const HELD_SKILLS := {
 	&"blade_rain": BladeRainSkill.LIFT_TIME,
 }
 ## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
-## leaves its effect playing. Star Shower is told of the
-## cut so that it stops marking; the stars it has marked still fall.
-const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade", &"star_shower"]
+## leaves its effect playing.
+const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade"]
 ## Triple Dash clips, one per dash. The first two are played so the blade passes in front
 ## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
 ## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
@@ -115,7 +114,7 @@ const CAST_SKILLS := {
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"ice_lotus": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
-	# The hand goes up and stays up while the stars are marked; a dodge, a stun or death ends the marking.
+	# The hand goes up and stays up for the cast; a stun ends the marking, a dodge lets every star fall.
 	&"star_shower": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": StarShowerSkill.CAST_TIME},
 	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
