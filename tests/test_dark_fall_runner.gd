@@ -66,6 +66,8 @@ func _test_lost() -> void:
 	await _until(func() -> bool: return film.time > DarkFall.GRAB_AT + 0.1)
 	_check(film._hand.visible and film._eye.visible and film._crystal != null, "the hand holds the crystal under the eye")
 	_check(film._hand.global_position.distance_to(film._home.global_position) < 8.0, "it stands by the crystal")
+	_check(DarkFall.CURTAIN_COLORS.all(func(called: StringName) -> bool:
+		return (film._curtain.get_shader_parameter(called) as Color).a == 0.0), "the curtain is gone with the barrier, blue and red")
 	var outro: Array[Node] = []
 	await _until(func() -> bool:
 		outro.assign(game.find_children("*", "RunOutro", true, false))

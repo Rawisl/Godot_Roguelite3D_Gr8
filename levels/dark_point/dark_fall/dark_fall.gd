@@ -46,6 +46,9 @@ const SHUT_AT := 7.75
 const END_SECONDS := 8.4
 
 const WALL_HEIGHT := 3.0
+## The colours of the curtain of light, blue and red: it can be red as the run is lost (RingGate).
+const CURTAIN_COLORS: Array[StringName] = [&"wall_color", &"line_color", &"shut_wall_color", &"shut_line_color",
+		&"shut_crest_color", &"open_crest_color"]
 ## Degrees of the view: down from the level.
 const PITCH := 6.0
 const ROUND := 10.0
@@ -93,7 +96,7 @@ var _dark: ShaderMaterial
 var _overlay: MeshInstance3D
 var _overlay_was: Material
 var _wall: ShaderMaterial
-## The curtain of light, a stand-in with a material of its own, and the two colours of it.
+## The curtain of light, a stand-in with a material of its own, and its colours as the film began.
 var _curtain: ShaderMaterial
 var _curtain_colors: Array[Color] = []
 var _crystal: ShaderMaterial
@@ -209,7 +212,8 @@ func _set_stage() -> void:
 		_radius = (ring.mesh as CylinderMesh).top_radius
 		_hide(ring)
 		_curtain = (ring.mesh as CylinderMesh).material.duplicate() as ShaderMaterial
-		_curtain_colors = [_curtain.get_shader_parameter(&"wall_color"), _curtain.get_shader_parameter(&"line_color")]
+		for called in CURTAIN_COLORS:
+			_curtain_colors.append(_curtain.get_shader_parameter(called))
 		_piece(ring.mesh, _curtain).global_transform = ring.global_transform
 	_wall = _material(BARRIER, 17)
 	_piece(ShardMeshes.barrier(_radius, WALL_HEIGHT, _random), _wall)
@@ -407,10 +411,10 @@ func _draw_wall() -> void:
 	if time >= BURST_AT:
 		light = 0.0
 	if _curtain != null:
-		for i in 2:
+		for i in CURTAIN_COLORS.size():
 			var color := _curtain_colors[i]
 			color.a = minf(color.a * light, 1.0)
-			_curtain.set_shader_parameter([&"wall_color", &"line_color"][i], color)
+			_curtain.set_shader_parameter(CURTAIN_COLORS[i], color)
 	_wall.set_shader_parameter(&"burst", time - BURST_AT)
 	# They creep on as it presses, and run all the way round before it gives.
 	_wall.set_shader_parameter(&"blows", _blow_places(4.0 * _spring(BLOW_AT)
