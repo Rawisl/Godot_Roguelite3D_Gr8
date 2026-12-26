@@ -574,7 +574,7 @@ tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
 tutorial.repair_small.action,Sửa kiếm mòn ít
 tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nBấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 tutorial.repair_big.action,Sửa kiếm mòn nhiều
-tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
+tutorial.repair_big.where,Kiếm giờ mất 15 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
 tutorial.repair_broken.action,Sửa kiếm đã gãy
 tutorial.repair_broken.where,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nBấm Sửa toàn bộ để dùng lại được."
 tutorial.repair_fortress.action,Sửa thành bằng Mithril
@@ -1067,7 +1067,6 @@ encyclopedia.bo_bai_dot_quai,Bộ bài wave quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
-wave_card.boss_drop_chance,{percent}% rơi vũ khí khi bị hạ
 wave_card.curse.swift.name,Linh hoạt
 wave_card.curse.swift.desc,Tăng tốc độ di chuyển của kẻ địch
 wave_card.curse.armored.name,Bền bỉ
@@ -1694,7 +1693,7 @@ phone.hint.stalls,"Tới gần sạp hàng hoặc lò rèn. Khi vòng vàng nh�
 phone.hint.buy_potion,Chạm Mua ở dòng Bình máu.
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
 phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
-phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
+phone.hint.repair_big,Kiếm giờ mất 15 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
 phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
 phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."

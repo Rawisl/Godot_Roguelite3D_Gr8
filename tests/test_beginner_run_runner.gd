@@ -1079,9 +1079,10 @@ func _leave_campaign() -> void:
 	_rs.mode = GameModeData.load_mode(GameModeData.ENDLESS)
 
 
-## The campaign's one sword comes from its last mid-run boss: here that is the one of wave 5.
+## The swords of a run come from its second boss on: here the first one, of wave 5, has one already.
 func _put_sword_on_wave_five() -> void:
-	_wm.fixed_bosses = {5: WaveManager.GUIDED_BOSS, GameConfig.victory_wave: &"night_blade"}
+	_rs.mode = _rs.mode.duplicate()
+	_rs.mode.first_sword_boss = 1
 
 
 ## Wave 5 of the campaign leaves no sword: the guide ends with the wave, and nothing is told about changing weapons.
@@ -1502,7 +1503,7 @@ func test_lessons_left_for_a_later_run() -> void:
 	_leave_campaign()
 	_rs.dropped_weapons.append(&"frost")
 	_rs.take_dropped_weapon(&"frost")
-	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0) and _rs.get_durability(&"frost") == 40 and not _wm.clock_held, "It opens its lesson before the next wave, the clock running")
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0) and _rs.get_durability(&"frost") == _rs.get_max_durability(&"frost") and not _wm.clock_held, "It opens its lesson before the next wave, the clock running")
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return S.CALL_WAVE in _steps, 6.0), "Which goes on to calling the wave")
 	assert_true(await _until(func() -> bool: return not _run.is_active(), 5.0) and not _wm.clock_held, "Then the run is a normal one again")

@@ -306,8 +306,7 @@ func _boss() -> Enemy:
 func test_boss_wave() -> void:
 	print("\n[CASE] test_boss_wave")
 	await _setup(5)
-	_rs.mode = _rs.mode.duplicate()
-	_rs.mode.sword_drop_chance = 1.0
+	_rs.run_bosses_defeated = _rs.mode.first_sword_boss - 1
 	_start_boss_wave()
 	_spawn_all()
 	var boss := _boss()

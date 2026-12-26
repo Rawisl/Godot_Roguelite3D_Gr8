@@ -680,15 +680,13 @@ func _traits(id: StringName) -> String:
 	return ", ".join(names)
 
 
-## A boss card says how likely the boss leaves a sword, while one is still left to find.
-func _boss_note(id: StringName, wave_index: int) -> String:
-	var chance := 0.0
-	if _owned_weapons < weapons.size():
-		chance = GameModeData.of_run(get_tree()).sword_chance(wave_index, BossLooks.run_schedule())
-	if chance >= 1.0:
+## A boss card says that the boss leaves a sword, while one is still left to find.
+func _boss_note(id: StringName, wave: int) -> String:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	# The deck shows the boss still to be beaten.
+	var order := run.run_bosses_defeated + 1 if run != null else 1
+	if _owned_weapons < weapons.size() and GameModeData.of_run(get_tree()).leaves_sword(order, wave):
 		return tr("wave_card.boss_drop")
-	if chance > 0.0:
-		return UiFormat.tr_fmt(&"wave_card.boss_drop_chance", {"percent": roundi(chance * 100.0)})
 	return _traits(id)
 
 

@@ -212,10 +212,10 @@ func test_full_repair() -> void:
 func test_smithy() -> void:
 	_run.grant_weapon(&"frost")
 	var max_value := _run.get_max_durability(&"frost")
-	_run.weapon_durability[&"frost"] = max_value - 25
-	_run.mithril = 2
-	assert_true(_run.repair_full_cost(&"frost") == 3 and not _run.repair_weapon_full(&"frost") and _run.mithril == 2, "the whole repair needs all of its Mithril")
-	_run.mithril = 4
+	_run.weapon_durability[&"frost"] = max_value - 15
+	_run.mithril = 1
+	assert_true(_run.repair_full_cost(&"frost") == 2 and not _run.repair_weapon_full(&"frost") and _run.mithril == 1, "the whole repair needs all of its Mithril")
+	_run.mithril = 3
 	var panel := load("res://ui/hud/parts/town_stall_panel.tscn").instantiate() as TownStallPanel
 	panel.stall = TownArea.STALL_SMITHY
 	add_child(panel)

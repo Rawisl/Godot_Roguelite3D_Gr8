@@ -7,7 +7,7 @@ extends "res://tests/cheat_main.gd"
 const SWORDS: Array[StringName] = [&"burn", &"frost", &"chain_lightning", &"rampage", &"swift"]
 const BOSSES: Array[String] = ["res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn"]
 const SWORD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
-## The wave of the campaign whose boss leaves the sword.
+## The wave whose boss leaves the sword.
 const BOSS_WAVE := 13
 const BOSS_HP_LEFT := 0.03
 const SLOW := 0.35
@@ -117,6 +117,7 @@ func _start_over(wave: int) -> bool:
 	if not _cheats.jump_to_wave(wave):
 		return false
 	run.boss_weapon_by_wave.clear()
+	run.run_bosses_defeated = run.mode.first_sword_boss - 1
 	run.dropped_weapons.clear()
 	run.clear_weapon_swap_cooldown()
 	run._set_equipped(RunState.BASE_WEAPON)

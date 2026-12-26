@@ -37,15 +37,6 @@ static func build(run_seed: int, mode: GameModeData, first_wave := 0, first_entr
 	return result
 
 
-## The last boss wave before the victory wave, 0 when there is none.
-static func last_mid_wave(schedule: Dictionary[int, StringName]) -> int:
-	var last := 0
-	for wave in schedule:
-		if wave < GameConfig.victory_wave:
-			last = maxi(last, wave)
-	return last
-
-
 ## True for an endless boss wave.
 static func is_endless_boss_wave(wave: int) -> bool:
 	var past := wave - GameConfig.victory_wave

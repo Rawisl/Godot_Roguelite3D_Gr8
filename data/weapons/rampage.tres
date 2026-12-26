@@ -21,7 +21,7 @@ params = Dictionary[StringName, float]({
 &"wear_mult": 2,
 &"rage_max": 50,
 &"ally_count": 10,
-&"max_durability": 40,
+&"max_durability": 20,
 &"boss_units": 5,
 &"boss_chance": 0.5,
 &"elite_min": 3,

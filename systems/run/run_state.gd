@@ -505,14 +505,10 @@ func _is_in_hazard() -> bool:
 	return not hazard_session.is_empty() or get_current_state() == &"HAZARD_TRIAL"
 
 
-## The sword the boss of this wave leaves in the ground. Runs after the frame of the kill, so a run lost in that same
-## frame gets nothing. Without a battlefield to throw it on it goes straight into the commander's hand.
+## The sword the boss of this wave leaves in the ground, one a wave. Runs after the frame of the kill, so a run lost in
+## that same frame gets nothing. Without a battlefield to throw it on it goes straight into the commander's hand.
 func _drop_sword(wave: int) -> void:
 	if _run_is_ended or _pending_fortress_destroyed or _is_dead(&"fortress") or boss_weapon_by_wave.has(wave):
-		return
-	# A boss called up on a wave without one of its own leaves nothing.
-	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
-	if waves != null and not waves.is_boss_wave(wave):
 		return
 	var id := WeaponDrop.pick(run_seed, wave, owned_weapons + dropped_weapons, GameConfig.boss_drop_weapons)
 	if id == &"":
@@ -704,8 +700,7 @@ func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: 
 
 func _on_boss_defeated() -> void:
 	run_bosses_defeated += 1
-	if not _is_in_hazard() and not is_tutorial and not is_training \
-			and WeaponDrop.falls(run_seed, wave_index, mode.sword_chance(wave_index, BossLooks.run_schedule())):
+	if mode.leaves_sword(run_bosses_defeated, wave_index) and not _is_in_hazard() and not is_tutorial and not is_training:
 		_drop_sword.call_deferred(wave_index)
 
 

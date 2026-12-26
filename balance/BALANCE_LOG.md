@@ -905,3 +905,22 @@ Bot campaign. Cột "sau" là 48 run: 24 run ngay trước lần chỉnh máu bo
 
 - Áp cho mọi boss ở mọi bản đồ và chế độ, kể cả boss ẩn và boss trong phòng Hazard. Quân đi cùng boss, pha lê và kén không đổi.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-26: Từ boss thứ hai, boss nào cũng rơi một kiếm, trừ boss cuối
+
+### Lý do
+- Góp ý chơi thử: kiếm phải chắc chắn có và đến sớm hơn. Chiến dịch chỉ có một cây, từ boss cuối cùng trước wave thắng. Các chế độ khác chỉ có 50% mỗi boss.
+- Kiếm giờ đến nhiều hơn nên ngoài chiến dịch mỗi cây chỉ còn một nửa độ bền.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Boss để lại kiếm, mọi chế độ | `common/game_mode_data.gd`, `first_sword_boss` | chiến dịch: một cây, từ boss cuối cùng trước wave thắng; chế độ khác: 50% mỗi boss trước boss cuối | 2: boss thứ hai bị hạ trong run và mọi boss sau nó chắc chắn để lại một cây chưa có, đến khi đủ năm cây; boss ở wave thắng (`GameConfig.victory_wave`) không để lại kiếm |
+| Độ bền tối đa của năm kiếm boss | `balance.xlsx`, sheet `weapons`, `max_durability` | 40 | 20 |
+| Độ bền kiếm trong bài học lò rèn | `data/config/beginner_run.tres`, `weapon_durability` | 20 | 10 |
+
+Loại kiếm vẫn bốc đều theo seed của run trong các cây chưa có. Kiếm của chiến dịch vẫn không mòn. Boss ẩn sau boss cuối cũng không để lại kiếm. Boss của chế độ vô tận sau wave thắng vẫn để lại.
+
+### Số liệu
+- 1000 seed mỗi chế độ: run nào cũng gặp boss thứ hai trước boss cuối, mỗi loại kiếm ra trong 15% đến 25% số run.
+- Chưa chạy bot sau đổi.

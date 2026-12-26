@@ -135,22 +135,22 @@ func _kill(source: Node) -> void:
 func test_kill_sources() -> void:
 	print("\n[CASE] what wears the weapon")
 	var rs := _new_run([&"frost"])
-	assert_true(rs.get_max_durability(&"frost") == 40 and rs.get_durability(&"frost") == 40, "a new weapon has 40 durability")
+	assert_true(rs.get_max_durability(&"frost") == 20 and rs.get_durability(&"frost") == 20, "a new weapon has 20 durability")
 	assert_true(rs.get_max_durability(RunState.BASE_WEAPON) == 0, "the base sword has none")
 	_kill(_commander)
-	assert_true(rs.get_durability(&"frost") == 39, "a commander kill wears exactly 1")
+	assert_true(rs.get_durability(&"frost") == 19, "a commander kill wears exactly 1")
 	var tower := Node.new()
 	add_child(tower)
 	_kill(tower)
-	assert_true(rs.get_durability(&"frost") == 39, "a tower kill wears nothing")
+	assert_true(rs.get_durability(&"frost") == 19, "a tower kill wears nothing")
 	tower.free()
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	_kill(_commander)
-	assert_true(rs.get_durability(&"frost") == 39, "no wear in the Hazard Trial")
+	assert_true(rs.get_durability(&"frost") == 19, "no wear in the Hazard Trial")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rs.equip_weapon(RunState.BASE_WEAPON)
 	_kill(_commander)
-	assert_true(not rs.weapon_durability.has(RunState.BASE_WEAPON) and rs.get_durability(&"frost") == 39, "the base sword never wears")
+	assert_true(not rs.weapon_durability.has(RunState.BASE_WEAPON) and rs.get_durability(&"frost") == 19, "the base sword never wears")
 	rs.free()
 
 
@@ -177,7 +177,7 @@ func test_indirect_commander_kills() -> void:
 	burning.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
 	rs.equip_weapon(&"frost")
 	burning._tick_status(1.0)
-	assert_true(burning.is_dead and rs.get_durability(&"frost") == 39 and rs.get_durability(&"burn") == 40,
+	assert_true(burning.is_dead and rs.get_durability(&"frost") == 19 and rs.get_durability(&"burn") == 20,
 			"a Burn kill after a change wears the weapon now in hand")
 	burning.free()
 
@@ -192,22 +192,22 @@ func test_indirect_commander_kills() -> void:
 	if zone != null:
 		zone.tick(1.0)
 		zone.free()
-	assert_true(target.is_dead and rs.get_durability(&"frost") == 39, "a Firebomb tick kill does not wear the weapon")
+	assert_true(target.is_dead and rs.get_durability(&"frost") == 19, "a Firebomb tick kill does not wear the weapon")
 	target.free()
 	runner.reset()
 
 	for id: StringName in [&"whirlwind", &"sword_wave"]:
 		var cut := _enemy("grunt", 1.0)
 		cut.take_damage(DamageInfo.skill_hit(5000.0, 1.0, Enums.DamageType.PHYSICAL, _commander, Vector3.FORWARD))
-		assert_true(cut.is_dead and rs.get_durability(&"frost") == 39, "nor does a kill by %s" % id)
+		assert_true(cut.is_dead and rs.get_durability(&"frost") == 19, "nor does a kill by %s" % id)
 		cut.free()
 	var scorched := _enemy()
 	scorched.apply_burn(500.0, 5.0, Enums.DamageType.MAGIC, _commander, 1.0, true)
 	scorched._tick_status(1.0)
-	assert_true(scorched.is_dead and rs.get_durability(&"frost") == 39, "nor one by the fire a skill left on it")
+	assert_true(scorched.is_dead and rs.get_durability(&"frost") == 19, "nor one by the fire a skill left on it")
 	scorched.free()
 	_kill(_commander)
-	assert_true(rs.get_durability(&"frost") == 38, "The next one by the sword does")
+	assert_true(rs.get_durability(&"frost") == 18, "The next one by the sword does")
 	rs.free()
 
 	rs = _new_run([&"burn"])
@@ -215,7 +215,7 @@ func test_indirect_commander_kills() -> void:
 	late.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
 	rs.equip_weapon(RunState.BASE_WEAPON)
 	late._tick_status(1.0)
-	assert_true(late.is_dead and rs.get_durability(&"burn") == 40, "a Burn kill with the base sword in hand wears nothing")
+	assert_true(late.is_dead and rs.get_durability(&"burn") == 20, "a Burn kill with the base sword in hand wears nothing")
 	late.free()
 	rs.free()
 
@@ -225,7 +225,7 @@ func test_indirect_commander_kills() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_commander.on_weapon_hit(struck, DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, _commander))
-	assert_true(chained.is_dead and rs.get_durability(&"chain_lightning") == 39, "a chain bolt kill wears the weapon")
+	assert_true(chained.is_dead and rs.get_durability(&"chain_lightning") == 19, "a chain bolt kill wears the weapon")
 	struck.free()
 	chained.free()
 	rs.free()
@@ -267,8 +267,8 @@ func test_repair() -> void:
 	assert_true(seen == [[0, 10, false]], "a listener sees the paid wallet with the new durability, and cannot repair twice")
 	assert_true(not rs.repair_weapon(&"frost") and rs.mithril == 0 and rs.get_durability(&"frost") == 10, "a second repair with 1 Mithril is refused")
 	rs.mithril = 3
-	rs.weapon_durability[&"frost"] = 35
-	assert_true(rs.repair_weapon(&"frost") and rs.get_durability(&"frost") == 40 and rs.mithril == 2, "repair stops at the max")
+	rs.weapon_durability[&"frost"] = 15
+	assert_true(rs.repair_weapon(&"frost") and rs.get_durability(&"frost") == 20 and rs.mithril == 2, "repair stops at the max")
 	assert_true(rs.repair_block_reason(&"frost") == RunState.BLOCK_FULL and not rs.repair_weapon(&"frost") and rs.mithril == 2, "a full weapon takes no Mithril")
 	assert_true(rs.repair_block_reason(RunState.BASE_WEAPON) == RunState.BLOCK_NO_DURABILITY, "the base sword needs none")
 	rs.weapon_durability[&"frost"] = 5
@@ -314,7 +314,7 @@ func test_boss_drop() -> void:
 	print("\n[CASE] the boss drop")
 	var rs := _new_run([&"frost"])
 	rs.mode = rs.mode.duplicate()
-	rs.mode.sword_drop_chance = 1.0
+	rs.mode.first_sword_boss = 1
 	var wm := _boss_wave(1)
 	var expected := WeaponDrop.pick(rs.run_seed, 5, rs.owned_weapons, GameConfig.boss_drop_weapons)
 	var boss := _boss()
@@ -322,10 +322,10 @@ func test_boss_drop() -> void:
 	_hit(boss, _commander)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(rs.get_durability(&"frost") == 39, "the killing blow on the boss wears the old weapon")
+	assert_true(rs.get_durability(&"frost") == 19, "the killing blow on the boss wears the old weapon")
 	assert_true(rs.dropped_weapons == [expected] and rs.equipped_weapon == &"frost", "the new weapon is on the ground")
 	rs.take_dropped_weapon(expected)
-	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 40 and rs.weapon_swap_cd == 0.0,
+	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 20 and rs.weapon_swap_cd == 0.0,
 			"the new weapon is in hand, full, without a cooldown")
 	assert_true(_cleared == [5], "the boss as last unit: the wave is cleared")
 	boss.free()
@@ -334,7 +334,7 @@ func test_boss_drop() -> void:
 
 	rs = _new_run([&"frost"])
 	rs.mode = rs.mode.duplicate()
-	rs.mode.sword_drop_chance = 1.0
+	rs.mode.first_sword_boss = 1
 	wm = _boss_wave(2)
 	boss = _boss()
 	var escort := _enemy()
@@ -506,11 +506,11 @@ func test_panel_under_pause() -> void:
 	base_row.pressed.emit()
 	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "a row equips under the panel pause")
 	var durability := swift_row.get_node("%DurabilityLabel") as Label
-	assert_true((base_row.get_node("%DurabilityLabel/Endless") as TextureRect).visible and durability.text == "0/40", "the rows show durability")
+	assert_true((base_row.get_node("%DurabilityLabel/Endless") as TextureRect).visible and durability.text == "0/20", "the rows show durability")
 	assert_true(swift_row.find_child("RepairButton", true, false) == null, "the panel has no repair button: the smithy repairs")
 	assert_true(rs.repair_weapon(&"swift") and rs.mithril == 1, "a repair works under the panel pause")
 	panel.refresh()
-	assert_true(durability.text == "10/40", "the row follows the repair")
+	assert_true(durability.text == "10/20", "the row follows the repair")
 	var sweep := (hud.find_child("WeaponSwapCell", true, false) as WeaponSwapCell).get_node("%Sweep") as CooldownSweep
 	await get_tree().process_frame
 	await get_tree().process_frame

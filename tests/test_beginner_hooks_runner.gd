@@ -514,8 +514,8 @@ func test_weapon_durability() -> void:
 	var told: Array = []
 	var listen := func(id: StringName, value: int, max_value: int) -> void: told.append([id, value, max_value])
 	EventBus.weapon_durability_changed.connect(listen)
-	rs.set_weapon_durability(&"burn", 20)
+	rs.set_weapon_durability(&"burn", 5)
 	EventBus.weapon_durability_changed.disconnect(listen)
-	assert_true(rs.get_durability(&"burn") == 20 and told == [[&"burn", 20, 40]], "The weapon is worn to 20/40 and the HUD is told")
+	assert_true(rs.get_durability(&"burn") == 5 and told == [[&"burn", 5, 20]], "The weapon is worn to 5/20 and the HUD is told")
 	rs.free()
 #endregion
