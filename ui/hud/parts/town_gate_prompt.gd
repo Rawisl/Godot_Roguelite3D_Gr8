@@ -42,7 +42,7 @@ func _update() -> void:
 	var spot := area.gate.global_position
 	var feet := commander.global_position
 	var reach := area.inside_gate_range if town.in_town else area.outside_gate_range
-	# The gate only opens in PREP or after a flag called early, so otherwise nothing points at it.
+	# Nothing points at the gate while it is shut behind a commander that just went out.
 	# Close by, the gate is in view and needs no pointer.
 	if town.gate_refusal() != TownState.REASON_NONE or Vector2(spot.x - feet.x, spot.z - feet.z).length() <= reach:
 		return

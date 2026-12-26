@@ -242,7 +242,8 @@ func _ready() -> void:
 	# A lesson that came in an earlier run of this account does not come again.
 	_mithril_given = is_learned(BeginnerSteps.GIFT_MITHRIL)
 	_potion_given = is_learned(BeginnerSteps.GIFT_POTION)
-	_broken_told = is_learned(BeginnerSteps.BROKEN_WEAPON)
+	# A broken weapon only brings the Recall Scroll, so without the scroll there is nothing to hand over.
+	_broken_told = is_learned(BeginnerSteps.BROKEN_WEAPON) or not GameConfig.recall_scroll_enabled
 	_smithy_told = is_learned(BeginnerSteps.GIFT_SMITHY)
 
 
@@ -781,6 +782,8 @@ func _finish_practice() -> void:
 
 func _advance_practice() -> bool:
 	match [practice, step]:
+		[&"trade", BeginnerSteps.BUY_POTIONS] when not GameConfig.recall_scroll_enabled:
+			_go(BeginnerSteps.DRINK)
 		[&"trade", BeginnerSteps.BUY_SCROLL]:
 			_go(BeginnerSteps.DRINK)
 		[&"trade", BeginnerSteps.DRINK]:
@@ -788,6 +791,8 @@ func _advance_practice() -> bool:
 			_go(BeginnerSteps.DRINK_PAUSE)
 		[&"trade", BeginnerSteps.DRINK_PAUSE]:
 			_go(BeginnerSteps.SECOND_DRINK)
+		[&"trade", BeginnerSteps.SECOND_DRINK] when not GameConfig.recall_scroll_enabled:
+			_go(BeginnerSteps.WALL_DAMAGE)
 		[&"trade", BeginnerSteps.SECOND_DRINK]:
 			stage.town().leave()
 			_go(BeginnerSteps.READ_SCROLL)
@@ -1266,7 +1271,7 @@ func _land_gift() -> void:
 func _on_durability_changed(weapon_id: StringName, value: int, max_value: int) -> void:
 	if _broken == &"" and max_value > 0 and value <= 0 and practice.is_empty():
 		_broken = weapon_id
-		# With the Recall Scroll handed over in an earlier run only the arrow is left to come.
+		# With the Recall Scroll handed over in an earlier run, or out of the game, only the arrow is left to come.
 		if _broken_told and not is_learned(BeginnerSteps.LESSON_REPAIRED):
 			_smithy_card_shown = true
 
@@ -1673,8 +1678,8 @@ func _go(next: StringName) -> void:
 			wave_manager.clock_held = false
 			# Got this far in an earlier run: the opening clock runs on as in any run, the gate stays open.
 			if not (practice.is_empty() and _opens_as_usual):
-				# In combat practice the commander must be able to leave town after reviving.
-				stage.hold_gate(practice != &"combat")
+				# A real run and combat practice let the commander in and out from here on.
+				stage.hold_gate(practice not in [&"", &"combat"])
 				if practice == &"combat":
 					_wait_for_wave_button()
 				wave_manager.restart_prep_clock(7.0 if practice == &"combat" else data.first_wave_countdown)
@@ -1797,6 +1802,7 @@ func _go(next: StringName) -> void:
 			_handed.append_array([BeginnerSteps.GIFT_DASH, BeginnerSteps.GIFT_BATTLE_CRY])
 			stage.dismiss_siege()
 			# From here on the waves are called as in a real run, and everything can be lost.
+			stage.hold_gate(false)
 			stage.stop_scene()
 			stage.free_roam()
 			stage.unfreeze()
@@ -1931,9 +1937,9 @@ func needs(item: StringName) -> int:
 
 func _shopping_price() -> int:
 	var price := 0
-	for item in TownSupplies.ITEMS:
+	for item in TownSupplies.items():
 		price += TownSupplies.price(item) * needs(item)
-	if step == BeginnerSteps.BUY_POTIONS and stage.supplies().scrolls == 0:
+	if GameConfig.recall_scroll_enabled and step == BeginnerSteps.BUY_POTIONS and stage.supplies().scrolls == 0:
 		# The whole list is in the purse from the start, the scroll of the next step too.
 		price += TownSupplies.price(TownSupplies.SCROLL)
 	return price

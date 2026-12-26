@@ -80,7 +80,7 @@ func _ready() -> void:
 	if PhoneInput.enabled or trade_lesson:
 		_close_hint.get_parent().hide()
 	if shop:
-		for item in TownSupplies.ITEMS:
+		for item in TownSupplies.items():
 			var row := _add_row(item, [&"Buy"])
 			var key := "" if trade_lesson and PhoneInput.enabled else key_text(ITEM_KEYS.get(item, &""))
 			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key)

@@ -8,6 +8,7 @@ const POTION := &"potion"
 const SCROLL := &"scroll"
 const FULL_REPAIR := &"full_repair"
 const ITEMS: Array[StringName] = [POTION, SCROLL, FULL_REPAIR]
+const ITEMS_WITHOUT_SCROLL: Array[StringName] = [POTION, FULL_REPAIR]
 
 const BLOCK_NONE := &""
 const BLOCK_UNAVAILABLE := &"UNAVAILABLE"
@@ -60,6 +61,11 @@ func reset() -> void:
 
 
 #region Shop
+## What the shop sells, in order.
+static func items() -> Array[StringName]:
+	return ITEMS if GameConfig.recall_scroll_enabled else ITEMS_WITHOUT_SCROLL
+
+
 static func price(item: StringName) -> int:
 	match item:
 		POTION:
@@ -93,7 +99,7 @@ func block_reason(item: StringName) -> StringName:
 
 ## Pays and hands over the item. The full repair is done at once.
 func buy(item: StringName) -> bool:
-	if not ITEMS.has(item) or block_reason(item) != BLOCK_NONE:
+	if not items().has(item) or block_reason(item) != BLOCK_NONE:
 		return false
 	if not _gold().try_spend(price(item)):
 		return false
@@ -123,7 +129,8 @@ func give_scroll() -> void:
 
 func give_practice_supplies() -> void:
 	potions = mini(potions + 2, GameConfig.potion_max_carry)
-	scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)
+	if GameConfig.recall_scroll_enabled:
+		scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)
 	_changed()
 
 
@@ -165,6 +172,8 @@ func is_casting() -> bool:
 
 ## Starts reading a scroll. The scroll is spent only when the cast ends.
 func start_cast() -> bool:
+	if not GameConfig.recall_scroll_enabled:
+		return false
 	if (scrolls <= 0 and not free_scrolls) or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
 	if _commander.is_stunned or _commander.is_dodging:
