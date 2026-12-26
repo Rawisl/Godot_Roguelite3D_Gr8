@@ -22,6 +22,10 @@ func _ready() -> void:
 	EventBus.hazard_trial_exited.connect(_set_locked.bind(false).unbind(5))
 	_potion.pressed.connect(_use.bind(TownSupplies.POTION))
 	_scroll.pressed.connect(_use.bind(TownSupplies.SCROLL))
+	_scroll.visible = GameConfig.recall_scroll_enabled
+	if not _scroll.visible and not PhoneInput.enabled:
+		# The potion alone keeps to the corner of the screen.
+		alignment = BoxContainer.ALIGNMENT_END
 	# Phones have no H and X keys: the slots are touched instead.
 	if PhoneInput.enabled:
 		for slot: SupplySlot in [_potion, _scroll]:

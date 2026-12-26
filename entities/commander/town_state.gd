@@ -6,7 +6,7 @@ extends Node
 
 ## Gate refusals. The gate prompt hides on any of them.
 const REASON_NONE := &""
-const REASON_WAVE := &"hud.town.locked"
+const REASON_COOLDOWN := &"hud.town.locked"
 const REASON_UNAVAILABLE := &"UNAVAILABLE"
 const STATE_PREP := &"PREP"
 ## A walking commander is taken through the gate once this far past its line,
@@ -21,6 +21,8 @@ var crossed_on_foot: bool = false
 var gate_held: bool = false
 ## The survival challenge keeps the gate open to the arena at every moment.
 var challenge_open: bool = false
+## Game seconds until the gate, shut behind the commander as it went out, opens again.
+var reopen_left: float = 0.0
 
 var _commander: CharacterBody3D
 ## Game seconds of the landing animation still to run; no input is taken meanwhile.
@@ -35,6 +37,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_landing_left = maxf(0.0, _landing_left - delta)
+	reopen_left = maxf(0.0, reopen_left - delta)
 	_walk_through_gate()
 
 
@@ -89,14 +92,7 @@ func gate_refusal() -> StringName:
 		return REASON_UNAVAILABLE if is_landing() else REASON_NONE
 	if _commander.is_stunned:
 		return REASON_UNAVAILABLE
-	return REASON_NONE if is_open_to_arena() else REASON_WAVE
-
-
-## A flag called early opens the gate until shortly after the next flag starts (GameConfig.town_gate_linger); once
-## inside, the commander may stay and shop for as long as it likes while that flag runs.
-func _flag_called_early() -> bool:
-	var manager := get_tree().get_first_node_in_group(&"wave_manager")
-	return manager != null and manager.has_method(&"is_town_call_open") and manager.is_town_call_open()
+	return REASON_NONE if is_open_to_arena() else REASON_COOLDOWN
 
 
 ## True while the gate lets the commander through from its side: the barrier is down. Unlike
@@ -107,9 +103,10 @@ func is_gate_open() -> bool:
 	return in_town or is_open_to_arena()
 
 
-## True while anyone may walk in from the arena: between waves, or once a flag is called early.
+## True while the commander may walk in from the arena: at any time, wave or not, except for a moment
+## after it went out.
 func is_open_to_arena() -> bool:
-	return not gate_held and (challenge_open or _commander.get_wave_state() == STATE_PREP or _flag_called_early())
+	return not gate_held and (challenge_open or reopen_left <= 0.0)
 
 
 ## True when the commander stands where the gate can be used from its side.
@@ -145,7 +142,8 @@ func enter(at: Vector3, on_foot: bool = false) -> void:
 	_announce(on_foot)
 
 
-## Back to the arena: on a free spot in front of the gate, or where it is when it walked out.
+## Back to the arena: on a free spot in front of the gate, or where it is when it walked out. The gate
+## shuts behind it for GameConfig.town_gate_cooldown.
 func leave(on_foot: bool = false) -> void:
 	if not in_town:
 		return
@@ -157,6 +155,7 @@ func leave(on_foot: bool = false) -> void:
 		_commander.velocity = Vector3.ZERO
 	in_town = false
 	_landing_left = 0.0
+	reopen_left = GameConfig.town_gate_cooldown
 	_commander.refresh_aura()
 	_announce(on_foot)
 
@@ -180,6 +179,7 @@ func clamp_position() -> void:
 func reset() -> void:
 	_landing_left = 0.0
 	challenge_open = false
+	reopen_left = 0.0
 	if not in_town:
 		return
 	in_town = false

@@ -42,8 +42,6 @@ var cycle_elapsed: float = 0.0
 var _cycle_active: bool = false
 var _flag_spawned: Dictionary[int, int] = {}
 var _early_called_for: int = 0
-## Game seconds the town gate still stays open for the early call that brought the running wave.
-var _town_linger: float = 0.0
 ## Latest wave whose PREP reward (prestige and heals) was paid, by a clean map or a flag called early.
 var _prep_reward_wave: int = 0
 ## Cycle background stream (see _tick_cycle_stream).
@@ -967,8 +965,6 @@ func _mark_wave_started(wave_num: int) -> bool:
 	_boss_instance = null
 	_set_pending_boss(wave_num if is_boss_wave(wave_num) else 0)
 	wave_elapsed = 0.0
-	var called_early := _early_called_for != 0 and _early_called_for == wave_num - 1
-	_town_linger = GameConfig.town_gate_linger if called_early else 0.0
 	if is_boss_wave(wave_num) or _is_guided_wave(wave_num):
 		_cycle_active = false
 		_set_clock(Clock.NONE, 0.0)
@@ -1007,7 +1003,6 @@ func _tick_clock(delta: float) -> void:
 		return
 	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
-	_town_linger = maxf(0.0, _town_linger - delta)
 	var held: bool = clock_held or wait_for_early_call or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
 		if _clock == Clock.WAVE:
@@ -1063,12 +1058,6 @@ func _can_call_next_wave() -> bool:
 ## next flag or the boss starts.
 func is_flag_called_early() -> bool:
 	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
-
-
-## Whether an early call holds the town gate open: from the call until GameConfig.town_gate_linger seconds into the
-## flag or the boss wave it called.
-func is_town_call_open() -> bool:
-	return is_flag_called_early() or _town_linger > 0.0
 
 
 ## True when normal waves run on the 5-minute cycle instead of their own clocks.

@@ -768,7 +768,6 @@ Choáng của hai thẻ dùng chung luật miễn nhiễm 3 s sau mỗi lần ch
 | Gọi wave sau | `cycle_clear_ratio` -> `cycle_call_left` | chết 90% | còn 5 con (Điểm hắc ám 3); trước boss phải hết quân bỏ qua chỉ huy |
 | Chờ trước wave gọi sớm | `cycle_early_warning` | 6 giây | 3 giây |
 | Dòng quân nhả lẻ | `cycle_trickle_chance` | 0.2 | 0 |
-| Cổng thành | `town_gate_linger` (mới) | đóng khi wave sau ra | mở thêm 6 giây |
 
 - Boss ở waves 7-15 ít máu hơn trước khoảng một nửa. Đó là cái giá của luật 10%: thêm quân mà giữ máu cũ thì wave boss khó gấp 2-3 lần wave bên cạnh.
 - `boss_hp_scale` dùng chung cho campaign, endless (waves 1-18), nightmare và Điểm hắc ám; Vực Băng có danh sách riêng, không đổi.

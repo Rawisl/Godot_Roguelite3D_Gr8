@@ -153,8 +153,6 @@ func _run_checks() -> void:
 		and TutorialService.index_of(_service.step) == TutorialService.index_of(TutorialService.STALLS),
 		"market: the open shop runs its parts within the same step and stays open")
 	EventBus.supplies_changed.emit(1, 0)
-	_expect(_service.step == TutorialService.BUY_SCROLL, "market: then buy the scroll")
-	EventBus.supplies_changed.emit(1, 1)
 	_expect(_service.step == TutorialService.STALLS and _service.stall_finished(TownArea.STALL_SHOP),
 		"market: a stall done goes back to the stalls left")
 	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
@@ -168,20 +166,14 @@ func _run_checks() -> void:
 	_service._mark(TutorialService.REPAIR_BROKEN)
 	_expect(_service.step == TutorialService.DONE, "market: both stalls done end the lesson")
 
-	# The Fortress lesson: mend it, drink, go back by scroll.
+	# The Fortress lesson: mend it, then drink.
 	_new_run(true, &"fortress")
 	_expect(_service.step == TutorialService.REPAIR_FORTRESS and _visible_chips() == 1, "fortress: mend the Fortress with Mithril first")
 	_service._mark(&"fortress_repaired")
 	_expect(_service.step == TutorialService.USE_POTION and _visible_chips() == 1, "fortress: then drink the potion")
 	EventBus.town_state_changed.emit(true)
 	EventBus.potion_used.emit()
-	EventBus.supplies_changed.emit(0, 1)
-	_expect(_service.step == TutorialService.USE_SCROLL and _hint._where.text == tr(&"tutorial.use_scroll.where_inside"),
-		"fortress: then the scroll, first sent out of the quarter")
-	EventBus.town_state_changed.emit(false)
-	_expect(_hint._where.text == tr(&"tutorial.use_scroll.where"), "fortress: outside, the hint says to read it")
-	EventBus.scroll_travel_arrived.emit()
-	_expect(_service.step == TutorialService.DONE and not _hint.visible, "fortress: the recall ends the lesson")
+	_expect(_service.step == TutorialService.DONE and not _hint.visible, "fortress: the potion ends the lesson, with no scroll step")
 
 	# Doing a later step early skips it when its turn comes.
 	_new_run(true)

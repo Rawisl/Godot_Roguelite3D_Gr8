@@ -1029,7 +1029,7 @@ func _walk_to(goal: Vector3, delta: float) -> void:
 
 
 ## With no emergency repair left, a trip into the quarter for the shop's full repair while the gate is
-## open (PREP or a flag called early) and the gold allows. True while it is on the way.
+## open and the gold allows. True while it is on the way.
 func _go_buy_full_repair(delta: float) -> bool:
 	var supplies := _supplies()
 	var town := _commander.get(&"town_state") as TownState

@@ -6,9 +6,8 @@ extends Node3D
 ## The Fortress body stays whole, so enemies and their attacks meet the same wall as ever. It reaches
 ## a few metres out from the wall that is seen, so the commander ignores it: what stops it is the
 ## level's own city wall, which leaves the gateway open, and the unseen barrier across the gateway
-## while TownState.is_gate_open() says no. What is seen is the timber doors: they stand open between
-## waves and shut when one starts, and during a wave they swing open only for a commander inside
-## walking up to them.
+## while TownState.is_gate_open() says no. What is seen is the timber doors: they stand open, wave or
+## not, and shut behind a commander that went out until TownState.reopen_left has run out.
 
 ## Collision layer only the commander reads ("town_gate").
 const LAYER := 1 << 8
@@ -23,7 +22,7 @@ const REACH := 2.0
 const BARRIER_GAP := 0.01
 ## Game seconds the doors take to swing.
 const SWING_SECONDS := 0.45
-## How near the line a commander inside brings the doors open during a wave.
+## How near the line a commander inside brings the doors open while they are shut to the arena.
 const OPEN_REACH := 4.5
 
 ## Half the width of the gateway.
@@ -156,9 +155,8 @@ func _adopt_commander() -> void:
 	commander.add_collision_exception_with(fortress)
 	commander.collision_mask |= LAYER
 	_commander = commander
-	# The barrier moves with the wave the moment it changes, ahead of the commander's next step.
-	# Connected after the commander's own handler, so it reads the new wave state.
-	EventBus.state_changed.connect(_update_barrier.unbind(2))
+	# The barrier moves the moment the commander goes in or out, ahead of its next step.
+	EventBus.town_state_changed.connect(_update_barrier.unbind(1))
 
 
 func _build_barrier() -> void:
