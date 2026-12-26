@@ -24,11 +24,8 @@ extends Resource
 ## warm-up makes one out of the tree, runs _ready() and draws what it built.
 @export var code_built_scripts: PackedStringArray = []
 ## Beginnings of paths held back from the boot and first-run warm-up: what only shows from wave 6
-## on. LateWarmup draws them later in the run, out of sight. Preloading still loads them.
+## on. LateWarmup draws them behind the card of the first run. Preloading still loads them.
 @export var deferred_paths: PackedStringArray = []
-## For each deferred path, the boss wave whose intro draws it while the splash holds still, before
-## the wave that first sends it. A path with no entry here goes with the first boss intro.
-@export var intro_waves: PackedInt32Array = []
 ## Maps with files of their own, held back too. See RunWarmup.
 @export var run_warmups: Array[RunWarmup] = []
 
@@ -54,9 +51,6 @@ extends Resource
 @export var map_files: Dictionary[StringName, PackedStringArray] = {}
 
 const SKILL_FOLDERS: Array[String] = ["res://art/materials/", "res://art/shaders/"]
-
-## Boss wave whose intro draws paths with no intro_waves entry.
-const FIRST_INTRO_WAVE := 5
 
 
 func skips(path: String) -> bool:
@@ -103,31 +97,12 @@ func shader_parts(shaders_per_part := 3) -> Array[ShaderWarmupList]:
 	return parts
 
 
-## Boss wave whose intro draws the deferred path at index i.
-func intro_wave_of(i: int) -> int:
-	return intro_waves[i] if i < intro_waves.size() else FIRST_INTRO_WAVE
-
-
-## Every boss wave whose intro draws something, lowest first.
-func intro_wave_list() -> Array[int]:
-	var waves: Array[int] = []
-	for i in deferred_paths.size():
-		var wave := intro_wave_of(i)
-		if not wave in waves:
-			waves.append(wave)
-	waves.sort()
-	return waves
-
-
 ## The deferred files as small lists of their own, in deferred_paths order, each one scene or up to
-## shaders_per_part shader files: those the intro of boss wave intro_wave draws, or all with -1.
-func deferred_parts(intro_wave := -1, shaders_per_part := 3) -> Array[ShaderWarmupList]:
+## shaders_per_part shader files.
+func deferred_parts(shaders_per_part := 3) -> Array[ShaderWarmupList]:
 	var parts: Array[ShaderWarmupList] = []
 	var files := _listed_files()
-	for i in deferred_paths.size():
-		if intro_wave >= 0 and intro_wave_of(i) != intro_wave:
-			continue
-		var start := deferred_paths[i]
+	for start in deferred_paths:
 		for path in code_built_scripts:
 			if path.begins_with(start) and not skips(path):
 				var built := ShaderWarmupList.new()

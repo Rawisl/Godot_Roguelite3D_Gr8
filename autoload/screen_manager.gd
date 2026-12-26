@@ -60,7 +60,7 @@ var _boot_warmed_shadow := -1
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
 var _hazard_shaders_warmed := false
-## Draws the list's deferred files (what only shows from wave 6 on) later in the run. See LateWarmup.
+## Draws the list's deferred files (what only shows from wave 6 on) as a run opens. See LateWarmup.
 var late_warmup: LateWarmup
 ## On while the Web boot's menu list (ShaderWarmupList.menu_paths) is still to be drawn.
 var _menu_warm_left := false
@@ -319,8 +319,6 @@ func _warm_shaders(scene_path: String) -> void:
 		_menu_warm_left = false
 	# What the first fight shows the first time, played for real under the fade (RunRehearsal).
 	await _rehearse()
-	if late_warmup != null:
-		await late_warmup.on_run_opened()
 
 
 ## Lets a scene that has just opened behind the loading screen be drawn a little at a time: what brings a

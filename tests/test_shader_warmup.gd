@@ -647,14 +647,13 @@ func test_hook_runs_once_for_the_run() -> void:
 	stage.queue_free()
 
 
-## Deferred files leave the boot list and come back as small parts, each with its boss intro.
+## Deferred files leave the boot list and come back as small parts.
 func test_deferred_parts() -> void:
 	var list := ShaderWarmupList.new()
 	list.scene_folders = PackedStringArray(["res://entities/enemy"])
 	list.shader_folders = PackedStringArray(["res://art/materials"])
 	list.deferred_paths = PackedStringArray(["res://entities/enemy/undead.tscn", "res://art/materials/undead_",
 			"res://entities/enemy/captain.tscn", "res://art/materials/necro_"])
-	list.intro_waves = PackedInt32Array([5, 5, 10])
 	var found := ShaderWarmup.collect(list)
 	var paths := {}
 	for material in found["materials"]:
@@ -664,28 +663,14 @@ func test_deferred_parts() -> void:
 	_check(paths.has("res://art/materials/bomb_glow.tres"), "deferred_parts: the rest of the folder stays")
 	for node in found["sprites"] + found["particles"]:
 		node.free()
-	_check(list.intro_wave_list() == [5, 10], "deferred_parts: a path with no wave goes with the first intro")
-	var first: Array = []
-	for part in list.deferred_parts(5):
-		first.append_array(Array(part.scenes) + Array(part.shader_files))
-	_check(first.has("res://entities/enemy/undead.tscn") and first.has("res://art/materials/undead_ring.tres")
-			and first.has("res://art/materials/necro_star.tres") and not first.has("res://entities/enemy/captain.tscn"),
-			"deferred_parts: the first intro takes its own paths")
-	var second: Array = []
-	for part in list.deferred_parts(10):
-		second.append_array(Array(part.scenes) + Array(part.shader_files))
-	_check(second == ["res://entities/enemy/captain.tscn"], "deferred_parts: a later intro takes only its own")
 	var small := true
 	var all: Array = []
-	for part in list.deferred_parts(-1, 3):
+	for part in list.deferred_parts(3):
 		small = small and part.scenes.size() + part.shader_files.size() <= 3 and (part.scenes.is_empty() or part.shader_files.is_empty())
 		all.append_array(Array(part.scenes) + Array(part.shader_files))
 	_check(small, "deferred_parts: each part is one scene or up to three shader files")
 	_check(all[0] == "res://entities/enemy/undead.tscn" and all.has("res://entities/enemy/captain.tscn"),
-			"deferred_parts: -1 gives every part in the list's order")
-	var web_waves := WEB_LIST.intro_wave_list()
-	_check(WEB_LIST.intro_waves.size() == WEB_LIST.deferred_paths.size() and web_waves.all(func(w: int) -> bool: return w % 5 == 0),
-			"deferred_parts: every web path names a boss wave")
+			"deferred_parts: every part comes in the list's order")
 
 
 ## The Web boot list leaves the menu paths out and menu_list() holds just them, less deferred ones.
@@ -705,7 +690,7 @@ func test_menu_list() -> void:
 	_check(menu.shader_files.has("res://art/materials/weapon_particle_add.tres")
 			and not menu.shader_files.has("res://art/materials/undead_bone.tres")
 			and not menu.shader_files.has("res://art/materials/bomb_glow.tres"),
-			"menu_list: only the menu paths, the deferred ones left to the boss intros")
+			"menu_list: only the menu paths, the deferred ones left to the first run")
 	list.card_paths = PackedStringArray(["res://art/materials/weapon_particle"])
 	var card := list.card_list()
 	_check(card.shader_files.has("res://art/materials/weapon_particle_add.tres")
@@ -851,73 +836,43 @@ func test_damage_numbers_warm_up() -> void:
 	layer.queue_free()
 
 
-## LateWarmup draws nothing outside boss intros, each intro's parts while it holds, a skipped
-## intro's parts at the next one, and everything passed at once for a run opened later.
+## LateWarmup draws every deferred file once, as the first run opens, so no boss intro stops for it.
 func test_late_warmup() -> void:
 	var list := ShaderWarmupList.new()
 	list.shader_folders = PackedStringArray(["res://art/materials"])
 	list.deferred_paths = PackedStringArray(["res://art/materials/undead_", "res://art/materials/necro_", "res://art/materials/knight_glow"])
-	list.intro_waves = PackedInt32Array([5, 10, 15])
 	var late := LateWarmup.new()
 	late.list = list
 	late.view_parent = self
+	late.waves_cleared_override = 0
 	add_child(late)
 	var drawn: Array = []
 	var views := [0]
 	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
 	late.view_opened.connect(func() -> void: views[0] += 1)
-	late.waves_cleared_override = 5
-	EventBus.state_changed.emit(&"PREP", &"BOSS_COMBAT")
-	for i in 10:
-		await get_tree().process_frame
-	_check(drawn.is_empty(), "late_warmup: nothing in the PREP after a boss")
-	late.waves_cleared_override = 4
-	# No intro running: the fight is in view, so nothing is drawn and the wave waits.
-	EventBus.boss_intro_started.emit(&"bulwark", 5)
-	await get_tree().create_timer(1.5, true, false, true).timeout
-	_check(drawn.is_empty() and not TimeManager.has_pause_reason(TimeManager.REASON_WARMUP),
-			"late_warmup: nothing is drawn once the intro is over")
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 5)
-	var deadline := Time.get_ticks_msec() + 5000
-	var held := false
-	while drawn.size() < 2 and Time.get_ticks_msec() < deadline:
-		held = held or TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
-		await get_tree().process_frame
-	_check(drawn.has("res://art/materials/undead_bone.tres") and not drawn.has("res://art/materials/necro_star.tres"),
-			"late_warmup: a boss intro draws its own parts")
-	_check(held, "late_warmup: the intro is held while its parts draw")
-	await _end_intro()
-	late.waves_cleared_override = 14
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 15)
-	deadline = Time.get_ticks_msec() + 10000
-	while not drawn.has("res://art/materials/knight_glow.tres") and Time.get_ticks_msec() < deadline:
-		await get_tree().process_frame
-	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.has("res://art/materials/knight_glow.tres"),
-			"late_warmup: a later intro catches up one that was skipped")
-	await _end_intro()
-	var count := drawn.size()
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"bulwark", 15)
-	await get_tree().create_timer(1.5, true, false, true).timeout
-	_check(drawn.size() == count, "late_warmup: each file is drawn once")
-	await _end_intro()
+	_check(not await _intro_was_held(&"bulwark", 5) and drawn.is_empty(), "late_warmup: a boss intro draws nothing and is not held")
+	await late.on_map_opened()
+	_check(drawn.has("res://art/materials/undead_bone.tres") and drawn.has("res://art/materials/necro_wave.tres")
+			and drawn.has("res://art/materials/knight_glow.tres"), "late_warmup: a run opens with every deferred file drawn")
 	_check(views[0] > 1 and late.get_child_count() == 0 and get_tree().root.find_children("LateWarmupView", "", true, false).is_empty(),
 			"late_warmup: each part has its hidden view, gone once drawn")
+	var count := drawn.size()
+	await late.on_map_opened()
+	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
-	var reopened := LateWarmup.new()
-	reopened.list = list
-	reopened.view_parent = self
-	reopened.waves_cleared_override = 12
-	add_child(reopened)
-	var caught: Array = []
-	reopened.part_drawn.connect(func(part: ShaderWarmupList) -> void: caught.append_array(part.shader_files))
-	await reopened.on_run_opened()
-	_check(caught.has("res://art/materials/undead_bone.tres") and caught.has("res://art/materials/necro_wave.tres")
-			and not caught.has("res://art/materials/knight_glow.tres"), "late_warmup: a recovered run draws the intros it passed")
-	reopened.queue_free()
 	await test_late_warmup_stuck_part(list)
+
+
+## Runs one boss intro; whether a warm-up held it.
+func _intro_was_held(boss_id: StringName, wave: int) -> bool:
+	var held := [false]
+	var watch := func() -> void: held[0] = held[0] or TimeManager.has_pause_reason(TimeManager.REASON_WARMUP)
+	get_tree().process_frame.connect(watch)
+	TimeManager.begin_boss_intro()
+	EventBus.boss_intro_started.emit(boss_id, wave)
+	await _end_intro()
+	get_tree().process_frame.disconnect(watch)
+	return held[0]
 
 
 ## A map's own files: the longest beginning decides between its opening and a boss, and two bosses may share a file.
@@ -1003,9 +958,7 @@ func test_bosses_drawn_ahead() -> void:
 	await _end_intro()
 	_check(drawn.has("res://art/materials/necro_wave.tres") and not drawn.has("res://art/materials/knight_glow.tres"),
 			"bosses_ahead: an intro draws the next boss")
-	TimeManager.begin_boss_intro()
-	EventBus.boss_intro_started.emit(&"third", 15)
-	await _end_intro()
+	_check(await _intro_was_held(&"third", 15), "bosses_ahead: an intro is held while a boss is drawn")
 	_check(drawn.has("res://art/materials/knight_glow.tres"), "bosses_ahead: an intro draws its own boss when nothing drew it ahead")
 	_check(drawn.count("res://art/materials/necro_star.tres") == 1, "bosses_ahead: a file two bosses share is drawn once")
 	var count := drawn.size()
@@ -1017,6 +970,10 @@ func test_bosses_drawn_ahead() -> void:
 ## A part whose warm-up never finishes is given up after part_timeout: the hold is let go and
 ## the boss intro ends.
 func test_late_warmup_stuck_part(list: ShaderWarmupList) -> void:
+	var run := RunWarmup.new()
+	run.mode = GameModeData.of_run(get_tree()).id
+	run.bosses = {&"bulwark": PackedStringArray(["res://art/materials/knight_glow"])}
+	list.run_warmups = [run]
 	var stuck := StuckLateWarmup.new()
 	stuck.list = list
 	stuck.view_parent = self
