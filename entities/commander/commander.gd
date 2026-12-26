@@ -345,6 +345,9 @@ var _hit_move_lock_left: float = 0.0
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
 var _shift_duration: float = 0.0
+## The last blow being struck leaps, and the game seconds until it leaves the ground: only then does it move ahead.
+var _blow_leaps := false
+var _take_off_left := 0.0
 ## Game seconds a swing step takes.
 const SWORD_STEP_DURATION: float = 0.18
 ## Metres every swing steps forward along the aim, even with the enemy already in reach.
@@ -611,9 +614,14 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## True while a dodge or a skill with iframes is running: nothing but TRUE damage lands.
+## True while a dodge, a skill with iframes or a leaping last blow is running: nothing but TRUE damage lands.
 func has_iframe() -> bool:
-	return is_dodging or _cast_iframe
+	return is_dodging or _cast_iframe or _is_leaping()
+
+
+## A last blow whose clip leaps (take_off) is still on its way to the ground.
+func _is_leaping() -> bool:
+	return _blow_leaps and is_attacking and not _has_struck
 
 
 ## Nothing outside can hurt or target the commander in the fortress quarter.
@@ -898,9 +906,9 @@ func _physics_grabbed(camera: Camera3D) -> void:
 		_anim_player.play(ANIM_IDLE, 0.2)
 
 
-## A boss takes hold of the commander. False when it cannot: down, in town or mid dodge.
+## A boss takes hold of the commander. False when it cannot: down, in town, mid dodge or mid leap.
 func grab(grabber: Node) -> bool:
-	if is_dead or is_grabbed() or is_untouchable() or is_dodging or _cast_iframe or is_hazard_held():
+	if is_dead or is_grabbed() or is_untouchable() or has_iframe() or is_hazard_held():
 		return false
 	if is_attacking:
 		_interrupt_attack()
@@ -985,7 +993,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _dodge_cooldown_timer == 0.0 or ceili(prev_cd) != ceili(_dodge_cooldown_timer):
 			EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
 	_dodge_trail.set_active(_dodge_recovering())
-	_foot_dust.set_moving(not is_dead and is_on_floor() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
+	_foot_dust.set_moving(not is_dead and is_on_floor() and not _is_leaping() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
 
 	if _battle_cry_cd_timer > 0.0:
 		var prev_cd := _battle_cry_cd_timer
@@ -1003,6 +1011,10 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 			_end_skill()
 
 	if is_attacking and not _has_struck:
+		if _take_off_left > 0.0:
+			_take_off_left -= delta
+			if _take_off_left <= 0.0:
+				_start_shift(_attack_strike_dir, _equipped_weapon_data.get_param(&"leap_distance"), _strike_timer)
 		if _windup_left > 0.0:
 			_windup_left -= delta
 			if _windup_left <= 0.0:
@@ -1082,6 +1094,9 @@ func _command_busy_left(command: StringName) -> float:
 	if is_attacking and command != &"dodge" and not _is_instant_command(command):
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
+	if command == &"dodge" and _is_leaping():
+		# Up in the air nothing can hit it anyway; it rolls off once it is down.
+		left = maxf(left, _strike_timer)
 	if skill_runner != null and _is_skill_command(command):
 		left = maxf(left, skill_runner.get_wait_left(_skill_slot(command)))
 	if command == &"attack":
@@ -2233,7 +2248,7 @@ func _start_attack(hit_index: int) -> void:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
 	# A last blow of a sword's own keeps the time of the plain one; its clip only settles for longer, or runs slower
-	# (pace). A swing of its own brings its length and its contact with it.
+	# (pace). A swing of its own brings its length and its contact with it, and so does a last blow that leaps.
 	var clip := COMBO_LIBRARY.get_animation(COMBO_ANIM_CLIPS[hit_index - 1])
 	var contact: float = CONTACT[hit_index - 1]
 	var own_clip := _swing_clip(hit_index)
@@ -2244,6 +2259,8 @@ func _start_attack(hit_index: int) -> void:
 	var weight := minf(_weapon_attack_speed(), 1.0)
 	_windup_left = 0.0
 	_follow_left = 0.0
+	_blow_leaps = has_own and hit_index == FINISHER and _anim_player.get_animation(own_clip).has_meta(&"take_off")
+	_take_off_left = 0.0
 	if hit_index == FINISHER:
 		var rate := (stats.attack_interval if stats != null else 0.45) / maxf(interval, 0.01)
 		_cut_from = TRAIL.FINISHER_SWEEP_START
@@ -2256,6 +2273,14 @@ func _start_attack(hit_index: int) -> void:
 		_windup_left /= COMBO_PLAYBACK_SPEED
 		_swing_speed *= COMBO_PLAYBACK_SPEED
 		_strike_timer = _windup_left + (contact - _cut_from) / _swing_speed
+		if _blow_leaps:
+			var leap := _anim_player.get_animation(own_clip)
+			var after := _attack_timer - _strike_timer
+			_windup_left = 0.0
+			_swing_speed = rate / weight
+			_take_off_left = float(leap.get_meta(&"take_off")) / _swing_speed
+			_strike_timer = float(leap.get_meta(&"floor_time")) / _swing_speed
+			_attack_timer = _strike_timer + after
 	else:
 		_swing_speed = COMBO_PLAYBACK_SPEED * clip.length / maxf(interval * weight, 0.01)
 		_attack_timer = interval
@@ -2283,7 +2308,7 @@ func _start_attack(hit_index: int) -> void:
 
 	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
 	var step_time := SWORD_STEP_DURATION
-	if target != null:
+	if target != null and not _blow_leaps:
 		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
 		var lunge := minf(to_target.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
 		if to_target.length() > reach and lunge > step:
@@ -2313,7 +2338,7 @@ func _start_attack(hit_index: int) -> void:
 		if _slash_trails != null and _slash_trails.has_method(&"set_hit_shape"):
 			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), _hit_arc(1), _hit_arc(FINISHER),
 				_hit_range(FINISHER))
-	if step > 0.0:
+	if step > 0.0 and not _blow_leaps:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
@@ -2546,7 +2571,7 @@ func _play_attack_animation(combo_step: int) -> void:
 	var anim_clip := _swing_clip(combo_step)
 	var speed := _cut_from / _windup_left if _windup_left > 0.0 else _swing_speed
 	if _anim_player.has_animation(anim_clip):
-		var blend := 0.0 if combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1) else 0.05
+		var blend := 0.0 if combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1) else 0.1 if _blow_leaps else 0.05
 		_anim_player.play(anim_clip, blend, speed)
 
 
@@ -2677,7 +2702,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does beside the hit comes
 ## from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword), freeze_duration freezes
-## the enemies round the commander (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
+## the enemies round the commander and leaves the ground iced over (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
 ## calls up whirlwinds that drag the enemies off (the twin blades), ally_count calls up units that fight for the
 ## commander and spends the rage (Ma Kiếm). True when a dragon went.
 func _slam_ground(attack: float) -> bool:
@@ -2685,9 +2710,10 @@ func _slam_ground(attack: float) -> bool:
 	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
 	var from := global_position + facing * Vector3(blade_lands.x, 0.0, blade_lands.z * 0.6)
-	var rate := _swing_speed / TRAIL.FINISHER_SWING_SPEED
+	var rate := _swing_speed / (1.0 if _blow_leaps else TRAIL.FINISHER_SWING_SPEED)
 	var weapon := _equipped_weapon_data
 	var reach := 0.0
+	var stays := 0.0
 	var dragon_went := false
 	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
 		if _burning_ground == null:
@@ -2703,8 +2729,9 @@ func _slam_ground(attack: float) -> bool:
 			_frost_nova = FrostNova.new()
 			_frost_nova.name = "FrostNova"
 			add_child(_frost_nova)
-		_frost_nova.spread(global_position, weapon, rate)
+		_frost_nova.spread(global_position, weapon, rate, get_sword_damage_type())
 		reach = weapon.get_param(&"freeze_radius")
+		stays = weapon.get_param(&"floor_duration")
 	elif weapon != null and weapon.get_param(&"dragon_time") > 0.0:
 		if _thunder_dragon == null:
 			_thunder_dragon = THUNDER_DRAGON.instantiate() as ThunderDragon
@@ -2720,7 +2747,7 @@ func _slam_ground(attack: float) -> bool:
 		if _host_of_demons().call_up(global_position, way, weapon, self):
 			_set_sword_rage(0)
 	if _sword_fx != null:
-		_sword_fx.slam(from, way, rate, reach)
+		_sword_fx.slam(from, way, rate, reach, stays)
 	return dragon_went
 
 
@@ -2913,7 +2940,7 @@ func end_skill_guard() -> void:
 ## top of its own run, so it can still walk and act; its run speed is not changed. A dodge, a cast
 ## iframe or the town ignore it.
 func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
-	if is_dodging or _cast_iframe:
+	if has_iframe():
 		return
 	_set_pull(toward, speed, duration)
 
@@ -2971,7 +2998,7 @@ func take_damage(damage_input: Variant) -> void:
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or _cast_iframe) and not info.is_true:
+	if has_iframe() and not info.is_true:
 		return
 	if not info.is_true and shield.absorb(info, self):
 		return
@@ -3011,7 +3038,7 @@ func take_damage(damage_input: Variant) -> void:
 	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
 		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
 
-	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
+	var can_knockback: bool = not has_iframe() and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -3090,7 +3117,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_untouchable() or is_dodging or _cast_iframe or shield.guards_control():
+	if is_untouchable() or has_iframe() or shield.guards_control():
 		return false
 	if health != null and health.hp <= 0:
 		return false

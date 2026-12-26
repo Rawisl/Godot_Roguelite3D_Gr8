@@ -4,6 +4,9 @@ extends SwordFxPart
 ## What the last blow of an element's sword sets off where the blade meets the ground. It stays where it started
 ## and plays to its end by itself, whatever the commander does next.
 
+## Seconds that what the next one leaves on the ground stays there, where the weapon's data sets it.
+var stays := 0.0
+
 @abstract func launch(from: Vector3, way: Vector3, distance: float, rate: float) -> void
 
 

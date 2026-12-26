@@ -16,7 +16,7 @@ const THUNDER := preload("res://data/weapons/chain_lightning.tres")
 ## Metres the band's edge may lie beside the line of the blade.
 const SIDEWAYS := 0.15
 ## Milliseconds the test waits for a swing or an effect to end before it calls that a failure.
-const LONGEST_SWING := 3000
+const LONGEST_SWING := 6000
 
 var _passed := 0
 var _failed := 0
@@ -46,8 +46,11 @@ func _ready() -> void:
 	test_ice_burst()
 	test_thunder_strike()
 	await test_ice_cover()
-	print("\n[freeze]")
+	print("\n[leap and freeze]")
+	await test_last_blow_leaps()
+	await test_leap_cut_short()
 	await test_last_blow_freezes()
+	await test_iced_ground()
 	await test_ice_block()
 	print("\n[dragon and chain]")
 	await test_dragon_hunts()
@@ -182,7 +185,7 @@ func test_last_blow(sword: StringName) -> void:
 		if seen.slam < 0.0 and _slam_of(fx) != null:
 			seen.slam = fx.player.current_animation_position
 			seen.sound = fx._slam_audio.playing)
-	assert_true(seen.glint >= 0.0 and seen.glint < 0.12, "Something gathers as the sword goes up (%.2f s into the clip)" % seen.glint)
+	assert_true(seen.glint >= 0.0 and seen.glint < fx.raised_at + 0.12, "Something gathers as the sword goes up (%.2f s into the clip)" % seen.glint)
 	assert_true(absf(seen.slam - lands) < 0.06, "The slam starts as the blade meets the ground (%.2f s, the ground at %.2f)" % [seen.slam, lands])
 	assert_true(seen.sound, "and is heard then")
 	var slam := _slam_of(fx)
@@ -405,6 +408,95 @@ func _settle() -> void:
 	await get_tree().physics_frame
 
 
+## The ice sword's last blow goes up in the air and comes down a short way ahead; nothing hurts the commander until then.
+func test_last_blow_leaps() -> void:
+	var commander := await _commander(&"frost")
+	var fx: SwordFx = commander._sword_fx
+	commander.aim_dir = Vector3.FORWARD
+	# Further off than a plain last blow would run up to it.
+	var foe := _dummy(commander.global_position + Vector3.FORWARD * 6.0)
+	await _settle()
+	var from := commander.global_position
+	var full: int = commander.health.hp
+	var seen := {"up": 0.0, "hurt": false, "held": false, "waits": true, "at": Vector3.INF, "over": false}
+	await _swing(commander, LAST, func() -> void:
+		if not commander.is_attacking:
+			return
+		if commander._has_struck:
+			if not seen.over:
+				seen.over = true
+				seen.at = commander.global_position
+				seen.free = not commander.has_iframe() and commander._command_busy_left(&"dodge") <= 0.0
+				commander.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, foe))
+				seen.after = full - int(commander.health.hp)
+			return
+		seen.up = maxf(seen.up, fx.blade.middle().y)
+		commander.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, foe))
+		seen.hurt = seen.hurt or commander.health.hp < full
+		seen.held = seen.held or commander.apply_stun(0.5) or commander.grab(foe)
+		seen.waits = seen.waits and commander._command_busy_left(&"dodge") > 0.0)
+	assert_true(seen.up > 3.5, "The ice sword's last blow leaps: the blade is %.1f m up" % seen.up)
+	assert_true(not seen.hurt and not seen.held, "No hit, stun or grab reaches the commander until it is down")
+	assert_true(seen.waits, "and a dodge waits until then")
+	assert_true(seen.free and seen.after > 0, "Down again it can dodge, and be hurt (%d)" % seen.after)
+	var went: Vector3 = seen.at - from
+	var short: float = FROST.get_param(&"leap_distance")
+	assert_true(absf(went.length() - short) < 0.06 and rad_to_deg(went.angle_to(Vector3.FORWARD)) < 5.0, "It comes down %.1f m on towards an enemy, however far off that is (%s)" % [short, went])
+	foe.free()
+	commander.free()
+
+
+func test_leap_cut_short() -> void:
+	var commander := await _commander(&"frost")
+	commander.aim_dir = Vector3.FORWARD
+	commander._start_attack(LAST)
+	await _until(func() -> bool: return commander._take_off_left <= 0.0)
+	assert_true(commander.has_iframe() and commander._shift_timer > 0.0, "It moves ahead once it is off the ground")
+	commander._interrupt_attack()
+	assert_true(not commander.has_iframe() and commander._shift_timer == 0.0, "Cut short, it is an easy mark again and stays where it is")
+	commander._apply_weapon(&"sword_base")
+	commander._start_attack(LAST)
+	assert_true(not commander.has_iframe() and commander._take_off_left == 0.0, "The plain sword's last blow stays on the ground")
+	commander.free()
+
+
+func test_iced_ground() -> void:
+	var commander := await _commander(&"frost")
+	commander._attack_strike_dir = Vector3.FORWARD
+	var radius: float = FROST.get_param(&"freeze_radius")
+	var slow: float = FROST.get_param(&"frost_slow_pct")
+	var boss := _dummy(Vector3(-2, 0, 0))
+	boss.add_to_group(&"boss")
+	var walker := _dummy(Vector3(0, 0, -radius - 2.0))
+	await _settle()
+	commander._swing_speed = commander.TRAIL.FINISHER_SWING_SPEED
+	commander._slam_ground(20.0)
+	var nova := commander._frost_nova as FrostNova
+	nova.set_physics_process(false)
+	nova.tick(FrostNova.SPREAD_TIME)
+	assert_true(boss.frozen_timer <= 0.0 and is_equal_approx(boss.get_slow_factor(), 1.0 - slow), "The iced ground slows a boss, which does not freeze (%.2f)" % boss.get_slow_factor())
+	assert_true(is_equal_approx(walker.get_slow_factor(), 1.0) and nova.floor_count() == 1, "but nobody outside it")
+	walker.global_position = Vector3(0, 0, -radius + 1.0)
+	await _settle()
+	nova.tick(FrostNova.BEAT)
+	assert_true(is_equal_approx(walker.get_slow_factor(), 1.0 - slow) and walker.frozen_timer <= 0.0, "One that walks onto it is slowed and not frozen")
+	walker._slows.clear()
+	boss._slows.clear()
+	var lies: float = FROST.get_param(&"floor_duration")
+	nova.tick(lies - FrostNova.BEAT - 0.02)
+	assert_true(nova.floor_count() == 1 and walker.has_slow(&"frost_sword"), "It lies there for %.0f s" % lies)
+	nova.tick(0.04)
+	walker._slows.clear()
+	nova.tick(FrostNova.BEAT)
+	assert_true(nova.floor_count() == 0 and not walker.has_slow(&"frost_sword") and not nova.is_physics_processing(), "and then slows nobody any more")
+	assert_true(_lost(boss) == 0 and _lost(walker) == 0, "It does no damage")
+	boss.free()
+	walker.free()
+	commander.free()
+	# On to a drawn frame, where the next case starts.
+	await get_tree().process_frame
+
+
 func test_last_blow_freezes() -> void:
 	var commander := await _commander(&"frost")
 	commander._attack_strike_dir = Vector3.FORWARD
@@ -426,7 +518,7 @@ func test_last_blow_freezes() -> void:
 	assert_true(is_equal_approx(near.frozen_timer, time) and is_equal_approx(far.frozen_timer, time), "then everyone within %.1f m, behind the commander too, for %.0f s" % [radius, time])
 	assert_true(outside.frozen_timer <= 0.0 and boss.frozen_timer <= 0.0, "but nobody outside it, and no boss")
 	assert_true(_lost(near) == 0 and _lost(far) == 0, "The cold itself does no damage")
-	assert_true(nova.block_count() == 2 and nova._waves.is_empty() and not nova.is_physics_processing(), "Each frozen enemy stands in a block of ice")
+	assert_true(nova.block_count() == 2, "Each frozen enemy stands in a block of ice")
 	commander._slam_ground(20.0)
 	nova.tick(FrostNova.SPREAD_TIME)
 	assert_true(is_equal_approx(near.frozen_timer, time) and nova.block_count() == 2, "A second blow right after does not freeze them for longer (stun cool-down)")

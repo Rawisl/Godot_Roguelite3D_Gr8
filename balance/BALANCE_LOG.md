@@ -1086,3 +1086,21 @@ Các chế độ khác vẫn từ boss thứ hai. Boss cuối vẫn không để
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Đòn cuối của Hàn Sương Trọng Kiếm nhảy tới và để lại sàn băng
+
+### Lý do
+- Yêu cầu khi chơi thử: cáo nhảy cao một đoạn ngắn tới trước, né sát thương, cắm kiếm đóng băng rồi để lại sàn băng làm chậm.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Quãng nhảy tới trước | `balance.xlsx`, sheet `weapons`, `frost` / `leap_distance` | không có (đòn cuối lao tới kẻ địch) | 1.8 m, không đổi theo khoảng cách tới kẻ địch |
+| Sàn băng nằm lại sau khi lan hết | `floor_duration` | không có | 2 s |
+| Từ lúc vung tới lúc kiếm chạm đất, ở tốc đánh gốc | `tools/anim/bake_sword_blows.gd`, `PLANT_FLOOR` | 0.43 s | 0.80 s |
+| Bất tử trong đòn | `commander.gd`, `_is_leaping()` | không | từ lúc vung tới lúc kiếm chạm đất |
+
+Sàn băng dùng đúng mức chậm của đòn chém (20% trong 3 giây), làm mới mỗi 0.25 giây, tác dụng lên cả boss. Sàn không gây sát thương và không đóng băng thêm. Combo dài hơn khoảng 0.4 giây.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

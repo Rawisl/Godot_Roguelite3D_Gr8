@@ -23,5 +23,7 @@ params = Dictionary[StringName, float]({
 &"attack_speed_mult": 0.7,
 &"swing_arc_deg": 150,
 &"swing_targets": 8,
-&"combo_swings": 4
+&"combo_swings": 4,
+&"leap_distance": 1.8,
+&"floor_duration": 2
 })
