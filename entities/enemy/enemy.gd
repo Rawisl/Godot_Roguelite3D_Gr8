@@ -384,6 +384,7 @@ static var _lane_ref_length: float = 0.0
  
 @onready var health: HealthComponent = %Health
 @onready var nav: NavigationAgent3D = %NavAgent
+@onready var _shown_model := get_node_or_null(^"Model") as Node3D
 @onready var _body_shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 ## The shape of the HurtBox area: what the commander's sword, towers, shots and area skills measure to.
 @onready var _hurt_shape := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
@@ -475,13 +476,20 @@ func _ready() -> void:
 	_drop_cheap_shadows.call_deferred()
 
 
-## Moving skinned units are drawn into every shadow cascade; below the top shadow row only the
-## towers and the scenery cast, which is what the eye reads, at a fraction of the cost.
+## Moving skinned units are drawn into every shadow cascade. Only the towers and the scenery cast, which is what the
+## eye reads, at a fraction of the cost; UnitShadows puts a spot under a unit instead.
 func _drop_cheap_shadows() -> void:
-	if int(QualitySettings.current(&"shadow_quality")) >= QualitySettings.SHADOW_HIGH:
-		return
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Whether the unit stands there to be seen, so that it darkens the ground under it (UnitShadows). A unit
+## in stealth does too: its body is faint, and the spot shows where it stands.
+func shows_on_ground() -> bool:
+	if is_dead or not is_visible_in_tree() or (data != null and data.is_flying):
+		return false
+	# A boss still under the floor, or high above it, as it makes its entrance darkens nothing yet.
+	return _shown_model == null or (_shown_model.visible and _shown_model.position.y > -1.0 and _shown_model.position.y < 6.0)
 
 
 ## Locale key of what this unit is called: a boss is named by the look its wave gives it.

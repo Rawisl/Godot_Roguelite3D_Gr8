@@ -361,6 +361,7 @@ func _ready() -> void:
 	_sync_wave_state()
 	_sync_camera_view()
 	_apply_equipped_weapon()
+	_drop_real_shadow(_aim_pivot)
 	_refresh_aura.call_deferred()
 
 
@@ -2875,7 +2876,17 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 		return
 	_weapon_model = weapon.model.instantiate()
 	mount.add_child(_weapon_model)
+	_drop_real_shadow(_weapon_model)
 	default_model.hide()
+
+
+## Takes the meshes under root out of the shadow map: like the units, the commander has a spot on the ground instead
+## (UnitShadows).
+func _drop_real_shadow(root: Node) -> void:
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _weapon_attack_speed() -> float:
