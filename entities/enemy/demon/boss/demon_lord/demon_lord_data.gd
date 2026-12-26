@@ -17,13 +17,14 @@ extends DemonBossData
 ## Game seconds it takes to sink into its shadow, the first time and between two blows, and to be with the commander as that.
 @export var sink_time: float = 0.5
 @export var sink_again: float = 0.24
-@export var stalk_time: float = 0.45
+@export var stalk_time: float = 0.4
 ## Degrees between the three cuts its sword sends out together, and the share of the wind-up the second blow of it keeps.
 @export var dusk_fan: float = 32.0
 @export var dusk_haste: float = 0.85
-## Metres from the commander it comes up at, and round the last blow of its claw.
+## Metres from the commander it comes up at, round the slam of its claw, and that its sword is thrust out of the shadow.
 @export var stalk_gap: float = 3.9
 @export var claw_slam: float = 5.5
+@export var shadow_thrust: float = 11.0
 
 @export_group("Finishers")
 ## Share of its whole HP the commander loses when it is caught, and the game seconds the lord rests after that.

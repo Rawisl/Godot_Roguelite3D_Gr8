@@ -190,7 +190,7 @@ func test_rifts() -> void:
 	assert_true(not hurt() and not pillar.is_in_group(StonePillars.GROUP), "a pillar stops a crack, and falls")
 
 
-## It comes up by the commander three times, warns each time, and hits who stays and not who is out of reach by then.
+## It comes up by the commander four times, warns each time, and hits who stays and not who is out of reach by then.
 func test_claws() -> void:
 	for stays: bool in [true, false]:
 		await setup(14.0)
@@ -208,7 +208,7 @@ func test_claws() -> void:
 			seen.was_gone = lord._is_gone
 			seen.was_marked = is_marked
 			return lord.move == null, 12.0)
-		assert_true(seen.gone == 3 and seen.marks == 3 and seen.near == 3, "three times out of its shadow, close by, with a warning: %s" % [seen])
+		assert_true(seen.gone == 4 and seen.marks == 4 and seen.near == 4, "four times out of its shadow, close by, with a warning: %s" % [seen])
 		assert_true(hurt() == stays, "its claw hits who stays" if stays else "and misses who gets out of its reach")
 		assert_true(not lord._is_gone and lord.collision_layer != 0 and left("LordShadow").is_empty(), "then it is all there again")
 	await setup(14.0)

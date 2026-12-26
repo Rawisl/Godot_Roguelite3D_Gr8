@@ -230,10 +230,10 @@ func twin_blow(area: DemonArea, index: int) -> void:
 
 
 ## The point of its sword goes before it all the way.
-func lunges(area: DemonArea, seconds: float) -> void:
-	AbyssBlade.thrust(level(), area.origin + Vector3.UP * 1.9, area.way, area.reach + 2.5, area.width * 0.55, look(), 1.1, seconds * 0.8) \
+func lunges(area: DemonArea, seconds: float, colours: DemonFxLook = look()) -> void:
+	AbyssBlade.thrust(level(), area.origin + Vector3.UP * 1.9, area.way, area.reach + 2.5, area.width * 0.55, colours, 1.1, seconds * 0.8) \
 			.linger(0.25).with_embers(18, 13.0)
-	AbyssScar.line(level(), area.origin, area.way, area.reach, look(), 1.2, seconds).with_dust(8, 8).smoulder(0.8)
+	AbyssScar.line(level(), area.origin, area.way, area.reach, colours, 1.2, seconds).with_dust(8, 8).smoulder(0.8)
 
 
 ## The sword comes down through the air, and its force runs on along the ground, which splits after it.
@@ -476,16 +476,15 @@ func out_of_shadow() -> void:
 	lord.sound(&"claw_rise", at)
 
 
-## Four fingers tear the air and the ground side by side. is_back: the same from its other side.
-func claw_rakes(area: DemonArea, is_back: bool) -> void:
-	var round_deg := area.arc_deg * (1.0 if is_back else -1.0)
+## Four fingers tear the air and the ground side by side.
+func claw_rakes(area: DemonArea) -> void:
 	for i in 3:
-		AbyssBlade.sweep(level(), area.origin + Vector3.UP * (1.1 + 0.55 * i), area.way, area.reach * (0.94 - 0.1 * i), round_deg, WINGS, 0.8, 0.7,
+		AbyssBlade.sweep(level(), area.origin + Vector3.UP * (1.1 + 0.55 * i), area.way, area.reach * (0.94 - 0.1 * i), -area.arc_deg, WINGS, 0.8, 0.7,
 				8.0, 0.13).linger(0.22)
 	for i in 4:
 		AbyssScar.arc(level(), area.origin, area.way, area.reach * (0.5 + 0.14 * i), area.arc_deg * (0.92 - 0.06 * i), WINGS, 0.45, 0.14).smoulder(0.8)
 	var ahead := area.origin + area.way * area.reach * 0.6 + Vector3.UP
-	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, ahead, area.way.cross(Vector3.UP) * (-1.0 if is_back else 1.0), 22, WINGS, 12.0, 40.0, 1.2)
+	AbyssSparks.throw(level(), AbyssSparks.Kind.EMBER, ahead, area.way.cross(Vector3.UP), 22, WINGS, 12.0, 40.0, 1.2)
 	AbyssSparks.throw(level(), AbyssSparks.Kind.CHIP, ahead - Vector3.UP * 0.7, area.way, 10, look(), 9.0, 60.0, 1.0)
 	lord.sound(&"claw_rake", ahead)
 

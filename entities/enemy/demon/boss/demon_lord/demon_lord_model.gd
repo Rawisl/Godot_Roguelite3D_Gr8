@@ -877,6 +877,8 @@ func _at_ease() -> Dictionary:
 			# The hands never rest from the rite.
 			turns["ForeL"] += Vector3(sin(_clock * 2.1) * 9.0, sin(_clock * 1.3) * 8.0, 0.0)
 			turns["ArmL"] += Vector3(sin(_clock * 1.1) * 6.0, 0.0, cos(_clock * 1.4) * 5.0)
+			# His sword is never quite at rest either: it is drawn up behind him and let down again.
+			turns["Weapon"] += Vector3(16.0 + 16.0 * sin(_clock * 0.8), 12.0 * sin(_clock * 0.53), 0.0)
 			turns["HandL"] += Vector3(sin(_clock * 1.6 + 0.7) * 10.0, cos(_clock * 1.2) * 14.0, 0.0)
 		3:
 			var beat := sin(_clock * 2.0) * 5.0
