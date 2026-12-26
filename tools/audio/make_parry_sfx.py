@@ -1,4 +1,4 @@
-"""Render the parry of the Riposte card: two blades that meet, ring out and slide apart.
+"""Render the parry of the Riposte card: two blades that meet with a short, low ring, soft enough to hear often.
 
 Usage: python tools/audio/make_parry_sfx.py audio/sfx/combat
 """
@@ -10,11 +10,11 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
 RATE = 44100
-LENGTH = 0.95
+LENGTH = 0.5
 # One blade's modes: frequency, level, decay in seconds. Each rings as a close pair, which gives steel its shimmer.
 MODES = (
-    (1180, 0.30, 0.10), (1905, 0.42, 0.20), (2790, 0.55, 0.30), (3660, 0.50, 0.34), (4870, 0.42, 0.26),
-    (6240, 0.32, 0.19), (7910, 0.22, 0.12), (9830, 0.15, 0.07),
+    (620, 0.50, 0.07), (1010, 0.52, 0.12), (1480, 0.42, 0.14), (2050, 0.28, 0.11), (2720, 0.16, 0.08),
+    (3500, 0.07, 0.05),
 )
 
 
@@ -36,13 +36,14 @@ def parry(take):
     t = np.arange(int(RATE * LENGTH)) / RATE
     pitch = (1.0, 1.07)[take - 1]
     noise = rng.standard_normal(len(t))
-    crack = band(noise, 2200, 12000) * np.exp(-t / 0.006) * 1.6
-    weight = np.sin(2 * np.pi * (210 * t + 1.6 * (1 - np.exp(-t / 0.012)))) * np.exp(-t / 0.035) * 0.8
+    crack = band(noise, 900, 3800) * np.exp(-t / 0.007) * 0.9
+    weight = np.sin(2 * np.pi * (210 * t + 1.6 * (1 - np.exp(-t / 0.012)))) * np.exp(-t / 0.035) * 1.1
     # The edges grind along each other for a moment after the blow.
-    slide = band(noise, 4200, 9500) * np.exp(-((t - 0.075) / 0.045) ** 2) * 0.32
-    out = blade(rng, t, pitch) + 0.8 * blade(rng, t, pitch * 1.19) + crack + weight + slide
-    out = np.tanh(out * 1.15) * np.minimum(1, t / 0.0005) * np.minimum(1, (LENGTH - t) / 0.08)
-    return (out / np.abs(out).max() * 0.86 * 32767).astype(np.int16)
+    slide = band(noise, 1800, 4200) * np.exp(-((t - 0.06) / 0.035) ** 2) * 0.12
+    out = blade(rng, t, pitch) + 0.6 * blade(rng, t, pitch * 1.19) + crack + weight + slide
+    out = sosfilt(butter(4, 4500, "lowpass", fs=RATE, output="sos"), np.tanh(out * 0.9))
+    out = out * np.minimum(1, t / 0.002) * np.minimum(1, (LENGTH - t) / 0.08)
+    return (out / np.abs(out).max() * 0.8 * 32767).astype(np.int16)
 
 
 if __name__ == "__main__":

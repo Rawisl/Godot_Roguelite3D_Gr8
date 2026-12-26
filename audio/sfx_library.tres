@@ -631,7 +631,7 @@ max_instances = 2
 script = ExtResource("1_entry")
 id = &"parry_clash"
 stream = ExtResource("combat_parry_clash_1")
-volume_db = -2.0
+volume_db = -8.0
 priority = 3
 variants = Array[AudioStream]([ExtResource("combat_parry_clash_2")])
 
