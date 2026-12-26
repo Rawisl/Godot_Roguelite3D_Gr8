@@ -519,9 +519,17 @@ func test_last_blow_freezes() -> void:
 	assert_true(outside.frozen_timer <= 0.0 and boss.frozen_timer <= 0.0, "but nobody outside it, and no boss")
 	assert_true(_lost(near) == 0 and _lost(far) == 0, "The cold itself does no damage")
 	assert_true(nova.block_count() == 2, "Each frozen enemy stands in a block of ice")
+	near.frozen_timer = 0.0
+	near.stagger_timer = 0.0
+	far.frozen_timer = 0.5
+	assert_true(near.stun_immunity_timer > 0.0, "Once thawed they are still under the cool-down")
 	commander._slam_ground(20.0)
 	nova.tick(FrostNova.SPREAD_TIME)
-	assert_true(is_equal_approx(near.frozen_timer, time) and nova.block_count() == 2, "A second blow right after does not freeze them for longer (stun cool-down)")
+	assert_true(is_equal_approx(near.frozen_timer, time) and is_equal_approx(far.frozen_timer, time), "but the next last blow freezes them again, for the whole time")
+	near._poise_push_back(Vector3.BACK, 0.5)
+	assert_true(near.stagger_timer >= near.frozen_timer, "A blow that breaks a frozen enemy's poise does not thaw it")
+	near._retarget_now()
+	assert_true(near.current_state == Enums.EnemyState.STAGGER, "nor does losing its target")
 	var stunned := _dummy(Vector3(1.5, 0, 0))
 	await _settle()
 	stunned.apply_freeze(0.5)

@@ -1188,7 +1188,7 @@ Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ 
 | Tham số | File | Cũ | Mới |
 | --- | --- | --- | --- |
 | Tinh Vũ bị lướt cắt | `entities/commander/commander.gd`, `DODGE_TAKES_EFFECT` | lướt làm ngừng gọi sao | sao vẫn rơi đủ |
-| Đóng băng của đòn cuối Hàn Sương Trọng Kiếm | `entities/commander/frost_nova.gd` | chờ hồi choáng chung | chỉ chờ hồi của chính nó |
+| Đóng băng của đòn cuối Hàn Sương Trọng Kiếm | `entities/commander/frost_nova.gd` | chờ hồi choáng chung | không chờ hồi nào, đòn cuối nào cũng đóng băng; bị chém không tan băng sớm |
 | Hồ Linh Săn Mồi, số hồ linh | `data/skills/kill_streak.tres`, `foxes` (mới) | 1 | 3 |
 | Hồ Linh Săn Mồi, nhịp vồ | như trên, `hunt_time` | 5 giây | 0.5 giây một con |
 | Hồ Linh Săn Mồi, hồi của từng con | như trên, `fox_rest` (mới) | không có | 1.5 giây |

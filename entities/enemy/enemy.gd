@@ -270,8 +270,6 @@ var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
 ## Game seconds before a skill can stun the unit again.
 var stun_immunity_timer: float = 0.0
-## What froze it when that cool-down began (apply_freeze_from), empty for any other stun or freeze.
-var _cooldown_source: StringName = &""
 ## Game seconds left of a freeze (0 = not frozen): the unit is stunned, its animation is paused and ice lies over it.
 var frozen_timer: float = 0.0
 ## Meshes that carry the ice overlay while the unit is frozen.
@@ -1635,8 +1633,15 @@ func apply_curse(mod: WaveModifierData) -> void:
 	else:
 		speed_multiplier = wave_speed_mult
  
+## A frozen unit whose target is lost or that has to wait its turn does not walk off: it chooses anew once it has thawed.
+func _is_held_by_ice(new_state: Enums.EnemyState) -> bool:
+	if frozen_timer <= 0.0 or stagger_timer <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		return false
+	return new_state in [Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT]
+
+
 func change_state(new_state: Enums.EnemyState) -> void:
-	if current_state == new_state:
+	if current_state == new_state or _is_held_by_ice(new_state):
 		return
 	var old_state := current_state
 	current_state = new_state
@@ -3831,7 +3836,8 @@ func apply_knockback(force_vector: Vector3) -> void:
 		is_attacking_active = false
 	_previous_state = current_state if current_state != Enums.EnemyState.STAGGER else _previous_state
 	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = GameConfig.enemy_stagger_time
+	# A blow at a frozen unit does not thaw it.
+	stagger_timer = maxf(GameConfig.enemy_stagger_time, frozen_timer)
 	_poise_push = false
 
 
@@ -3971,7 +3977,6 @@ func apply_stun(duration: float) -> bool:
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
-	_cooldown_source = &""
 	return true
 
 
@@ -4004,18 +4009,14 @@ func apply_freeze(duration: float) -> bool:
 	return true
 
 
-## A freeze that only waits for its own cool-down: one left by any other stun or freeze does not keep it off. source names
-## what freezes. Refused where a stun is for another reason.
-func apply_freeze_from(source: StringName, duration: float) -> bool:
+## A freeze that waits for no cool-down, left by a stun, another freeze or itself. Refused where a stun is for another reason.
+func apply_freeze_anew(duration: float) -> bool:
 	var rest := stun_immunity_timer
-	if rest > 0.0 and _cooldown_source == source:
-		return false
 	stun_immunity_timer = 0.0
-	if not apply_freeze(duration):
-		stun_immunity_timer = rest
-		return false
-	_cooldown_source = source
-	return true
+	if apply_freeze(duration):
+		return true
+	stun_immunity_timer = rest
+	return false
 
 
 ## Throws the unit up by height metres and stuns it for stun game seconds, or for as long as it is in the air when that
@@ -4227,7 +4228,7 @@ func _poise_push_back(direction: Vector3, distance: float) -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = stagger + maxf(0.0, GameConfig.enemy_poise_settle_time)
+	stagger_timer = maxf(stagger + maxf(0.0, GameConfig.enemy_poise_settle_time), frozen_timer)
 	_poise_push = true
  
 func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
