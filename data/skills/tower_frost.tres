@@ -15,5 +15,6 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 tower_type = &"cannon"
 values = Dictionary[StringName, PackedFloat32Array]({
-&"frost_pct": PackedFloat32Array(0.1, 0.2, 0.3)
+&"frost_pct": PackedFloat32Array(0.1, 0.2, 0.3),
+&"heal_cut": PackedFloat32Array(0.25, 0.25, 0.25)
 })

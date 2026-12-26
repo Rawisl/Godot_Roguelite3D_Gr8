@@ -881,6 +881,11 @@ func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bo
 		fire.charge(seconds, strength, runs_up)
 
 
+## The same for a staged scene: the fire runs up the blade.
+func show_blade_fire(part_name: String, seconds: float, strength: float) -> void:
+	_glow_blade(part_name, seconds, strength, true)
+
+
 func _trail_sword(on: bool) -> void:
 	var fire := _fire_of("Weapon")
 	if fire != null:
@@ -936,7 +941,7 @@ func _model() -> AbyssDuelistModel:
 func _start_armor_break_transition() -> void:
 	var breaks := not phase_broken
 	super()
-	if not breaks:
+	if not breaks or is_burst_due():
 		return
 	_model().stagger(_transition_timer)
 	feel(&"armour")

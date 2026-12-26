@@ -22,6 +22,8 @@ const NECROMANCER_WIDTH := 1290.0
 ## The cave's bosses (CaveBossData): rendered whole by tools/cave/boss_splash.tscn, lettering by id.
 const CAVE_ART := "res://ui/screens/bulwark_intro/cave/%s.png"
 const CAVE_TITLE := "res://ui/screens/bulwark_intro/cave/%s_title.png"
+## The dark point's bosses have only their lettering, for their entrance (tools/boss_looks/demon_titles.py).
+const DEMON_TITLE := "res://ui/screens/bulwark_intro/demon/%s_title.png"
 const CAVE_AT := Vector2(800, -40)
 const CAVE_WIDTH := 1180.0
 
@@ -84,6 +86,13 @@ static func splash_art(boss_id: StringName, wave := 0) -> PackedStringArray:
 	if _is_cave_boss(boss_id):
 		return PackedStringArray([CAVE_ART % boss_id, CAVE_TITLE % boss_id])
 	return PackedStringArray()
+
+## Path of a boss's lettering alone, empty for one that has none.
+static func title_art(boss_id: StringName, wave := 0) -> String:
+	if DemonScene.has(boss_id):
+		return DEMON_TITLE % boss_id
+	var art := splash_art(boss_id, wave)
+	return art[1] if art.size() == 2 else ""
 
 static func _is_cave_boss(boss_id: StringName) -> bool:
 	return BossData.find(boss_id) is CaveBossData

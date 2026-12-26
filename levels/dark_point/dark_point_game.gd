@@ -68,6 +68,7 @@ static func lay_level(main: Node) -> void:
 	holder.remove_child(arena)
 	arena.free()
 	look_into_cracks(not PhoneInput.enabled)
+	DemonScene.read_all()
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
 	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))

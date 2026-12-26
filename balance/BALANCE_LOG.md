@@ -639,3 +639,26 @@ Quái bị Ma Kiếm biến về phe mình cũng nổ như vậy. Con nào bị 
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-25: Tháp cung và Pháo Laser về vai trò phụ trợ
+
+### Lý do
+- Ba Tháp cung cấp 3 không thẻ gây 125 DPS lên một mục tiêu, hơn hai lần kiếm của Chỉ huy cấp 10 (58); thêm Tên Sét, Cự Tiễn và Trọng Thương thì lên 194, trước 5 quân là 381. Mục tiêu là khoảng 30% sát thương từ tháp.
+- Ba Tháp pháo có Pháo Laser cấp 3 gây 248 DPS lên quân trâu nhất, không giới hạn tầm, gấp 3.5 lần đạn thường (70).
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Tên Sét, đổi tên thành Lôi Tiễn (`tower_chain`) | sheet `skills` | sét lan 30% sát thương mũi tên | 10%; mỗi lần giật cộng một điện tích (4 s), đủ 5 thì choáng 1 s |
+| Cự Tiễn (`tower_giant`) | sheet `skills`, `tower.gd` | 2 / 3 / 5 lần sát thương | sát thương thường; nhắm chỗ đông nhất, hất văng quân trong 2.5 / 3 / 3.5 m ra 3 / 3.5 / 4 m, choáng 0.4 / 0.6 / 0.8 s |
+| Pháo Laser (`tower_laser`): tia | sheet `skills` | 200 / 250 / 300% | 120 / 135 / 150% |
+| Pháo Laser: thiêu đốt | sheet `skills` | 80 / 90 / 100% trong 3 s | 50 / 65 / 80% trong 5 s |
+| Pháo Laser: hố lửa | sheet `skills`, `laser_hole.gd` | mỗi phát, 1.5 / 1.75 / 2 m, 3 s | mỗi phát thứ ba, 2 / 2.5 / 3 m, 6 / 7 / 8 s, làm chậm 20 / 30 / 40% |
+| Tên Chỉ Điểm (`tower_mark`): tốc bắn | sheet `skills` | +20% | +10% |
+| Tên Chỉ Điểm: sát thương Chỉ huy cộng thêm | sheet `skills` | 30% mỗi mũi, tối đa 120% | 20% mỗi mũi, tối đa 80% |
+| Đạn Khói (`tower_smoke`), thẻ mới hạng B cho Tháp pháo | sheet `skills`, `smoke_shot.gd` | không có | mỗi 6 s thay một phát bằng khói 3 m trong 4 s; quân trong khói gây ít hơn 25% sát thương (boss 12.5%) |
+| Giảm hồi máu của quân, chỉ có ở thẻ Tháp pháo | sheet `skills` (`heal_cut`) | không có | hố lửa 50%, Băng giá 25% trong 2 s, Đạn Khói 25%; không cộng dồn, lấy mức cao nhất; không tính boss |
+
+Sát thương gốc của Tháp cung và Tháp pháo không đổi, chỉ chỉnh thẻ.
+
+Choáng của hai thẻ dùng chung luật miễn nhiễm 3 s sau mỗi lần choáng; boss không bị choáng hay đẩy.

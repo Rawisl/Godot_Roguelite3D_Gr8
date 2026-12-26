@@ -200,7 +200,7 @@ func _move_speed() -> float:
 ## The chain breaks as soon as the running move is over.
 func _on_stage(new_stage: int) -> void:
 	_shown.clear()
-	if not BREAKS.has(new_stage):
+	if not BREAKS.has(new_stage) or _is_broken(BREAKS[new_stage]):
 		return
 	_due.append(BREAKS[new_stage])
 	_rest = 0.0
@@ -689,6 +689,16 @@ func _break_wing(m: DemonBossMove, target: Node3D) -> void:
 		sound(&"wing_break")
 		take_off())
 	beat(m.windup + FIRST_FLAP, _flap.bind(1.0))
+
+
+## The leg chain goes in a staged scene: it has no need to break it in the fight any more.
+func shed_leg_chain() -> void:
+	_due.erase(BREAKS[2])
+	if legs_free:
+		return
+	legs_free = true
+	if tether() != null:
+		_tether.snap()
 
 
 ## A place on the chain round its wings, share of the way round.

@@ -96,6 +96,10 @@ func dragon() -> BlackDragonData:
 	return own if own != null else BlackDragonData.new()
 
 
+func speaker() -> Node:
+	return _sfx
+
+
 #region On foot and in the air
 func _update_state(delta: float) -> void:
 	super(delta)
@@ -572,7 +576,7 @@ func move_is_open() -> bool:
 func _start_armor_break_transition() -> void:
 	var broken_before := phase_broken
 	super()
-	if broken_before or not phase_broken or _body == null:
+	if broken_before or not phase_broken or _body == null or is_burst_due():
 		return
 	_body.act(&"broken", BROKEN_TIME)
 	_sfx.play(&"rage")

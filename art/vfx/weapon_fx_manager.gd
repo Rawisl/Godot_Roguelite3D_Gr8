@@ -3,6 +3,8 @@ extends Node
 ## Effects the weapon effects leave on the units they hit:
 ## - Frost: icy grey mist rising off every unit slowed by ice and a layer of clear ice over its body, while the
 ##   slow lasts. Ice is the Frost weapon and the tower card (ICY_SLOWS); the slow of a skill shows none of it.
+##   The slow of a laser's burning hole (LaserHole) tints the body red instead, without mist, also when the
+##   unit is slowed by ice at the same time.
 ## - Burn: small flames on every burning unit, while the burn lasts, and one sound of fire for all of them, a little
 ##   louder the more of them burn.
 ## - Chain Lightning: a star of lightning bursts at the first unit hit, then a white line in a violet
@@ -20,6 +22,8 @@ const ICY_SLOWS: Array[StringName] = [&"frost_sword", TowerCards.SLOW_SOURCE_FRO
 const STAR_MATERIAL := preload("res://art/materials/thunder_sword_bit.tres")
 const BOLT_MATERIAL := preload("res://art/materials/thunder_sword_chain.tres")
 const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
+## On the body of a unit slowed by a burning hole.
+const HEAT_MATERIAL := preload("res://art/materials/weapon_heat_tint.tres")
 const BURN_SOUND := preload("res://audio/sfx/combat/fire_burn.wav")
 const PARTICLE_ALPHA_MATERIAL := preload("res://art/materials/weapon_particle_alpha.tres")
 const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.tres")
@@ -72,6 +76,7 @@ var _reduce_flash := false
 var _frost_template: CPUParticles3D
 var _fire_template: CPUParticles3D
 var _tint_material: ShaderMaterial
+var _heat_material: StandardMaterial3D
 var _burn_audio: AudioStreamPlayer
 ## How far the sound of the fire is up, from 0 to 1.
 var _burn_up := 0.0
@@ -127,8 +132,9 @@ func _process(delta: float) -> void:
 			continue
 		var alive := not enemy.is_dead and enemy.is_inside_tree()
 		var frozen := alive and enemy.is_slowed_by(ICY_SLOWS)
-		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_template)
-		_update_tint(enemy, frozen)
+		var heated := alive and enemy.has_slow(TowerCards.SLOW_SOURCE_LASER_HOLE)
+		_update_emitter(_frost, enemy, frozen and not heated, frost_amount, frost_height, _frost_template)
+		_update_tint(enemy, frozen or heated, _heat_material if heated else _tint_material)
 		var burns := alive and enemy.burn_timer > 0.0
 		if burns:
 			burning += 1
@@ -175,9 +181,13 @@ func _update_emitter(map: Dictionary, enemy: Enemy, on: bool, amount: int, heigh
 	emitter.emitting = on
 
 
-# --- Frost tint ---
+# --- Frost and heat tint ---
 
-func _update_tint(enemy: Enemy, on: bool) -> void:
+func _is_tint(overlay: Material) -> bool:
+	return overlay != null and (overlay == _tint_material or overlay == _heat_material)
+
+
+func _update_tint(enemy: Enemy, on: bool, tint: Material) -> void:
 	if on:
 		var meshes: Array = _tinted.get(enemy, [])
 		if meshes.is_empty():
@@ -189,19 +199,23 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 					meshes.append(node)
 			_tinted[enemy] = meshes
 		for mesh in meshes:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == null:
-				(mesh as GeometryInstance3D).material_overlay = _tint_material
+			if not is_instance_valid(mesh):
+				continue
+			var overlay := (mesh as GeometryInstance3D).material_overlay
+			if overlay != tint and (overlay == null or _is_tint(overlay)):
+				(mesh as GeometryInstance3D).material_overlay = tint
 	elif _tinted.has(enemy):
 		for mesh in _tinted[enemy]:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+			if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 				(mesh as GeometryInstance3D).material_overlay = null
 		# Kept in the map: the hit flash can hand the tint back after the slow ended, and the next
 		# frame clears it again.
 		var any_left := false
 		for mesh in _tinted[enemy]:
-			if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+			if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 				any_left = true
-		if not any_left and not enemy.is_slowed_by(ICY_SLOWS) and not _flash_pending(enemy):
+		if not any_left and not enemy.is_slowed_by(ICY_SLOWS) \
+				and not enemy.has_slow(TowerCards.SLOW_SOURCE_LASER_HOLE) and not _flash_pending(enemy):
 			_tinted.erase(enemy)
 
 
@@ -334,6 +348,8 @@ func _build_resources() -> void:
 	_star_quad = QuadMesh.new()
 	_tint_material = TINT_MATERIAL.duplicate() as ShaderMaterial
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
+	_heat_material = HEAT_MATERIAL.duplicate() as StandardMaterial3D
+	_heat_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 
 
 func _rising_emitter(radius: float, speed_min: float, speed_max: float, lift: float,
@@ -380,7 +396,7 @@ func has_frost(enemy: Enemy) -> bool:
 ## True while the unit wears the Frost tint. For tests.
 func has_tint(enemy: Enemy) -> bool:
 	for mesh in _tinted.get(enemy, []):
-		if is_instance_valid(mesh) and (mesh as GeometryInstance3D).material_overlay == _tint_material:
+		if is_instance_valid(mesh) and _is_tint((mesh as GeometryInstance3D).material_overlay):
 			return true
 	return false
 

@@ -80,6 +80,10 @@ func brood() -> BroodQueenData:
 	return own if own != null else BroodQueenData.new()
 
 
+func speaker() -> Node:
+	return voice
+
+
 func damage_factor() -> float:
 	return 1.0 + wrath()
 

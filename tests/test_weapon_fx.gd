@@ -48,6 +48,20 @@ func _ready() -> void:
 	await _frames(2)
 	_check("the mist and the tint stop when the slow ends", not fx.has_frost(a) and not fx.has_tint(a))
 
+	# A laser's burning hole: red, without mist, also over a frost slow; blue again when only frost is left.
+	a.apply_slow(0.2, 5.0, -1, &"frost_sword")
+	await _frames(2)
+	a.apply_slow(0.4, 5.0, -1, TowerCards.SLOW_SOURCE_LASER_HOLE)
+	await _frames(2)
+	var body: MeshInstance3D = fx._tinted[a][0]
+	_check("a unit slowed by a burning hole is tinted red, without mist", body.material_overlay == fx._heat_material and not fx.has_frost(a))
+	a._slows.erase(TowerCards.SLOW_SOURCE_LASER_HOLE)
+	await _frames(2)
+	_check("with only the frost left it is blue again", body.material_overlay == fx._tint_material and fx.has_frost(a))
+	a._slows.clear()
+	await _frames(2)
+	_check("both slows gone: no tint", body.material_overlay == null)
+
 	# Burn: flames while burning, counted in the budget.
 	b.apply_burn(50.0, 5.0, Enums.DamageType.PHYSICAL)
 	await _frames(2)
