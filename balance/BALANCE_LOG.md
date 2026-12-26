@@ -1193,3 +1193,53 @@ Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ 
 - Dùng cho campaign, endless và nightmare trên map 1. Vực Băng, Điểm hắc ám, boss ẩn và boss endless sau wave 18 giữ số cũ.
 - Theo `model.py`, người chơi trung bình cầm kiếm thường hạ boss wave 12-15 trong 106-167 giây (cũ 66-105) và boss wave 18 trong 246 giây (cũ 154). Số này chưa tính kỹ năng và kiếm của boss.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-26: gold nửa sau map ít lại, vòng quay có thẻ B/A/S theo wave
+
+### Lý do
+- Từ wave 8 gold tăng nhanh hơn giá thẻ: gold một wave mua được 3 thẻ ở wave 1 nhưng 8 thẻ ở wave 18. Bot chỉ mua khoảng 2 thẻ mỗi wave, phần còn lại đổ vào đổi thẻ, tới 11 lần ở một wave.
+- Vòng quay của boss thứ hai ra thẻ S 37.5% (mọi thẻ đều nhau), còn từ boss thứ ba chỉ 30%. Vòng quay cũng hay ra thẻ đã có trong bộ bài hoặc đã trúng ở boss trước.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Gold wave 8-18 | `target_levels.gold`, `wave_rewards.tres` | 990 980 1160 1390 1360 1580 1870 1800 2060 2390 2270 | 910 900 1030 1170 1140 1270 1390 1320 1640 1760 1680 |
+| Trần gold cả map | `targets.gold_total_max` | 21600 | 18000 (tổng 17940, cũ 21580) |
+| Thẻ thưởng từ cấp 40, C / B / A / S | `reward_config.tres`, `rarity_weights` | 30 / 45 / 20 / 5 | 25 / 45 / 20 / 10 |
+| Từ cấp 45 | như trên | 25 / 43 / 25 / 7 | 17 / 43 / 25 / 15 |
+| Từ cấp 50 | như trên | 18 / 40 / 30 / 12 | 10 / 40 / 30 / 20 |
+| Từ cấp 55 | như trên | 12 / 38 / 35 / 15 | 2 / 38 / 35 / 25 |
+| Từ cấp 60 | như trên | 5 / 25 / 40 / 30 | 0 / 20 / 40 / 40 |
+| Thẻ trên vòng quay | `boss_wheel_config.tres`, `min_tier` (thay `cards_by_boss`) | danh sách A và S viết tay | mọi thẻ B, A, S không có trong bộ bài của run |
+| Tỉ lệ hạng của vòng quay | như trên, `tier_chances` (thay `mixed_s_chance`) | theo thứ tự boss | theo wave của boss, bảng dưới |
+| Thẻ chạy qua khi quay | như trên, `tier_shown` (mới) | mọi thẻ đều nhau | theo wave của boss, bảng dưới |
+| Trúng thẻ tài khoản chưa có | như trên, `unowned_chance` (mới) | không xét | 70%, thẻ đã có 30% |
+| Vòng quay của boss wave 18 | `boss_wheel_service.gd` | không có | có, trước bảng chiến thắng và boss ẩn; boss ẩn không có |
+| Mảnh thẻ của vòng quay | như trên, `shards` (bỏ) | 1 | không có |
+
+| Wave của boss | Trúng B / A / S | Thẻ chạy qua B / A / S |
+| --- | --- | --- |
+| 3-5 | 100 / 0 / 0 | 84 / 15 / 1 |
+| 6-10 | 30 / 70 / 0 | 40 / 50 / 10 |
+| 11-14 | 0 / 60 / 40 | 10 / 50 / 40 |
+| 15 trở đi | 0 / 1 / 99 | 5 / 25 / 70 |
+
+- Hạng được bốc trước, rồi mới tới thẻ chưa có hay đã có. Hạng chỉ còn một loại thì lấy loại đó.
+- Thẻ trúng vào bộ bài của run nên không ra lại ở boss sau. Hạng nào đã nằm hết trong bộ bài thì tỉ lệ của nó chia cho các hạng còn lại có tỉ lệ trên 0.
+- Thẻ chưa có vẫn được mở khóa cho tài khoản.
+- Gold wave 1-7, giá thẻ, giá đổi thẻ, giá đồ trong thành không đổi. Trong mỗi hạng các thẻ vẫn ra đều nhau.
+- Sức mua mỗi wave giờ quanh 5-6 thẻ từ wave 5 tới wave 18.
+- Bảng gold dùng chung cho các chế độ khác ở wave 1-18, nên chúng cũng nhận ít hơn. Endless sau wave 18 dùng công thức riêng, không đổi.
+- Bot giờ tự nhận kỹ năng của vòng quay (trước đây đứng lại ở vòng quay đầu tiên).
+
+### Số liệu
+Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.6. Lượt "sau" chạy với đường gold tổng 17890, lệch đường cuối tối đa 5% mỗi wave, và với vòng quay theo thứ tự boss (0 / 20 / 30 / 40% ra S), chưa có luật ở trên và tỉ lệ thẻ thưởng mới từ cấp 40.
+
+| | Trước | Sau |
+| --- | --- | --- |
+| Thắng | 5/6 | 6/6 |
+| Gold cả map | 19.8k | 16.9k |
+| Thẻ mua | 33 | 30 |
+| Lần đổi thẻ | 65 | 49 |
+
+- 6 run mỗi bên quá ít để kết luận về tỉ lệ thắng. Chưa chơi thử.
