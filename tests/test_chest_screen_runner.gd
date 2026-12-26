@@ -38,6 +38,7 @@ func _ready() -> void:
 	await test_open_again()
 	await test_collection_upgrade()
 	await test_upgrade_screen()
+	test_removed_card_has_no_dot()
 	await test_upgrade_row()
 	await test_pool_moves()
 	await test_close_asks_to_save()
@@ -511,6 +512,19 @@ func test_upgrade_screen() -> void:
 	assert_true(screen._detail._shards.text == tr(&"collection.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
 	screen.queue_free()
 	await get_tree().process_frame
+
+
+## A save can hold a card of a skill that is no longer in the game.
+func test_removed_card_has_no_dot() -> void:
+	print("\n[GROUP 3B3] A removed card does not light the red dot")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.unlock(meta, &"moon_stride:B")
+	SkillCollection.add_shards(meta, &"moon_stride:B", 50)
+	assert_true(SkillCollection.can_level_up(meta, &"moon_stride:B") and not SkillUpgradeScreen.shown_cards(meta).has(&"moon_stride:B"), "the save holds a removed card with enough shards")
+	assert_true(not SkillUpgradeScreen.has_upgrade(meta), "there is nothing to upgrade, so no dot")
+	SkillCollection.add_shards(meta, &"sword_wave:C", 2)
+	assert_true(SkillUpgradeScreen.has_upgrade(meta), "a card of the game with enough shards lights it")
 
 
 ## The Cards row turns to a page with the deck and the upgrades, with a red dot while a card can go up;

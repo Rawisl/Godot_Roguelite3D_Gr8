@@ -19,9 +19,14 @@ var _detail: SkillDetailPanel
 @onready var _back: Button = %Back
 
 
-## True while the account holds a card with the shards for its next level.
+## The cards of the account that are still in the game. A save can hold cards of skills that were removed.
+static func shown_cards(meta: Dictionary) -> Array[StringName]:
+	return SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG).filter(func(card_id: StringName) -> bool: return SkillCollection.is_owned(meta, card_id))
+
+
+## True while the screen has a card with the shards for its next level.
 static func has_upgrade(meta: Dictionary) -> bool:
-	return SkillCollection.owned_cards(meta).any(func(card_id: StringName) -> bool: return SkillCollection.can_level_up(meta, card_id))
+	return shown_cards(meta).any(func(card_id: StringName) -> bool: return SkillCollection.can_level_up(meta, card_id))
 
 
 func _ready() -> void:
@@ -56,9 +61,7 @@ func _fill() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	var top := SkillCollection.CONFIG.max_level()
 	var groups: Array[Array] = [[], [], []]
-	for card_id in SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG):
-		if not SkillCollection.is_owned(meta, card_id):
-			continue
+	for card_id in shown_cards(meta):
 		var group := 0 if SkillCollection.can_level_up(meta, card_id) else 2 if SkillCollection.get_level(meta, card_id) >= top else 1
 		groups[group].append(card_id)
 	for card_id: StringName in groups[0] + groups[1] + groups[2]:
