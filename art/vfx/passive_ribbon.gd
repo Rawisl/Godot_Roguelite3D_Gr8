@@ -1,7 +1,7 @@
 class_name PassiveRibbon
 extends MeshInstance3D
 ## The trail behind what a passive card sends out: a strip through where its anchor has been in the last `life` game seconds, turned to
-## the camera, or lying flat on the floor. When the anchor is gone it runs out by itself and is freed. Time is game time.
+## the camera. When the anchor is gone it runs out by itself and is freed. Time is game time.
 
 ## Metres the anchor moves before the strip gets another point, and the most points it keeps.
 const STEP := 0.12
@@ -9,7 +9,6 @@ const MOST := 40
 
 var life := 0.25
 var width := 0.4
-var flat := false
 ## Untyped: the anchor is freed before its trail has run out.
 var _anchor = null
 var _offset := Vector3.ZERO
@@ -21,13 +20,11 @@ var _was_anchored := false
 
 
 ## Lays a trail of material behind anchor, as a child of holder. offset is where on the anchor it starts, in the anchor's own space.
-static func follow(holder: Node, anchor: Node3D, material: Material, p_width: float, p_life: float, offset := Vector3.ZERO,
-		p_flat := false) -> PassiveRibbon:
+static func follow(holder: Node, anchor: Node3D, material: Material, p_width: float, p_life: float, offset := Vector3.ZERO) -> PassiveRibbon:
 	var ribbon := PassiveRibbon.new()
 	ribbon.material_override = material
 	ribbon.width = p_width
 	ribbon.life = p_life
-	ribbon.flat = p_flat
 	ribbon._anchor = anchor
 	ribbon._offset = offset
 	holder.add_child(ribbon)
@@ -81,7 +78,7 @@ func _draw_strip(head: Vector3) -> void:
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in line.size():
 		var way := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
-		var look := Vector3.UP if flat or camera == null else (camera.global_position - line[i]).normalized()
+		var look := Vector3.UP if camera == null else (camera.global_position - line[i]).normalized()
 		var side := way.cross(look)
 		side = side.normalized() if side.length_squared() > 0.0001 else Vector3.RIGHT
 		var share := clampf(ages[i], 0.0, 1.0)

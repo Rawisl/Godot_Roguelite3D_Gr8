@@ -22,6 +22,7 @@ const CRYSTAL_MATERIAL := preload("res://art/materials/passive_frost_crystal.tre
 const PARRY_MATERIAL := preload("res://art/materials/passive_parry_ring.tres")
 const PARRY_CUT := preload("res://art/materials/passive_parry_cut.tres")
 const FOX_CUT := preload("res://art/materials/passive_fox_cut.tres")
+const STEEL: SkillPalette = preload("res://art/materials/palettes/skill_palette.tres")
 const SHOCK := preload("res://art/materials/passive_shock.tres")
 const PETAL := preload("res://art/materials/passive_petal.tres")
 const ROCK := preload("res://art/materials/passive_rock.tres")
@@ -38,9 +39,8 @@ const MAX_CRYSTALS := 96
 const MAX_HIT_FLASHES := 6
 
 @export_group("Colours")
-## Fourth Edge: the blade, the hit flash and its sparks.
+## Guard Breaker: its steps on the HUD. Its wave, blade light and hits take the colours of the sword (slash_palette).
 @export var edge_color := Color(1.0, 0.93, 0.7)
-@export var edge_rim_color := Color(1.0, 0.7, 0.35)
 ## Aftershock: the blade, the cracks and the shock ring, the dust and clods.
 @export var quake_color := Color(0.85, 0.5, 0.22)
 @export var quake_dust_color := Color(0.42, 0.3, 0.18)
@@ -402,22 +402,30 @@ func hit_flash(point: Vector3, color: Color, dir: Vector3, sparks := 3, size := 
 
 # --- Fourth Edge ---
 
-## The great crescent struck an enemy at point, flying along dir: the first one struck is felt.
-func edge_hit(point: Vector3, dir: Vector3, first: bool) -> void:
-	hit_flash(point, edge_color, dir, 5, 1.1, edge_rim_color)
-	if first:
-		shock(Vector3(point.x, point.y - 1.0, point.z), 1.8, edge_rim_color, 0.3)
-		impact(Weight.MEDIUM)
+## The colours of a slash now, the same as for the active skills: steel, or those of the sword in hand when it has an element.
+func slash_palette() -> SkillPalette:
+	var skills := get_tree().get_first_node_in_group(&"skill_fx") as SkillFxManager if is_inside_tree() else null
+	return skills.slash_palette() if skills != null else STEEL
 
 
-## The crescent leaves the blade at from along dir: the ground flares and dust is swept to both sides.
+## The wave struck an enemy at point. Its star and streaks are those of a slashing skill (SkillHitFx); the first one struck is
+## felt, with a ring over the floor.
+func edge_hit(point: Vector3, first: bool) -> void:
+	if not first:
+		return
+	shock(Vector3(point.x, point.y - 1.0, point.z), 1.8, slash_palette().band, 0.3)
+	impact(Weight.MEDIUM)
+
+
+## The wave leaves the blade at from along dir: a short flash, and sparks swept out to both sides.
 func edge_release(from: Vector3, dir: Vector3) -> void:
+	var colors := slash_palette()
 	var side := dir.cross(Vector3.UP)
-	_sprites.spawn(SkillSprites.KIND_BURST, from + dir * 0.8 + Vector3.UP, Vector3.ZERO, 1.6, 0.14, edge_color)
-	for i in 6:
+	_sprites.spawn(SkillSprites.KIND_BURST, from + dir * 0.8 + Vector3.UP * 0.8, Vector3.ZERO, 1.5, 0.12, colors.rim)
+	for i in 8:
 		var way := side * (1.0 if i % 2 == 0 else -1.0)
-		_sprites.spawn(SkillSprites.KIND_SPARK, from + dir * 0.6 + Vector3.UP * 0.4, dir * 5.0 + way * _rng.randf_range(2.0, 5.0),
-				0.16, 0.28, edge_rim_color, 4.0)
+		_sprites.spawn(SkillSprites.KIND_SPARK, from + dir * 0.6 + Vector3.UP * 0.5, dir * _rng.randf_range(4.0, 7.0) + way * _rng.randf_range(2.0, 6.0),
+				0.15, 0.25, colors.spark, 4.0)
 
 
 ## A guard broke on target: its pieces fly off behind it.
@@ -429,12 +437,13 @@ func guard_shatter(target: Node3D) -> void:
 	back = back.normalized() if not back.is_zero_approx() else Vector3.FORWARD
 	var middle := target.global_position + Vector3.UP * 1.1
 	# The crack first, the pieces a moment later, thrown on behind it.
-	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, 2.0, 0.16, edge_color)
+	var colors := slash_palette()
+	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, 2.0, 0.16, colors.rim)
 	bursts.after(0.04, func() -> void:
 		for i in 14:
 			var spread := Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf_range(0.1, 1.0), _rng.randf_range(-0.7, 0.7))
 			_sprites.spawn(SkillSprites.KIND_FRAGMENT, middle + spread * 0.5, (back + spread) * _rng.randf_range(4.0, 8.0),
-					_rng.randf_range(0.16, 0.34), 0.6, edge_color, 1.0, 10.0))
+					_rng.randf_range(0.16, 0.34), 0.6, colors.shard, 1.0, 10.0))
 	counter(target)
 
 

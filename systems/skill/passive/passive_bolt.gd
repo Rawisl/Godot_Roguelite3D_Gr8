@@ -77,6 +77,7 @@ func tick(delta: float) -> void:
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
 		each.guard_break = info.guard_break
+		each.skill_id = info.skill_id
 		enemy.call(&"take_damage", each)
 		struck.emit(enemy, Vector3(enemy.global_position.x, global_position.y, enemy.global_position.z))
 		if _hit.size() >= hits:

@@ -422,14 +422,13 @@ Lấy bộ màu của skill (`skill_palette.tres`), hoặc của kiếm nguyên 
 
 ## Thẻ bị động (VFX)
 
-Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy (mảnh băng, hồn, lưỡi phép, hai cầu nguyên tố, linh kiếm cắm trên quân) ở `art/vfx/passive_props.gd`, hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm dùng lưỡi Sword Wave của skill chủ động (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy (mảnh băng, hồn, lưỡi phép, hai cầu nguyên tố, linh kiếm cắm trên quân) ở `art/vfx/passive_props.gd`, hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm là hai sóng Sword Wave của skill chủ động nối nhau (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
 Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passive_card_fx.gd` (`PassiveCardFx`). Màu là `@export` trong nhóm Colours của script đó; hạt dùng chung pool `SkillSprites`.
 
 | Tên | Màu | Dùng cho | Chỉnh ở |
 |---|---|---|---|
-| edge_color | `#FFEDB3` | Ánh sáng chạy dọc lưỡi kiếm, vệt chém và chớp trúng của Phá Giáp Trảm | `passive_card_fx.gd` |
-| edge_rim_color | `#FFB359` | Các tia vàng cam bay theo chiều kiếm khí khi trúng quân | `passive_card_fx.gd` |
+| edge_color | `#FFEDB3` | Nấc trên HUD của Phá Giáp Trảm; kiếm khí, ánh kiếm và lúc trúng lấy màu của kiếm đang cầm (`slash_palette`) | `passive_card_fx.gd` |
 | quake_color | `#D98038` | Ánh cạnh kiếm, vết nứt, vòng sóng và chớp dưới chân của Dư Chấn | `passive_card_fx.gd` |
 | quake_dust_color | `#6B4D2E` | Bụi đất thấp của Dư Chấn | `passive_card_fx.gd` |
 | rhythm_color | `#FFCC40` | Lưỡi kiếm, vòng báo nhịp, vòng ngực và vòng xung kích của Phản Nhịp | `passive_card_fx.gd` |
@@ -470,9 +469,8 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_petal` | `#0D2FC4` / `#2F97FF` / `#DDF8FF` | Hoa lửa của Tịnh Hỏa | `passive_petal.gdshader` |
 | `passive_parry_cut` | `#FFFDF0` / `#FFC23D` / `#B24A06` | Vết chém trả đòn của Phản Nhịp | `passive_cut.gdshader` |
 | `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
-| `passive_crescent` | `#FFFFFF` / `#FFE39A` / `#D9731C` | Trăng khuyết của Phá Giáp Trảm | `passive_cut.gdshader` |
 | `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
-| `passive_trail_*` | Theo thẻ | Vệt sau hồ linh, hồn, kiếm phép và trăng khuyết | `passive_trail.gdshader` |
+| `passive_trail_*` | Theo thẻ | Vệt sau hồ linh, hồn và kiếm phép | `passive_trail.gdshader` |
 
 ## Số nổi (FBK-01)
 
