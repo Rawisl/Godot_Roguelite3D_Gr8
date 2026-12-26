@@ -29,5 +29,7 @@ params = Dictionary[StringName, float]({
 &"shock_every": 1,
 &"shock_radius": 8.6,
 &"shock_damage_pct": 2.4,
-&"shock_chains": 3
+&"shock_chains": 3,
+&"swing_mult": 2.05,
+&"last_blow_mult": 3.7
 })

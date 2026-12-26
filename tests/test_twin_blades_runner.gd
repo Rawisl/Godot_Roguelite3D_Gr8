@@ -150,7 +150,7 @@ func test_last_blow_turns_round() -> void:
 	assert_true(both[0], "Both blades cut in it")
 	assert_true(round_it.all(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp), "It hits on every side")
 	var plain: float = commander.get_attack() * commander.stats.attack_pct_hit3 / 100.0
-	assert_true(struck.size() == round_it.size() and struck.all(func(info: DamageInfo) -> bool: return is_equal_approx(info.raw, plain * 1.5)), "one and a half times as hard as a plain sword's last blow (%.0f and %.0f)" % [struck[0].raw if not struck.is_empty() else 0.0, plain])
+	assert_true(struck.size() == round_it.size() and struck.all(func(info: DamageInfo) -> bool: return is_equal_approx(info.raw, plain * 2.5)), "two and a half times as hard as a plain sword's last blow (%.0f and %.0f)" % [struck[0].raw if not struck.is_empty() else 0.0, plain])
 	var storms := commander._sword_tornadoes as SwordTornadoes
 	assert_true(storms != null and storms.is_out(), "and calls the whirlwinds up")
 	for enemy in round_it:

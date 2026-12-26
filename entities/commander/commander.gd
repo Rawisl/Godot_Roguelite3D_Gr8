@@ -2605,8 +2605,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var max_targets := _hit_targets()
 	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
-	if combo_step == FINISHER and _equipped_weapon_data != null:
-		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult", 1.0)
+	if _equipped_weapon_data != null:
+		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult" if combo_step == FINISHER else &"swing_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
 	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2

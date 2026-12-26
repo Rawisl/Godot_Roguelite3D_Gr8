@@ -1119,3 +1119,31 @@ Sàn băng dùng đúng mức chậm của đòn chém (20% trong 3 giây), làm
 ### Số liệu
 - Độ khó theo model giảm nhiều nhất 2 điểm một wave (wave 18: 163 -> 161); `check_targets.py` vẫn đạt mọi mục tiêu. `boss_siege` (3% máu thành mỗi boss) là số đo cũ, chưa giảm theo.
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Năm kiếm của boss chém mạnh hơn kiếm thường
+
+### Nguyên tắc
+- Mỗi nhát ít nhất 1.5 lần kiếm thường, đòn cuối ít nhất 2.5 lần đòn cuối của kiếm thường.
+- Nhịp chém càng ngắn thì mỗi nhát càng nhẹ.
+- Lôi Kiếm và Xích Tiêu Kiếm có cùng sát thương mỗi giây; Hàn Sương Trọng Kiếm, Ma Kiếm và Song Đao Phong Ba bằng 0.8 lần.
+- Chỉ tính nhát chém lên một kẻ địch, không tính hiệu ứng của kiếm. Số của hiệu ứng giữ nguyên, trừ thời gian đốt của Xích Tiêu Kiếm.
+
+### Thay đổi
+`balance.xlsx`, sheet `weapons`, `swing_mult` (mới) và `last_blow_mult`, so với nhát thường 100% và đòn cuối 150% của kiếm thường.
+
+| Kiếm | `swing_mult` | `last_blow_mult` | Nhát thường | Đòn cuối | % Tấn công mỗi giây |
+| --- | --- | --- | --- | --- | --- |
+| Kiếm thường | 1 | 1 | 100% | 150% | 210 |
+| Song Đao Phong Ba | 1.5 | 1.5 -> 2.5 | 150% | 375% | 400 |
+| Ma Kiếm | 1.64 | 3 | 164% | 450% | 400 |
+| Hàn Sương Trọng Kiếm | 2.3 | 4.3 | 230% | 645% | 398 |
+| Lôi Kiếm | 2.05 | 3.7 | 205% | 555% | 499 |
+| Xích Tiêu Kiếm | 2.05 | 3.7 | 205% | 555% | 499 |
+
+Riêng Xích Tiêu Kiếm: thời gian đốt của mỗi nhát trúng (`burn_duration`) 5 -> 3 giây, tổng giữ 250%, nên mỗi giây đốt 83% thay vì 50%. Vệt lửa của đòn cuối không đổi.
+
+Nhịp đo trong game khi giữ nút chém: nhát thường 0.41 giây (Song Đao 0.33, Hàn Sương 0.58), đòn cuối 1.12 giây (Song Đao 1.13, Hàn Sương 1.62). Đổi nhịp chém hay số nhát thì phải tính lại hai hệ số này.
+
+### Số liệu
+- Máu quân và boss vẫn tính theo kiếm thường, nên cầm kiếm của boss hạ địch nhanh gần gấp đôi trở lên.
+- Chưa chạy bot sau đổi.

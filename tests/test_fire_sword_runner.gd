@@ -235,8 +235,8 @@ func test_fire_bites_half_a_cut() -> void:
 			cut[0] = amount)
 	foe.take_damage(DamageInfo.outgoing(commander.get_attack(), commander.get_sword_dealt_mult(), commander.get_sword_damage_type(), commander))
 	foe._tick_status(5.0)
-	assert_true(cut[0] > 0 and bites.size() == 5, "A cut sets the enemy on fire for five bites (%d)" % bites.size())
-	assert_true(bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 0.5) <= 1.0), "Each takes half of what the cut took (%s of %d)" % [bites, cut[0]])
+	assert_true(cut[0] > 0 and bites.size() == 3, "A cut sets the enemy on fire for three bites (%d)" % bites.size())
+	assert_true(bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 2.5 / 3.0) <= 1.0), "Together they take two and a half times the Attack (%s of %d)" % [bites, cut[0]])
 	bites.clear()
 	commander._slam_ground(commander.get_attack())
 	var ground := commander._burning_ground as BurningGround
