@@ -1071,3 +1071,18 @@ Mỗi đường dài, rộng, cháy và gây sát thương như đường cũ. C
 
 ### Số liệu
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Chiến dịch rơi kiếm từ boss đầu tiên
+
+### Lý do
+- Yêu cầu khi chơi thử: ở bản đồ đầu, kiếm phải đến từ boss thứ nhất thay vì boss thứ hai.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Boss đầu tiên để lại kiếm, riêng chiến dịch | `data/config/game_modes/campaign.tres`, `first_sword_boss` | 2 | 1 |
+
+Các chế độ khác vẫn từ boss thứ hai. Boss cuối vẫn không để lại kiếm. Run hướng dẫn có lại bài học đổi kiếm sau boss wave 5.
+
+### Số liệu
+- Chưa chạy bot sau đổi.

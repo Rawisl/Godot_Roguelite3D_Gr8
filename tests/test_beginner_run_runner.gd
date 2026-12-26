@@ -1079,20 +1079,6 @@ func _leave_campaign() -> void:
 	_rs.mode = GameModeData.load_mode(GameModeData.ENDLESS)
 
 
-## The swords of a run come from its second boss on: here the first one, of wave 5, has one already.
-func _put_sword_on_wave_five() -> void:
-	_rs.mode = _rs.mode.duplicate()
-	_rs.mode.first_sword_boss = 1
-
-
-## Wave 5 of the campaign leaves no sword: the guide ends with the wave, and nothing is told about changing weapons.
-func _check_no_sword(how: String) -> void:
-	assert_true(await _until(func() -> bool: return not _run.is_active(), 10.0) and RunLoader.beginner_done(), "%s: the guide ends with wave 5, for the whole account" % how)
-	await _wait_unpaused(1.0)
-	assert_true(_rs.boss_weapon_by_wave.is_empty() and _rs.dropped_weapons.is_empty() and not S.WHEEL_SWAP in _steps, "%s: its boss leaves no sword, so no lesson about changing it" % how)
-	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the run is a normal one" % how)
-
-
 ## The first boss of the run brings the wheel with A cards. The player lets it stop and goes on: its skill goes into a slot.
 func _go_through_wheel(how: String) -> void:
 	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
@@ -1233,7 +1219,6 @@ func test_boss_in_the_hazard_room() -> void:
 	print("\n[CASE] test_boss_in_the_hazard_room")
 	await _open()
 	await _start_boss_fight()
-	_put_sword_on_wave_five()
 	var trial := _wm.hazard_trial
 	_hero.global_position = _boss().global_position + Vector3(GameConfig.hazard_trigger_range - 1.0, 0.0, 0.0)
 	assert_true(await _until(func() -> bool: return trial.is_active(), 5.0) and trial.hits_on_boss == 0, "Coming near the boss is enough to fall into the room")
@@ -1248,7 +1233,6 @@ func test_boss_killed_on_the_map() -> void:
 	print("\n[CASE] test_boss_killed_on_the_map")
 	await _open()
 	await _start_boss_fight()
-	_put_sword_on_wave_five()
 	_boss()._on_died()
 	await _check_weapon_lesson("Map")
 	await _close()
@@ -1600,8 +1584,11 @@ func test_first_fall_in_the_hazard_room() -> void:
 	_fall()
 	await _check_first_fall("Hazard room")
 	assert_true(_boss() != null and not _boss().is_dead, "The boss is still there")
+	# Back up inside the town: the sword waits outside.
+	_gate()
+	await _frames(2)
 	_boss()._on_died()
-	await _check_no_sword("After the fall")
+	await _check_weapon_lesson("After the fall")
 	await _close()
 #endregion
 

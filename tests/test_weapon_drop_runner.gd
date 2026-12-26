@@ -2,8 +2,8 @@ extends Node
 
 ## Automated test runner for the boss weapon drop:
 ## - WeaponDrop picks an unowned weapon, evenly, by its own seed
-## - from its second boss on, every boss of a run but the last leaves one sword on the ground, in every mode and
-##   whatever the wave, until the run has them all; it is in the run once pulled out
+## - from its second boss on, or its first in the campaign, every boss of a run but the last leaves one sword on the
+##   ground, whatever the wave, until the run has them all; it is in the run once pulled out
 ## - nothing drops on a lost wave, from a Hazard Trial boss or with a full set
 ## - RunState.grant_weapon sends weapon_gained only when a weapon is added
 
@@ -81,7 +81,7 @@ func _ready() -> void:
 	await test_no_run_state_no_drop()
 	await test_drop_before_wave_cleared()
 	test_rule_by_mode()
-	await test_from_the_second_boss_on()
+	await test_one_from_every_boss()
 	test_a_sword_in_every_run()
 	await test_lessons_drop_nothing()
 
@@ -556,13 +556,13 @@ func test_rule_by_mode() -> void:
 	for id in MODES:
 		var mode := GameModeData.load_mode(id)
 		var leaves := [1, 2, 3, 4, 5, 9].map(func(order: int) -> bool: return mode.leaves_sword(order, 7))
-		assert_true(leaves == [false, true, true, true, true, true], "%s: every boss from the second on (%s)" % [id, leaves])
+		assert_true(leaves == [id == GameModeData.CAMPAIGN, true, true, true, true, true], "%s: every boss from the %s on (%s)" % [id, "first" if leaves[0] else "second", leaves])
 		assert_true(not mode.leaves_sword(3, GameConfig.victory_wave) and mode.leaves_sword(5, GameConfig.victory_wave + 3), "%s: but not the last one; those of the endless waves do" % id)
 		assert_true(mode.swords_never_wear == (id == GameModeData.CAMPAIGN), "%s: swords %s" % [id, "last for ever" if mode.swords_never_wear else "wear"])
 
 
-func test_from_the_second_boss_on() -> void:
-	print("\n[CASE] test_from_the_second_boss_on")
+func test_one_from_every_boss() -> void:
+	print("\n[CASE] test_one_from_every_boss")
 	var last := GameConfig.victory_wave
 	# The waves of the bosses are another draw in every run; none of them has to be a multiple of five.
 	var draws: Array[Array] = [[4, 9, 13, last], [3, 7, 11, 14, 16, last, last + 3], [11, 14, last]]
@@ -578,7 +578,7 @@ func test_from_the_second_boss_on() -> void:
 				had.append(_gained.size())
 			var wanted: Array[int] = []
 			for i in waves.size():
-				var up_to := waves.slice(1, i + 1).filter(func(wave: int) -> bool: return wave != last)
+				var up_to := waves.slice(rs.mode.first_sword_boss - 1, i + 1).filter(func(wave: int) -> bool: return wave != last)
 				wanted.append(mini(up_to.size(), 5))
 			assert_true(had == wanted, "%s, bosses on %s: swords after each %s" % [id, waves, had])
 			var seen: Dictionary = {}
@@ -601,7 +601,8 @@ func _check_wear(rs: RunState, mode: StringName) -> void:
 	assert_true(rs.repair_block_reason(weapon) == RunState.BLOCK_NO_DURABILITY, "So there is nothing to mend")
 
 
-## Every run has a second boss before the last one, so it always has a sword by then; which one is an even draw.
+## Every run has the first boss that leaves a sword before the last one, so it always has one by then; which one is an
+## even draw.
 func test_a_sword_in_every_run() -> void:
 	print("\n[CASE] test_a_sword_in_every_run")
 	var base_only: Array[StringName] = [RunState.BASE_WEAPON]
@@ -616,7 +617,7 @@ func test_a_sword_in_every_run() -> void:
 			sure = sure and waves.size() > mode.first_sword_boss and waves[mode.first_sword_boss - 1] < GameConfig.victory_wave
 			var weapon := WeaponDrop.pick(run_seed, waves[mode.first_sword_boss - 1], base_only, pool)
 			counts[weapon] = counts.get(weapon, 0) + 1
-		assert_true(sure, "%s: in 1000 runs the second boss always comes before the last" % id)
+		assert_true(sure, "%s: in 1000 runs the first boss with a sword always comes before the last" % id)
 		assert_true(counts.size() == pool.size() and counts.values().all(func(n: int) -> bool: return n > 150 and n < 250), "Each sword comes about as often (%s)" % [counts])
 
 
