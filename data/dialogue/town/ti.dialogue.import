@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dnruj2axgjtxp"
+path="res://.godot/imported/ti.dialogue-4e7994d9b7be01bbafdee5f8605e4541.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/ti.dialogue"
+dest_files=["res://.godot/imported/ti.dialogue-4e7994d9b7be01bbafdee5f8605e4541.tres"]
+
+[params]
+
+defaults=true

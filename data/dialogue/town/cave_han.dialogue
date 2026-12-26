@@ -1,0 +1,100 @@
+~ hello_1
+Đội Hãn: Chỉ huy. Hãn, đội trưởng. Người thì ít, nhưng đứa nào còn đây là đứa đứng được.
+=> END
+
+~ hello_2
+Đội Hãn: Tôi không khéo chào hỏi. Quân số tôi nắm, cổng tôi canh, chỉ huy cần gì cứ nói thẳng.
+=> END
+
+~ chat_1
+Đội Hãn: Chia ca bốn lượt. Ai ngủ đủ thì mắt còn thấy con nhện trước khi nó thấy mình.
+- Còn anh ngủ lúc nào?
+	Đội Hãn: Lúc nào chỉ huy thấy tôi nhắm mắt là tôi đang nghĩ.
+	=> END
+- Chia vậy được đấy.
+	Đội Hãn: Được hay không thì sau đợt tới biết.
+	=> END
+
+~ chat_2
+Đội Hãn: Đường lui sập rồi. Tôi bảo lính là khỏi lo, đỡ phải phân vân chạy hướng nào.
+=> END
+
+~ chat_3
+Đội Hãn: Lính mới hỏi bao giờ về. Tôi giao cho nó đếm cọc, đếm xong khắc quên.
+- Nói thật với họ đi.
+	Đội Hãn: Thật là tôi không biết. Câu đó tôi nói một lần rồi, chúng nó nghe rõ.
+	=> END
+- Đừng để họ nghĩ nhiều.
+	Đội Hãn: Tay có việc thì đầu bớt chuyện.
+	=> END
+
+~ chat_4
+Đội Hãn: Mấy bậc trên tường là chỗ duy nhất đặt được tháp. Đất dưới này toàn đá rỗng.
+=> END
+
+~ chat_5
+Đội Hãn: Cái khiên này móp chỗ nào tôi nhớ chỗ đó. Chỗ giữa là ở cổng thành.
+- Anh đánh trận đó à?
+	Đội Hãn: Đánh. Một nửa đội nằm lại. Xuống đây tôi cứ tưởng nghe tiếng chúng nó.
+	=> END
+- Thay khiên mới đi.
+	Đội Hãn: Khiên mới chưa biết đỡ. Cái này biết rồi.
+	=> END
+
+~ chat_6
+Đội Hãn: Áo {{mau}} này bẩn thì giặt, rách thì vá. Đứa nào cởi ra đốt cho ấm tôi phạt.
+=> END
+
+~ chat_7
+Đội Hãn: Chú Cuốc bảo nghe đá là biết sắp sập. Tôi cho ông ấy ngủ giữa trại, báo cho lẹ.
+=> END
+
+~ chat_8
+Đội Hãn: Cô Cúc dám mắng tôi vì đi lại trên cái chân sưng. Cả đội cười. Tôi ghi tên từng đứa.
+- Chân sao rồi?
+	Đội Hãn: Còn hai cái. Đủ.
+	=> END
+- Nghe thầy thuốc đi.
+	Đội Hãn: Tới chỉ huy cũng về phe cổ.
+	=> END
+
+~ chat_9
+Đội Hãn: Lương thực tôi khoá kỹ. Không sợ trộm, sợ lính tự thương mình quá.
+=> END
+
+~ war_1
+Đội Hãn: Vào vị trí! Đứa nào lùi là lùi vô vách, khỏi mất công!
+=> END
+
+~ war_2
+Đội Hãn: Để tôi giữ trong này. Chỉ huy ra ngoài đó nhớ chừa đường về.
+=> END
+
+~ low_1
+Đội Hãn: Cổng sắp không chịu nổi. Tôi đã dặn: nó đổ thì mình đứng vô chỗ nó.
+=> END
+
+~ boss_1
+Đội Hãn: Con đó ngã rồi à. Được. Cho lính nghỉ nửa canh, đừng cho quá.
+=> END
+
+~ revived_1
+Đội Hãn: Chỉ huy gục một lần là lính tôi mất hồn một lần. Đứng cho vững giùm.
+=> END
+
+~ rare_1
+Đội Hãn: Tôi có giữ một nhúm lá trà. Không nói cho đứa nào biết. Hôm nào thắng hẳn thì pha.
+- Giờ pha luôn đi.
+	Đội Hãn: Chưa thắng. Chỉ huy ráng lên, tôi cũng thèm.
+	=> END
+- Nhớ chừa tôi một chén.
+	Đội Hãn: Chừa. Chén không mẻ.
+	=> END
+
+~ busy_1
+Đội Hãn: Đang điểm quân. Lát.
+=> END
+
+~ busy_2
+Đội Hãn: Chuyện gấp thì nói, chuyện vui để tối.
+=> END

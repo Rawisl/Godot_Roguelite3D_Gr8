@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://3y3ic4sn34gp"
+path="res://.godot/imported/soldier.dialogue-a65eb267385112606170e9c9d148eb3a.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/soldier.dialogue"
+dest_files=["res://.godot/imported/soldier.dialogue-a65eb267385112606170e9c9d148eb3a.tres"]
+
+[params]
+
+defaults=true

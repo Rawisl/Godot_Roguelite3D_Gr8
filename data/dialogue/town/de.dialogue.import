@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bxj120jaibejv"
+path="res://.godot/imported/de.dialogue-7a6cc15736bdde32427f4813825747ec.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/de.dialogue"
+dest_files=["res://.godot/imported/de.dialogue-7a6cc15736bdde32427f4813825747ec.tres"]
+
+[params]
+
+defaults=true

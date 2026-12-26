@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cgw5sd55kpcct"
+path="res://.godot/imported/chatter.dialogue-da5151f3804bd02dfb109f1161c9c24b.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/chatter.dialogue"
+dest_files=["res://.godot/imported/chatter.dialogue-da5151f3804bd02dfb109f1161c9c24b.tres"]
+
+[params]
+
+defaults=true

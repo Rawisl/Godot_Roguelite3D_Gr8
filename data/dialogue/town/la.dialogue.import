@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://byw1i6yvcuv3e"
+path="res://.godot/imported/la.dialogue-c1aecf457e9feaef51a83af573303c38.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/la.dialogue"
+dest_files=["res://.godot/imported/la.dialogue-c1aecf457e9feaef51a83af573303c38.tres"]
+
+[params]
+
+defaults=true
