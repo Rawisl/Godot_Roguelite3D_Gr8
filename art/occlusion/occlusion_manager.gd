@@ -13,7 +13,7 @@ const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
 const ALPHA_META := &"occluded_alpha"
 ## Meta on a mesh that fades whenever the commander or any enemy stands in the ground its shadow
 ## would cover (the fortress wall and tower), not only when a sight line to the commander crosses it.
-## Its value names the group the mesh fades with: one mesh of the group in the shadow fades them all.
+## Its value names the group the mesh fades with, across occluders: one mesh of the group in the shadow fades them all.
 const SHADOW_ZONE_META := &"shadow_zone"
 ## Ground added around a mesh's shadow when testing a unit against it, in metres.
 const SHADOW_ZONE_MARGIN := 1.0
@@ -86,13 +86,13 @@ func _scan() -> void:
 	# Every unit that could stand in a shadow, gathered only if a mesh with a shadow zone is met.
 	var zone_points: Array[Vector3] = []
 	var zone_ready := false
+	var zone_groups := {}
 	for occluder in get_tree().get_nodes_in_group(OCCLUDER_GROUP):
 		# Vật đang ẩn (đống đổ nát của slot chưa bị phá) không che gì, bỏ qua cho đỡ tốn.
 		if occluder is Node3D and not (occluder as Node3D).is_visible_in_tree():
 			continue
 		# Vật đang hover không tự che chính nó: model của nó chỉ xét theo chỉ huy và quân.
 		var is_hovered := hovered and (occluder == _hover_target or _hover_target.is_ancestor_of(occluder))
-		var zone_groups := {}
 		for geo in _geometries(occluder):
 			var by_sight := _is_occluding(geo, forward, points, origins, occlusion_radius) \
 					or (not is_hovered and _is_occluding(geo, forward, hover_points, hover_origins, hover_occlusion_radius))
@@ -110,11 +110,11 @@ func _scan() -> void:
 						zone_points = _shadow_zone_points()
 						zone_ready = true
 					zone_groups[group][0] = _in_shadow_zone(geo, forward, zone_points)
-		# One mesh of the group in the way (a sight line crosses it) or in the shadow fades the whole group, so a wall never fades in patches.
-		for group in zone_groups:
-			if zone_groups[group][0]:
-				for geo in zone_groups[group][1]:
-					_occluding[geo] = true
+	# One mesh of the group in the way (a sight line crosses it) or in the shadow fades the whole group, so a wall never fades in patches.
+	for group in zone_groups:
+		if zone_groups[group][0]:
+			for geo in zone_groups[group][1]:
+				_occluding[geo] = true
 
 ## Chỉ huy và quân địch quanh chỉ huy.
 func _unit_points() -> Array[Vector3]:

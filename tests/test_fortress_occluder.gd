@@ -153,6 +153,13 @@ func _test_shadow_zone() -> void:
 	commander.add_to_group(&"commander")
 	world.add_child(commander)
 	commander.global_position = Vector3(60.0, 0.0, 30.0)
+	# A wall slot far along the wall: its block hides nobody by itself.
+	var slot := WallSlot.new()
+	slot.add_to_group(&"slot")
+	world.add_child(slot)
+	slot.global_position = Vector3(-2.0, 4.0, 60.0)
+	var plinths := (load("res://levels/arena_blockout/wall_slot_plinths.gd") as GDScript).new() as Node3D
+	world.add_child(plinths)
 	var enemy := Node3D.new()
 	enemy.add_to_group(&"enemy")
 	world.add_child(enemy)
@@ -170,11 +177,19 @@ func _test_shadow_zone() -> void:
 		"an enemy standing in the wall's shadow fades it, with the commander far away (lowest %.2f)" % _lowest_alpha(model))
 	assert_true(_highest_alpha(model) < 0.35,
 		"the whole fortress fades together, battlements included, none left solid (highest %.2f)" % _highest_alpha(model))
+	assert_true(plinths.get_child_count() == 1 and _highest_alpha(plinths) < 0.35,
+		"the blocks under the wall slots fade with it (%.2f)" % _highest_alpha(plinths))
 	enemy.global_position = Vector3(20.0, 0.0, 0.0)
 	for i in 60:
 		await get_tree().process_frame
 	assert_true(_lowest_alpha(model) > 0.99, "the wall is solid again when the enemy leaves the shadow")
+	assert_true(_lowest_alpha(plinths) > 0.99, "and so are the blocks")
 	world.queue_free()
+
+
+## Stands in for a build slot on the wall.
+class WallSlot extends Node3D:
+	var zone := Enums.SlotZone.WALL
 
 
 func _highest_alpha(model: Node) -> float:
