@@ -990,3 +990,22 @@ Tinh anh vẫn to gấp 1.3 lần. Tỉ lệ 70% áp cho mười loại quân th
 
 ### Số liệu
 - Chưa chạy bot sau đổi. `model.py` tính độ khó wave boss theo nhịp 8 giây một tốp, chưa tính giới hạn 3 con, nên wave boss thật dễ hơn số của bảng.
+
+## 2026-12-26: Sát thủ, Kỵ binh và Đội trưởng cảm tử đánh Chỉ huy nhẹ hơn
+
+### Lý do
+- Ba loại này đánh Chỉ huy quá đau, nhất là Sát thủ: một đòn 12% máu ở wave 18, đánh mỗi 0.8 giây.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Trần damage của Sát thủ | `balance.xlsx`, sheet `target_groups`, `damage_cap_pct` | 0.2 (damage gốc 18) | 0.134 (12) |
+| Trần damage của Kỵ binh, Đội trưởng cảm tử | như trên | 0.1 (9) | 0.078 (7, cả cú nổ của Đội trưởng) |
+| Damage của Sát thủ vào công trình | sheet `enemies`, `structure_damage_mult` | 0.5 | 0.75 |
+| Damage của Kỵ binh, Đội trưởng vào công trình | như trên | 1 | 1.2857 |
+
+Cột công trình tăng đúng phần damage gốc giảm, nên damage vào thành và tháp giữ như cũ (lệch nhiều nhất 1 do làm tròn). Skill của ba loại này tính theo damage gốc nên cũng nhẹ đi.
+
+### Số liệu
+- Độ khó theo model giảm nhiều nhất 8% một wave (wave 11: 109 -> 100); `check_targets.py` vẫn đạt mọi mục tiêu.
+- Chưa chạy bot sau đổi.

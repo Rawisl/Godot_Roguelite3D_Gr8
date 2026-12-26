@@ -93,7 +93,7 @@ class ModelCurveTests(unittest.TestCase):
     def test_groups_in_workbook(self):
         groups = self.targets.groups
         self.assertEqual(groups["grunt"].group, "C")
-        self.assertEqual(groups["assassin"].damage_cap_pct, 0.20)
+        self.assertEqual(groups["assassin"].damage_cap_pct, 0.134)
         self.assertEqual(groups["suicide_squad"].damage_cap_pct, 0.10)
         self.assertEqual(groups["knight"].group, "A")
         for enemy_id, row in groups.items():
