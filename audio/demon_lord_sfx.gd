@@ -6,36 +6,40 @@ extends BossSfx
 
 ## Name of a sound -> [kind, volume in dB, takes (0 for a single file of that name)]
 const CUES: Dictionary[StringName, Array] = {
-	&"sword_windup": [Kind.WINDUP, -7.0, 0], &"sword_windup_light": [Kind.WINDUP, -8.0, 0], &"cleave_swing": [Kind.PLAIN, -5.0, 0],
-	&"sweep_swing": [Kind.PLAIN, -4.0, 0], &"fist_swing": [Kind.PLAIN, -7.0, 0], &"cleave_impact": [Kind.HEAVY, -2.0, 0],
-	&"sweep_end": [Kind.PLAIN, -6.0, 0], &"fists_windup": [Kind.WINDUP, -8.0, 0], &"fists_impact": [Kind.HEAVY, -2.0, 0],
-	&"chain_windup": [Kind.WINDUP, -8.0, 0], &"chain_throw": [Kind.PLAIN, -5.0, 0], &"chain_hit": [Kind.PLAIN, -4.0, 0],
-	&"chain_miss": [Kind.PLAIN, -6.0, 0], &"plant_windup": [Kind.WINDUP, -6.0, 0], &"plant_impact": [Kind.HEAVY, -1.0, 0],
-	&"throne_fire": [Kind.PLAIN, -11.0, 0],
-	&"gate_cast": [Kind.WINDUP, -8.0, 0], &"gate_open": [Kind.PLAIN, -6.0, 0], &"gate_spawn": [Kind.PLAIN, -7.0, 0],
-	&"gate_close": [Kind.PLAIN, -7.0, 0], &"drain_cast": [Kind.WINDUP, -8.0, 0], &"soul_fly": [Kind.PLAIN, -13.0, 0],
-	&"soul_absorb": [Kind.PLAIN, -7.0, 0], &"dragon_cast": [Kind.WINDUP, -4.0, 0], &"dragon_pass": [Kind.HEAVY, -3.0, 0],
-	&"dragon_end": [Kind.PLAIN, -8.0, 0], &"double_cast": [Kind.WINDUP, -9.0, 0], &"double_appear": [Kind.PLAIN, -13.0, 0],
-	&"double_true": [Kind.PLAIN, -5.0, 0], &"double_cut": [Kind.PLAIN, -9.0, 0], &"double_vanish": [Kind.PLAIN, -9.0, 0],
-	&"chains_cast": [Kind.WINDUP, -8.0, 0], &"chains_fall": [Kind.HEAVY, -4.0, 0], &"cage_lock": [Kind.PLAIN, -6.0, 0],
-	&"cage_bolt_1": [Kind.HEAVY, -5.0, 0], &"cage_bolt_2": [Kind.HEAVY, -4.0, 0], &"cage_bolt_3": [Kind.HEAVY, -2.5, 0],
-	&"chains_up": [Kind.PLAIN, -9.0, 0], &"brood_cast": [Kind.WINDUP, -9.0, 0], &"egg_fall": [Kind.WARNING, -9.0, 0],
-	&"egg_land": [Kind.PLAIN, -6.0, 0],
-	&"wing_windup": [Kind.WINDUP, -7.0, 0], &"wing_beat": [Kind.PLAIN, -5.0, 0], &"wing_dash": [Kind.PLAIN, -5.0, 0],
-	&"wing_close": [Kind.PLAIN, -6.0, 0], &"leap_air": [Kind.WINDUP, -9.0, 0], &"pounce_impact": [Kind.HEAVY, -1.0, 0],
-	&"kneel": [Kind.PLAIN, -6.0, 0], &"breath": [Kind.PLAIN, -12.0, 0], &"eye_windup": [Kind.WINDUP, -7.0, 0],
-	&"eye_open": [Kind.PLAIN, -8.0, 0], &"eye_lock": [Kind.WINDUP, -10.0, 0], &"eye_hit": [Kind.HEAVY, -2.0, 0],
-	&"eye_close": [Kind.PLAIN, -7.0, 0], &"ruin_start": [Kind.WARNING, -2.0, 0], &"ruin_blast": [Kind.HEAVY, -4.0, 0],
-	&"ruin_last": [Kind.HEAVY, 0.0, 0], &"power_return": [Kind.PLAIN, -7.0, 0],
-	&"armour_crack": [Kind.PLAIN, -4.0, 0], &"armour_burst": [Kind.WARNING, -2.0, 0], &"plate_clank": [Kind.PLAIN, -11.0, 0],
-	&"body_opens": [Kind.PLAIN, -4.0, 0], &"wings_out": [Kind.WARNING, -1.0, 0], &"fall": [Kind.WARNING, -2.0, 0],
-	&"fall_body": [Kind.HEAVY, -1.0, 0], &"burn_out": [Kind.PLAIN, -3.0, 0],
+	&"sword_windup": [Kind.WINDUP, -7.0, 0], &"sword_windup_light": [Kind.WINDUP, -8.0, 0],
+	&"cleave_swing": [Kind.PLAIN, -5.0, 0], &"sweep_swing": [Kind.PLAIN, -4.0, 0], &"fist_swing": [Kind.PLAIN, -7.0, 0],
+	&"cleave_impact": [Kind.HEAVY, -2.0, 0], &"sweep_end": [Kind.PLAIN, -6.0, 0], &"fists_windup": [Kind.WINDUP, -8.0, 0],
+	&"fists_impact": [Kind.HEAVY, -2.0, 0], &"chain_windup": [Kind.WINDUP, -8.0, 0], &"chain_throw": [Kind.PLAIN, -5.0, 0],
+	&"chain_hit": [Kind.PLAIN, -4.0, 0], &"chain_miss": [Kind.PLAIN, -6.0, 0], &"plant_windup": [Kind.WINDUP, -6.0, 0],
+	&"plant_impact": [Kind.HEAVY, -1.0, 0], &"throne_fire": [Kind.PLAIN, -11.0, 0], &"gate_cast": [Kind.WINDUP, -8.0, 0],
+	&"gate_open": [Kind.PLAIN, -6.0, 0], &"soul_absorb": [Kind.PLAIN, -7.0, 0], &"wing_windup": [Kind.WINDUP, -7.0, 0],
+	&"wing_beat": [Kind.PLAIN, -5.0, 0], &"wing_dash": [Kind.PLAIN, -5.0, 0], &"wing_close": [Kind.PLAIN, -6.0, 0],
+	&"leap_air": [Kind.WINDUP, -9.0, 0], &"pounce_impact": [Kind.HEAVY, -1.0, 0], &"kneel": [Kind.PLAIN, -6.0, 0],
+	&"breath": [Kind.PLAIN, -12.0, 0], &"eye_windup": [Kind.WINDUP, -7.0, 0], &"eye_open": [Kind.PLAIN, -8.0, 0],
+	&"eye_lock": [Kind.WINDUP, -10.0, 0], &"eye_hit": [Kind.HEAVY, -2.0, 0], &"eye_close": [Kind.PLAIN, -7.0, 0],
+	&"ruin_start": [Kind.WARNING, -2.0, 0], &"ruin_blast": [Kind.HEAVY, -4.0, 0], &"ruin_last": [Kind.HEAVY, 0.0, 0],
+	&"power_return": [Kind.PLAIN, -7.0, 0], &"armour_crack": [Kind.PLAIN, -4.0, 0], &"armour_burst": [Kind.WARNING, -2.0, 0],
+	&"plate_clank": [Kind.PLAIN, -11.0, 0], &"body_opens": [Kind.PLAIN, -4.0, 0], &"wings_out": [Kind.WARNING, -1.0, 0],
+	&"fall": [Kind.WARNING, -2.0, 0], &"fall_body": [Kind.HEAVY, -1.0, 0], &"burn_out": [Kind.PLAIN, -3.0, 0],
 	&"step_armour": [Kind.BODY, -13.0, 3], &"step_rite": [Kind.BODY, -15.0, 3], &"step_flesh": [Kind.BODY, -12.0, 3],
 	&"idle_armour": [Kind.BODY, -15.0, 0], &"idle_rite": [Kind.BODY, -15.0, 0], &"idle_flesh": [Kind.BODY, -14.0, 0],
-	&"heart": [Kind.BODY, -14.0, 0],
+	&"heart": [Kind.BODY, -14.0, 0], &"charge_windup": [Kind.WINDUP, -7.0, 0], &"charge_run": [Kind.PLAIN, -5.0, 0],
+	&"sword_stuck": [Kind.HEAVY, -3.0, 0], &"side_open": [Kind.PLAIN, -8.0, 0], &"plate_off": [Kind.HEAVY, -2.0, 0],
+	&"pillar_fall": [Kind.HEAVY, -4.0, 0], &"sun_near": [Kind.WINDUP, -7.0, 0], &"sun_far": [Kind.WINDUP, -9.0, 0],
+	&"sun_burn": [Kind.HEAVY, -3.0, 0], &"sun_burst": [Kind.HEAVY, -3.0, 0], &"sun_rises": [Kind.WARNING, -4.0, 0],
+	&"stone_rise": [Kind.PLAIN, -7.0, 0], &"pit_draw": [Kind.WINDUP, -8.0, 0], &"pit_burst": [Kind.HEAVY, -2.0, 0],
+	&"rift_windup": [Kind.WINDUP, -8.0, 0], &"rift_open": [Kind.HEAVY, -3.0, 0], &"chains_windup": [Kind.WINDUP, -8.0, 0],
+	&"chains_fan": [Kind.HEAVY, -6.0, 0], &"chains_take": [Kind.PLAIN, -6.0, 0], &"chains_cut": [Kind.HEAVY, -3.0, 0],
+	&"echo_left": [Kind.PLAIN, -11.0, 0], &"echo_dash": [Kind.PLAIN, -9.0, 0], &"echo_strike": [Kind.PLAIN, -6.0, 0],
+	&"wave_out": [Kind.HEAVY, -5.0, 0], &"breath_draw": [Kind.WINDUP, -6.0, 0], &"breath_beam": [Kind.WINDUP, -9.0, 0],
+	&"breath_end": [Kind.PLAIN, -8.0, 0], &"ruin_gather": [Kind.WINDUP, -6.0, 0], &"reap_gone": [Kind.PLAIN, -7.0, 0],
+	&"eyes_flash": [Kind.WARNING, -7.0, 0], &"eyes_last": [Kind.WARNING, -5.0, 0], &"reap_miss": [Kind.PLAIN, -6.0, 0],
+	&"fist_takes": [Kind.PLAIN, -5.0, 0], &"maw_bites": [Kind.HEAVY, -2.0, 0], &"maw_throws": [Kind.PLAIN, -6.0, 0],
 }
 ## Heard all over the field alike.
-const FLAT: Array[StringName] = [&"armour_burst", &"wings_out", &"ruin_start", &"ruin_last", &"eye_hit"]
+const FLAT: Array[StringName] = [&"armour_burst", &"wings_out", &"ruin_start", &"ruin_last", &"eye_hit", &"eyes_last", &"sun_burst"]
+## Many of these can start in one moment: a whole field of pillars falls with one crash.
+const GAPS: Dictionary[StringName, float] = {&"pillar_fall": 0.12, &"stone_rise": 0.12}
 ## By stage.
 const STEPS: Array[StringName] = [&"step_armour", &"step_rite", &"step_flesh"]
 const IDLES: Array[StringName] = [&"idle_armour", &"idle_rite", &"idle_flesh"]
@@ -49,6 +53,7 @@ func _init() -> void:
 	super()
 	_cues = CUES
 	_flat_cues = FLAT
+	_gaps = GAPS
 	_folder = "res://audio/sfx/demon_lord/%s.wav"
 
 

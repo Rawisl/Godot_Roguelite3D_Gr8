@@ -16,6 +16,7 @@ import zlib
 import numpy as np
 
 import make_bulwark_sfx as base
+import make_chained_dragon_sfx as iron
 from make_boss_sfx import growl, horn, rumble
 from make_bulwark_sfx import RATE, band, cry, debris, decay, mix, noise, ring, sweep, thump, times
 from make_combat_sfx import crunch
@@ -294,23 +295,25 @@ def _(rng):
 
 @sound("chain_windup", 0.6)
 def _(rng):
-    return mix((links(rng, 0.95, 16, 0.85), 0.7, 0.0), (swell(rng, 1.0, 160, 1100), 0.6, 0.0))
+    # Heavy links wound round the wrist: the chained dragon's iron (make_chained_dragon_sfx).
+    return mix((iron.run(0.9, lambda s: 6 + 26 * s, 1.7, 0.45, 0.1), 0.9, 0.0), (swell(rng, 1.0, 120, 800), 0.45, 0.0))
 
 
-@sound("chain_throw", 0.85)
+@sound("chain_throw", 0.8)
 def _(rng):
-    return mix((sweep(rng, 0.34, 240, 2300, 0.4), 0.8, 0.0), (links(rng, 0.32, 22, 1.15), 0.7, 0.0))
+    return mix((sweep(rng, 0.34, 200, 1500, 0.4), 0.7, 0.0), (iron.run(0.3, lambda s: 80, 1.4, 0.5, 0.08), 0.9, 0.0))
 
 
-@sound("chain_hit", 0.92)
+@sound("chain_hit", 0.88)
 def _(rng):
-    return mix((noise(rng, 0.03, 900, 6000) * decay(0.03, 140, 0.0005), 0.8, 0.0), (thump(0.25, 210, 80, 34, 17, 2.4), 0.9, 0.0),
-               (ring(0.5, [f * 0.8 for f in CHAIN], 10), 0.6, 0.0), (links(rng, 0.4, 14, 0.95), 0.6, 0.06))
+    return mix((iron.strike(2.3, 0.7, 0.55, 0.8), 1.0, 0.0), (thump(0.25, 170, 60, 30, 15, 2.4), 0.8, 0.0),
+               (iron.run(0.35, lambda s: 40 * (1 - s) + 6, 1.6, 0.45, 0.1), 0.6, 0.06))
 
 
-@sound("chain_miss", 0.8)
+@sound("chain_miss", 0.75)
 def _(rng):
-    return mix((stone(rng, 1.1, 5, 0.2), 0.9, 0.0), (thump(0.25, 160, 62, 28, 15), 0.7, 0.0), (links(rng, 0.55, 20, 0.9, 0.15), 0.6, 0.02))
+    return mix((stone(rng, 1.0, 5, 0.2), 0.8, 0.0), (thump(0.25, 150, 56, 28, 15), 0.7, 0.0),
+               (iron.run(0.5, lambda s: 44 * (1 - s) ** 1.4 + 4, 1.6, 0.4, 0.1), 0.8, 0.02))
 
 
 @sound("plant_windup", 0.8)
@@ -333,7 +336,166 @@ def _(rng):
     return mix((fire, 1.0, 0.0), (throat, 0.6, 0.2), (sweep(rng, 0.7, 900, 90, 0.5), 0.55, 3.3))
 
 
+@sound("charge_windup", 0.75)
+def _(rng):
+    # The point of the sword is dragged through the stone behind him, and the weight goes on his front foot.
+    t = times(1.1)
+    grind = noise(rng, 1.1, 420, 2400)[:len(t)] * (0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(21 + 26 * t) / RATE)) * (t / 1.1)
+    return climb(mix((grind, 0.6, 0.0), (hum(1.1, 78, 1.2), 0.5, 0.0), (growl(rng, 1.0, 15, 26), 0.6, 0.05)), 0.5)
+
+
+@sound("charge_run", 0.9)
+def _(rng):
+    # Four strides of a man in plate, each nearer to the last, and the air he pushes before him.
+    out = [(sweep(rng, 0.75, 90, 620, 0.6), 0.8, 0.0)]
+    for i, at in enumerate((0.0, 0.17, 0.32, 0.45)):
+        out.append((mix((thump(0.26, 140, 46, 26, 15, 2.6), 1.0, 0.0), (steel(0.25, 17, 1.5), 0.3, 0.0), (stone(rng, 1.1, 3, 0.06), 0.4, 0.0)),
+                    0.65 + 0.12 * i, at))
+    return mix(*out)
+
+
+@sound("sword_stuck", 0.95)
+def _(rng):
+    # It bites, and the whole length of the blade goes on shaking in the stone.
+    t = times(1.5)
+    shiver = steel(1.5, 2.6, 1.25)[:len(t)] * (0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(17 - 5 * t / 1.5) / RATE))
+    return mix((stone(rng, 0.95, 9, 0.3), 0.9, 0.0), (thump(0.4, 190, 58, 24, 11, 2.8), 0.9, 0.0), (shiver, 0.6, 0.02), (debris(rng, 0.8, 9, 400, 2600), 0.3, 0.15))
+
+
+@sound("side_open", 0.7)
+def _(rng):
+    # A seam of the plate gives, and what burns under it can be heard.
+    return mix((stone(rng, 1.5, 3, 0.08), 0.8, 0.0), (steel(0.45, 12, 1.9), 0.4, 0.0), (flame(rng, 0.8, 300, 2400, 14) * decay(0.8, 4, 0.06), 0.5, 0.04))
+
+
+@sound("plate_off", 0.95)
+def _(rng):
+    # Rivets, the plate torn from its strap, and the clang of it on the stone a moment later.
+    return mix((noise(rng, 0.03, 900, 6000) * decay(0.03, 130, 0.0005), 0.8, 0.0), (tear(rng, 0.22), 0.6, 0.0), (thump(0.35, 180, 58, 24, 11, 2.6), 0.9, 0.0),
+               (steel(0.9, 6, 1.4), 0.55, 0.01), (cry(0.5, 0.7), 0.4, 0.08), (steel(0.5, 12, 1.85), 0.45, 0.52), (thump(0.2, 160, 70, 32, 20), 0.5, 0.52))
+
+
+@sound("pillar_fall", 0.95)
+def _(rng):
+    # It cracks through at the foot, groans over, and is down after 0.85 seconds (pillar_fall.gd).
+    t = times(0.8)
+    groan = noise(rng, 0.8, 110, 620)[:len(t)] * np.maximum(0, np.sin(2 * np.pi * np.cumsum(13 + 34 * (t / 0.8) ** 2) / RATE)) ** 3
+    down = mix((slam(rng, 0.78, 1.1), 1.0, 0.0), (stone(rng, 0.8, 14, 0.7), 0.7, 0.02), (debris(rng, 1.3, 22, 260, 2200), 0.5, 0.1))
+    return mix((stone(rng, 0.9, 8, 0.25), 0.7, 0.0), (thump(0.3, 150, 52, 26, 13, 2.2), 0.6, 0.0), (groan, 0.5, 0.05), (down, 1.0, 0.85))
+
+
 # --- Stage 2: the rite ---------------------------------------------------------------------------
+# The two grounds of the sun sound as unlike as they look: what burns at his feet is fire, low; what burns far off is a
+# choir of glass, high.
+
+def choir(rng, seconds, notes, waver=4.5):
+    """Voices with no mouth: thin tones that lean on each other."""
+    t = times(seconds)
+    out = np.zeros(len(t))
+    for note in notes:
+        for off in (0.994, 1.0, 1.007):
+            bend = note * off * (1 + 0.006 * np.sin(2 * np.pi * waver * t + rng.uniform(0, 6.28)))
+            out += np.sin(2 * np.pi * np.cumsum(bend) / RATE + rng.uniform(0, 6.28))
+    return out / (3 * len(notes))
+
+
+@sound("sun_near", 0.75)
+def _(rng):
+    return climb(mix((rising_fire(rng, 1.8), 1.0, 0.0), (drone(1.8, 41, 82, 8), 0.6, 0.0), (growl(rng, 1.7, 12, 22), 0.35, 0.05)), 0.7)
+
+
+@sound("sun_far", 0.62)
+def _(rng):
+    t = times(1.8)
+    voices = choir(rng, 1.8, (392, 466, 587), 5.5) * (t / 1.8) ** 1.2 * np.clip((1.8 - t) / 0.04, 0, 1)
+    return hall(mix((voices, 1.0, 0.0), (swell(rng, 1.8, 500, 3200), 0.5, 0.0), (whisper(rng, 1.8, 7), 0.35, 0.0)), 0.6, 0.3, 300, 5000)
+
+
+@sound("sun_burn", 0.95)
+def _(rng):
+    burst = flame(rng, 1.2, 80, 1500, 12) * decay(1.2, 3.2, 0.02)
+    return mix((slam(rng, 0.9, 0.9), 0.9, 0.0), (burst, 1.0, 0.02), (sweep(rng, 0.7, 900, 90, 0.2), 0.6, 0.0))
+
+
+@sound("sun_burst", 0.95)
+def _(rng):
+    # All round and far out: no one point it comes from, and splinters that fall for a while.
+    wave = mix((sweep(rng, 1.0, 2200, 130, 0.12), 1.0, 0.0), (thump(0.7, 170, 40, 16, 6, 2.8), 0.9, 0.0), (shards(rng, 1.0, 26, 0.8), 0.5, 0.05))
+    return hall(mix((wave, 1.0, 0.0), (choir(rng, 0.9, (196, 233, 294)) * decay(0.9, 4), 0.35, 0.0)), 1.1, 0.4, 100, 4000)
+
+
+@sound("sun_rises", 0.85)
+def _(rng):
+    low = drone(2.4, 33, 66, 4)
+    return hall(mix((low, 0.9, 0.0), (horn(55, 2.4, 0.5), 0.4, 0.0), (choir(rng, 2.4, (131, 196, 233), 3) * np.hanning(int(2.4 * RATE)), 0.6, 0.0),
+                    (backwards(noise(rng, 0.5, 300, 2500), 1.0), 0.4, 0.3)), 1.2, 0.45)
+
+
+@sound("stone_rise", 0.85)
+def _(rng):
+    t = times(0.5)
+    grind = noise(rng, 0.5, 160, 1300)[:len(t)] * (0.6 + 0.4 * np.sin(2 * np.pi * 34 * t)) * np.hanning(len(t))
+    return mix((grind, 0.9, 0.0), (stone(rng, 1.0, 9, 0.35), 0.7, 0.0), (thump(0.35, 130, 50, 24, 12, 2.4), 0.8, 0.38), (debris(rng, 0.7, 10, 400, 2600), 0.3, 0.3))
+
+
+@sound("pit_draw", 0.75)
+def _(rng):
+    # The ground breathes in for two and a half seconds, in pulls that come faster.
+    t = times(2.5)
+    pulls = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(1.6 + 3.4 * (t / 2.5) ** 2) / RATE - 1.57)
+    air = swell(rng, 2.5, 70, 900, 1.7)[:len(t)] * pulls
+    return mix((air, 1.0, 0.0), (drone(2.5, 58, 34, 5), 0.6, 0.0), (whisper(rng, 2.4, 5, True), 0.3, 0.0), (debris(rng, 2.3, 26, 500, 3000)[::-1], 0.22, 0.0))
+
+
+@sound("pit_burst", 1.0)
+def _(rng):
+    return mix((slam(rng, 0.7, 1.4), 1.0, 0.0), (sweep(rng, 0.9, 160, 1600, 0.25), 0.7, 0.0), (stone(rng, 0.85, 14, 0.6), 0.7, 0.03),
+               (shards(rng, 0.8, 16, 0.7), 0.35, 0.06), (rumble(rng, 1.4, 34, 150, 0.1), 0.5, 0.03))
+
+
+@sound("rift_windup", 0.7)
+def _(rng):
+    crackle = tear(rng, 1.15)
+    return climb(mix((crackle, 0.6, 0.0), (drone(1.15, 52, 104, 11), 0.6, 0.0), (rumble(rng, 1.15, 40, 220), 0.5, 0.0)), 0.8)
+
+
+@sound("rift_open", 0.95)
+def _(rng):
+    # One crack that runs away from him six ways at once.
+    out = [(slam(rng, 1.05, 0.7), 0.9, 0.0), (tear(rng, 0.5)[::-1], 0.6, 0.0)]
+    for i in range(6):
+        out.append((stone(rng, 1.0 + 0.12 * i, 3, 0.1), 0.65 - 0.07 * i, 0.03 + 0.045 * i))
+    return mix(*out, (shards(rng, 0.5, 14, 0.75), 0.4, 0.12))
+
+
+@sound("chains_windup", 0.8)
+def _(rng):
+    # The slack is gathered in, all of it, and holds: the last quarter only strains.
+    return climb(mix((iron.run(1.35, lambda s: 8 + 44 * s, 1.8, 0.45, 0.1), 0.8, 0.0), (iron.drag(1.4, 1.6), 0.4, 0.0),
+               (iron.strain(0.75, 20, 62, 1.4), 0.5, 1.15), (drone(1.9, 46, 60, 8), 0.5, 0.0), (swell(rng, 1.9, 90, 700), 0.4, 0.0)), 0.6)
+
+
+@sound("chains_fan", 0.95)
+def _(rng):
+    out = [(sweep(rng, 0.5, 170, 1500, 0.35), 0.9, 0.0), (thump(0.4, 150, 48, 22, 10, 2.6), 0.8, 0.02)]
+    for i in range(5):
+        out.append((iron.strike(rng.uniform(1.8, 2.6), 0.6, 0.35, 0.6), 0.5, 0.26 + 0.035 * i))
+    return mix(*out, (iron.run(0.6, lambda s: 95 * (1 - s) + 8, 1.6, 0.45, 0.1), 0.8, 0.02))
+
+
+@sound("chains_take", 0.9)
+def _(rng):
+    # They come up out of the ground round the fox, close, and are pulled tight at 0.42.
+    return mix((stone(rng, 1.1, 6, 0.15), 0.6, 0.0), (iron.run(0.42, lambda s: 30 + 60 * s, 1.5, 0.5, 0.1), 0.8, 0.0),
+               (iron.strike(2.6, 0.7, 0.7, 0.9), 1.0, 0.42), (thump(0.25, 150, 60, 30, 16, 2.4), 0.6, 0.42), (iron.strain(0.8, 26, 48, 1.5), 0.45, 0.46))
+
+
+@sound("chains_cut", 1.0)
+def _(rng):
+    # The greatsword goes through iron and does not stop.
+    return mix((noise(rng, 0.03, 800, 7000) * decay(0.03, 140, 0.0005), 1.0, 0.0), (iron.snap(1.3), 0.9, 0.0), (slam(rng, 0.9, 1.0), 0.9, 0.01),
+               (steel(1.3, 4.5, 1.1), 0.5, 0.0), (iron.run(0.6, lambda s: 46 * (1 - s) ** 1.3 + 4, 1.5, 0.45, 0.14), 0.6, 0.14))
+
 
 @sound("gate_cast", 0.7)
 def _(rng):
@@ -345,122 +507,11 @@ def _(rng):
     return hall(mix((tear(rng, 1.2), 0.8, 0.0), (drone(1.6, 72, 36, 4), 0.8, 0.0), (sweep(rng, 1.4, 1200, 110, 0.7), 0.4, 0.0)), 1.2, 0.4)
 
 
-@sound("gate_spawn", 0.75)
-def _(rng):
-    return hall(mix((thump(0.35, 190, 58, 20, 10, 2.0), 0.9, 0.0), (tear(rng, 0.25), 0.5, 0.0), (cry(0.95, 0.7), 0.4, 0.12),
-                    (thump(0.2, 120, 55, 30, 20), 0.5, 0.34)), 0.7, 0.3)
-
-
-@sound("gate_close", 0.8)
-def _(rng):
-    return mix((swell(rng, 0.35, 160, 1700, 2.5), 0.8, 0.0), (hall(stone(rng, 1.3, 4, 0.1), 0.8, 0.6), 0.9, 0.35), (shards(rng, 0.4, 9, 1.2), 0.4, 0.38))
-
-
-@sound("drain_cast", 0.65)
-def _(rng):
-    return mix((swell(rng, 1.4, 60, 520, 1.6), 1.0, 0.0), (backwards(whisper(rng, 0.7, 6), 0.7)[:int(1.4 * RATE)], 0.5, 0.0), (drone(1.4, 50, 38, 3), 0.5, 0.0))
-
-
-@sound("soul_fly", 0.5)
-def _(rng):
-    t = times(0.9)
-    moan = np.sin(2 * np.pi * np.cumsum(330 + 170 * (t / 0.9) ** 2 + 16 * np.sin(2 * np.pi * 6.5 * t)) / RATE) * np.hanning(len(t))
-    return hall(mix((whisper(rng, 0.9, 8), 0.8, 0.0), (moan, 0.22, 0.0), (swell(rng, 0.9, 300, 1500), 0.4, 0.0)), 0.6, 0.4)
-
-
 @sound("soul_absorb", 0.8)
 def _(rng):
     t = times(0.3)
     warm = np.sin(2 * np.pi * np.cumsum(240 + 260 * t / 0.3) / RATE) * decay(0.3, 11, 0.01)
     return mix((heart(56, 0.2), 1.0, 0.03), (warm, 0.35, 0.0), (noise(rng, 0.05, 400, 2600) * decay(0.05, 70), 0.4, 0.0))
-
-
-@sound("dragon_cast", 0.85)
-def _(rng):
-    return mix((roar(rng, 0.46, 1.3), 1.0, 0.25), (swell(rng, 0.6, 90, 800), 0.6, 0.0), (drone(1.6, 40, 58, 5), 0.4, 0.0))
-
-
-@sound("dragon_pass", 0.9)
-def _(rng):
-    wind = mix((sweep(rng, 1.2, 160, 900, 0.45), 1.0, 0.0), (sweep(rng, 1.2, 55, 220, 0.45), 0.9, 0.0))
-    return hall(mix((wind, 1.0, 0.0), (cry(0.7, 0.9), 0.5, 0.1), (flame(rng, 1.1) * np.hanning(int(1.1 * RATE)), 0.4, 0.05)), 0.8, 0.3)
-
-
-@sound("dragon_end", 0.65)
-def _(rng):
-    return hall(mix((sweep(rng, 0.8, 900, 140, 0.25), 1.0, 0.0), (shards(rng, 0.5, 9, 0.8), 0.3, 0.02), (cry(0.4, 0.8), 0.35, 0.0)), 1.0, 0.5)
-
-
-@sound("double_cast", 0.6)
-def _(rng):
-    return mix((whisper(rng, 1.0, 7), 0.8, 0.0), (swell(rng, 1.0, 180, 1300), 0.5, 0.0), (drone(1.0, 62, 62, 14), 0.35, 0.0))
-
-
-@sound("double_appear", 0.55)
-def _(rng):
-    return hall(mix((sweep(rng, 0.3, 260, 1100, 0.35), 0.8, 0.0), (whisper(rng, 0.35, 9), 0.6, 0.0)), 0.6, 0.6)
-
-
-@sound("double_true", 0.85)
-def _(rng):
-    return mix((thump(0.6, 150, 52, 16, 6, 2.6), 1.0, 0.0), (steel(0.7, 7), 0.35, 0.0), (sweep(rng, 0.3, 200, 900, 0.35), 0.4, 0.0))
-
-
-@sound("double_cut", 0.6)
-def _(rng):
-    return hall(mix((sweep(rng, 0.3, 320, 1700, 0.5), 0.9, 0.0), (thump(0.22, 170, 75, 30, 17), 0.5, 0.12)), 0.5, 0.45)
-
-
-@sound("double_vanish", 0.6)
-def _(rng):
-    return mix((swell(rng, 0.5, 240, 1500), 0.8, 0.0), (hall(whisper(rng, 0.5, 9), 0.8, 0.5), 0.6, 0.35))
-
-
-@sound("chains_cast", 0.7)
-def _(rng):
-    return hall(mix((tear(rng, 0.7), 0.7, 0.0), (links(rng, 1.3, 26, 0.6), 0.55, 0.15), (drone(1.4, 46, 40, 8), 0.5, 0.0)), 0.8, 0.3)
-
-
-@sound("chains_fall", 0.95)
-def _(rng):
-    return mix((slam(rng, 1.1, 0.6), 0.9, 0.0), (ring(0.8, [f * 0.5 for f in CHAIN], 8), 0.6, 0.0), (links(rng, 0.6, 30, 0.7), 0.6, 0.0))
-
-
-@sound("cage_lock", 0.8)
-def _(rng):
-    t = times(0.45)
-    strain = noise(rng, 0.45, 500, 2100)[:len(t)] * np.maximum(0, np.sin(2 * np.pi * np.cumsum(38 + 60 * t) / RATE)) ** 4 * (t / 0.45)
-    bolt = mix((ring(0.4, [310, 760, 1480, 2660], 13), 0.8, 0.0), (thump(0.18, 200, 90, 40, 24), 0.8, 0.0))
-    return mix((strain, 0.6, 0.0), (bolt, 1.0, 0.42))
-
-
-for _index, _pitch in enumerate((1.25, 1.08, 0.9)):
-    @sound("cage_bolt_%d" % (_index + 1), 0.86 + 0.06 * _index)
-    def _(rng, pitch=_pitch, index=_index):
-        return mix((slam(rng, pitch, 0.6 + 0.12 * index), 1.0, 0.0), (ring(0.5 + 0.2 * index, [f * 0.55 * pitch for f in CHAIN], 9), 0.5, 0.0))
-
-
-@sound("chains_up", 0.65)
-def _(rng):
-    return hall(mix((links(rng, 0.5, 24, 1.1), 0.8, 0.0), (sweep(rng, 0.5, 260, 1700, 0.7), 0.5, 0.0), (stone(rng, 1.6, 2, 0.05), 0.5, 0.5)), 0.6, 0.3)
-
-
-@sound("brood_cast", 0.6)
-def _(rng):
-    return hall(mix((drone(1.2, 66, 74, 17), 0.8, 0.0), (flame(rng, 1.2) * np.hanning(int(1.2 * RATE)), 0.4, 0.0)), 0.6, 0.3)
-
-
-@sound("egg_fall", 0.6)
-def _(rng):
-    t = times(0.6)
-    whistle = np.sin(2 * np.pi * np.cumsum(1150 - 620 * t / 0.6) / RATE) * (t / 0.6) ** 1.5
-    return mix((swell(rng, 0.6, 300, 1700), 1.0, 0.0), (whistle, 0.16, 0.0))
-
-
-@sound("egg_land", 0.85)
-def _(rng):
-    return mix((thump(0.35, 230, 78, 30, 12, 2.6), 1.0, 0.0), (noise(rng, 0.03, 1200, 5200) * decay(0.03, 130, 0.0006), 0.8, 0.0),
-               (crunch(rng, 1.3), 0.5, 0.01), (flame(rng, 0.7) * decay(0.7, 5), 0.35, 0.03))
 
 
 # --- Stage 3: the true body ----------------------------------------------------------------------
@@ -569,6 +620,119 @@ def _(rng):
     return mix((swell(rng, 1.15, 140, 1500, 2.2), 0.8, 0.0), (heart(48, 0.26), 1.0, 1.2))
 
 
+@sound("echo_left", 0.55)
+def _(rng):
+    # The end of a blow, played before it: his shape stays behind.
+    return backwards(mix((sweep(rng, 0.25, 900, 200, 0.3), 0.8, 0.0), (whisper(rng, 0.3, 9), 0.5, 0.0)), 0.6)
+
+
+@sound("echo_dash", 0.65)
+def _(rng):
+    return hall(mix((sweep(rng, 0.55, 200, 1000, 0.55), 1.0, 0.0), (whisper(rng, 0.5, 9), 0.5, 0.0)), 0.8, 0.6)
+
+
+@sound("echo_strike", 0.8)
+def _(rng):
+    # A blow heard through a wall: its body and its room, and none of its edge.
+    return hall(mix((thump(0.6, 140, 42, 18, 7, 2.6), 1.0, 0.0), (noise(rng, 0.5, 60, 700) * decay(0.5, 8, 0.004), 0.7, 0.0), (shards(rng, 0.4, 8, 0.7), 0.3, 0.05)), 0.9, 0.55)
+
+
+@sound("wave_out", 0.9)
+def _(rng):
+    t = times(0.9)
+    run = noise(rng, 0.9, 90, 1300)[:len(t)] * np.minimum(1, t / 0.05) * np.exp(-t * 2.6) * (0.7 + 0.3 * np.sin(2 * np.pi * 17 * t))
+    return mix((run, 1.0, 0.0), (thump(0.5, 160, 44, 20, 8, 2.6), 0.8, 0.0), (stone(rng, 1.0, 12, 0.6), 0.5, 0.03), (flame(rng, 0.8) * decay(0.8, 4), 0.4, 0.04))
+
+
+@sound("breath_draw", 0.8)
+def _(rng):
+    # He draws breath: it goes in through the ribs, and something lights at the bottom of it.
+    t = times(1.5)
+    air = sweep(rng, 1.5, 180, 1400, 0.9)
+    rattle_in = growl(rng, 1.4, 22, 12)[::-1]
+    return climb(mix((air, 1.0, 0.0), (rattle_in, 0.5, 0.05), (rising_fire(rng, 1.5), 0.6, 0.0), (bones(rng, 5, 0.8, 0.9), 0.3, 0.1),
+                     (np.sin(2 * np.pi * np.cumsum(70 * 2 ** (t / 1.5)) / RATE), 0.25, 0.0)), 0.7)
+
+
+@sound("breath_beam", 0.9)
+def _(rng):
+    # As long as the beam turns, 2.6 seconds, and it does not swell: it is on, and then it is off.
+    seconds = 2.7
+    t = times(seconds)
+    shape = np.minimum(1.0, t / 0.03) * np.clip((seconds - t) / 0.18, 0, 1)
+    fire = flame(rng, seconds, 110, 2100, 19)[:len(t)]
+    core = np.tanh((np.sin(2 * np.pi * np.cumsum(82 + 3 * np.sin(2 * np.pi * 5.1 * t)) / RATE)
+                    + 0.7 * np.sin(2 * np.pi * np.cumsum(123.5 + 4 * np.sin(2 * np.pi * 3.7 * t)) / RATE)) * 1.6)
+    voice = growl(rng, seconds, 24, 28)[:len(t)]
+    start = mix((noise(rng, 0.05, 500, 6000) * decay(0.05, 80, 0.0005), 1.0, 0.0), (thump(0.5, 200, 50, 20, 8, 3.0), 1.0, 0.0))
+    return mix((fire * shape, 1.0, 0.0), (core * shape, 0.4, 0.0), (voice * shape[:len(voice)], 0.45, 0.0), (start, 0.9, 0.0))
+
+
+@sound("breath_end", 0.7)
+def _(rng):
+    return mix((sweep(rng, 0.9, 1300, 110, 0.12), 1.0, 0.0), (growl(rng, 0.9, 18, 9), 0.5, 0.1), (debris(rng, 0.8, 8, 300, 1800), 0.25, 0.1))
+
+
+@sound("ruin_gather", 0.9)
+def _(rng):
+    # Three and a half seconds with nowhere to go: a heart under it that runs faster, and all sound sucked out at the end.
+    seconds = 3.5
+    out = [(swell(rng, seconds, 60, 1500, 2.2), 0.8, 0.0), (drone(seconds, 33, 88, 7), 0.6, 0.0), (whisper(rng, seconds, 6), 0.35, 0.0)]
+    at, gap = 0.1, 0.62
+    while at < seconds - 0.35:
+        out.append((heart(50, min(0.2, gap * 0.42)), 0.3 + 0.55 * at / seconds, at))
+        at += gap
+        gap = max(gap * 0.87, 0.26)
+    whole = mix(*out)[:int(seconds * RATE)]
+    left = np.clip((seconds - np.arange(len(whole)) / RATE) / 0.09, 0, 1)
+    return whole * np.linspace(0.25, 1, len(whole)) * left
+
+
+@sound("reap_gone", 0.65)
+def _(rng):
+    # Every light and every sound of him goes in at one point.
+    return mix((swell(rng, 0.55, 200, 2200, 2.4), 0.9, 0.0), (thump(0.4, 90, 34, 18, 9, 2.4), 0.8, 0.52), (hall(whisper(rng, 0.5, 9), 0.9, 0.6), 0.5, 0.4))
+
+
+@sound("eyes_flash", 0.65)
+def _(rng):
+    # Two eyes: two tones a hair apart, and a breath behind them.
+    t = times(0.55)
+    pair = (np.sin(2 * np.pi * 311 * t) + np.sin(2 * np.pi * 329.6 * t)) * decay(0.55, 7, 0.004)
+    return hall(mix((pair, 0.6, 0.0), (thump(0.3, 130, 55, 24, 13, 2.4), 0.8, 0.0), (whisper(rng, 0.3, 10), 0.4, 0.0)), 0.8, 0.45)
+
+
+@sound("eyes_last", 0.9)
+def _(rng):
+    # The third is no third of the same: higher, hard, and it says now.
+    t = times(0.5)
+    pair = (np.sin(2 * np.pi * 622 * t) + np.sin(2 * np.pi * 659.3 * t) + 0.6 * np.sin(2 * np.pi * 933 * t)) * decay(0.5, 6, 0.001)
+    return mix((noise(rng, 0.03, 1200, 7000) * decay(0.03, 140, 0.0004), 0.9, 0.0), (pair, 0.6, 0.0), (steel(0.6, 8, 2.1), 0.6, 0.0), (steel(0.5, 9, 3.4), 0.4, 0.0), (thump(0.3, 200, 60, 26, 13, 2.8), 0.9, 0.0))
+
+
+@sound("reap_miss", 0.8)
+def _(rng):
+    return mix((sweep(rng, 0.4, 300, 1900, 0.35), 0.9, 0.0), (bones(rng, 4, 0.14, 1.1), 0.7, 0.1), (growl(rng, 0.9, 20, 12), 0.6, 0.3))
+
+
+@sound("fist_takes", 0.9)
+def _(rng):
+    return mix((thump(0.3, 190, 60, 30, 14, 2.8), 1.0, 0.0), (noise(rng, 0.05, 400, 3200) * decay(0.05, 70, 0.001), 0.7, 0.0), (bones(rng, 4, 0.18, 0.9), 0.6, 0.02),
+               (leather(rng, 0.4), 0.5, 0.05))
+
+
+@sound("maw_bites", 1.0)
+def _(rng):
+    # The ribs shut on it, and for a moment there is only that.
+    shut = mix((crunch(rng, 0.55), 1.0, 0.0), (bones(rng, 6, 0.16, 0.7), 0.9, 0.0), (thump(0.7, 210, 36, 16, 6, 3.2), 1.0, 0.0))
+    return mix((shut, 1.0, 0.0), (growl(rng, 1.0, 18, 30), 0.6, 0.12), (hall(whisper(rng, 0.7, 9), 0.9, 0.6), 0.4, 0.1))
+
+
+@sound("maw_throws", 0.9)
+def _(rng):
+    return mix((sweep(rng, 0.45, 260, 1700, 0.5), 1.0, 0.0), (cry(0.55, 0.8), 0.6, 0.0), (beat(rng, 0.9, 0.5), 0.6, 0.02))
+
+
 # --- Between the stages --------------------------------------------------------------------------
 
 @sound("armour_crack", 0.95)
@@ -673,7 +837,9 @@ def main():
     for name in wanted:
         build, peak = SOUNDS[name]
         # A seed of its own: making one again leaves the others as they were.
-        signal = build(np.random.default_rng(zlib.crc32(name.encode())))
+        rng = np.random.default_rng(zlib.crc32(name.encode()))
+        iron.RNG = rng
+        signal = build(rng)
         # Low rumble below what a speaker can do only eats the room for the rest.
         signal = shelf(band(signal - signal.mean(), 28, 14000))
         signal = signal / (np.abs(signal).max() + 1e-9)
