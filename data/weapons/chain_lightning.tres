@@ -21,9 +21,13 @@ params = Dictionary[StringName, float]({
 &"max_durability": 20,
 &"dragon_time": 15,
 &"bolt_radius": 3,
-&"bolt_damage_pct": 0.8,
+&"bolt_damage_pct": 1.2,
 &"dragon_range": 14,
 &"dragon_wear": 3,
 &"dragon_cooldown": 20,
-&"bolt_again": 1
+&"bolt_again": 1,
+&"shock_every": 1,
+&"shock_radius": 8.6,
+&"shock_damage_pct": 2.4,
+&"shock_chains": 3
 })

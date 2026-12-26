@@ -291,7 +291,7 @@ Màu nằm ở `art/shaders/thunder_sword.gdshaderinc`. Lõi luôn mảnh và g�
 
 | Tên màu | Mã màu | Dùng ở đâu | Tham số |
 |---|---|---|---|
-| thunder_sword_core | `#F6F6FF` (nhân `core_gain` 1.8) | Lõi nét điện, lõi tia sét gọi từ trời, lõi cột sét rồng giáng xuống, khe vảy rồng lúc điện chạy qua, lõi tia sét nhảy giữa các quái | `core_color` |
+| thunder_sword_core | `#F6F6FF` (nhân `core_gain` 1.8) | Lõi nét điện, lõi tia sét gọi từ trời, lõi cột sét rồng giáng xuống, khe vảy rồng lúc điện chạy qua, lõi tia sét nhảy giữa các quái, lõi hàng rào điện của sóng xung kích | `core_color` |
 | thunder_sword_bolt | `#8A84FF` | Phần sát lõi | `bolt_color` |
 | thunder_sword_rim | `#552EF4` | Viền tím của nét điện, vân tím trên vết cháy lúc còn nóng | `rim_color` |
 | thunder_sword_deep | `#220E65` | Quầng tối quanh nét điện, để nét điện nổi trên nền sáng | `deep_color` |
@@ -818,6 +818,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
 | skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
 | thunder_sword_chain | Tia sét Chain Lightning nhảy từ quái này sang quái kia (màu `thunder_sword_*`) | `art/materials/thunder_sword_chain.tres` |
+| thunder_sword_shock | Sóng xung kích rồng sét phóng ra mỗi giây (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
 | weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_heat_tint | `#FF330F` 40% alpha, lớp phủ đỏ trên đơn vị bị hố lửa của Pháo Laser làm chậm | `art/materials/weapon_heat_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |

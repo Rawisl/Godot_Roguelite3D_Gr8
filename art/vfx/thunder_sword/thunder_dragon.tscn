@@ -19,6 +19,10 @@
 [ext_resource type="Material" path="res://art/materials/thunder_sword_arc.tres" id="17"]
 [ext_resource type="Script" path="res://entities/commander/thunder_bolts.gd" id="18"]
 [ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_columns.tscn" id="19"]
+[ext_resource type="Script" path="res://entities/commander/thunder_shock.gd" id="20"]
+[ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_shock_look.gd" id="21"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_shock.tres" id="22"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_strike.wav" id="23"]
 
 [sub_resource type="QuadMesh" id="quad"]
 size = Vector2(1, 1)
@@ -207,3 +211,19 @@ bus = &"SFX"
 max_polyphony = 4
 
 [node name="Columns" parent="Bolts" instance=ExtResource("19")]
+
+[node name="Shock" type="Node3D" parent="."]
+script = ExtResource("20")
+
+[node name="Look" type="Node3D" parent="Shock"]
+script = ExtResource("21")
+
+[node name="Ring" type="MeshInstance3D" parent="Shock/Look"]
+material_override = ExtResource("22")
+cast_shadow = 0
+
+[node name="Sound" type="AudioStreamPlayer" parent="Shock"]
+stream = ExtResource("23")
+volume_db = -11.0
+bus = &"SFX"
+metadata/pitch = 0.8

@@ -2556,6 +2556,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var max_targets := _hit_targets()
 	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
+	if combo_step == FINISHER and _equipped_weapon_data != null:
+		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
 	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2
@@ -2757,14 +2759,15 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 			target.apply_burn(attack * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
 		&"chain":
-			_chain_weapon_hit(target, info.damage_type, weapon, attack)
+			# One a swing.
+			if not _chain_spent:
+				_chain_spent = true
+				open_chain(target, info.damage_type, weapon)
 
 
-func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, attack: float) -> void:
-	if _chain_spent:
-		return
-	_chain_spent = true
-	var raw := attack * weapon.get_param(&"chain_damage_pct")
+## Lightning that strikes target and leaps from there from one enemy to the next beside it, each of them once.
+func open_chain(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData) -> void:
+	var raw := get_attack() * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
 	var radius: float = weapon.get_param(&"chain_radius")
@@ -2775,6 +2778,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		var bolt := DamageInfo.outgoing(raw, get_sword_dealt_mult(), damage_type, self)
 		bolt.is_weapon_effect = true
 		bolt.is_chain = true
+		bolt.opens_chain = index == 0
 		current.take_damage(bolt)
 		var next: Enemy = null
 		var nearest := radius

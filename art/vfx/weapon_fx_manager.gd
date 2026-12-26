@@ -19,8 +19,6 @@ extends Node
 
 ## Sources of a slow (Enemy.apply_slow) that ice the unit over.
 const ICY_SLOWS: Array[StringName] = [&"frost_sword", TowerCards.SLOW_SOURCE_FROST_CARD]
-const STAR_MATERIAL := preload("res://art/materials/thunder_sword_bit.tres")
-const BOLT_MATERIAL := preload("res://art/materials/thunder_sword_chain.tres")
 const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
 ## On the body of a unit slowed by a burning hole.
 const HEAT_MATERIAL := preload("res://art/materials/weapon_heat_tint.tres")
@@ -61,15 +59,11 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 var _frost: Dictionary = {}  # Enemy -> CPUParticles3D
 var _fire: Dictionary = {}  # Enemy -> CPUParticles3D
 var _tinted: Dictionary = {}  # Enemy -> Array[GeometryInstance3D]
-var _bolts: Array[MeshInstance3D] = []
-var _stars: Array[MeshInstance3D] = []
+var _chains: ChainLightningLook
 var _chain_frame := -1
 var _chain_last := Vector3.ZERO
 var _chain_hop := 0
 var _pending_jumps: Array[Dictionary] = []  # {wait, from, to}, shown in order
-var _chain_clock := 0.0
-var _bolt_quad: ArrayMesh
-var _star_quad: QuadMesh
 var _reduce_flash := false
 ## Not in the tree; each slowed or burning unit gets a copy. CPU particles: GPU ones compiled a
 ## process shader of about two seconds per kind while the web build loaded.
@@ -145,7 +139,7 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(enemy):
 			_tinted.erase(enemy)
 	_update_burn_sound(burning, delta)
-	_update_bolts(delta)
+	_update_chains(delta)
 
 
 func _update_burn_sound(burning: int, delta: float) -> void:
@@ -236,77 +230,29 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 		return
 	if info.source == null or not info.source.is_in_group(&"commander") or not target.is_in_group(&"enemy"):
 		return
-	# The bolts of one chain all land in the same frame, in chain order.
+	# The bolts of one chain all land in the same frame, in chain order; several chains may, one after the other.
 	var frame := Engine.get_physics_frames()
 	var to := target.global_position + Vector3.UP * bolt_height
 	var from := _chain_last
-	_chain_hop = 0 if frame != _chain_frame else _chain_hop + 1
+	_chain_hop = 0 if info.opens_chain or frame != _chain_frame else _chain_hop + 1
 	_chain_frame = frame
 	_chain_last = to
 	if _chain_hop == 0:
 		# The chain starts at the first unit hit; no bolt from the commander.
-		_spawn_star(to, first_star_size)
+		_chains.add_star(to, first_star_size, _rng.randf())
 	else:
 		_pending_jumps.append({"wait": chain_step_delay * _chain_hop, "from": from, "to": to})
 
 
-func _spawn_bolt(from: Vector3, to: Vector3) -> void:
-	var bolt := _chain_part("ChainBolt", _bolt_quad, BOLT_MATERIAL, bolt_time)
-	bolt.position = from
-	# The shader lays the quad along its way, far from the mesh's own box.
-	bolt.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).expand(to - from).grow(1.0)
-	ShaderParams.set_param(bolt, &"way", to - from)
-	ShaderParams.set_param(bolt, &"seed", _rng.randf())
-	ShaderParams.set_param(bolt, &"calm", _reduce_flash)
-	_bolts.append(bolt)
-
-
-## A star of lightning at a struck unit's body.
-func _spawn_star(center: Vector3, size: float) -> void:
-	if _reduce_flash:
-		return
-	var star := _chain_part("ChainStar", _star_quad, STAR_MATERIAL, star_time)
-	star.position = center
-	ShaderParams.set_param(star, &"kind_of_mesh", 5.0)
-	ShaderParams.set_param(star, &"base_size", size * 0.5)
-	ShaderParams.set_param(star, &"mesh_turn", _rng.randf())
-	_stars.append(star)
-
-
-func _chain_part(part_name: String, mesh: Mesh, material: Material, time: float) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.name = part_name
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	part.mesh = mesh
-	part.material_override = material
-	part.set_meta(&"life", time)
-	add_child(part)
-	return part
-
-
-func _update_bolts(delta: float) -> void:
-	_chain_clock += delta
+func _update_chains(delta: float) -> void:
+	_chains.calm = _reduce_flash
 	for jump in _pending_jumps.duplicate():
 		jump.wait -= delta
 		if jump.wait <= 0.0:
 			_pending_jumps.erase(jump)
-			_spawn_bolt(jump.from, jump.to)
-			_spawn_star(jump.to, star_size)
-	_grow_old(_bolts, bolt_time, &"age", delta)
-	_grow_old(_stars, star_time, &"mesh_age", delta)
-
-
-## param is the shader's own age, 0 to 1.
-func _grow_old(list: Array[MeshInstance3D], time: float, param: StringName, delta: float) -> void:
-	for node in list.duplicate():
-		var life := float(node.get_meta(&"life")) - delta
-		if life <= 0.0:
-			list.erase(node)
-			node.queue_free()
-			continue
-		node.set_meta(&"life", life)
-		ShaderParams.set_param(node, param, 1.0 - life / time)
-		ShaderParams.set_param(node, &"clock", _chain_clock)
+			_chains.add_bolt(jump.from, jump.to)
+			_chains.add_star(jump.to, star_size, _rng.randf())
+	_chains.tick(delta)
 
 
 # --- Shared ---
@@ -342,10 +288,11 @@ func _build_resources() -> void:
 			_particle_quad(Vector2(0.55, 0.55), false), 0.9)
 	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
 			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
-	var band := MeshRows.new()
-	band.quad([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3.ONE], [Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)], Vector2.ZERO)
-	_bolt_quad = band.done()
-	_star_quad = QuadMesh.new()
+	_chains = ChainLightningLook.new()
+	_chains.name = "Chains"
+	_chains.bolt_time = bolt_time
+	_chains.star_time = star_time
+	add_child(_chains)
 	_tint_material = TINT_MATERIAL.duplicate() as ShaderMaterial
 	_tint_material.set_meta(UnitMarkers.UNDER_ICE_META, true)
 	_heat_material = HEAT_MATERIAL.duplicate() as StandardMaterial3D
@@ -413,9 +360,9 @@ func pending_jump_count() -> int:
 
 ## For tests.
 func star_count() -> int:
-	return _stars.size()
+	return _chains.stars.size()
 
 
 ## For tests.
 func bolt_count() -> int:
-	return _bolts.size()
+	return _chains.bolts.size()

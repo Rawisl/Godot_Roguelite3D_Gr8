@@ -114,7 +114,7 @@ func test_swings_change_hands() -> void:
 	var blows: Array[int] = [1]
 	while blows[-1] != LAST and blows.size() < 9:
 		blows.append(commander._hit_after(blows[-1]))
-	assert_true(blows == [1, 2, 3, 4, 5, LAST], "Five of them, and the last blow is the sixth %s" % [blows])
+	assert_true(blows == [1, 2, 3, LAST], "Three of them, and the last blow is the fourth %s" % [blows])
 	commander.free()
 
 
@@ -140,12 +140,17 @@ func test_last_blow_turns_round() -> void:
 		round_it.append(_dummy(commander.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / commander.stats.sword_max_targets) * 1.2))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var struck: Array[DamageInfo] = []
+	for enemy in round_it:
+		enemy.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void: struck.append(info))
 	var fx: SwordFx = commander._sword_fx
 	var both := [false]
 	await _swing(commander, LAST, func() -> void:
 		both[0] = both[0] or (fx._cut != null and fx._cut.is_cutting() and fx._left_cut != null and fx._left_cut.is_cutting()))
 	assert_true(both[0], "Both blades cut in it")
 	assert_true(round_it.all(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp), "It hits on every side")
+	var plain: float = commander.get_attack() * commander.stats.attack_pct_hit3 / 100.0
+	assert_true(struck.size() == round_it.size() and struck.all(func(info: DamageInfo) -> bool: return is_equal_approx(info.raw, plain * 1.5)), "one and a half times as hard as a plain sword's last blow (%.0f and %.0f)" % [struck[0].raw if not struck.is_empty() else 0.0, plain])
 	var storms := commander._sword_tornadoes as SwordTornadoes
 	assert_true(storms != null and storms.is_out(), "and calls the whirlwinds up")
 	for enemy in round_it:

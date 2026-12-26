@@ -96,19 +96,34 @@ func _ready() -> void:
 		bolt.is_weapon_effect = true
 		bolt.is_chain = true
 		target.take_damage(bolt)
-	_check("the chain bursts at the first unit first, with a bigger star", fx.bolt_count() == 0 and fx.star_count() == 1 and fx.pending_jump_count() == 2 and _of(fx._stars[0], &"base_size") > fx.star_size * 0.5)
+	_check("the chain bursts at the first unit first, with a bigger star", fx.bolt_count() == 0 and fx.star_count() == 1 and fx.pending_jump_count() == 2 and fx._chains.stars[0].size > fx.star_size)
 	await get_tree().process_frame
 	_check("the next jump waits for its step", fx.bolt_count() == 0)
 	await _until(func() -> bool: return fx.pending_jump_count() == 0)
 	_check("then the chain spreads to the other units: two bolts", fx.bolt_count() == 2 and fx.pending_jump_count() == 0)
 	_check("every unit the chain hits shows a star of lightning", fx.star_count() == 3)
 	_check("chain bolts play no sword slash", hit_fx._pools[HitFxManager.SWORD_HIT].all(func(n: Node) -> bool: return not n.is_playing()))
-	var first: MeshInstance3D = fx._bolts[0]
-	var second: MeshInstance3D = fx._bolts[1]
-	_check("the first bolt runs from the first unit hit, not the commander, to the second", _joins(first, a, b, fx.bolt_height) and not _of(first, &"calm"))
+	var first: ChainLightningLook.Bolt = fx._chains.bolts[0]
+	var second: ChainLightningLook.Bolt = fx._chains.bolts[1]
+	_check("the first bolt runs from the first unit hit, not the commander, to the second", _joins(first, a, b, fx.bolt_height) and not fx._chains.calm)
 	_check("the next bolt starts at the previous target", _joins(second, b, c, fx.bolt_height))
 	await _seconds(maxf(fx.bolt_time, fx.star_time) + 0.1)
 	_check("the bolts and stars fade out", fx.bolt_count() == 0 and fx.star_count() == 0)
+	# Two chains in one frame, as a shock wave opens them.
+	await get_tree().physics_frame
+	for target in [a, b, c, b]:
+		var bolt := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
+		bolt.is_weapon_effect = true
+		bolt.is_chain = true
+		bolt.opens_chain = target == a or target == c
+		target.take_damage(bolt)
+	_check("two chains in one frame burst each at its own first unit", fx.star_count() == 2 and fx.pending_jump_count() == 2)
+	await _until(func() -> bool: return fx.pending_jump_count() == 0)
+	_check("and no bolt joins them", fx.bolt_count() == 2 and _joins(fx._chains.bolts[0], a, b, fx.bolt_height) and _joins(fx._chains.bolts[1], c, b, fx.bolt_height))
+	_check("however many there are, bolts are one mesh and stars another", fx._chains.find_children("*", "GeometryInstance3D", true, false).size() == 2 \
+			and fx._chains._bolt_many.multimesh.visible_instance_count == 2)
+	await _seconds(maxf(fx.bolt_time, fx.star_time) + 0.1)
+	_check("between two chains nothing is drawn", not fx._chains._bolt_many.visible and not fx._chains._star_many.visible)
 	var tick := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander, 0.0, Vector3.ZERO, true)
 	tick.is_weapon_effect = true
 	a.take_damage(tick)
@@ -129,7 +144,7 @@ func _ready() -> void:
 	a.take_damage(dim)
 	b.take_damage(dim_next)
 	await _until(func() -> bool: return fx.pending_jump_count() == 0)
-	_check("Reduce flashing: the bolt is one steady line, without stars", fx.bolt_count() == 1 and _of(fx._bolts[0], &"calm") and fx.star_count() == 0)
+	_check("Reduce flashing: the bolt is one steady line, without stars", fx.bolt_count() == 1 and fx._chains.calm and fx.star_count() == 0)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 
 	# Every weapon model has a mesh and says where its blade is, for the sword's own effects (SwordFx).
@@ -179,14 +194,8 @@ func _grunt(pos: Vector3) -> Enemy:
 
 
 ## True if the bolt runs from one unit's body to another's.
-func _joins(bolt: MeshInstance3D, from: Node3D, to: Node3D, height: float) -> bool:
-	var start := bolt.global_position
-	var end: Vector3 = start + _of(bolt, &"way")
-	return start.distance_to(from.global_position + Vector3.UP * height) < 0.01 and end.distance_to(to.global_position + Vector3.UP * height) < 0.01
-
-
-func _of(mesh: GeometryInstance3D, param: StringName) -> Variant:
-	return (mesh.material_override as ShaderMaterial).get_shader_parameter(param)
+func _joins(bolt: ChainLightningLook.Bolt, from: Node3D, to: Node3D, height: float) -> bool:
+	return bolt.from.distance_to(from.global_position + Vector3.UP * height) < 0.01 and bolt.to.distance_to(to.global_position + Vector3.UP * height) < 0.01
 
 
 ## Waits for something to come true, two seconds at most.

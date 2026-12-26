@@ -15,7 +15,7 @@ extends Resource
 @export var effect_id: StringName = &"none"
 ## Numbers of the effect, for example frost_slow_pct, and of the last blow, for example dragon_time. Some change how
 ## the sword is swung whatever its effect: attack_speed_mult, swing_arc_deg, swing_targets, combo_swings,
-## last_arc_deg, knockback_mult, move_speed_mult and wear_mult.
+## last_arc_deg, last_blow_mult (the last blow's damage), knockback_mult, move_speed_mult and wear_mult.
 @export var params: Dictionary[StringName, float] = {}
 
 

@@ -25,11 +25,12 @@ params = Dictionary[StringName, float]({
 &"tornado_speed": 5.5,
 &"tornado_radius": 1.6,
 &"tornado_angle": 45,
-&"combo_swings": 5,
+&"combo_swings": 3,
 &"storm_time": 0.6,
 &"storm_radius": 3.2,
 &"storm_push": 3.6,
 &"storm_height": 2.4,
 &"tornado_height": 0.9,
-&"launch_stun": 1.5
+&"launch_stun": 1.5,
+&"last_blow_mult": 1.5
 })

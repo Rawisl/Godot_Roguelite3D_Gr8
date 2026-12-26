@@ -924,3 +924,32 @@ Loại kiếm vẫn bốc đều theo seed của run trong các cây chưa có. 
 ### Số liệu
 - 1000 seed mỗi chế độ: run nào cũng gặp boss thứ hai trước boss cuối, mỗi loại kiếm ra trong 15% đến 25% số run.
 - Chưa chạy bot sau đổi.
+
+## 2026-12-26: Rồng của Lôi Kiếm có sóng xung kích, song đao đánh dồn hơn, vòng quay thập cẩm
+
+### Lý do
+- Góp ý chơi thử: rồng sét gây ít sát thương; song đao phải đánh năm nhát mới tới đòn cuối.
+- Mỗi run có nhiều hơn hai boss, mà từ boss thứ ba không còn vòng quay.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Sát thương mỗi cột sét của rồng | `balance.xlsx`, sheet `weapons`, `chain_lightning`, `bolt_damage_pct` | 0.8 | 1.2 |
+| Giây giữa hai sóng xung kích của rồng | như trên, `shock_every` | không có | 1 |
+| Bán kính sóng (m), bằng nửa chiều dài con rồng | như trên, `shock_radius` | không có | 8.6 |
+| Sát thương sóng, gấp đôi cột sét | như trên, `shock_damage_pct` | không có | 2.4 |
+| Số chuỗi sét lan mỗi sóng mở ra | như trên, `shock_chains` | không có | 3 |
+| Số nhát thường trước đòn cuối của song đao | như trên, `swift`, `combo_swings` | 5 | 3 |
+| Hệ số sát thương đòn cuối gọi lốc của song đao | như trên, `swift`, `last_blow_mult` | 1 | 1.5 |
+| Vòng quay từ boss thứ ba | `data/config/boss_wheel_config.tres`, `mixed_s_chance` | không có | 11 thẻ A và 3 thẻ S, 30% ra S, 70% ra A |
+| Vòng quay của boss ở wave thắng và boss ẩn | `systems/reward/boss_wheel_service.gd` | có nếu là boss thứ nhất hoặc thứ hai | không có |
+| Kỹ năng quay được | như trên, `_on_wheel_closed`; `systems/reward/reward_service.gd`, `take_won` | làm mới ba thẻ, có thẻ đó với giá thường | vào ngay ô trống, miễn phí; đủ ba kỹ năng thì chọn một để thay hoặc không thay; không làm mới ba thẻ nữa |
+
+Kỹ năng quay được không tính là một lượt mua. Không thay thì thẻ chỉ vào nhóm thẻ của run, lần làm mới nào bốc trúng thì mới mua được. Đang cầm đúng kỹ năng đó ở hạng thấp hơn thì thẻ mới thay luôn vào ô của nó; hạng bằng hoặc cao hơn thì giữ nguyên. Thay được cả kỹ năng đang có hiệu ứng trên sân, hiệu ứng cũ chạy nốt.
+
+Vòng thập cẩm dùng lại đúng các thẻ S của vòng thứ hai, nên thẻ S bị loại ở đó cũng không có ở đây. Trong mỗi hạng, các thẻ ra đều nhau. Sóng và cột sét không đẩy lùi, không làm khựng quái. Lốc của song đao không tự gây sát thương, nên hệ số 1.5 nằm ở đòn gọi lốc.
+
+### Số liệu
+- Mỗi sóng gây 240% Tấn công cho mọi quái trong 8.6 m. Một lần gọi rồng 15 giây có 14 sóng, rồi kiếm nghỉ 20 giây.
+- 10000 seed: vòng thập cẩm ra thẻ S khoảng 30% số lần.
+- Chưa chạy bot sau đổi.
