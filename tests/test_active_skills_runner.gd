@@ -332,6 +332,9 @@ func test_sword_wave_spawn_zone() -> void:
 	assert_true(inside_zone.health.hp == inside_zone.health.max_hp, "enemy inside the zone is not")
 	var clear := SwordWaveSkill.spawn_zone_distance(commander, Vector3.LEFT, 4.0)
 	assert_true(is_equal_approx(clear, 4.0), "aiming away from the zone leaves the range alone")
+	spawn.set_meta(&"commander_may_enter", true)
+	var through := SwordWaveSkill.spawn_zone_distance(commander, Vector3.RIGHT, 4.0)
+	assert_true(is_equal_approx(through, 4.0), "a zone open to the commander does not stop it")
 	await get_tree().physics_frame
 	for node in [before_edge, inside_zone, spawn, commander]:
 		node.free()
@@ -528,6 +531,9 @@ func test_firebomb_landing() -> void:
 	assert_true(is_equal_approx(pulled.x, 5.0) and is_equal_approx(pulled.z, 1.0), "a point inside the spawn zone moves to its edge")
 	var outside := FirebombSkill.landing_point(commander, Vector3(4, 0, 1))
 	assert_true(outside.is_equal_approx(Vector3(4, 0, 1)), "a point outside the spawn zone stays")
+	spawn.set_meta(&"commander_may_enter", true)
+	var open := FirebombSkill.landing_point(commander, Vector3(7, 0, 1))
+	assert_true(open.is_equal_approx(Vector3(7, 0, 1)), "a point inside a zone open to the commander stays")
 	spawn.free()
 	commander.free()
 	await get_tree().process_frame

@@ -740,9 +740,9 @@ func _setup_input() -> void:
 	add_child(_cmd_input)
 
 
-## The commander never walks into any of the spawn zones: a step that would end inside
-## one is undone on the ground plane. A level may open a zone to the commander (metadata
-## commander_may_enter) where units could otherwise stand and shoot from out of its reach.
+## The commander never walks into a closed spawn zone: a step that would end inside one is
+## undone on the ground plane. A level opens a zone to the commander with the metadata
+## commander_may_enter; the skills that stop at a zone's edge go into an open one too.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
 		var zone := node as Area3D
