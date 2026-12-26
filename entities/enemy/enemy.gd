@@ -598,7 +598,10 @@ func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
 		anim_player.speed_scale = 0.0 if frozen_timer > 0.0 else _base_anim_speed * _arena_time_factor
  
+## A unit lying down to revive keeps its death pose, whatever state it is sent to meanwhile (FRENZY, a taunt).
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
+	if is_reviving:
+		return
 	if anim_player == null or not is_instance_valid(anim_player):
 		return
 	if not anim_player.has_animation(clip_name):
@@ -779,6 +782,10 @@ func _will_revive() -> bool:
 ## and its hit damage times revive_dmg_mult. hit_by_commander is kept.
 func _start_revive() -> void:
 	revives_used += 1
+	_thaw()
+	_hide_stun_halo()
+	# Before is_reviving, which keeps every other clip off the unit (play_anim).
+	_play_death_pose()
 	is_reviving = true
 	_cancel_swing_mark()
 	_revive_timer = data.revive_delay
@@ -791,7 +798,6 @@ func _start_revive() -> void:
 	_nudge_timer = 0.0
 	_pulled = false
 	_end_aloft()
-	_play_death_pose()
 	_set_model_flag(&"set_reviving", true)
 
 
@@ -1663,9 +1669,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 			velocity = Vector3.ZERO
 			_end_aloft()
 			_hide_stun_halo()
-			if frozen_timer > 0.0:
-				frozen_timer = 0.0
-				_set_frozen_look(false)
+			_thaw()
 			_play_death_anim()
  
 func _physics_process(delta: float) -> void:
@@ -3909,9 +3913,9 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 
 ## Stuns the unit for duration game seconds (at most enemy_stun_max_time): it stops where it is and
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
-## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
+## be stunned for enemy_stun_immunity_time. Refused for bosses and dead, reviving or spawning units.
 func apply_stun(duration: float) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
+	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
 		return false
 	if stun_immunity_timer > 0.0:
 		return false
@@ -4087,6 +4091,13 @@ func _tick_freeze(delta: float) -> void:
 		return
 	frozen_timer = maxf(0.0, frozen_timer - delta)
 	if frozen_timer <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		frozen_timer = 0.0
+		_set_frozen_look(false)
+
+
+## Ends a freeze at once.
+func _thaw() -> void:
+	if frozen_timer > 0.0:
 		frozen_timer = 0.0
 		_set_frozen_look(false)
 
@@ -4289,9 +4300,7 @@ func shake_off_effects() -> void:
 	wound_pct = 0.0
 	wound_timer = 0.0
 	burn_timer = 0.0
-	if frozen_timer > 0.0:
-		frozen_timer = 0.0
-		_set_frozen_look(false)
+	_thaw()
 	_hide_stun_halo()
 	if is_poise_broken():
 		_end_poise_break()
