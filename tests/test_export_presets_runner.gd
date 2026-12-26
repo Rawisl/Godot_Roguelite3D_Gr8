@@ -5,6 +5,7 @@ extends Node
 ## builds at run time, nor one whose file name any shipped script holds (the cave monsters are put
 ## together that way). Godot's export does not see such a path as a dependency, so a too wide
 ## exclude_filter only shows up in the built game, where a missing model freezes the web build.
+## It also looks for what the export's conversion of scenes loses, depending on the order it meets them.
 ## Headless it runs the checks and quits.
 
 const PRESETS := "res://export_presets.cfg"
@@ -40,6 +41,7 @@ func _ready() -> void:
 		_check(missing.is_empty(), "preset \"%s\" ships every model loaded at run time %s"
 				% [presets.get_value(section, "name"), ", ".join(missing)])
 
+	_check_values_kept()
 	print("=== Export presets: %d PASSED, %d FAILED ===" % [passes, fails])
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(1 if fails > 0 else 0)
@@ -61,6 +63,31 @@ func _cave_stone_paths() -> PackedStringArray:
 		for number in range(1, int(CAVE_STONES[kind]) + 1):
 			paths.append("%sStone_%s_%03d.fbx" % [CAVE_KIT.STONE_DIR, kind, number])
 	return paths
+
+
+## The export drops a packed array a scene sets when the script gives it a default written as [..], and empties
+## the node links of a scene that inherits BeginnerPointer's way: another scene with its script swapped.
+func _check_values_kept() -> void:
+	var declared := RegEx.create_from_string("(?m)^@export.*var (\\w+): Packed\\w+Array = \\[")
+	var names := PackedStringArray()
+	var scenes := PackedStringArray()
+	for folder in SCRIPT_FOLDERS:
+		scenes.append_array(_files_under("res://" + folder, [".tscn"]))
+		for script in _files_under("res://" + folder, [".gd"]):
+			var code := FileAccess.get_file_as_string(script)
+			if not code.begins_with("@tool"):
+				for hit in declared.search_all(code):
+					names.append(hit.get_string(1))
+	_check(not names.is_empty(), "scripts with packed arrays are found")
+	var lost := PackedStringArray()
+	var given := RegEx.create_from_string("(?m)^(\\w+) = Packed\\w+Array\\(")
+	for scene in scenes:
+		for hit in given.search_all(FileAccess.get_file_as_string(scene)):
+			if hit.get_string(1) in names:
+				lost.append("%s %s" % [scene, hit.get_string(1)])
+	_check(lost.is_empty(), "no scene sets a packed array the export drops (use Array[..]) %s" % ", ".join(lost))
+	var pointer := load("res://ui/hud/parts/beginner_pointer.tscn") as PackedScene
+	_check(pointer.get_state().get_base_scene_state() == null, "BeginnerPointer's scene inherits no other scene")
 
 
 ## Every model file under folder: file name -> the paths that have it.
