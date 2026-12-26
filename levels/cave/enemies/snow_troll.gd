@@ -176,3 +176,10 @@ func _land(ahead: float, radius: float, damage: float, knockback: float, shake: 
 ## Nothing knocks it out of a frenzy but a stun.
 func is_steady() -> bool:
 	return skill == &"frenzy"
+
+func is_lunging() -> bool:
+	return skill == &"frenzy"
+
+
+func skill_rest() -> float:
+	return _troll_data().frenzy_cooldown

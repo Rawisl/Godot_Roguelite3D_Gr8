@@ -390,7 +390,7 @@ func blocks_hit(info: DamageInfo) -> bool:
 	var boss_data := data as BossData
 	if boss_data == null or info == null or not has_shield() or is_dead or hazard_stun_left > 0.0:
 		return false
-	if info.is_dot or info.is_true or info.typeless or not info.is_from_commander() or is_swinging():
+	if info.is_dot or info.is_true or info.typeless or info.guard_break > 0.0 or not info.is_from_commander() or is_swinging():
 		return false
 	var from := _get_valid_commander()
 	if from == null:

@@ -169,3 +169,6 @@ func _dash_end(length: float) -> Vector3:
 			break
 		reached = point
 	return reached
+
+func is_lunging() -> bool:
+	return skill == &"dash_slash" and _step == Step.DASH

@@ -14,9 +14,12 @@ name_key = &"skill.kill_streak.name"
 description_key = &"skill.kill_streak.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"archer", &"sniper", &"assassin", &"frost_archer", &"spider_rider", &"ice_bat", &"meteor_caller", &"pillar_stalker"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"max_stacks": PackedFloat32Array(5),
-&"speed_per_stack": PackedFloat32Array(0.06),
-&"streak_gap": PackedFloat32Array(2)
+&"bite_damage": PackedFloat32Array(220),
+&"hunt_time": PackedFloat32Array(5),
+&"kill_cut": PackedFloat32Array(1),
+&"range": PackedFloat32Array(14),
+&"stun": PackedFloat32Array(1.5)
 })

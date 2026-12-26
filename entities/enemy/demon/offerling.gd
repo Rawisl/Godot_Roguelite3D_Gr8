@@ -70,7 +70,10 @@ func _on_cast_done() -> void:
 	var rules := DemonRules.find(get_tree())
 	if rules == null or not is_instance_valid(_altar):
 		return
-	rules.add_seal()
+	if is_heal_sealed():
+		health.heal_blocked.emit()
+	else:
+		rules.add_seal()
 	if cull(&"OFFERED"):
 		_show_offered()
 

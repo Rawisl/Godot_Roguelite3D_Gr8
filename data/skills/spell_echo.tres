@@ -14,10 +14,14 @@ name_key = &"skill.spell_echo.name"
 description_key = &"skill.spell_echo.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"sniper", &"archer", &"frost_mage", &"meteor_caller", &"portal_warden", &"offerling"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"bolt_damage": PackedFloat32Array(45),
 &"bolts": PackedFloat32Array(3),
-&"range": PackedFloat32Array(8),
+&"damage_big": PackedFloat32Array(140),
+&"damage_middle": PackedFloat32Array(80),
+&"damage_small": PackedFloat32Array(60),
+&"range": PackedFloat32Array(12),
+&"regrow": PackedFloat32Array(4),
 &"width": PackedFloat32Array(1.4)
 })

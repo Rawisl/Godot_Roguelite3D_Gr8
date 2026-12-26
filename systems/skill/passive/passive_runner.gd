@@ -95,6 +95,38 @@ func has_card(card_id: StringName) -> bool:
 	return _effects.has(card_id)
 
 
+## True when a held card keeps this blow off the commander.
+func parries(info: DamageInfo) -> bool:
+	for effect: PassiveEffect in _effects.values():
+		if effect.on_blow(info):
+			return true
+	return false
+
+
+func on_hit_dodged(info: DamageInfo) -> void:
+	for effect: PassiveEffect in _effects.values():
+		effect.on_dodged(info)
+
+
+## True when a held card keeps an ill effect off the commander.
+func blocks_debuff(from: Node3D) -> bool:
+	for effect: PassiveEffect in _effects.values():
+		if effect.on_debuff(from):
+			return true
+	return false
+
+
+## True while a held card burns what the commander's kills would do in death.
+static func cleanses_dead(tree: SceneTree) -> bool:
+	var runner := tree.get_first_node_in_group(&"passive_runner") as PassiveRunner if tree != null else null
+	if runner == null:
+		return false
+	for effect: PassiveEffect in runner._effects.values():
+		if effect.cleanses():
+			return true
+	return false
+
+
 func _find(card_id: StringName) -> SkillData:
 	for data in catalog:
 		if data != null and data.id == card_id:

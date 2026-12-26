@@ -21,6 +21,9 @@ func _on_died() -> void:
 	super()
 	if heir == null or not is_dead:
 		return
+	if is_heal_sealed():
+		health.heal_blocked.emit()
+		return
 	heir.health.set_max_hp(heir.health.max_hp + maxi(1, roundi(health.max_hp * demon().trade_share)), true)
 	_show_link(self, heir)
 

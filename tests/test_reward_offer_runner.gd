@@ -45,6 +45,7 @@ func _ready() -> void:
 	test_passive_tier_follows_level_odds()
 	test_pool_holds_every_skill()
 	test_passive_slot_share()
+	test_passive_slot_when_held()
 	test_passive_slot_takes_active_when_tier_has_no_passive()
 	test_single_tier_skill()
 
@@ -182,9 +183,8 @@ func test_held_skills_never_come_again() -> void:
 	print("\n--- Held skills ---")
 	var pool: RewardPool = load(POOL_PATH)
 	var state := _held([&"whirlwind", &"gravity_well", &"blade_tempest"])
-	for i in 3:
-		state.passive[i] = [&"kill_streak", &"frost_edge", &"soul_harvest"][i]
-		state.levels[state.passive[i]] = 1
+	state.passive[0] = &"kill_streak"
+	state.levels[&"kill_streak"] = 1
 	var held := state.active + state.passive
 	var again := 0
 	var short := 0
@@ -194,7 +194,7 @@ func test_held_skills_never_come_again() -> void:
 		for card in cards:
 			again += int(held.has(card["id"]))
 	assert_true(again == 0, "no held skill in 1000 sets, at any commander level (%d)" % again)
-	assert_true(short == 0, "with all six slots full a set still has three cards (%d short)" % short)
+	assert_true(short == 0, "with every slot full a set still has three cards (%d short)" % short)
 	assert_true(RewardOfferGenerator.generate(_held([&"whirlwind"]), _catalog([WHIRLWIND]), _rng(3), 1, _config([0, 100, 0, 0])).is_empty(),
 		"the high tier of a held skill does not come either")
 
@@ -318,6 +318,28 @@ func test_passive_slot_share() -> void:
 	assert_true(ok_tier, "the passive slot keeps the rolled tier")
 	assert_true(absf(share - config.passive_slot_passive_share) < 0.05,
 		"the passive slot gives a passive card about %d%% of the time (%.2f)" % [roundi(config.passive_slot_passive_share * 100), share])
+
+## With the one passive slot taken a passive skill only comes to be swapped in, and more rarely; stat cards come as before.
+func test_passive_slot_when_held() -> void:
+	print("\n--- Passive slot: a held passive skill makes the others rarer ---")
+	var config := _config([100, 0, 0, 0])
+	config.active_cards = 0
+	config.passive_cards = 1
+	config.passive_slot_passive_share = 1.0
+	var catalog := _catalog([load("res://data/skills/kill_streak.tres"), load("res://data/skills/aftershock.tres"), VITALITY])
+	var state := RunSkillState.new()
+	state.passive[0] = &"kill_streak"
+	state.levels[&"kill_streak"] = 1
+	var skills := 0
+	var swaps := true
+	for s in 1000:
+		var cards := RewardOfferGenerator.generate(state, catalog, _rng(s), 1, config)
+		if not cards.is_empty() and cards[0]["kind"] == &"PASSIVE":
+			skills += 1
+			swaps = swaps and cards[0]["needs_slot"]
+	# Among the candidates passive_slot_held_share of the time, and drawn half of that beside the stat card.
+	assert_true(absf(skills / 1000.0 - config.passive_slot_held_share * 0.5) < 0.04, "a passive skill still comes now and then (%d in 1000)" % skills)
+	assert_true(swaps, "and taking it swaps the held one out")
 
 func test_passive_slot_takes_active_when_tier_has_no_passive() -> void:
 	print("\n--- Passive slot: an active card when the rolled tier has no passive card ---")

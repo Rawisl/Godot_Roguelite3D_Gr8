@@ -25,6 +25,9 @@ enum Tier { C, B, A, S }
 ## The passive card's slot: share of passive, stat and tower cards once its tier is rolled; the rest
 ## are active cards of that tier, as are all of them when that tier has no passive card left.
 @export var passive_slot_passive_share: float = 0.6
+## Once every passive slot is taken, how often passive skills are still among the cards of that slot: one then only
+## swaps the held one out.
+@export var passive_slot_held_share: float = 0.25
 ## Cards of one offer by kind.
 @export var active_cards: int = 2
 @export var passive_cards: int = 1

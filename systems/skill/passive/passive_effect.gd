@@ -69,6 +69,50 @@ func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
 	pass
 
 
+## A blow reached the commander and is about to land. True keeps it off whole.
+func on_blow(_info: DamageInfo) -> bool:
+	return false
+
+
+## A blow went through the commander's dodge.
+func on_dodged(_info: DamageInfo) -> void:
+	pass
+
+
+## An ill effect is about to take hold of the commander; from is who did it, or null. True keeps it off.
+func on_debuff(_from: Node3D) -> bool:
+	return false
+
+
+## True while the enemies the commander kills lose what they do in death.
+func cleanses() -> bool:
+	return false
+
+
+## Live enemies that can be fought within radius of the commander over the floor, whatever their height, nearest first.
+func foes_near(radius: float) -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	var who := caster()
+	if who == null or not is_inside_tree():
+		return found
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy != null and not enemy.is_ally and enemy.can_be_targeted() and flat_gap(enemy) <= radius:
+			found.append(enemy)
+	found.sort_custom(func(a: Enemy, b: Enemy) -> bool: return flat_gap(a) < flat_gap(b))
+	return found
+
+
+## Those of foes_near something may pick by itself: none hidden in the dark.
+func seen_foes(radius: float) -> Array[Enemy]:
+	return foes_near(radius).filter(func(enemy: Enemy) -> bool: return Enemy.is_seen(enemy))
+
+
+func flat_gap(node: Node3D) -> float:
+	var to := node.global_position - caster().global_position
+	return Vector2(to.x, to.z).length()
+
+
 ## A hit of percent of the commander's plain sword damage (100 = one sword hit), with the sword's type
 ## and bonuses. Marked as a passive hit so no card reacts to it.
 func sword_hit_info(percent: float, direction: Vector3) -> DamageInfo:
@@ -127,4 +171,5 @@ func _copy(info: DamageInfo) -> DamageInfo:
 	each.is_skill = info.is_skill
 	each.is_area = info.is_area
 	each.heavy_number = info.heavy_number
+	each.guard_break = info.guard_break
 	return each

@@ -14,10 +14,15 @@ name_key = &"skill.elemental_resonance.name"
 description_key = &"skill.elemental_resonance.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"ice_spider", &"ice_bones", &"frost_mage", &"mana_leech", &"blade_breaker", &"corpse_pile"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"burst_damage": PackedFloat32Array(120),
-&"cooldown": PackedFloat32Array(2),
-&"radius": PackedFloat32Array(2.5),
-&"window": PackedFloat32Array(3)
+&"block_gap": PackedFloat32Array(0.5),
+&"burst_damage": PackedFloat32Array(90),
+&"charge_hits": PackedFloat32Array(3),
+&"duration": PackedFloat32Array(6),
+&"extend": PackedFloat32Array(1),
+&"most_time": PackedFloat32Array(10),
+&"radius": PackedFloat32Array(3.5),
+&"rest": PackedFloat32Array(4)
 })

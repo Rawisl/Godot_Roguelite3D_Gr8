@@ -251,6 +251,20 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 		super(info)
 
 
+func _cut_lunge() -> void:
+	super()
+	cancel_skill(skill_rest())
+
+
+func interrupt_channel() -> void:
+	cancel_skill(skill_rest())
+
+
+## Game seconds from the end of the unit's skill to the next. Override for a unit without data.skill.
+func skill_rest() -> float:
+	return data.skill.cooldown if data != null and data.skill != null else BLOCKED_REST
+
+
 ## Moves the unit its own way this tick, in place of the usual state machine; true when it did.
 ## Override.
 func _hold_ground(_delta: float) -> bool:
@@ -521,11 +535,13 @@ func _pass_through_done() -> void:
 func slow_hero(pct: float, duration: float) -> void:
 	var hero := _get_valid_commander()
 	if hero != null:
-		slow_commander(hero, pct, duration)
+		slow_commander(hero, pct, duration, self)
 
 
-static func slow_commander(hero: Node3D, pct: float, duration: float) -> void:
+static func slow_commander(hero: Node3D, pct: float, duration: float, from: Node3D = null) -> void:
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
+		return
+	if hero.has_method(&"resists_debuff") and hero.resists_debuff(from):
 		return
 	if hero is Enemy:
 		(hero as Enemy).apply_slow(pct, duration, -1, &"enemy_skill")

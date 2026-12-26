@@ -45,7 +45,7 @@ func _tick_cooldowns(delta: float) -> void:
 
 ## True while a blow of info is taken on the shields.
 func blocks_hit(info: DamageInfo) -> bool:
-	if info == null or is_dead or move == DAZED or info.is_dot or info.is_true or info.typeless:
+	if info == null or is_dead or move == DAZED or info.is_dot or info.is_true or info.typeless or info.guard_break > 0.0:
 		return false
 	var from := info.source as Node3D
 	if from == null:

@@ -56,5 +56,8 @@ func _wear_weapon(times: int) -> void:
 	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
 	if run_state == null:
 		return
+	var hero := _get_valid_commander()
+	if hero != null and hero.has_method(&"resists_debuff") and hero.call(&"resists_debuff", self):
+		return
 	for i in times:
 		run_state.wear_equipped_weapon()

@@ -15,6 +15,8 @@ var info: DamageInfo
 var dir := Vector3.FORWARD
 ## Followed while it lives; the shot then flies on straight.
 var target: Node3D
+## It flies past everybody but its target.
+var only_target := false
 var speed := 18.0
 var distance := 8.0
 var radius := 0.6
@@ -68,12 +70,13 @@ func tick(delta: float) -> void:
 	_flown += step
 	for enemy in PassiveFx.enemies_round(caster, Vector3(global_position.x, global_position.y - FLY_HEIGHT, global_position.z), radius):
 		var key := enemy.get_instance_id()
-		if _hit.has(key):
+		if _hit.has(key) or (only_target and enemy != target):
 			continue
 		_hit[key] = true
 		var each := DamageInfo.outgoing(info.raw, info.dealt_mult, info.damage_type, info.source, 0.0, dir)
 		each.is_passive = info.is_passive
 		each.is_skill = info.is_skill
+		each.guard_break = info.guard_break
 		enemy.call(&"take_damage", each)
 		struck.emit(enemy, Vector3(enemy.global_position.x, global_position.y, enemy.global_position.z))
 		if _hit.size() >= hits:

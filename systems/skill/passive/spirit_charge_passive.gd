@@ -1,150 +1,105 @@
 class_name SpiritChargePassive
 extends PassiveEffect
-## Spirit Charge: each plain swing that hits fills one step of spirit; at `charge_hits` steps the charge is
-## full and the next active skill cast deals `skill_bonus` more damage, which empties the charge.
-## Looks: each step sends a light from the hit back into the hilt and lights one of the step marks over the head
-## (charge_hits of them; on the HUD's plate while the camera looks from above); the blade glows brighter step by step and wavers on the last one. Full: a burst up the
-## blade and round the commander, a ring glowing under the feet, a strong blue blade and a soft light on the body
-## now and then. The cast that spends it gathers the light at the hand and bursts it the way the skill goes.
+## Spirit Swords, the answer to big units with much HP: each plain swing sticks a ghost sword in every enemy it hits,
+## kept `sword_time` seconds from the last one. At `swords` of them they all burst for `burst_damage` percent of a
+## sword hit, plus `hp_share` of the enemy's max HP for each sword (`boss_hp_share` on a boss), and break its poise,
+## once every `break_rest` seconds. A hit of an active skill bursts the swords there are, for their part of the damage.
+## Looks: the swords stay stuck in the enemy; as they burst they pull out, turn once and stab in crosswise.
 
-const MATERIAL := preload("res://art/materials/passive_charge.tres")
-const RING_RADIUS := 1.1
-const RING_LIFT := 0.06
-const PULSE_SPEED := 5.0
-## The blade glow: strength with no step and at the last step before full, when full, and the places among the
-## cards' glows while filling and when full.
-const AURA_LOW := 0.12
-const AURA_HIGH := 0.5
-const AURA_FULL := 0.9
-const PRIORITY_FILLING := 30
-const PRIORITY_FULL := 50
-## Seconds between two soft body lights while full.
-const BODY_GLOW_GAP := 0.3
+const AURA_STRENGTH := 0.4
+const AURA_PRIORITY := 30
 
-var charge := 0
-var full := false
-var _ring: MeshInstance3D
-var _time := 0.0
-var _glow_wait := 0.0
-
-
-func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void:
-	if full:
-		return
-	charge += 1
-	var look := fx()
-	if look != null and not targets.is_empty() and is_instance_valid(targets[0]):
-		look.spirit_step((targets[0] as Node3D).global_position + Vector3.UP * 1.0)
-	if charge >= int(value(&"charge_hits")):
-		_fill()
-	else:
-		_show()
-
-
-func on_skill_cast(_skill_id: StringName, origin: Vector3) -> void:
-	if not full:
-		return
-	# SkillRunner reads the skill damage bonus before it sends skill_cast, so that cast had it.
-	full = false
-	charge = 0
-	var look := fx()
-	if look != null:
-		look.spirit_release(origin)
-	_clear()
+## Per enemy (instance id): {target, swords, left (seconds they stay), rest (seconds before it breaks again)}.
+var _stuck: Dictionary[int, Dictionary] = {}
 
 
 func on_level_changed() -> void:
-	if full:
-		_apply()
-	_show()
+	var look := fx()
+	if look != null:
+		look.set_aura_source(data.id, look.charge_color, AURA_STRENGTH, AURA_PRIORITY)
+
+
+func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void:
+	for target in targets:
+		if is_instance_valid(target) and target is Enemy and not (target as Enemy).is_dead:
+			stick(target)
+
+
+func swords_in(target: Node3D) -> int:
+	return int(_stuck.get(target.get_instance_id(), {}).get("swords", 0))
+
+
+func stick(enemy: Enemy) -> void:
+	var key := enemy.get_instance_id()
+	var entry: Dictionary = _stuck.get(key, {"target": enemy, "swords": 0, "left": 0.0, "rest": 0.0})
+	entry.swords = int(entry.swords) + 1
+	entry.left = value(&"sword_time")
+	_stuck[key] = entry
+	var look := fx()
+	if look != null:
+		look.props.stick_sword(enemy, int(entry.swords) - 1)
+		look.spirit_step(enemy.global_position + Vector3.UP)
+	if int(entry.swords) >= int(value(&"swords")):
+		burst(enemy)
+
+
+func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
+	if info.is_skill and not info.is_dot and is_instance_valid(target) and target is Enemy and swords_in(target) > 0:
+		burst(target)
+
+
+## Bursts the swords stuck in enemy.
+func burst(enemy: Enemy) -> void:
+	var entry: Dictionary = _stuck.get(enemy.get_instance_id(), {})
+	var count := int(entry.get("swords", 0))
+	if count <= 0:
+		return
+	entry.swords = 0
+	entry.left = 0.0
+	var look := fx()
+	if look != null:
+		look.props.burst_swords(enemy)
+		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.burst_time)
+	EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
+	if enemy.is_dead:
+		return
+	var most := maxi(int(value(&"swords")), 1)
+	var way := enemy.global_position - caster().global_position
+	way.y = 0.0
+	way = way.normalized() if not way.is_zero_approx() else Vector3.FORWARD
+	var info := sword_hit_info(value(&"burst_damage") * count / most, way)
+	var share := value(&"boss_hp_share") if enemy.is_boss() else value(&"hp_share")
+	info.raw += enemy.health.max_hp * share * count / maxf(info.dealt_mult, 0.001)
+	enemy.take_damage(info)
+	if count < most or float(entry.rest) > 0.0 or enemy.is_dead:
+		return
+	if enemy.break_poise(way, 0.0):
+		entry.rest = value(&"break_rest")
+		if look != null:
+			look.counter(enemy)
 
 
 func on_removed() -> void:
-	full = false
-	charge = 0
-	_clear()
-	if fx() != null:
-		fx().tell_no_steps(data.id, 0, fx().charge_color)
-
-
-func _fill() -> void:
-	full = true
-	_apply()
-	var look := fx()
-	if look != null:
-		look.spirit_full()
-	_show()
-	var who := caster()
-	if who == null:
-		return
-	if _ring == null:
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.85
-		torus.outer_radius = 1.0
-		_ring = MeshInstance3D.new()
-		_ring.mesh = torus
-		_ring.material_override = MATERIAL
-		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_ring.scale = Vector3(RING_RADIUS, 0.15, RING_RADIUS)
-		_ring.position = Vector3.UP * RING_LIFT
-		who.add_child(_ring)
-	_ring.visible = true
-
-
-## The blade glow and the step marks for the steps filled.
-func _show() -> void:
-	var look := fx()
-	if look == null:
-		return
-	var need := maxi(int(value(&"charge_hits")), 1)
-	if not full and charge <= 0:
-		look.clear_aura_source(data.id)
-		look.clear_row(data.id)
-		look.tell_no_steps(data.id, need, look.charge_color)
-		return
-	look.set_row(data.id, &"head", need, need if full else charge, look.charge_color)
-	if full:
-		look.set_aura_source(data.id, look.charge_color, AURA_FULL, PRIORITY_FULL, 0.0, true, look.charge_color)
-		look.flash_row(data.id, 0.3)
-		return
-	var last := charge >= need - 1
-	var strength := lerpf(AURA_LOW, AURA_HIGH, float(charge) / float(maxi(need - 1, 1)))
-	look.set_aura_source(data.id, look.charge_color, strength, PRIORITY_FILLING, 0.35 if last else 0.0, last,
-			look.charge_color)
-
-
-func _apply() -> void:
-	var block := stat_block()
-	if block != null:
-		block.set_mul(&"skill_damage", data.id, value(&"skill_bonus"))
-
-
-func _clear() -> void:
-	var block := stat_block()
-	if block != null:
-		block.clear_source(data.id)
-	if is_instance_valid(_ring):
-		_ring.visible = false
 	var look := fx()
 	if look != null:
 		look.clear_aura_source(data.id)
-		look.clear_row(data.id, true)
+		for entry: Dictionary in _stuck.values():
+			look.props.drop_swords(entry.target)
+	_stuck.clear()
 
 
 func _physics_process(delta: float) -> void:
-	if not full:
-		return
-	_time += delta
-	if is_instance_valid(_ring):
-		_ring.transparency = 0.25 + 0.25 * sin(_time * PULSE_SPEED)
-	_glow_wait -= delta
-	if _glow_wait <= 0.0:
-		_glow_wait = BODY_GLOW_GAP
-		var look := fx()
-		if look != null:
-			look.spirit_body_glow()
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_ring):
-		_ring.queue_free()
+	for key in _stuck.keys():
+		var entry: Dictionary = _stuck[key]
+		entry.left = float(entry.left) - delta
+		entry.rest = maxf(0.0, float(entry.rest) - delta)
+		# Untyped: the enemy may have been freed since.
+		var target = entry.target
+		var gone: bool = not is_instance_valid(target) or target.is_dead
+		if float(entry.left) > 0.0 and not gone:
+			continue
+		if int(entry.swords) > 0 and fx() != null:
+			fx().props.drop_swords(target)
+		entry.swords = 0
+		if gone or float(entry.rest) <= 0.0:
+			_stuck.erase(key)

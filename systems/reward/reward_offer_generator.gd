@@ -107,10 +107,14 @@ static func _draw_active_from(state: RunSkillState, catalog: Array[SkillData], r
 ## The passive card's slot: rarity first, then a passive card of that tier passive_slot_passive_share
 ## of the time and an active card of that tier the rest; a tier without a passive card left gives an
 ## active card. When the rolled tier has neither, the passive card falls as in _draw_passive.
+## Once every passive slot is taken a passive skill only comes to be swapped in: it stays among the candidates
+## passive_slot_held_share of the time. Stat and tower cards come as before.
 static func _draw_passive_slot(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
 		level: int, config: RewardConfig, towers: Dictionary, taken: Dictionary) -> Dictionary:
 	var rolled := config.roll_tier(level, rng)
 	var passives := _passive_candidates(state, catalog, rolled, config, towers, taken)
+	if state.free_slot_index(SkillData.Kind.PASSIVE) == -1 and rng.randf() >= config.passive_slot_held_share:
+		passives = passives.filter(func(data: SkillData) -> bool: return data.kind != SkillData.Kind.PASSIVE)
 	var want_passive := rng.randf() < config.passive_slot_passive_share
 	if want_passive and not passives.is_empty():
 		return make_card(state, passives[rng.randi_range(0, passives.size() - 1)], rolled, config)

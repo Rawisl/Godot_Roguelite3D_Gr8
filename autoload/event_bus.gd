@@ -160,6 +160,7 @@ signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo, 
 signal commander_swing_struck(combo_step: int, direction: Vector3)  # Commander -> passive cards: the blade of a plain swing lands, hit or miss, once per swing after its damage; a swing cut before that never sends it
 signal commander_sword_hit(combo_step: int, direction: Vector3, targets: Array)  # Commander -> skills: a plain swing hit at least one enemy, once per swing after the damage; targets are the Enemy nodes hit, nearest first, still valid
 signal card_steps_changed(card_id: StringName, steps: int, most: int, time_share: float, color: Color)  # Passive cards -> HUD: the steps a passive card has gathered over the commander's head; time_share of the time it keeps them is left (-1: it keeps them); most 0 once the card is gone
+signal enemy_guard_broken(target: Node3D)  # Enemy -> passive cards: a hit with DamageInfo.guard_break took its shield, ward or invulnerable spell away
 signal commander_dodged(origin: Vector3, direction: Vector3)  # Commander -> skills: a dodge starts at origin and runs along direction
 signal commander_hit_landed(target: Node3D, info: DamageInfo)  # Commander -> passive cards: a sword, skill or passive hit of the commander took HP off an enemy, once per hit, after the damage (the target may be dead)
 signal phantom_echo_scheduled(combo_step: int, direction: Vector3, start_in: float, speed: float, reach: float, arc_deg: float)  # Phantom Echo -> VFX: the phantom plays that swing start_in seconds from now

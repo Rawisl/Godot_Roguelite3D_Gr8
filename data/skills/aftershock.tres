@@ -14,11 +14,12 @@ name_key = &"skill.aftershock.name"
 description_key = &"skill.aftershock.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"grunt", &"undead", &"bone_miner", &"ice_spider", &"ice_bones", &"offerling", &"mana_leech"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"burst_damage": PackedFloat32Array(75),
-&"cooldown": PackedFloat32Array(0.6),
-&"min_targets": PackedFloat32Array(3),
-&"push": PackedFloat32Array(1.5),
-&"radius": PackedFloat32Array(3.25)
+&"burst_damage": PackedFloat32Array(160),
+&"hits": PackedFloat32Array(3),
+&"launch_height": PackedFloat32Array(1.2),
+&"launch_stun": PackedFloat32Array(1),
+&"radius": PackedFloat32Array(4)
 })

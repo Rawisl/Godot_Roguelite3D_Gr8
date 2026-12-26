@@ -1,27 +1,29 @@
 class_name AftershockPassive
 extends PassiveEffect
-## Aftershock: a plain swing that hits `min_targets` enemies or more shakes the ground where it cut, at the
-## middle of the enemies it hit: every enemy within `radius` of that point takes `burst_damage` percent of a
-## sword hit and is pushed `push` metres away from it. Then it rests for `cooldown` game seconds. Every swing
-## while the card is held lights the blade's edge earth orange; the blast shows as cracks, a shock ring, dust
-## and a short flash under each enemy hit.
+## Aftershock, the answer to crowds: every `hits`-th plain swing that hits an enemy shakes the ground where it cut, at
+## the middle of the enemies it hit. Every enemy within `radius` of that point takes `burst_damage` percent of a sword
+## hit, and the small ones are thrown `launch_height` metres up and stunned `launch_stun` seconds.
+## Looks: glowing cracks at the commander's feet reach further with each hit; the blast stands slabs of rock up in a
+## ring that sinks again.
 
 ## The blade light stays this long after the blade lands.
 const BLADE_AFTER := 0.12
 
-var _rest := 0.0
+var charge := 0
 
 
 func on_swing_started(swing: Dictionary) -> void:
 	var look := fx()
 	if look != null:
-		look.request_swing(look.quake_color, 0.55, 10, 0.0, float(swing.get("strike_in", 0.0)) + BLADE_AFTER)
+		look.request_swing(look.quake_color, 0.4 + 0.3 * charge, 10, 0.0, float(swing.get("strike_in", 0.0)) + BLADE_AFTER)
 
 
 func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void:
-	if _rest > 0.0 or targets.size() < int(value(&"min_targets")):
-		return
-	blast(slash_point(targets))
+	charge += 1
+	if charge >= int(value(&"hits")):
+		charge = 0
+		blast(slash_point(targets))
+	_show()
 
 
 ## The middle of the enemies a swing hit, on the commander's ground height: where the blade cut.
@@ -44,26 +46,40 @@ func slash_point(targets: Array) -> Vector3:
 
 ## Shakes the ground round centre now. Returns the enemies hit.
 func blast(centre: Vector3) -> Array[Node3D]:
-	var who := caster()
-	if who == null:
+	if caster() == null:
 		return []
-	_rest = value(&"cooldown")
 	var info := sword_hit_info(value(&"burst_damage"), Vector3.ZERO)
 	info.is_area = true
 	var radius := value(&"radius")
 	var hit := hit_circle(centre, radius, info)
-	var push := value(&"push")
-	for enemy in hit:
-		var away := enemy.global_position - centre
-		away.y = 0.0
-		if is_instance_valid(enemy) and enemy.has_method(&"apply_displacement") and not away.is_zero_approx():
-			enemy.call(&"apply_displacement", away.normalized(), push)
 	var look := fx()
+	for node in hit:
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.is_boss() or enemy.knockback_immune:
+			continue
+		if enemy.apply_launch(value(&"launch_height"), value(&"launch_stun")) and look != null:
+			look.counter(enemy)
 	if look != null:
 		look.quake(centre, radius, hit)
-	EventBus.sfx_requested.emit(&"plank_impact", centre, -1)
+	EventBus.sfx_requested.emit(&"wall_crumble", centre, -1)
 	return hit
 
 
-func _physics_process(delta: float) -> void:
-	_rest = maxf(0.0, _rest - delta)
+func on_level_changed() -> void:
+	_show()
+
+
+func on_removed() -> void:
+	charge = 0
+	if fx() != null:
+		fx().set_quake_charge(0.0)
+		fx().tell_steps(data.id, 0, 0, -1.0, fx().quake_color)
+
+
+func _show() -> void:
+	var look := fx()
+	if look == null:
+		return
+	var need := maxi(int(value(&"hits")), 1)
+	look.set_quake_charge(float(charge) / need)
+	look.tell_steps(data.id, charge, need, -1.0, look.quake_color)
