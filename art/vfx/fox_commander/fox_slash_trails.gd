@@ -39,8 +39,7 @@ const MARK_HEIGHT := 0.5
 ## Metres the outer edge of a mark sits inside the reach, so its bright edge and glow stay on the hit area.
 const EDGE_INSET := 0.3
 
-## The marks take the colours of the equipped sword, as Whirlwind and Sword Wave do (the same palettes,
-## tuned in art/materials/palettes/); the base sword's are used for a sword with none.
+## The marks take the colours of the equipped sword (its palette in art/materials/palettes/); the base sword's are used for a sword with none.
 const BASE_WEAPON := &"sword_base"
 const SWORD_PALETTES := preload("res://art/vfx/sword_palettes.gd")
 @export var palettes: Dictionary = SWORD_PALETTES.DEFAULTS.duplicate()

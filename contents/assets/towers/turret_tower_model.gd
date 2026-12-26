@@ -201,7 +201,8 @@ func _aim_angles(r: Rig, point: Vector3) -> Vector2:
 	var fwd := Vector3(rest_forward.x, 0.0, rest_forward.z).normalized()
 	var yaw := fwd.signed_angle_to(flat, Vector3.UP) if flat.length_squared() > 0.0001 else _yaw
 	var pitch := 0.0
-	if pitch_mode == PitchMode.DIRECT:
+	# A laser goes straight to its target.
+	if pitch_mode == PitchMode.DIRECT or _tower.laser_level > 0:
 		pitch = atan2(d.y, flat.length())
 	else:
 		var reach := 1.0

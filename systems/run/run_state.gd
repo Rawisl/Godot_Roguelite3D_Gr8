@@ -74,15 +74,16 @@ var hazard_session: Dictionary = {}
 # --- Weapons ---
 var owned_weapons: Array[StringName] = [BASE_WEAPON]
 var equipped_weapon: StringName = BASE_WEAPON
-var chain_cd: float = 0.0
+## Rage of Ma Kiếm since it last called its units up: enemies it cut or an active skill hit (Commander writes it).
+var sword_rage: int = 0
 ## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
 var weapon_durability: Dictionary[StringName, int] = {}
-## Off while the beginner run teaches how to change weapons: a boss weapon then stays in the pack.
-var equips_boss_drop := true
 ## Seconds of game time until the player may change weapon again.
 var weapon_swap_cd: float = 0.0
-## The weapon the boss of each wave dropped; a wave drops only once.
+## The sword each wave left; a wave leaves only one.
 var boss_weapon_by_wave: Dictionary[int, StringName] = {}
+## Swords stuck in the ground that the commander has not pulled out yet.
+var dropped_weapons: Array[StringName] = []
 
 # --- Fortress & Emergency Repair ---
 var fortress_hp: int = 1000
@@ -157,6 +158,7 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
@@ -199,6 +201,8 @@ func _exit_tree() -> void:
 		EventBus.enemy_died.disconnect(_on_enemy_died)
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
+	if EventBus.prep_started.is_connected(_on_prep_started):
+		EventBus.prep_started.disconnect(_on_prep_started)
 	if EventBus.fortress_destroyed.is_connected(_on_fortress_destroyed):
 		EventBus.fortress_destroyed.disconnect(_on_fortress_destroyed)
 	if EventBus.fortress_hp_changed.is_connected(_on_fortress_hp_changed):
@@ -276,10 +280,11 @@ func init_from_config(config: RunConfig) -> void:
 	mithril = 0
 	owned_weapons = [BASE_WEAPON]
 	equipped_weapon = BASE_WEAPON
-	chain_cd = 0.0
+	sword_rage = 0
 	weapon_durability.clear()
 	weapon_swap_cd = 0.0
 	boss_weapon_by_wave.clear()
+	dropped_weapons.clear()
 	hazard_used = false
 	hazard_session = {}
 	victory_reached = false
@@ -346,8 +351,11 @@ func lend_weapons(ids: Array[StringName]) -> void:
 	EventBus.weapons_lent.emit(owned_weapons.duplicate())
 
 
-## 0 when the weapon never wears out (the base sword) or has no data.
+## 0 when the weapon never wears out (the base sword, any sword of a mode whose swords last) or has no data. A
+## practice lesson plays on the campaign's map but has its worn sword to mend.
 func get_max_durability(id: StringName) -> int:
+	if mode.swords_never_wear and not is_tutorial and not is_training:
+		return 0
 	var path := WEAPON_DATA_PATH % id
 	var data := load(path) as WeaponData if ResourceLoader.exists(path) else null
 	return int(data.get_param(&"max_durability")) if data != null else 0
@@ -423,16 +431,17 @@ func next_usable_weapon() -> StringName:
 	return &""
 
 
-## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
-## back at once, without the change cooldown. Nothing wears in the Hazard Trial or training room.
-func wear_equipped_weapon() -> void:
+## Wears the equipped weapon by points: one for a kill by the commander, more for a last blow that costs the weapon.
+## At 0 the commander takes the base sword back at once, without the change cooldown. Nothing wears in the Hazard
+## Trial or training room.
+func wear_equipped_weapon(points := 1) -> void:
 	if _run_is_ended or is_training or _is_in_hazard():
 		return
 	var id := equipped_weapon
 	var max_value := get_max_durability(id)
 	if max_value <= 0 or get_durability(id) <= 0:
 		return
-	weapon_durability[id] = get_durability(id) - 1
+	weapon_durability[id] = maxi(get_durability(id) - points, 0)
 	EventBus.weapon_durability_changed.emit(id, weapon_durability[id], max_value)
 	if is_weapon_broken(id) and equipped_weapon == id:
 		_set_equipped(BASE_WEAPON)
@@ -499,20 +508,30 @@ func _is_in_hazard() -> bool:
 	return not hazard_session.is_empty() or get_current_state() == &"HAZARD_TRIAL"
 
 
-## The weapon of a defeated boss, taken in hand at once without the change cooldown. Runs after
-## the frame of the kill, so a run lost in that same frame gets nothing.
-func _grant_boss_drop(wave: int) -> void:
-	if _run_is_ended or _pending_fortress_destroyed:
+## The sword this wave leaves in the ground, thrown by its boss or fallen from the sky. Runs after the frame of the
+## kill, so a run lost in that same frame gets nothing. Without a battlefield to throw it on it goes straight into
+## the commander's hand.
+func _drop_sword(wave: int, from_sky: bool) -> void:
+	if _run_is_ended or _pending_fortress_destroyed or _is_dead(&"fortress") or boss_weapon_by_wave.has(wave):
 		return
-	if _is_dead(&"fortress"):
-		return
-	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
-		return
-	var id := WeaponDrop.pick(run_seed, wave, owned_weapons, GameConfig.boss_drop_weapons)
-	if not grant_weapon(id):
+	var id := WeaponDrop.pick(run_seed, wave, owned_weapons + dropped_weapons, GameConfig.boss_drop_weapons)
+	if id == &"":
 		return
 	boss_weapon_by_wave[wave] = id
-	if equips_boss_drop:
+	dropped_weapons.append(id)
+	if get_tree().get_first_node_in_group(&"sword_drops") == null:
+		take_dropped_weapon(id)
+		return
+	EventBus.sword_dropped.emit(id, from_sky)
+
+
+## The commander pulled a sword out of the ground: it is in the run now, and in hand at once, without the change
+## cooldown.
+func take_dropped_weapon(id: StringName) -> void:
+	if not dropped_weapons.has(id):
+		return
+	dropped_weapons.erase(id)
+	if grant_weapon(id):
 		_set_equipped(id)
 
 
@@ -685,8 +704,15 @@ func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: 
 
 func _on_boss_defeated() -> void:
 	run_bosses_defeated += 1
-	if not _is_in_hazard():
-		_grant_boss_drop.call_deferred(wave_index)
+	if not _is_in_hazard() and not is_tutorial and not is_training \
+			and WeaponDrop.falls(run_seed, wave_index, mode.sword_chance(wave_index)):
+		_drop_sword.call_deferred(wave_index, false)
+
+
+func _on_prep_started(cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:
+	var wave := mode.sky_sword_wave()
+	if wave > 0 and cleared_wave >= wave and not is_tutorial and not is_training:
+		_drop_sword.call_deferred(wave, true)
 
 
 func _on_fortress_destroyed() -> void:

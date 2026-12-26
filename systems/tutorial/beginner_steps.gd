@@ -87,17 +87,20 @@ const CARD_MORE := &"card_more"
 const SWAP_AGAIN := &"swap_again"
 const SWAP_PICK := &"swap_pick"
 ## Lessons that come when something happens in the run, whatever step runs, once for an account: the
-## Mithril handed over once the Fortress has lost a fifth of its HP, used on the emergency repair; the
+## Mithril handed over once the Fortress has lost a fifth of its HP, with a hand at the emergency repair for a moment; the
 ## potion handed over once the first boss has come in; and the word that a weapon broke and is
 ## mended at the smithy.
 const GIFT_MITHRIL := &"gift_mithril"
 const GIFT_POTION := &"gift_potion"
 const BROKEN_WEAPON := &"broken_weapon"
-## The first time the smithy opens with a weapon to mend: Mithril, then its full repair is lit.
+## The first time the smithy opens with a weapon to mend: Mithril, then a hand at its full repair.
 const GIFT_SMITHY := &"gift_smithy"
 ## The Recall Scroll handed over after the weapon broke, to go back to the market with.
 const GIFT_SCROLL := &"gift_scroll"
 const TRIGGERS: Array[StringName] = [GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
+## Lessons where a hand points at the button a thing handed over is used with for BeginnerData.hand_time, and
+## which are done then, pressed or not: nothing goes dark, nothing stops and nothing is held back.
+const HAND_STEPS: Array[StringName] = [GIFT_MITHRIL, GIFT_SMITHY]
 ## The account has mended a weapon at the smithy once: a broken weapon needs no card about the smithy.
 const LESSON_REPAIRED := &"weapon_repaired"
 const ASIDES: Array[StringName] = TRIGGERS + [SWAP_PICK]
@@ -111,6 +114,8 @@ const GIFT_ITEM_POTION := &"potion"
 const GIFT_BROKEN := &"broken"
 const GIFT_ITEM_SCROLL := &"scroll"
 const GIFT_ITEM_MITHRIL_PACK := &"mithril_pack"
+## Things for the bag: they fly to the HUD over the fight in full view, which goes on with every key free.
+const ITEM_GIFTS: Array[StringName] = [GIFT_ITEM_POTION, GIFT_ITEM_SCROLL, GIFT_ITEM_MITHRIL, GIFT_ITEM_MITHRIL_PACK]
 ## Not a thing handed over: the smithy that mends the weapon that broke, shown the same way.
 const GIFT_SMITHY_CARD := &"smithy_card"
 
@@ -213,10 +218,8 @@ const KEYS := {
 	COUNTDOWN2: [],
 	WATCH_WAVE2: [],
 	WAIT_CRY: _FIGHT + _SKILLS,
-	GIFT_MITHRIL: _WALK + [&"emergency_repair"],
 	GIFT_POTION: [],
 	BROKEN_WEAPON: [],
-	GIFT_SMITHY: [],
 	GIFT_SCROLL: [],
 	WALK_TO_GATE: [],
 	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
@@ -236,7 +239,7 @@ const KEYS := {
 const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
 	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, SMITHY_DONE, WEAPON_ARRIVAL, WALL_DAMAGE, PARTIAL_DAMAGE, FULL_HP, REPAIR_RESULT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
-	COUNTDOWN2, TAUNT, GIFT_MITHRIL, GIFT_POTION, BROKEN_WEAPON, GIFT_SMITHY, GIFT_SCROLL]
+	COUNTDOWN2, TAUNT, GIFT_POTION, BROKEN_WEAPON, GIFT_SCROLL]
 ## Lessons of the opening the open reward drawer would hide: it shuts as they begin and stays shut
 ## through them, as it does through a step that takes only the click it lights.
 const SHUTS_DRAWER: Array[StringName] = [FIRST_ATTACK, DASH, TAUNT]

@@ -185,7 +185,9 @@ func _new_commander() -> CharacterBody3D:
 
 
 func test_recall_scroll_ends_it() -> void:
-	print("\n[GROUP 5] The Recall Scroll: free, 0.3 s, and it ends the challenge")
+	print("\n[GROUP 5] The Recall Scroll, when it is in the game: free, 0.3 s, and it ends the challenge")
+	var was_enabled: bool = GameConfig.recall_scroll_enabled
+	GameConfig.recall_scroll_enabled = true
 	var run_state := _run_state_with_chests(4)
 	var area := TownArea.new()
 	var revive := Marker3D.new()
@@ -205,6 +207,10 @@ func test_recall_scroll_ends_it() -> void:
 	assert_true(challenge.phase == SurvivalChallenge.Phase.ENDED and challenge.end_reason == SurvivalChallenge.END_ENTERED, "the challenge ended by the recall")
 	assert_true(supplies.scrolls == 0, "the scroll was free")
 	assert_true(is_equal_approx(run_state.run_chests.get(&"ash", 0) / 4.0, challenge.final_multiplier) or run_state.run_chests[&"ash"] == floori(4.0 * challenge.final_multiplier), "the chests follow the multiplier")
+	GameConfig.recall_scroll_enabled = false
+	commander.town_state.leave()
+	assert_true(not supplies.start_cast(), "with the scroll out of the game the free cast is refused too")
+	GameConfig.recall_scroll_enabled = was_enabled
 	challenge.free()
 	commander.queue_free()
 	area.queue_free()
@@ -217,9 +223,11 @@ func test_gate_and_chase_rules() -> void:
 	var commander := _new_commander()
 	var town: TownState = commander.town_state
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	assert_true(not town.is_open_to_arena(), "in a wave the gate is shut to the arena")
+	assert_true(town.is_open_to_arena(), "in a wave the gate is open to the arena")
+	town.reopen_left = 3.0
+	assert_true(not town.is_open_to_arena(), "but not right after a way out")
 	town.challenge_open = true
-	assert_true(town.is_open_to_arena() and town.is_gate_open(), "in the challenge it is open")
+	assert_true(town.is_open_to_arena() and town.is_gate_open(), "in the challenge it is open even then")
 	town.reset()
 	assert_true(not town.challenge_open, "a new run closes it again")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)

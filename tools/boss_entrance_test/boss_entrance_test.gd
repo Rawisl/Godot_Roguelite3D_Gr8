@@ -1,19 +1,25 @@
 extends Node
 ## Shows BossEntrance over a real fight: open boss_entrance_test.tscn and press F6. Nothing is saved.
 ##   F1 Pha Thanh, F2 Bach Cot, F3 Thiet Bich, F4 Doc Vi, F5 Do Te, F6 Da Dao, F7 Necromancer
-##   Enter plays the last one again, F8 quarter speed, PageUp the cheat panel.
+##   On the dark point 1 to 4 pick the lane it comes by, 5 puts it half way in, 6 back at the mouth.
+##   Enter plays the last one again, F8 quarter speed, K breaks its armour, PageUp the cheat panel.
 ## The wave opened at the start brings its real boss.
+## dark_entrance_test.tscn: the dark point's seven, in the order of DarkPointGame.BOSSES, 1 to 7 for --shots;
+## --still leaves the wave at the start out, --first <number> has it bring that boss: how long its frames are is printed.
 ## Pictures: godot --path . tools/boss_entrance_test/boss_entrance_test.tscn -- --shots <folder> <wave>... [--warm] [--phone]
 ## --chase <pitch> <yaw> plays them from the third-person view, looking that way in degrees (yaw 0: toward the boss).
 ## --break also films its armour break, as break_<wave>.png.
 ## --warm draws the web's shader warm-up first, --phone shows what a phone gets.
 
 const Entrance := preload("res://entities/enemy/cutscene/boss_entrance.gd")
+const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 const WAVES: Array[int] = [5, 10, 15, 20, 25, 30, 31]
 ## Not a wave of his own: the hidden boss after the last one.
 const NECROMANCER := 31
 ## In cave_entrance_test.tscn: the cave's waves and bosses.
 @export var cave := false
+## In dark_entrance_test.tscn: the dark point's bosses, by number.
+@export var dark := false
 const CHASE_TIMES: Array[float] = [0.02, 0.06, 0.14, 0.2, 0.3, 0.6, 0.78, 1.35, 2.0, 2.17, 2.26, 2.34]
 const TIMES: Array[float] = [0.15, 0.4, 0.6, 0.72, 0.78, 0.95, 1.15, 1.35, 1.5, 1.75, 1.95, 2.25]
 
@@ -23,6 +29,8 @@ var stage: Entrance
 var _slow := false
 var _last := 5
 var _guest: BossEnemy
+var _lane := 1
+var _way_in := 0.0
 var _waves: WaveManager
 
 
@@ -41,9 +49,13 @@ func _ready() -> void:
 	if "--warm" in OS.get_cmdline_user_args():
 		await _warm_up()
 	var args := OS.get_cmdline_user_args()
-	if args.size() >= 3 and args[0] == "--shots":
+	var still := "--still" in args
+	if args.size() >= 3 and args[0] == "--shots" and not still:
 		_time_real_boss()
-	get_parent().get_node(^"CheatPanel").call(&"fight_wave", wave)
+	if dark and "--first" in args:
+		_find_seed(DarkPointGame.BOSSES.keys()[args[args.find("--first") + 1].to_int() - 1])
+	if not still:
+		get_parent().get_node(^"CheatPanel").call(&"fight_wave", wave)
 	var drawer := get_parent().find_child("RewardPick", true, false)
 	if drawer != null and drawer.has_method(&"collapse"):
 		drawer.call(&"collapse")
@@ -53,7 +65,8 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if args.size() >= 3 and args[0] == "--shots":
-		await stage.finished
+		if not still:
+			await stage.finished
 		await get_tree().create_timer(0.6).timeout
 		for text in args.slice(2):
 			if text.begins_with("--"):
@@ -65,8 +78,22 @@ func _ready() -> void:
 		get_tree().quit()
 
 
+## Pictures are taken with nobody at the window: the pause menu it opens then is shut again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and "--shots" in OS.get_cmdline_user_args():
+		GameState.resume()
+
+
 func _exit_tree() -> void:
 	_mute_save_notice(false)
+
+
+## A run in which the wave opened at the start sends that boss.
+func _find_seed(boss_id: StringName) -> void:
+	for tried in 400:
+		_waves.run_seed = tried
+		if _waves.get_boss_id(wave) == boss_id:
+			return
 
 
 ## Brings the boss of a wave on again, at the place bosses come to.
@@ -76,12 +103,14 @@ func bring(for_wave: int) -> void:
 	_last = for_wave
 	if is_instance_valid(_guest):
 		_guest.queue_free()
-	var scene := _waves.hidden_boss_scene if for_wave == NECROMANCER and not cave else _waves.get_boss_scene(for_wave)
+	var scene: PackedScene = DarkPointGame.BOSSES.values()[for_wave - 1] if dark else _waves.hidden_boss_scene if for_wave == NECROMANCER and not cave else _waves.get_boss_scene(for_wave)
 	_guest = scene.instantiate() as BossEnemy
 	var spot := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
+	if dark:
+		spot.global_position = _place_on_lane()
 	_guest.position = Vector3(spot.global_position.x, 0.0, spot.global_position.z) if spot != null else _waves.spawn_point
 	_look_from_behind()
-	_waves.apply_wave_scale_to(_guest, for_wave, 1.0, 1.0)
+	_waves.apply_wave_scale_to(_guest, wave if dark else for_wave, 1.0, 1.0)
 	stage.speed = 0.25 if _slow else 1.0
 	GameConfig.boss_intro_duration = Entrance.TOTAL / stage.speed
 	TimeManager.begin_boss_intro()
@@ -94,15 +123,36 @@ func _input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo or _waves == null:
 		return
 	if key.keycode >= KEY_F1 and key.keycode <= KEY_F7:
-		bring(WAVES[key.keycode - KEY_F1])
+		bring(key.keycode - KEY_F1 + 1 if dark else WAVES[key.keycode - KEY_F1])
+	elif dark and key.keycode >= KEY_1 and key.keycode <= KEY_6:
+		if key.keycode <= KEY_4:
+			_lane = key.keycode - KEY_1 + 1
+		else:
+			_way_in = 0.5 if key.keycode == KEY_5 else 0.0
+		bring(_last)
 	elif key.keycode == KEY_F8:
 		_slow = not _slow
 		bring(_last)
+	elif key.keycode == KEY_K:
+		if is_instance_valid(_guest) and not stage.playing and not TimeManager.is_paused:
+			_break_armour()
 	elif key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
 		bring(_last)
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Where the boss is brought: at the mouth of the lane that --lane <number> <share of the way in> says, 1 and 0 without it.
+## In the window the number keys pick the lane, 5 half way in and 6 at its mouth again.
+func _place_on_lane() -> Vector3:
+	var args := OS.get_cmdline_user_args()
+	var asked := args.find("--lane")
+	if asked >= 0:
+		_lane = args[asked + 1].to_int()
+		_way_in = args[asked + 2].to_float()
+	var path := get_tree().get_nodes_in_group(&"lane_curve")[_lane - 1] as Path3D
+	return path.to_global(path.curve.sample_baked(path.curve.get_baked_length() * _way_in)) * Vector3(1.0, 0.0, 1.0)
 
 
 ## Turns the third-person view on, the way --chase says.
@@ -182,19 +232,26 @@ func _shots(folder: String, for_wave: int) -> void:
 	printerr("ENTRANCE wave %d way=%s clip=%s worst=%.1fms paused_after=%s model_back=%s" % [for_wave, stage._way, stage._clip,
 			worst, TimeManager.is_paused, _guest.get_node(^"Model").transform.origin.distance_to(rest.origin) < 0.6])
 	printerr("ENTRANCE lens never lower than %.2f m, it began at %s and the boss stands at %s" % [lowest, stage._previous.global_position, _guest.global_position])
-	sheet.save_png(folder.path_join("enter_%d.png" % for_wave))
+	sheet.save_png(folder.path_join("enter_%d%s.png" % [for_wave, "_lane%d" % _lane if dark and _lane > 1 else ""]))
 	await get_tree().create_timer(0.4).timeout
+
+
+## The armour of the boss brought last gives way, whatever it has left; again and again.
+func _break_armour() -> void:
+	var boss := _guest as StagedBoss
+	boss.armorless = false
+	boss.phase_broken = false
+	boss.current_phase = Enums.BossPhase.ARMORED
+	boss.current_armor_hp = 0
+	if boss is DemonBoss:
+		(boss as DemonBoss).stage = 1
+	boss._start_armor_break_transition()
 
 
 ## A sheet of the armour break of the boss brought last.
 func _break_shots(folder: String, for_wave: int) -> void:
 	_look_from_behind()
-	var boss := _guest as StagedBoss
-	boss.armorless = false
-	boss.phase_broken = false
-	boss.current_phase = Enums.BossPhase.ARMORED
-	boss.current_armor_hp = 50
-	boss._start_armor_break_transition()
+	_break_armour()
 	await get_tree().process_frame
 	var film := get_tree().get_first_node_in_group(StagedBoss.BREAK_STAGE)
 	var sheet := Image.create(1920, 1440, false, Image.FORMAT_RGB8)
@@ -211,7 +268,7 @@ func _break_shots(folder: String, for_wave: int) -> void:
 		shot.resize(640, 360)
 		sheet.blit_rect(shot, Rect2i(0, 0, 640, 360), Vector2i(i % 3 * 640, i / 3 * 360))
 	printerr("ENTRANCE break of wave %d: lens never lower than %.2f m" % [for_wave, lowest])
-	sheet.save_png(folder.path_join("break_%d.png" % for_wave))
+	sheet.save_png(folder.path_join("break_%d%s.png" % [for_wave, "_lane%d" % _lane if dark and _lane > 1 else ""]))
 	if film.playing:
 		await film.finished
 

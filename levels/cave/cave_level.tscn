@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cm2gb5vyakpdx"]
 
+[ext_resource type="Script" path="res://art/vfx/tower_skill_fx_manager.gd" id="16_towerskillfx"]
 [ext_resource type="Script" uid="uid://40shnwduckw8" path="res://levels/cave/cave_level.gd" id="arena_level"]
 [ext_resource type="NavigationMesh" uid="uid://qxwh4hkvc7x8" path="res://levels/cave/cave_navmesh.tres" id="arena_nav"]
 [ext_resource type="NavigationMesh" uid="uid://ca1nxsurlagyx" path="res://levels/cave/cave_navmesh_large.tres" id="arena_nav_large"]
@@ -323,6 +324,9 @@ script = ExtResource("16_aurafx")
 
 [node name="TowerBuffFxManager" type="Node" parent="."]
 script = ExtResource("16_buffrings")
+
+[node name="TowerSkillFxManager" type="Node" parent="."]
+script = ExtResource("16_towerskillfx")
 
 [node name="DestroyFxManager" type="Node" parent="." unique_id=1626181688]
 script = ExtResource("17_destroyfx")

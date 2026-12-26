@@ -79,6 +79,11 @@ func _execute_attack_action() -> void:
 	pass
 
 
+## It never strikes, so it would be of no use to the commander.
+func can_change_sides() -> bool:
+	return false
+
+
 #region Its look
 ## A thin light under its feet that points at the altar.
 func _light_way() -> void:

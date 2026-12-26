@@ -55,12 +55,21 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 - Flying Saucer fly-by_CCW3505 by CCW3505 (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/876891/)
 - sfx_thunder blast by bajko (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/399656/)
 - Stingers and Stabs 004 by OverlookHotelRecords (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/840810/)
+- Ice breaking/shattering by IgnasD (opengameart.org), the ice sword, `audio/sfx/combat/frost_*.wav` (https://opengameart.org/content/ice-breakingshattering)
+- Ice cracking by timbreknight (freesound.org), the ice sword, `audio/sfx/combat/frost_*.wav` (https://freesound.org/s/342546/)
+- Break something (ice/glass/...) by Aurelon (freesound.org), the ice sword, `audio/sfx/combat/frost_*.wav` (https://freesound.org/s/422633/)
+- Ice break by humanoide9000 (freesound.org), the ice sword, `audio/sfx/combat/frost_*.wav` (https://freesound.org/s/329744/)
+- ice grinding cracking freezing designed.wav by kyles (freesound.org), the ice sword, `audio/sfx/combat/frost_*.wav` (https://freesound.org/s/452645/)
+- campfire in the open field 3 by Selector (freesound.org), the fire sword and burning enemies, `audio/sfx/combat/fire_*.wav` (https://freesound.org/s/410736/)
+- Fire - Chimney / Stove by Vrymaa (freesound.org), the fire sword and burning enemies, `audio/sfx/combat/fire_*.wav` (https://freesound.org/s/770108/)
+- Jacobs Ladder Climbing Arc by Qvantor (freesound.org), the lightning sword's swings, `audio/sfx/combat/thunder_swing_*.wav` (https://freesound.org/s/881280/)
+- Welding_Electric Sparks.wav by weaveofkev (freesound.org), the lightning sword's swings, `audio/sfx/combat/thunder_swing_*.wav` (https://freesound.org/s/396240/)
 
 ## Models, textures and animation
 
 | Asset | Author | Licence | Used in |
 |---|---|---|---|
-| KayKit: Adventurers Character Pack | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/commander/`, weapon models and icons |
+| KayKit: Adventurers Character Pack | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/commander/`, weapon models and icons, the Fox Commander's plain sword and Ma Kiếm (that sword dyed black, `contents/assets/weapons/demon_blade.res`) |
 | KayKit Character Pack: Skeletons | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/enemy and boss/` |
 | KayKit: Character Animations | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/additional animations/` |
 | KayKit: Dungeon Remastered | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/environment/kaykit_cave/dungeon/` (underground cave map) |
@@ -102,9 +111,24 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | Tower rubble | Made by the team (AI base, edited in Blender) | No third-party licence | `contents/assets/environment/rubble/` |
 | Tavern menu room (model and stone, wood and roof textures) | Made by the team (textures AI-generated, room built in Blender) | No third-party licence | `contents/assets/environment/menu_room/` |
 | Arena map (fortress walls and gate, sky panorama, ground and masonry shaders) | Made by the team (sky panorama AI-generated with ChatGPT, fortress built in Godot from CraftPix parts) | No third-party licence | `levels/arena/`, `levels/arena_blockout/`, `contents/assets/fortress/arena_*`, `contents/assets/environment/sky/` |
+| Boss swords: the lightning dragon (head and body), the ice greatsword, the twin blades, Ma Kiếm's rage bar, the noise picture of the effects and the sword and dragon icons | Made by the team: shaped and drawn by scripts, the icons photographed from the models in the game | No third-party licence | `art/vfx/thunder_sword/thunder_dragon*.glb`, `contents/assets/weapons/frost_greatsword.res`, `contents/assets/weapons/twin_blade.res`, `art/ui/hud/rage_bar/`, `art/vfx/sword_fx/sword_noise.png`, `art/icons/weapons/`, `art/ui/hud/plate/dragon.png` |
 | HUD interface art set | Made by the GR8 team (AI-generated images from text prompts written by Claude and ChatGPT) | No third-party licence | `art/ui/hud/` |
 | Intro film clock face | Made by the team (AI-generated) | No third-party licence | `art/intro_film/clock_face.png` |
 | Godot boot splash (logo and "Game engine" text), shown on the Boot screen | Godot logo by Andrea Calabró, taken from the Godot 4.7.2 engine's default boot splash | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | `contents/branding/godot_splash.png` |
+
+## Sword effects: videos we learned from
+
+The effects of the boss swords (`art/vfx/`) are the team's own shaders, meshes and particles, built in
+Godot after watching these videos. No file, picture or sound of the videos is in the game, and their
+authors have no part in it. Thank you:
+
+- MF Jones: Fire Sword After effects (youtube.com/@mfjones3082), fire sword
+- Sauce Kim: Game Effect - Fire Sword 2, Game Effect - Ice Sword (youtube.com/@saucekim2557), fire sword, ice sword
+- Ugur VFX Studios: UE | Ice Element - Ice Weapons VFX (youtube.com/@UgurVFXstudios), ice sword
+- Alexandra Shevchuk: Unity VFX: Ice Slash (youtube.com/@alexandrashevchuk645), ice sword
+- YIJI JEON: Lightning Sword Combo VFX | Unreal Engine 5 Niagara (youtube.com/@YIJI_VFXARTIST), lightning sword
+- DoubleCats: unity vfx pack stylized tornado (youtube.com/@doublecats495), twin blades' tornadoes
+- pauthedev: Ghost Sword Attack Enhanced | Niagara VFX UE5 (youtube.com/@pauthedev), Ma Kiếm
 
 ## Font
 

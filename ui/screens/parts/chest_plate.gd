@@ -193,7 +193,7 @@ static func add_chain(mesh: WoodMesh, from: Vector2, length: float, metal: Color
 	var links := _links_of(metal, line)
 	var pitch := 13.0
 	for i in ceili(length / pitch):
-		mesh.stamp(links[i % 2], from - Vector2(0.0, pitch * (i + 0.5)))
+		mesh.stamp(links[i % 2], Transform2D(0.0, from - Vector2(0.0, pitch * (i + 0.5))))
 
 
 ## The link seen from the front and the one seen from the side, shaped once for each pair of colours.

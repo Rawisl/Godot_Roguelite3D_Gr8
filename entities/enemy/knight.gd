@@ -58,7 +58,8 @@ func _show_aura(shown: bool) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([hero_rng.seed, "aura"])
 		_heal_left = rng.randf() * numbers.heal_tick
-	_aura.visible = shown
+	# An ally helps its side all the same, but its circle would read as an enemy's.
+	_aura.visible = shown and not is_ally
 	# The radius is in metres of the world, whatever the size of the unit.
 	_aura.scale = Vector3.ONE / global_basis.get_scale()
 
@@ -66,7 +67,7 @@ func _show_aura(shown: bool) -> void:
 func _allies_within(distance: float) -> Array[Enemy]:
 	var allies: Array[Enemy] = []
 	var reach := distance * distance
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var ally := node as Enemy
 		# Knights neither heal nor ward each other, or a few of them together would never fall.
 		if ally == null or ally.get_script() == get_script() or ally.is_dead or ally.is_reviving or ally.is_boss():

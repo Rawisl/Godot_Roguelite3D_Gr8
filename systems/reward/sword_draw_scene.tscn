@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/reward/sword_draw_scene.gd" id="1_script"]
+[ext_resource type="Shader" path="res://levels/cave/enemies/fx/break_screen.gdshader" id="2_screen"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="3_font"]
+[ext_resource type="AudioStream" path="res://audio/sfx/demon_lord/chain_windup.wav" id="4_pull"]
+[ext_resource type="AudioStream" path="res://audio/sfx/skills/sword_long.ogg" id="5_out"]
+[ext_resource type="AudioStream" path="res://audio/sfx/skills/soul_ting.ogg" id="6_up"]
+[ext_resource type="AudioStream" path="res://audio/sfx/demon_lord/plant_impact.wav" id="7_fall"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tint"]
+resource_local_to_scene = true
+shader = ExtResource("2_screen")
+shader_parameter/shade = 0.0
+shader_parameter/flash = 0.0
+shader_parameter/flash_tint = Color(1, 1, 1, 1)
+
+[node name="SwordDrawScene" type="Node"]
+process_mode = 3
+script = ExtResource("1_script")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Screen" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 120
+visible = false
+
+[node name="Tint" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_tint")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Bottom" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="SwordName" type="Label" parent="Screen"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -262.0
+offset_bottom = -186.0
+grow_horizontal = 2
+grow_vertical = 0
+offset_transform_enabled = true
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.05, 0.95)
+theme_override_constants/outline_size = 14
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 60
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SwordEffect" type="Label" parent="Screen"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 120.0
+offset_top = -186.0
+offset_right = -120.0
+offset_bottom = -134.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.972549, 0.92549, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.05, 0.95)
+theme_override_constants/outline_size = 9
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PullSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("4_pull")
+volume_db = -9.0
+pitch_scale = 0.9
+bus = &"SFX"
+
+[node name="OutSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("5_out")
+volume_db = -3.0
+bus = &"SFX"
+
+[node name="UpSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("6_up")
+volume_db = -3.0
+bus = &"SFX"
+
+[node name="FallSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("7_fall")
+volume_db = -9.0
+pitch_scale = 1.25
+bus = &"SFX"

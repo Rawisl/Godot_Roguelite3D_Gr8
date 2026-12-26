@@ -12,6 +12,8 @@ var flags: Dictionary[StringName, bool] = {}
 var picks_used: int = 0
 ## Rerolls made this run; seeds the reward RNG with picks_used.
 var rerolls_used: int = 0
+## Sets a card won in the run was put on (RewardService.feature_card); seeds the reward RNG too, and is no reroll.
+var featured_sets: int = 0
 ## Free reward cards the run was given. RunState sets it with the run config; reset() keeps it, as
 ## several systems reset the shared state when a run starts.
 var free_picks_granted: int = 0
@@ -30,6 +32,11 @@ var pool: Array[StringName] = []
 func pool_allows(skill_id: StringName, tier: int) -> bool:
 	return pool.is_empty() or pool.has(SkillCard.make_id(skill_id, tier))
 
+## A card gained during the run may come from now on. An empty pool already offers every card.
+func add_to_pool(card_id: StringName) -> void:
+	if not pool.is_empty() and not pool.has(card_id):
+		pool.append(card_id)
+
 func _init() -> void:
 	reset()
 
@@ -45,6 +52,7 @@ func reset() -> void:
 	tiers.clear()
 	picks_used = 0
 	rerolls_used = 0
+	featured_sets = 0
 	free_picks_used = 0
 
 func get_level(id: StringName) -> int:
@@ -132,6 +140,7 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 		"picks_used": picks_used,
 		"rerolls_used": rerolls_used,
+		"featured_sets": featured_sets,
 		"free_picks_used": free_picks_used,
 		"tiers": tiers.duplicate(),
 	}
@@ -150,6 +159,7 @@ func from_dict(d: Dictionary) -> void:
 		flags[StringName(key)] = bool(saved_flags[key])
 	picks_used = int(d.get("picks_used", 0))
 	rerolls_used = int(d.get("rerolls_used", 0))
+	featured_sets = int(d.get("featured_sets", 0))
 	free_picks_used = int(d.get("free_picks_used", 0))
 	var saved_tiers: Dictionary = d.get("tiers", {})
 	for key in saved_tiers:

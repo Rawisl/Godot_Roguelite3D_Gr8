@@ -166,9 +166,7 @@ func get_warmup_nodes() -> Array[Node]:
 		theme.dress(pillar)
 	pillar.build_for_warmup()
 	_kept_materials = pillar.get_materials()
-	var stars := MeshInstance3D.new()
-	stars.mesh = StunStars.star_mesh()
-	return [pillar, HazardPillar.make_dust(theme.dust_color if theme != null else HazardPillar.DUST_COLOR), stars]
+	return [pillar, HazardPillar.make_dust(theme.dust_color if theme != null else HazardPillar.DUST_COLOR), StunStars.new()]
 
 
 func get_commander_spawn() -> Marker3D:
