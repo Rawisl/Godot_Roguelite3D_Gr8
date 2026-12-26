@@ -2121,7 +2121,10 @@ chest.new,MỚI
 chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
 wheel.title,Vòng quay kỹ năng
-wheel.buy,Kỹ năng này đang chờ bạn mua ở ngăn thẻ
+wheel.swap,Có muốn thay thế kỹ năng hiện tại?
+wheel.free_slot,Kỹ năng vào ngay ô còn trống
+wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
+wheel.held,Bạn đang dùng kỹ năng này rồi
 wheel.deck_joined,Đã thêm vào bộ thẻ của bạn
 wheel.deck_full,"Bộ thẻ đã đầy {max}/{max}, hết trận kỹ năng này sẽ rời bộ"
 wheel.go_on,Tiếp tục

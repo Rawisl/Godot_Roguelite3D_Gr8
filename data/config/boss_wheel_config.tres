@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("1_cfg")
-cards_by_wave = Dictionary[int, PackedStringArray]({
-6: PackedStringArray("arcane_lance:A", "star_shower:A", "triple_dash:A", "blade_rain:A", "spirit_line:A", "spirit_shield:A"),
-12: PackedStringArray("soul_lantern:S", "gravity_well:S", "nine_tails:S", "blood_pact:A", "blade_tempest:A", "vortex_pull:A", "mirror_array:A", "gravity_well:A")
+cards_by_boss = Dictionary[int, PackedStringArray]({
+1: PackedStringArray("arcane_lance:A", "star_shower:A", "triple_dash:A", "blade_rain:A", "spirit_line:A", "spirit_shield:A"),
+2: PackedStringArray("soul_lantern:S", "gravity_well:S", "nine_tails:S", "blood_pact:A", "blade_tempest:A", "vortex_pull:A", "mirror_array:A", "gravity_well:A")
 })
+mixed_s_chance = 0.3
 shards = 1

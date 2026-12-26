@@ -80,7 +80,7 @@ signal prestige_pending_changed(value: int)
 signal boss_chests_dropped(position: Vector3, chest_id: StringName, count: int)  # WaveManager -> ChestDropManager
 signal boss_reward_paid(wave_index: int)  # WaveManager -> BossWheelService: the boss of this wave fell and the run goes on; its gold, Mithril and chests are out
 signal boss_wheel_opened(cards: Array[StringName], result: Dictionary)  # BossWheelService -> HUD: turn the wheel of these skill cards to result.card (BossWheel.award); the game is frozen
-signal boss_wheel_closed  # HUD -> BossWheelService: the wheel is off the screen, the game may go on
+signal boss_wheel_closed(slot: int)  # HUD -> BossWheelService: the wheel is off the screen, the game may go on; slot = the active slot the won skill goes into, -1 for none
 signal chest_collected(chest_id: StringName, run_total: int)  # RunState -> HUD: one more chest in the run
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED

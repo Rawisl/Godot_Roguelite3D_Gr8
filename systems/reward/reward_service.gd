@@ -23,8 +23,6 @@ var _guided: Array[Dictionary] = []
 var _guided_rerolls := 0
 var free_practice := false
 var _guided_seen: Array[StringName] = []
-## Skill card (SkillCard id) that has to be on the set, until a card is taken or the set is rerolled.
-var _featured: StringName = &""
 
 func _ready() -> void:
 	add_to_group(&"reward_service")
@@ -116,30 +114,30 @@ func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> S
 		left.assign(fresh)
 	return left[rng.randi_range(0, left.size() - 1)] if not left.is_empty() else null
 
-## A new set with this skill card on it, at its usual price: a card the run has just gained. When the
-## skill cannot be taken now (can_feature) the new set comes without it. A guided set stays as it is.
-func feature_card(card_id: StringName) -> void:
-	state.featured_sets += 1
-	_featured = card_id
-	refresh_offer()
+## The active slot a card won in the run goes into without pushing another skill out: its own when the skill is held at a
+## lower tier, else a free one. -1 when there is none.
+func open_slot_for(card_id: StringName) -> int:
+	var skill := SkillCard.skill_of(card_id)
+	var own := state.active.find(skill)
+	if own != -1:
+		return own if state.get_tier(skill) < SkillCard.tier_of(card_id) else -1
+	return state.free_slot_index(SkillData.Kind.ACTIVE)
 
-## True when a set can show this skill card: a held skill is not offered again, at any tier.
-func can_feature(card_id: StringName) -> bool:
-	return not _make_featured(card_id).is_empty()
-
-func _make_featured(card_id: StringName) -> Dictionary:
-	var data := find_card_data(SkillCard.skill_of(card_id)) if card_id != &"" else null
-	if data == null or config == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
-		return {}
-	return RewardOfferGenerator.make_card(state, data, SkillCard.tier_of(card_id), config)
+## Puts a card won in the run into this active slot, free and counted as no pick; another skill held there leaves. The
+## set on the table stays, unless it offers the same skill.
+func take_won(card_id: StringName, slot_index: int) -> void:
+	var data := find_card_data(SkillCard.skill_of(card_id))
+	if _put(data, slot_index, 1, SkillCard.tier_of(card_id)).is_empty():
+		return
+	if not _find_card(data.id).is_empty():
+		refresh_offer()
 
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
 ## seed give the same cards, so a reload shows the set the player had.
 func refresh_offer() -> Array[Dictionary]:
-	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used, state.featured_sets)
+	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
 	_offer = _draw_guided(rng) if not _guided.is_empty() \
-			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config,
-					_tower_levels(), _make_featured(_featured))
+			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
 	if free_practice:
 		for card in _offer:
 			card.price = 0
@@ -155,9 +153,7 @@ func reroll() -> bool:
 	if not _try_pay(get_reroll_price()):
 		return false
 	state.rerolls_used += 1
-	if _guided.is_empty():
-		_featured = &""
-	else:
+	if not _guided.is_empty():
 		_guided_rerolls -= 1
 		_guided_seen.assign(_offer.map(func(card: Dictionary) -> StringName: return card.id))
 	refresh_offer()
@@ -193,8 +189,6 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 ## Counts the pick; a card that cost nothing uses up one free pick.
 func _count_pick(card: Dictionary) -> void:
 	state.picks_used += 1
-	if _guided.is_empty():
-		_featured = &""
 	_guided.pop_front()
 	_open_guided_set()
 	if int(card.get("price", 0)) == 0:
@@ -251,6 +245,12 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 ## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
 ## the card's own.
 func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:
+	var result := _put(data, slot_index, level, tier)
+	if not result.is_empty():
+		refresh_offer()
+	return result
+
+func _put(data: SkillData, slot_index: int, level: int, tier: int) -> Dictionary:
 	if data == null:
 		return {}
 	var kind := StringName(SkillData.Kind.keys()[data.kind])
@@ -280,7 +280,6 @@ func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictiona
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)
 	_emit_slots()
-	refresh_offer()
 	return {"slot_kind": kind, "slot_index": slot_index, "new_level": new_level}
 
 ## Looks in the reward pool first, then in the skills the runner knows that the pool does not hold.
@@ -362,7 +361,6 @@ func _on_run_started() -> void:
 	_use_run_state_skills()
 	state.reset()
 	_guided.clear()
-	_featured = &""
 	_offer = []
 	_emit_slots()
 	refresh_offer.call_deferred()

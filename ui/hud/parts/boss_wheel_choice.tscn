@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/boss_wheel_choice.gd" id="1_choice"]
+[ext_resource type="Material" path="res://art/materials/gold_choice_ring.tres" id="2_gold"]
+
+[sub_resource type="StyleBoxEmpty" id="none"]
+
+[node name="BossWheelChoice" type="Button"]
+custom_minimum_size = Vector2(250, 290)
+offset_right = 250.0
+offset_bottom = 290.0
+theme_override_styles/normal = SubResource("none")
+theme_override_styles/hover = SubResource("none")
+theme_override_styles/pressed = SubResource("none")
+theme_override_styles/disabled = SubResource("none")
+theme_override_styles/focus = SubResource("none")
+script = ExtResource("1_choice")
+
+[node name="Body" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 5.0
+offset_right = 245.0
+offset_bottom = 240.0
+pivot_offset = Vector2(120, 120)
+mouse_filter = 2
+
+[node name="Lit" type="Control" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 240.0
+offset_bottom = 240.0
+pivot_offset = Vector2(120, 120)
+mouse_filter = 2
+
+[node name="Ring" type="ColorRect" parent="Body/Lit"]
+unique_name_in_owner = true
+material = ExtResource("2_gold")
+layout_mode = 0
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 280.0
+offset_bottom = 280.0
+pivot_offset = Vector2(160, 160)
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Body/Lit"]
+unique_name_in_owner = true
+z_index = 1
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 220.0
+offset_bottom = 220.0
+pivot_offset = Vector2(100, 100)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

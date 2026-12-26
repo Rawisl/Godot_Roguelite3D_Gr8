@@ -1,28 +1,33 @@
 class_name BossWheelConfig
 extends Resource
-## The skill wheel some bosses give: the skill cards on it, by how far the run is, and what the won card
+## The skill wheel some bosses give: the skill cards on it, by which boss of the run it is, and what the won card
 ## pays. Hand written (data/config/boss_wheel_config.tres).
 
-## First wave of a row -> the skill cards (SkillCard ids) on its wheel, each with the same chance. A run draws its boss
-## waves, so a row belongs to the first boss from its wave on, up to the next row. Bosses before the first row have no
-## wheel, and neither has the one of the victory wave.
-@export var cards_by_wave: Dictionary[int, PackedStringArray] = {}
+## 1 for the first boss beaten in the run, 2 for the second and so on, whatever their waves -> the skill cards
+## (SkillCard ids) on its wheel, each with the same chance. Every boss after the last row has the mixed wheel: the
+## cards of all rows together.
+@export var cards_by_boss: Dictionary[int, PackedStringArray] = {}
+## Chance of the mixed wheel to stop on an S card, whichever; else it stops on one of the others.
+@export_range(0.0, 1.0, 0.01) var mixed_s_chance: float = 0.3
 ## Shards of the won card.
 @export var shards: int = 1
 
 
-## The row a boss of this wave falls in, 0 for none.
-func row_of(wave: int) -> int:
-	var row := 0
-	if wave < GameConfig.victory_wave:
-		for from: int in cards_by_wave:
-			if from <= wave:
-				row = maxi(row, from)
-	return row
-
-
-func cards_for(row: int) -> Array[StringName]:
+func cards_for(boss: int) -> Array[StringName]:
 	var cards: Array[StringName] = []
-	for card_id in cards_by_wave.get(row, PackedStringArray()):
-		cards.append(StringName(card_id))
+	for row: int in cards_by_boss:
+		if row != boss and not is_mixed(boss):
+			continue
+		for card_id in cards_by_boss[row]:
+			if not cards.has(StringName(card_id)):
+				cards.append(StringName(card_id))
 	return cards
+
+
+func is_mixed(boss: int) -> bool:
+	return not cards_by_boss.is_empty() and boss > cards_by_boss.keys().max()
+
+
+## Chance of an S card on the wheel of this boss, below 0 where every card has the same chance.
+func s_chance(boss: int) -> float:
+	return mixed_s_chance if is_mixed(boss) else -1.0

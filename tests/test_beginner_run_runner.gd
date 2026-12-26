@@ -1093,11 +1093,29 @@ func _check_no_sword(how: String) -> void:
 	assert_true(not _wm.clock_held and not _run.stage.is_fight_frozen(), "%s: the run is a normal one" % how)
 
 
+## The first boss of the run brings the wheel with A cards. The player lets it stop and goes on: its skill goes into a slot.
+func _go_through_wheel(how: String) -> void:
+	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
+	var screen := get_tree().current_scene.find_child("BossWheel", true, false) as BossWheelScreen
+	assert_true(await _until(func() -> bool: return wheel.is_open(), 6.0) and TimeManager.is_paused and screen.is_open(), "%s: the first boss brings the skill wheel" % how)
+	assert_true(SkillCard.tier_of(wheel._result.get("card", &"")) == RewardConfig.Tier.A, "%s: with A cards" % how)
+	screen.skip()
+	await _until(func() -> bool: return screen.is_done(), 4.0)
+	var won := SkillCard.skill_of(wheel._result.get("card", &""))
+	screen.leave()
+	if screen.is_swap():
+		await _until(func() -> bool: return screen._swap.is_waiting(), 4.0)
+		screen._swap.choose(0)
+	assert_true(await _until(func() -> bool: return not wheel.is_open() and not TimeManager.is_paused, 4.0), "%s: closed, the game goes on" % how)
+	assert_true((get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner).state.active.has(won), "%s: with the skill in a slot" % how)
+
+
 func _check_weapon_lesson(how: String) -> void:
 	var drops := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
 	assert_true(await _until(func() -> bool: return not drops.swords().is_empty() and drops.swords()[0].is_planted(), 12.0), "%s: the boss leaves a sword in the ground" % how)
 	var id: StringName = _rs.boss_weapon_by_wave.get(5, &"")
 	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON and RunLoader.beginner_done(), "%s: the account is done before it is pulled out" % how)
+	await _go_through_wheel(how)
 	_hero.global_position = drops.swords()[0].global_position + Vector3(1.4, 0.05, 0.0)
 	assert_true(await _until(func() -> bool: return _rs.equipped_weapon == id and not drops.is_drawing(), 20.0), "%s: pulled out, it is in hand" % how)
 	assert_true(_run.step == S.OFF, "%s: first the player has a moment with it" % how)
