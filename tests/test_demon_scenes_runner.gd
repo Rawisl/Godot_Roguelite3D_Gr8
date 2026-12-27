@@ -228,7 +228,9 @@ func _test_reduced_motion() -> void:
 	_hurt_to(boss, 0.5)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_check(boss.stage == 2 and not _film.playing and not boss.is_showing_break(), "reduced_motion: the fight just turns")
+	_check(_film.playing and _film._cuts, "reduced_motion: the turn is filmed all the same, with cuts")
+	_film.stop()
+	_check(boss.stage == 2 and not _film.playing, "and the fight turns")
 	await _gone(boss)
 	GameState._settings[&"reduced_motion"] = was
 
