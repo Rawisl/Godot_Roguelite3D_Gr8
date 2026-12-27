@@ -18,7 +18,7 @@ const TEXT_WIDTH := 810.0
 ## Seconds added before the next word after a sentence and after a comma.
 const SENTENCE_PAUSE := 0.18
 const COMMA_PAUSE := 0.08
-## How far the film holes jump between their two frames.
+## How far the film holes jump between their two frames, the bottom row against the top one.
 const FILM_JUMP := 6.0
 ## Fields of a page, in order.
 const ART := 0
@@ -245,9 +245,9 @@ func _draw() -> void:
 
 
 func _draw_film_holes() -> void:
-	for y in [12, 696]:
-		for x in range(5, int(PAGE_SIZE.x), 32):
-			draw_rect(Rect2(x + _film_shift, y, 19, 11), Color("242b32"))
+	for x in range(5, int(PAGE_SIZE.x), 32):
+		draw_rect(Rect2(x + _film_shift, 12, 19, 11), Color("242b32"))
+		draw_rect(Rect2(x - _film_shift, 696, 19, 11), Color("242b32"))
 
 
 ## Shared by the speech box and the speaker's name plate.
