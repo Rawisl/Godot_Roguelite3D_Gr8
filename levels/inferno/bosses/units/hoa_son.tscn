@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/inferno_boss.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/bosses/hoa_son_boss.tres" id="3_data"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/boss_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/moves_hoa_son.gd" id="5_moves"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 1.6
+height = 4.6
+
+[node name="HoaSon" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+moves_script = ExtResource("5_moves")
+data = ExtResource("3_data")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+shape = SubResource("Capsule")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+monster = "hoa_son"
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+shape = SubResource("Capsule")

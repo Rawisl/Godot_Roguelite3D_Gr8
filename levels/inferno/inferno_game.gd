@@ -3,7 +3,8 @@ extends RefCounted
 ## inferno's waves (tools/inferno/gen_waves.py) and monsters. Everything else is the run's own.
 ##
 ## Waves are generated: edit tools/inferno/gen_waves.py and run it, never the .tres in waves/.
-## Boss waves send the campaign's bosses until the inferno has its own.
+## Which waves bring a boss is drawn for each run (BossSchedule); the inferno's six are in the pool of
+## its mode (data/config/game_modes/inferno.tres).
 
 const LEVEL := preload("res://levels/inferno/inferno_level.tscn")
 const WAVES := preload("res://levels/inferno/waves/inferno_wave_script.tres")
@@ -25,6 +26,16 @@ const UNITS: Dictionary[StringName, PackedScene] = {
 	&"basalt_golem": preload("res://levels/inferno/enemies/units/basalt_golem.tscn"),
 }
 
+## Boss id -> scene.
+const BOSSES: Dictionary[StringName, PackedScene] = {
+	&"vac_lua": preload("res://levels/inferno/bosses/units/vac_lua.tscn"),
+	&"hoa_son": preload("res://levels/inferno/bosses/units/hoa_son.tscn"),
+	&"thiet_quyen": preload("res://levels/inferno/bosses/units/thiet_quyen.tscn"),
+	&"xich_kiem": preload("res://levels/inferno/bosses/units/xich_kiem.tscn"),
+	&"tan_ky": preload("res://levels/inferno/bosses/units/tan_ky.tscn"),
+	&"viem_long": preload("res://levels/inferno/bosses/dragon_boss.tscn"),
+}
+
 
 ## Turns a run scene built on main.tscn into the inferno's: the level in place of the arena, the
 ## commander deployed at its marker, and the inferno's waves. Called from _enter_tree, before the
@@ -44,8 +55,11 @@ static func dress_run(main: Node) -> void:
 static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_script = WAVES
 	waves.wave_table = TABLE
-	# Past the Necromancer's story: wave 30 is the win.
+	# Past the Necromancer's story: the last wave is the win.
 	waves.hidden_boss_id = &""
 	var scenes := waves.enemy_scenes.duplicate()
 	scenes.merge(UNITS, true)
 	waves.enemy_scenes = scenes
+	var bosses := waves.boss_scenes.duplicate()
+	bosses.merge(BOSSES, true)
+	waves.boss_scenes = bosses

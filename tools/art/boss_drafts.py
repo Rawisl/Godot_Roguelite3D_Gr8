@@ -4,8 +4,8 @@ anew, and a few small parts fitted to it, then bound to a skeleton (boss_rig.py)
 basic clips (boss_anims.py). The dragon's second form is rock_dragon.glb as it is. With them, the
 two fallen knights the standard-bearer calls up (hon_khien, hon_kiem).
 
-Reads the models build_inferno_monsters.py wrote and writes to tools/inferno/boss_drafts/, which no
-release export takes. Needs numpy and ffmpeg. Run from the project root:
+Reads the models build_inferno_monsters.py wrote and writes to contents/assets/characters/inferno_bosses/.
+Needs numpy and ffmpeg. Run from the project root:
     python tools/art/boss_drafts.py [name ...]
 """
 import os
@@ -23,7 +23,7 @@ from glb_tools import Glb, axis_quat, quat_mul
 from handpaint import _edges, _layout, _pixels, _shade, atlas, cells, edge_lines, grad, mix, noise, srgb
 
 MODELS = os.path.join(os.path.dirname(__file__), "..", "..", "contents", "assets", "characters", "inferno_monsters")
-OUT = os.path.join(os.path.dirname(__file__), "..", "inferno", "boss_drafts")
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "contents", "assets", "characters", "inferno_bosses")
 UP = np.array([0.0, 1.0, 0.0])
 
 

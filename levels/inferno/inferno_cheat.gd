@@ -24,6 +24,7 @@ var _page := CanvasLayer.new()
 var _unit := OptionButton.new()
 var _count := OptionButton.new()
 var _near := CheckButton.new()
+var _boss := OptionButton.new()
 var _status := Label.new()
 var _ids: Array[StringName] = []
 ## Lanes take the wagons in turn.
@@ -102,6 +103,13 @@ func _make_page() -> void:
 	box.add_child(_button("Gọi ra", _summon))
 	box.add_child(_button("Đánh đợt đầu tiên có con này", _fight_first))
 	box.add_child(_button("Dọn sạch đợt này", _clear_wave))
+
+	_heading(box, "Boss")
+	for id: StringName in InfernoGame.BOSSES:
+		_boss.add_item("%s (đợt %d)" % [tr("enemy." + id), _boss_wave(id)])
+	_boss.focus_mode = Control.FOCUS_NONE
+	box.add_child(_boss)
+	box.add_child(_button("Đánh đợt có boss này", _fight_boss))
 
 	_heading(box, "Máy bắn đá")
 	box.add_child(_button("Sửa cả hai, đầy đá", _mend_engines))
@@ -188,6 +196,30 @@ func _fight_first() -> void:
 	if wave == 0:
 		_say("Không đợt nào có con này.")
 		return
+	await _fight(wave)
+
+
+## The first wave the boss may come on in a run.
+static func _boss_wave(id: StringName) -> int:
+	var mode := GameModeData.load_mode(GameModeData.INFERNO)
+	return GameConfig.victory_wave if id == mode.final_boss else mode.boss_pool_from[mode.boss_pool.find(id)]
+
+
+## Sends the boss chosen on that wave; the run's other bosses stay as they were drawn.
+func _fight_boss() -> void:
+	var waves := _waves()
+	if waves == null:
+		return
+	var id: StringName = InfernoGame.BOSSES.keys()[_boss.selected]
+	var wave := _boss_wave(id)
+	var bosses := waves.get_boss_schedule().duplicate()
+	bosses[wave] = id
+	waves.fixed_bosses = bosses
+	await _fight(wave)
+
+
+func _fight(wave: int) -> void:
+	var waves := _waves()
 	if _fighting():
 		_clear_wave()
 	for i in BREAK_WAIT:

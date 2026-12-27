@@ -9,12 +9,14 @@ const BLEND := 0.14
 
 @export var monster := ""
 @export var size := 1.0
+## Where its model is.
+var pack := PACK
 
 var player: AnimationPlayer
 
 
 func _ready() -> void:
-	var model := (load(PACK % monster) as PackedScene).instantiate() as Node3D
+	var model := (load(pack % monster) as PackedScene).instantiate() as Node3D
 	model.name = "Pack"
 	model.scale = Vector3.ONE * size
 	add_child(model)

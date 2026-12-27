@@ -1347,6 +1347,102 @@ bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
 bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
 bestiary.skeletal_centipede.skill_6.from,Lần 3
 bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
+bestiary.vac_lua.title,Lò Biết Đi
+bestiary.vac_lua.lore,Cái lò rèn bị bỏ lại khi doanh trại thất thủ. Nó vẫn đói than.
+bestiary.vac_lua.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 3 tới wave 7, tối đa một lần."
+bestiary.vac_lua.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.vac_lua.skill_1.name,Nện
+bestiary.vac_lua.skill_1.desc,Nện một vòng ngay trước mặt. Lùi ra hoặc lướt qua người nó.
+bestiary.vac_lua.skill_1.from,Lần 1
+bestiary.vac_lua.skill_2.name,Nạp lò
+bestiary.vac_lua.skill_2.desc,"Hút hòn than và slime lửa về miệng lò. Chạm vào than, giết slime dọc đường: để nó nuốt đủ ba là lò nổ."
+bestiary.vac_lua.skill_2.from,Lần 1
+bestiary.vac_lua.skill_3.name,Nung đất
+bestiary.vac_lua.skill_3.desc,"Ném ba loạt đất ướt, dính người thì chậm dần. Mỗi lần lướt rũ được một lớp; dính đủ ba lớp là bị nung cứng rồi ăn cú nện nặng."
+bestiary.vac_lua.skill_3.from,Lần 1
+bestiary.vac_lua.skill_4.name,Nổ lò
+bestiary.vac_lua.skill_4.desc,Đủ ba than thì cả lò nổ tung một vòng rộng. Chỉ có sau lưng nó là an toàn. Nổ xong nó hụt hơi: đánh mạnh lúc này.
+bestiary.vac_lua.skill_4.from,Đủ ba than
+bestiary.hoa_son.title,Núi Đi Bộ
+bestiary.hoa_son.lore,Ngọn núi lửa đứng dậy và đi về phía thành. Chỗ nó đứng không gì mọc lại được.
+bestiary.hoa_son.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 3 tới wave 7, tối đa một lần."
+bestiary.hoa_son.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.hoa_son.skill_1.name,Quật tay
+bestiary.hoa_son.skill_1.desc,"Quét hai tay liền nhau, cú sau xa hơn cú trước."
+bestiary.hoa_son.skill_1.from,Lần 1
+bestiary.hoa_son.skill_2.name,Giã đất
+bestiary.hoa_son.skill_2.desc,Giã cả hai tay xuống trước mặt. Giã xong nó đứng khựng.
+bestiary.hoa_son.skill_2.from,Lần 1
+bestiary.hoa_son.skill_3.name,Phun trào
+bestiary.hoa_son.skill_3.desc,"Phun ba loạt bom lửa về phía nó đang quay mặt. Bom trúng cả quái phe nó, và cả Thành nếu Thành nằm phía đó: dẫn nó quay đi."
+bestiary.hoa_son.skill_3.from,Lần 1
+bestiary.hoa_son.skill_4.name,Ngòi nổ
+bestiary.hoa_son.skill_4.desc,Một ngòi lửa cháy theo đúng đường chỉ huy vừa đi. Chạy vòng dẫn ngòi về chân nó thì nó tự nổ và hụt hơi.
+bestiary.hoa_son.skill_4.from,Lần 1
+bestiary.thiet_quyen.title,Đe Và Búa
+bestiary.thiet_quyen.lore,"Thợ rèn của quỷ. Nó không cầm búa, vì hai tay nó đã là búa."
+bestiary.thiet_quyen.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 8 tới wave 13, tối đa một lần."
+bestiary.thiet_quyen.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.thiet_quyen.skill_1.name,Đe và búa
+bestiary.thiet_quyen.skill_1.desc,"Tay này chặn sau lưng làm đe, tay kia đập vào. Thấy vòng đầu là lướt ngang ra. Đập xong tay nó kẹt lại."
+bestiary.thiet_quyen.skill_1.from,Lần 1
+bestiary.thiet_quyen.skill_2.name,Đóng đinh
+bestiary.thiet_quyen.skill_2.desc,Cú đầu đóng chặt chỉ huy xuống đất. Đánh nó đủ đau trước cú hai thì nó phải bỏ dở.
+bestiary.thiet_quyen.skill_2.from,Lần 1
+bestiary.thiet_quyen.skill_3.name,Quyền trắng
+bestiary.thiet_quyen.skill_3.desc,Hai tay nung trắng rồi lao thẳng một đường. Lướt ngang; nó nguội tay một lúc lâu.
+bestiary.thiet_quyen.skill_3.from,Lần 1
+bestiary.thiet_quyen.skill_4.name,Tóm thiêu
+bestiary.thiet_quyen.skill_4.desc,"Chộp thẳng ra trước. Bị tóm là không giãy ra được. Chộp hụt thì nó chúi người, hở sườn."
+bestiary.thiet_quyen.skill_4.from,Lần 1
+bestiary.xich_kiem.title,Lưỡi Đỏ
+bestiary.xich_kiem.lore,Kiếm sĩ cuối cùng của đội quân bị thiêu. Lưỡi kiếm chưa nguội từ hôm đó.
+bestiary.xich_kiem.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 8 tới wave 13, tối đa một lần."
+bestiary.xich_kiem.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.xich_kiem.skill_1.name,Chém
+bestiary.xich_kiem.skill_1.desc,"Một nhát ngang rộng, ra đòn nhanh."
+bestiary.xich_kiem.skill_1.from,Lần 1
+bestiary.xich_kiem.skill_2.name,Bổ
+bestiary.xich_kiem.skill_2.desc,Bổ thẳng một đường dài rồi kiếm kẹt trong đất: đánh lúc nó rút kiếm.
+bestiary.xich_kiem.skill_2.from,Lần 1
+bestiary.xich_kiem.skill_3.name,Dậm đất
+bestiary.xich_kiem.skill_3.desc,"Dậm một cái, đá lửa trồi lên thành từng hàng theo hình quạt. Chạy ngang ra khỏi quạt."
+bestiary.xich_kiem.skill_3.from,Lần 1
+bestiary.xich_kiem.skill_4.name,Cắm kiếm
+bestiary.xich_kiem.skill_4.desc,Cắm kiếm gọi bão lửa quanh mình. Đứng ngoài chờ bão tan rồi vào chém.
+bestiary.xich_kiem.skill_4.from,Lần 1
+bestiary.tan_ky.title,Lá Cờ Sau Cùng
+bestiary.tan_ky.lore,"Cả đội quân đã nằm xuống, chỉ còn nó giữ cờ. Nó vẫn gọi, và vẫn có kẻ đáp."
+bestiary.tan_ky.appear,"Có thể ra ở wave 14 hoặc 15 của Hỏa Ngục, tối đa một lần."
+bestiary.tan_ky.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.tan_ky.skill_1.name,Quét cờ và đâm cờ
+bestiary.tan_ky.skill_1.desc,"Quét cán cờ một cung rộng, hoặc đâm thẳng một đường dài."
+bestiary.tan_ky.skill_1.from,Lần 1
+bestiary.tan_ky.skill_2.name,Triệu quân
+bestiary.tan_ky.skill_2.desc,"Vào trận nó dựng hai hiệp sĩ đã ngã dậy, đúng một lần."
+bestiary.tan_ky.skill_2.from,Lần 1
+bestiary.tan_ky.skill_3.name,Gọi lốc
+bestiary.tan_ky.skill_3.desc,Ba cột lốc lửa bay tới chỗ chỉ huy đứng lúc nó chỉ tay. Lốc không đuổi theo: rời chỗ đó là thoát.
+bestiary.tan_ky.skill_3.from,Lần 1
+bestiary.tan_ky.skill_4.name,Cờ tàn
+bestiary.tan_ky.skill_4.desc,"Hai hiệp sĩ ngã hết thì nó giật mũ ném đi, đánh nhanh hơn và biết nhảy bổ."
+bestiary.tan_ky.skill_4.from,Hai hiệp sĩ ngã hết
+bestiary.viem_long.title,Chúa Tể Hỏa Ngục
+bestiary.viem_long.lore,Ngọn lửa đầu tiên của Hỏa Ngục. Mọi lò rèn dưới kia đều nhóm từ hơi thở của nó.
+bestiary.viem_long.appear,Luôn ra ở wave cuối của Hỏa Ngục.
+bestiary.viem_long.phase_two,"Vỡ giáp thì nó gầm rồi bay lên, kiếm và kỹ năng không với tới. Bắn trúng nó bốn viên đá bằng máy bắn đá để kéo nó xuống. Rơi xuống rồi nó đánh tiếp, cả người rực lửa."
+bestiary.viem_long.skill_1.name,Cào và cắn
+bestiary.viem_long.skill_1.desc,"Cào hai bên rồi cắn tới. Lúc rực lửa, vết cào để lại lửa trên đất."
+bestiary.viem_long.skill_1.from,Lần 1
+bestiary.viem_long.skill_2.name,Gầm
+bestiary.viem_long.skill_2.desc,Đất quanh nó bung lửa. Thấy vòng đỏ là chạy ra ngay.
+bestiary.viem_long.skill_2.from,Lần 1
+bestiary.viem_long.skill_3.name,Bay
+bestiary.viem_long.skill_3.desc,"Trên không nó bắn tia và bổ nhào thành một đường dài. Lên máy bắn đá, trỏ thẳng vào nó mà bắn."
+bestiary.viem_long.skill_3.from,Khi vỡ giáp
+bestiary.viem_long.skill_4.name,Tia quét
+bestiary.viem_long.skill_4.desc,"Quét tia ngang sân rồi kiệt sức nằm thở: lúc đánh tốt nhất. Sau đó nó bắn một phát cực mạnh, phải lướt."
+bestiary.viem_long.skill_4.from,Khi rơi xuống
 bestiary.necromancer.title,Kẻ Gọi Hồn
 bestiary.necromancer.lore,"Chủ nhân thật sự của Quân đoàn Ác mộng, kẻ đã dựng nên cả hai đại tướng. Hắn chỉ lộ mặt khi tưởng như trận chiến đã xong, gọi bóng ma của những kẻ đã ngã xuống trở lại chiến trường."
 bestiary.necromancer.appear,"Giai đoạn 1 là Chiêu Hồn, giai đoạn 2 là Minh Đế. Wave ẩn ngay sau chiến thắng wave {victory_wave}. Ở Endless, mỗi wave boss có {hidden_chance}% gặp hắn, tối đa một lần trong mỗi {hidden_block} wave."
@@ -2414,9 +2510,12 @@ phone.interact.leave_thrower,Buông máy
 inferno.catapult.ours,Chuột trái để bắn. Còn %d viên
 inferno.catapult.idle,Còn %d viên đá
 inferno.event.catapult_manned,Đã cầm máy bắn đá. Ngắm rồi bắn!
-inferno.catapult.broken,Hỏng. Sửa xong ở đợt %d
+inferno.catapult.broken,Hỏng. Sửa xong sau %d đợt nữa
 inferno.catapult.theirs,Phá nó!
 inferno.wagon.load,Chở %d quái
+inferno.dragon.lock,KHÓA  ·  BẮN!
+inferno.dragon.hit,TRÚNG!  %d/%d
+inferno.dragon.flies,"Kiếm không với tới nó nữa. Lên máy bắn đá, trỏ thẳng vào nó mà bắn!"
 enemy.fire_slime,Slime lửa
 enemy.cinder_spider,Nhện than
 enemy.cinder_beetle,Bọ than
@@ -2430,6 +2529,14 @@ enemy.flame_elemental,Elemental vàng
 enemy.fire_golem,Golem lò
 enemy.lava_elemental,Chiến binh dung nham
 enemy.basalt_golem,Golem bazan
+enemy.vac_lua,Vạc Lửa
+enemy.hoa_son,Hỏa Sơn
+enemy.thiet_quyen,Thiết Quyền
+enemy.xich_kiem,Xích Kiếm
+enemy.tan_ky,Tàn Kỳ
+enemy.viem_long,Viêm Long
+enemy.hon_khien,Hồn Khiên
+enemy.hon_kiem,Hồn Kiếm
 enemy.inferno_slag_ball,Cầu xỉ
 inferno.silenced,KHÓA KỸ NĂNG
 comic.speaker.narrator,"Lời dẫn"

@@ -1,10 +1,10 @@
-extends Node3D
+extends "res://levels/inferno/bosses/boss_stage.gd"
 ## A bench for the Inferno map's new monster models (open monster_preview.tscn and press F6): all
 ## of them on dark stone beside a skeleton grunt for scale. tools/inferno/boss_preview.tscn is the
 ## same bench showing the six bosses' draft shapes instead. Nothing here is part of the game.
 
 const DIR := "res://contents/assets/characters/inferno_monsters/"
-const DRAFTS := "res://tools/inferno/boss_drafts/"
+const DRAFTS := "res://contents/assets/characters/inferno_bosses/"
 const GRUNT := "res://contents/assets/characters/enemy and boss/grunt_model.tscn"
 ## Front row first: the small ones, so none hides behind a larger one.
 const ROWS: Array = [
@@ -12,7 +12,7 @@ const ROWS: Array = [
 	["ember_wasp", "ash_wolf", "ember_golem", "crimson_elemental", "flame_elemental"],
 	["fire_golem", "lava_elemental", "slag_brute", "basalt_golem", "rock_dragon", "forge_knight"],
 ]
-## The bosses in wave order, the first five in the front two rows and the last one's three phases,
+## The bosses, the five of the middle of a run in the front two rows and the last one's three phases,
 ## left to right, in the back one. The drafts are tools/art/boss_drafts.py's, with their basic
 ## clips; the dragon's first phase is its model as it is.
 const BOSS_AT := {
@@ -22,10 +22,10 @@ const BOSS_AT := {
 	"rock_dragon": Vector3(-8.5, 0, -18), "viem_long_p2": Vector3(0, 0, -18), "viem_long": Vector3(8.5, 0, -18),
 }
 const BOSS_NAMES := {
-	"vac_lua": "Wave 5 · Vạc Lửa", "hoa_son": "Wave 10 · Hỏa Sơn",
-	"thiet_quyen": "Wave 15 · Thiết Quyền", "xich_kiem": "Wave 20 · Xích Kiếm",
-	"tan_ky": "Wave 25 · Tàn Kỳ", "rock_dragon": "Wave 30 · Viêm Long, phase 1",
-	"viem_long_p2": "Wave 30 · Viêm Long, phase 2", "viem_long": "Wave 30 · Viêm Long, phase 3",
+	"vac_lua": "Vạc Lửa", "hoa_son": "Hỏa Sơn",
+	"thiet_quyen": "Thiết Quyền", "xich_kiem": "Xích Kiếm",
+	"tan_ky": "Tàn Kỳ", "rock_dragon": "Wave cuối · Viêm Long, phase 1",
+	"viem_long_p2": "Wave cuối · Viêm Long, phase 2", "viem_long": "Wave cuối · Viêm Long, phase 3",
 }
 const BOSS_HELP := """XEM BOSS INFERNO (bản nháp: hoạt ảnh, chưa có chiêu trong trận)
 1  đứng yên    2  đi    3  đánh    4  chết    5  trúng đòn (chớp trắng như trong game)
@@ -44,8 +44,7 @@ const CLIP_NAMES: Array[String] = ["đứng yên", "đi", "đánh", "chết", "t
 const CLIP_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS]
 ## What a clip leads into.
 const THEN := {"takeoff": "hover", "swoop": "hover", "land": "idle"}
-## The game's own answer to a hit (art/vfx/hit_reaction_manager.gd): white, and a held pose.
-const HIT_FLASH: Material = preload("res://art/materials/hit_flash.tres")
+## How long a hit stays white, and its pose held.
 const FLASH_TIME := 0.1
 const FREEZE_TIME := 0.05
 ## A death or attack holds this long before it plays again.
@@ -60,7 +59,6 @@ kéo chuột trái    xoay        lăn chuột    gần / xa"""
 var _players: Array[AnimationPlayer] = []
 var _holders: Array[Node3D] = []
 var _names: Array[String] = []
-var _camera: Camera3D
 var _title: Label
 var _clip := 0
 var _focus := -1

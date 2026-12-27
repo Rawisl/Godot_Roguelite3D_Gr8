@@ -3,15 +3,18 @@ extends "res://levels/inferno/inferno_run.gd"
 ## dragon_fight.tscn and press F6). No waves come and nothing is saved.
 ##   F2 F3 F4  start at phase 1, 2 or 3        F5  the whole fight over again
 ##   PageUp    the cheat panel: invincible, skills, levels
-## Both sides are at their strength on wave 30: the dragon has the campaign boss's health, the commander the
-## level they have by then. The shares of health the dragon's blows take are still placeholders.
+## Both sides are at their strength on the last wave, 18: the commander has the level they have by then.
+## The shares of health the dragon's blows take are still placeholders.
 ## Under tools/, so no build takes it.
 
-const Moves := preload("res://tools/inferno/dragon_fight_moves.gd")
+const Moves := preload("res://tools/inferno/dragon_playtest.gd")
+const BOSS := preload("res://levels/inferno/bosses/dragon_boss.tscn")
 
-## The commander's usual level at the start of wave 30 (tools/balance/model.py).
+## The map's last wave.
+const WAVE := 18
+## The commander's usual level at the start of wave 18 (tools/balance/model.py).
 const LEVEL := 44
-## Gold to buy cards with before the fight: a middling set of skills (3 000 of the 30 000 a run earns by then).
+## Gold to buy cards with before the fight: a middling set of skills (3 000 of what a run earns by then).
 const GOLD := 3000
 
 var fight: Moves
@@ -37,6 +40,9 @@ func _start_run() -> void:
 		await get_tree().process_frame
 	ScreenManager.close_all_dialogs()
 	fight = Moves.new()
-	fight.waves = waves
 	fight.name = "DragonFight"
-	add_child(fight)
+	var dragon := BOSS.instantiate()
+	dragon.mind = fight
+	var by_look: float = GameConfig.boss_hp_by_look[&"viem_long"]
+	waves.apply_wave_scale_to(dragon, WAVE, GameConfig.boss_hp_scale[WAVE - 1] * by_look * GameModeData.of_run(get_tree()).boss_hp_mult)
+	add_child(dragon)
