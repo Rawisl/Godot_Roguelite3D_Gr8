@@ -2,19 +2,18 @@ class_name FourthEdgePassive
 extends PassiveEffect
 ## Guard Breaker, the answer to shields, armour and invulnerable units: every `swings`-th plain swing, hit or miss,
 ## sends a wide wave along the cut when its blade lands. It flies `range` metres, `width` metres across, goes
-## through every enemy and deals `wave_damage` percent of a sword hit. It ignores a raised shield, ends an invulnerable
+## through every enemy, deals `wave_damage` percent of a sword hit and pushes it `knockback` metres on. It ignores a raised shield, ends an invulnerable
 ## spell, breaks a ward and keeps wards off for `ward_off` seconds. A swing that meets a shield or an invulnerable unit
 ## makes the next swing send it at once.
 ## Looks: it is a slash like those of the active skills, so it is drawn as a Sword Wave, in steel, or in the look of the
-## sword in hand when that has an element: a wide wave with a narrower one close behind it. The blade light grows longer
+## sword in hand when that has an element. The blade light grows longer
 ## with each swing before it.
 
 const SPEED := 20.0
 ## Metres ahead of the commander the wave appears, as Phantom Echo's.
 const START := 0.3
-## The second wave: seconds after the first, and its width against it.
-const SECOND_AFTER := 0.07
-const SECOND_WIDTH := 0.6
+## Seconds the push of the wave takes.
+const PUSH_TIME := 0.15
 const BLADE_RUN := 0.12
 const BLADE_AFTER := 0.2
 const MANY := 999
@@ -94,7 +93,9 @@ func _show() -> void:
 	look.tell_steps(data.id, steps, need, -1.0, look.edge_color)
 
 
-func _on_struck(_enemy: Node3D, point: Vector3) -> void:
+func _on_struck(enemy: Node3D, point: Vector3, bolt: PassiveBolt) -> void:
+	if is_instance_valid(enemy) and enemy.has_method(&"apply_skill_slide"):
+		enemy.call(&"apply_skill_slide", bolt.dir * value(&"knockback"), PUSH_TIME)
 	if fx() != null:
 		fx().edge_hit(point, not _struck_one)
 	_struck_one = true
@@ -118,12 +119,11 @@ func fire(dir: Vector3) -> PassiveBolt:
 	bolt.distance = distance
 	bolt.radius = width * 0.5
 	bolt.hits = MANY
-	bolt.struck.connect(_on_struck)
+	bolt.struck.connect(_on_struck.bind(bolt))
 	_struck_one = false
 	if fx() != null:
 		fx().edge_release(who.global_position, dir)
 		_play_wave(dir, width, distance)
-		fx().bursts.after(SECOND_AFTER, _play_wave.bind(dir, width * SECOND_WIDTH, distance))
 	EventBus.sfx_requested.emit(&"sword_finisher", who.global_position, -1)
 	return bolt
 

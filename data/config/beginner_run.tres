@@ -33,6 +33,7 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 0
 }])
+cards_at_gold = 100
 card_rise_time = 3.5
 keep_skill = 2.0
 siege_enemy = &"grunt"

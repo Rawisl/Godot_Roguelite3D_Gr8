@@ -17,9 +17,10 @@ icon_plain = ExtResource("3_plain")
 counters = Array[StringName]([&"knight", &"brute", &"haunted_armour", &"jade_guard", &"ward_bearer"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
+&"knockback": PackedFloat32Array(0.5),
 &"range": PackedFloat32Array(12),
 &"swings": PackedFloat32Array(3),
 &"ward_off": PackedFloat32Array(4),
 &"wave_damage": PackedFloat32Array(140),
-&"width": PackedFloat32Array(5)
+&"width": PackedFloat32Array(6)
 })

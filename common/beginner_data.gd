@@ -40,6 +40,8 @@ extends Resource
 ## active skill), the only one that can be taken (allow; none for any), how many rerolls it allows and
 ## whether its cards cost nothing (free).
 @export var card_offers: Array[Dictionary] = []
+## The cards lesson comes once the player has this much gold.
+@export var cards_at_gold: int
 ## Seconds the fight stands still while the first card that can be paid rises out of the drawer.
 @export var card_rise_time: float
 

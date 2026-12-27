@@ -21,6 +21,7 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"burst_damage": PackedFloat32Array(90),
 &"charge_hits": PackedFloat32Array(3),
 &"duration": PackedFloat32Array(6),
+&"echo_gap": PackedFloat32Array(3),
 &"extend": PackedFloat32Array(1),
 &"most_time": PackedFloat32Array(10),
 &"radius": PackedFloat32Array(4.55),

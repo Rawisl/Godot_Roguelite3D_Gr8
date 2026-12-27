@@ -132,7 +132,7 @@ func _ready() -> void:
 	add_child(menu)
 	await get_tree().process_frame
 	var button: Button = menu.get_node("%Credits")
-	_check("the menu has a Credits button", button != null and button.text == tr(&"menu.credits"))
+	_check("the menu has a Credits button", button != null and button.icon != null and button.tooltip_text == tr(&"menu.credits"))
 	button.pressed.emit()
 	await get_tree().process_frame
 	_check("Credits opens on the dialog layer", ScreenManager.has_dialog())

@@ -130,10 +130,11 @@ class RewardConfigTests(unittest.TestCase):
         cfg = model.read_reward_config(model.REWARD_CONFIG)
         self.assertEqual(cfg["rarity_levels"], [0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60])
         self.assertEqual(cfg["rarity_weights"][0], [100, 0, 0, 0])
-        self.assertEqual(cfg["rarity_weights"][7], [30, 45, 20, 5])
+        self.assertEqual(cfg["rarity_weights"][7], [25, 45, 20, 10])
         self.assertEqual(cfg["reroll_levels"], [0, 20, 40, 60])
         self.assertEqual(cfg["reroll_prices"], [50, 100, 150, 200])
         self.assertEqual(cfg["card_prices"], [100, 250, 500, 1000])
+        self.assertEqual(cfg["skill_card_prices"], [200, 500, 1000, 2000])
         for row in cfg["rarity_weights"]:
             self.assertEqual(sum(row), 100)
 

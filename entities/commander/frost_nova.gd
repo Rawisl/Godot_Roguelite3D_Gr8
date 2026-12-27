@@ -2,7 +2,7 @@ class_name FrostNova
 extends Node3D
 ## The cold the ice sword's last blow sends out round the commander. It runs outward as the crystals come up
 ## (FrostBurst), and every enemy whose hurt box it reaches is frozen for the weapon's freeze_duration seconds
-## (Enemy.apply_freeze: bosses and units still under their stun cool-down are not) and stands in a block of ice
+## (Enemy.apply_freeze_anew: bosses are not; no freeze or stun before it keeps it off, so every last blow freezes) and stands in a block of ice
 ## until it thaws or dies. The ground it ran over stays iced for floor_duration seconds more and slows whatever stands
 ## on it, a boss too, the way a hit of the sword does. It does no damage; the blow itself hits what it always did.
 ## The numbers are WeaponData params: freeze_radius, freeze_duration, floor_duration, and the sword's frost_slow_pct and
@@ -85,7 +85,7 @@ func _chill(wave: Wave, freezes: bool, slows: bool) -> void:
 		if not freezes or wave.reached.has(enemy.get_instance_id()):
 			continue
 		wave.reached[enemy.get_instance_id()] = true
-		if enemy.apply_freeze(wave.freeze):
+		if enemy.apply_freeze_anew(wave.freeze):
 			_blocks.wrap(enemy)
 
 

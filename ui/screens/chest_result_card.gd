@@ -68,9 +68,10 @@ func show_result(result: Dictionary, data: SkillData) -> void:
 	if int(result["prestige"]) > 0:
 		gains.append(UiFormat.tr_fmt(&"chest.prestige", {"n": result["prestige"]}))
 	if gains.is_empty():
-		gains.append(tr(&"chest.unlocked"))
+		gains.append(tr(&"chest.unlocked" if result["is_new"] else &"chest.already_owned"))
 	_gain.text = "\n".join(gains)
 	_gain.add_theme_color_override(&"font_color", gain_color)
+	_bar.visible = result.get("has_shards", true)
 	_bar.max_value = maxi(need, 1)
 	_bar.value = mini(have, need) if need > 0 else 1
 	_count.text = "%d/%d" % [have, need] if need > 0 else tr(&"chest.tile_max")

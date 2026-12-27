@@ -1,6 +1,6 @@
 class_name SpiritFox
 extends Node3D
-## The ghost fox of the Spirit Fox card: a three-tailed fox of blue fire that runs at the commander's side. As its next hunt comes near
+## A ghost fox of the Spirit Fox card: a three-tailed fox of blue fire that runs at the commander's side (side_offset). As its next hunt comes near
 ## it grows, brightens and crouches; then it springs at an enemy in an arc with a trail of fire behind it, and comes back running.
 ## Time is game time.
 
@@ -71,6 +71,12 @@ func _part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	node.position = at
 	add_child(node)
 	return node
+
+
+## Foxes that run together are each a third of a stride and a breath apart; nth is which one this is.
+func step_ahead(nth: int) -> void:
+	_stride = TAU * nth / 3.0
+	_time = 1.7 * nth
 
 
 ## Leaps at prey. Returns the game seconds until it bites.
