@@ -229,7 +229,8 @@ func _test_before_the_panel() -> void:
 	rules.has_win_film = false
 
 
-## Only the dark point ends with a film: the others go on to what follows a win of theirs once the last boss is down.
+## Only the dark point ends with a film: the others go on to what follows a win of theirs once the last boss is down, and the endless
+## straight to its next wave, with the panel it had before the hidden boss and no other.
 func _test_modes_without_it() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_check(GameModeData.load_mode(GameModeData.DARK_POINT).has_win_film, "the dark point has a film")
@@ -254,6 +255,11 @@ func _test_modes_without_it() -> void:
 		waves.current_wave = GameConfig.victory_wave
 		waves.waves_cleared = GameConfig.victory_wave
 		_victories = 0
+		if id == GameModeData.ENDLESS:
+			await _check_endless_goes_on(game, waves)
+			game.free()
+			RunLoader.mode_id = was
+			continue
 		waves._announce_victory()
 		await get_tree().process_frame
 		_check(waves._waiting_victory_continue and _victories == 0 and get_tree().current_scene == game, "%s: the last boss is seen to fall" % id)
@@ -266,14 +272,30 @@ func _test_modes_without_it() -> void:
 			var screen := get_tree().current_scene
 			# A mode with the survival challenge goes on to that first. Asked for by name: it may go from the game.
 			var challenge: bool = is_instance_valid(waves) and waves.get(&"survival_active") == true
-			over = _victories == 1 if id == GameModeData.ENDLESS else (challenge or (screen != null and screen.scene_file_path == "res://ui/screens/run_end.tscn" and not ScreenManager.is_fading()))
+			over = challenge or (screen != null and screen.scene_file_path == "res://ui/screens/run_end.tscn" and not ScreenManager.is_fading())
 		if not over:
 			print("    paused %s, held by %s" % [get_tree().paused, TimeManager.REASONS.filter(func(reason: StringName) -> bool: return TimeManager.has_pause_reason(reason))])
-		_check(over and not film, "%s: no film, and %s" % [id, "the victory panel" if id == GameModeData.ENDLESS else "what follows the win"])
+		_check(over and not film, "%s: no film, and what follows the win" % id)
 		if is_instance_valid(game):
 			game.free()
 		RunLoader.mode_id = was
 	TimeManager.reset()
+
+
+func _check_endless_goes_on(game: Node, waves: WaveManager) -> void:
+	var panel := game.find_child("VictoryScreen", true, false) as VictoryScreen
+	waves._begin_fake_victory()
+	await get_tree().process_frame
+	_check(panel.visible, "endless: the panel comes before the hidden boss")
+	panel.hide()
+	waves.hidden_wave = WaveManager.HiddenWave.FIGHT
+	waves._finish_hidden_wave()
+	await get_tree().process_frame
+	_check(_victories == 1 and not waves._waiting_victory_continue and waves._can_call_next_wave(), "endless: once it falls the next wave can be called at once")
+	for frame in 30:
+		await get_tree().process_frame
+	_check(not panel.visible and get_tree().current_scene == game and not get_tree().paused
+			and not game.get_children().any(func(child: Node) -> bool: return child is WinningOutro), "endless: no film and no second panel")
 
 
 func _check_given_back(how: String) -> void:

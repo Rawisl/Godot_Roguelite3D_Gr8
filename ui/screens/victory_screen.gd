@@ -1,6 +1,7 @@
 class_name VictoryScreen
 extends Control
-## Shown once when the boss of the victory wave dies. The game keeps running behind it: the panel
+## Shown once a run, when the boss of the victory wave dies: with a hidden boss to come it is the fake victory
+## before it, and the fall of that one brings no second panel. The game keeps running behind it: the panel
 ## closes by itself after victory_panel_time (real seconds, held while the game is paused) or on
 ## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 ## It opens like the run end screen: the panel and its boxes drop in, then the words fall into place
@@ -43,6 +44,8 @@ var _open_pending := false
 @onready var _stats_bar: Control = %StatsBar
 ## True while the panel shows the fake victory before the hidden boss.
 var _fake: bool = false
+## The fake victory was shown in this run.
+var _was_fake := false
 
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
@@ -76,6 +79,7 @@ func _ready() -> void:
 
 func _on_run_started() -> void:
 	_open_pending = false
+	_was_fake = false
 	_finish_intro()
 	_release_cursor()
 	hide()
@@ -93,6 +97,8 @@ func _notification(what: int) -> void:
 
 
 func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
+	if _was_fake:
+		return
 	_fake = false
 	show_stats(stats)
 
@@ -100,6 +106,7 @@ func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
 ## The last wave's victory before the hidden boss: it looks the same, but closing it starts the glitch.
 func _on_hidden_victory_shown(stats: Dictionary) -> void:
 	_fake = true
+	_was_fake = true
 	show_stats(stats)
 
 

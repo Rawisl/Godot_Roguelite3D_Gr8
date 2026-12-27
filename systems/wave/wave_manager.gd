@@ -2634,7 +2634,9 @@ func _announce_victory() -> void:
 		return
 	# Taken now, so the seconds before the film do not count into the time of the win.
 	var snapshot := GameState.run_snapshot()
-	if enable_victory_screen:
+	# The panel was up before the hidden boss already (VictoryScreen shows it once): the run goes straight on.
+	var goes_on := hidden_wave == HiddenWave.DONE and not _mode().has_win_film
+	if enable_victory_screen and not goes_on:
 		_waiting_victory_continue = true
 		_refresh_next_wave_available()
 		if enable_winning_outro:
