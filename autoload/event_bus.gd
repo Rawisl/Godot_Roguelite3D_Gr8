@@ -123,9 +123,6 @@ signal telegraph_turned(kind: StringName, position: Vector3, forward: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated
-signal survival_started  # SurvivalChallenge -> HUD: the survival challenge after the campaign began
-signal survival_progress(multiplier: float, stage: int, stage_progress: float)  # every physics frame while it runs
-signal survival_finished(multiplier: float)  # the challenge ended with this multiplier
 signal boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3])  # Necromancer -> Wave: units to spawn for the hidden boss fight
 #------------------------------------------------------#
 

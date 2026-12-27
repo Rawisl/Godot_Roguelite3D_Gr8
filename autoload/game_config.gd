@@ -75,7 +75,7 @@ extends Node
 ## HP factor of a boss on top of the wave hp_mult, by the wave it comes on (wave 1 = index 0), whichever boss it is.
 ## A boss past the end of the list (endless) uses the last one. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.7966, 0.7966, 0.7869, 0.816, 0.8743, 0.952, 1.189, 1.1424, 1.8068, 1.4455, 1.4571, 1.8651, 2.6578, 1.8133]
+@export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.7966, 0.7966, 0.7869, 0.816, 0.8743, 0.952, 1.9024, 1.8278, 2.891, 2.3128, 2.3314, 2.9842, 4.2525, 1.8133]
 ## HP factor of one boss next to the others on the same wave: the ones that play harder or easier than their health
 ## says, measured on bot runs. 1 when it is not listed.
 @export var boss_hp_by_look: Dictionary[StringName, float] = {&"butcher": 0.85, &"iron_wall": 1.15}

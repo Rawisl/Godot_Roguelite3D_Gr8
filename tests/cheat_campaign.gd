@@ -1,7 +1,7 @@
 extends "res://tests/cheat_main.gd"
 ## Run scene for quick playtests of the campaign: the cheat panel (PageUp) as in cheat_main.tscn, in
 ## the campaign mode with the account's skill cards, plus a small panel for the end of the campaign:
-## start the survival challenge at once, leave it, add chests or drop them next to the commander.
+## win the run at once, add chests or drop them next to the commander.
 ## Open it with F6. Nothing is written to the save, as in cheat_main.tscn.
 
 ## Chests the buttons add or drop.
@@ -25,13 +25,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var challenge := _challenge()
 	var run_state := _run_state()
 	var lines: Array[String] = []
 	if run_state != null:
 		lines.append(tr(&"debug.cheat.campaign_chests") + ": " + str(run_state.run_chests))
-	if challenge != null and challenge.phase == SurvivalChallenge.Phase.RUNNING:
-		lines.append("%.1fx  (%d)  %d/%d" % [challenge.shown_multiplier(), challenge.stage, challenge.stage_points,challenge.config.points_needed(challenge.stage)])
 	_info.text = "\n".join(lines)
 
 
@@ -51,8 +48,7 @@ func _build_campaign_panel() -> void:
 	box.add_theme_constant_override(&"separation", 4)
 	layer.add_child(box)
 	for entry: Array in [
-		[&"debug.cheat.campaign_survival", _start_survival],
-		[&"debug.cheat.campaign_leave", _leave_survival],
+		[&"debug.cheat.campaign_win", _win_run],
 		[&"debug.cheat.campaign_add_chests", _add_chests],
 		[&"debug.cheat.campaign_drop_chests", _drop_chests],
 	]:
@@ -74,24 +70,11 @@ func _wave_manager() -> WaveManager:
 	return get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 
 
-func _challenge() -> SurvivalChallenge:
-	var wm := _wave_manager()
-	return wm.get_node_or_null("SurvivalChallenge") as SurvivalChallenge if wm != null else null
-
-
-## The campaign is won on the spot: the victory wave counts as cleared, the film plays and the survival
-## challenge begins, as after the last boss.
-func _start_survival() -> void:
+## The campaign is won on the spot, as after the last boss, without the winning film.
+func _win_run() -> void:
 	var wm := _wave_manager()
 	if wm != null:
 		wm.debug_win_run()
-
-
-## Walks into the quarter in the challenge: it ends with the multiplier reached.
-func _leave_survival() -> void:
-	var challenge := _challenge()
-	if challenge != null:
-		challenge.finish(SurvivalChallenge.END_ENTERED)
 
 
 func _add_chests() -> void:

@@ -2098,7 +2098,9 @@ skill.celestial_rupture.name,Thiên Không Liệt Kích
 skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuống một cột năng lượng khổng lồ, nghiền nát kẻ địch trong vùng."
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
+menu.cards,Thẻ Bài
 menu.collection,Bộ thẻ kỹ năng
+menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
 chest.rates,Tỉ lệ
@@ -2117,6 +2119,7 @@ chest.done,Xong
 chest.sum,Đã mở {n} rương
 chest.sum_new,{n} thẻ mới
 chest.unlocked,Đã mở khóa
+chest.already_owned,Đã sở hữu
 chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
@@ -2127,7 +2130,6 @@ wheel.free_slot,Kỹ năng vào ngay ô còn trống
 wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
 wheel.held,Bạn đang dùng kỹ năng này rồi
 wheel.deck_joined,Đã thêm vào bộ thẻ của bạn
-wheel.deck_full,"Bộ thẻ đã đầy {max}/{max}, hết trận kỹ năng này sẽ rời bộ"
 wheel.go_on,Tiếp tục
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
@@ -2140,17 +2142,11 @@ collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
-survival.banner.title,Thử thách sinh tồn
-survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
-survival.banner.line2,Bước vào vòng ma pháp trận quanh thành để dừng và giữ hệ số.
-survival.banner.line3,Chỉ có một mạng. Ngã xuống thì hệ số rơi về mốc nguyên.
-survival.multiplier,Phần thưởng x{mult}
-survival.ended,Kết thúc ở {mult}x
-debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
-debug.cheat.campaign_leave,Vào thành (kết thúc)
+debug.cheat.campaign_win,Thắng campaign ngay
 debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
+upgrade.shards,{have}/{need} mảnh
 pool.deck_title,Bộ thẻ kỹ năng
 pool.count,{n}/{max}
 pool.apply,Áp dụng
