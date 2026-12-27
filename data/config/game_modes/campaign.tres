@@ -11,7 +11,6 @@ has_tutorial = true
 ends_at_victory = true
 sure_boss_from = 6
 sure_boss_to = 10
-has_survival_challenge = true
 prestige_mult = 0.4
 sure_boss_sword = true
 last_boss_sword = true
