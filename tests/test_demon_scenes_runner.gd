@@ -26,6 +26,9 @@ var _hero: Node3D
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("\n=== DEMON SCENES ===")
+	# Whatever the player of this computer has set, and without writing over it.
+	GameState.settings_path = "user://_test_demon_scenes.cfg"
+	GameState._settings[&"reduced_motion"] = false
 	await EventBus.run_started
 	await get_tree().process_frame
 	_stage = get_tree().get_first_node_in_group(&"boss_entrance_stage") as Entrance
