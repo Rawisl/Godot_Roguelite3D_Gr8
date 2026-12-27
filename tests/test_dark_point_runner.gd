@@ -653,11 +653,11 @@ func test_tower() -> void:
 	var place := _at(33.0, 122.5)
 	var tower := _build_tower(place)
 	tower.apply_level(3)
-	assert_true(is_equal_approx(tower.get_attack_range(), tower.data.levels[2].attack_range), "a level 3 Arrow tower shoots as far as its level says")
+	assert_true(_reaches(tower) == [14.0, 16.0, 20.0], "an Arrow tower shoots 14, 16 and 20 m by its level here %s" % [_reaches(tower)])
 	var cannon := CANNON.instantiate() as Tower
 	cannon.position = _at(33.0, 200.0)
 	add_child(cannon)
-	assert_true(is_equal_approx(cannon.get_attack_range(), cannon.data.levels[0].attack_range) and _rule.data.tower_light == 11.0, "a Cannon tower too, and both light eleven metres")
+	assert_true(_reaches(cannon) == [12.0, 14.0, 16.0] and _rule.data.tower_light == 11.0, "a Cannon tower 12, 14 and 16 m, and both light eleven")
 	cannon.queue_free()
 	var near := _stand(GRUNT, place + Vector3(9.0, 0, 0))
 	await _frames(4)
@@ -672,6 +672,13 @@ func test_tower() -> void:
 	await _frames(4)
 	assert_true(way.length() < 6.0 and not near.in_dark and not tower._is_valid_target(near), "nor what stands behind a pillar")
 	await _remove([tower, near])
+
+
+## What a tower shoots at each level; it is left at the last one.
+func _reaches(tower: Tower) -> Array:
+	return range(1, 4).map(func(level: int) -> float:
+		tower.apply_level(level)
+		return tower._range if is_equal_approx(tower._range, tower.get_attack_range()) else -1.0)
 
 
 ## Eight pedestals stand on the islands of rock between the lanes.

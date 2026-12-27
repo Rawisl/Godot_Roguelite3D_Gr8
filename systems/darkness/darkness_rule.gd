@@ -55,6 +55,14 @@ static func find(tree: SceneTree) -> DarknessRule:
 	return tree.get_first_node_in_group(GROUP) as DarknessRule if tree != null else null
 
 
+## Metres a tower of this type and level shoots: the map's own number where it has one (DarknessData.tower_ranges), also
+## once the whole map is lit.
+static func tower_range(tree: SceneTree, tower: TowerData, level: int) -> float:
+	var rule := find(tree)
+	var own := rule.data.tower_ranges.get(tower.id, PackedFloat32Array()) as PackedFloat32Array if rule != null else PackedFloat32Array()
+	return own[level - 1] if level <= own.size() else tower.levels[level - 1].attack_range
+
+
 func is_lit() -> bool:
 	return _lit
 

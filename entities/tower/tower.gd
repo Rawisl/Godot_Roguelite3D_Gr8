@@ -189,7 +189,7 @@ func _put_light_out() -> void:
 
 ## Metres the tower reaches at its level.
 func get_attack_range() -> float:
-	return _lv.attack_range if _lv != null else 0.0
+	return DarknessRule.tower_range(get_tree(), data, level) if _lv != null else 0.0
 
 func apply_level(new_level: int) -> void:
 	level = new_level
@@ -399,7 +399,7 @@ func _refresh_giant() -> void:
 		_refresh_range()
 
 func _refresh_range() -> void:
-	_range = _lv.attack_range * _reach_mult
+	_range = get_attack_range() * _reach_mult
 	(range_shape.shape as CylinderShape3D).radius = _range
 
 ## Seconds between two shots.

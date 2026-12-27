@@ -4,8 +4,13 @@ extends Resource
 
 ## Metres the commander lights around itself.
 @export var commander_light: float = 10.0
-## Metres a tower lights around itself. It shoots as far as its level says, into the dark too.
+## Metres a tower lights around itself. It shoots farther than that, into the dark too.
 @export var tower_light: float = 8.0
+## Metres a tower shoots on this map, by its type and level, in place of TowerLevelData.attack_range.
+@export var tower_ranges: Dictionary[StringName, PackedFloat32Array] = {
+	&"arrow": PackedFloat32Array([14.0, 16.0, 20.0]),
+	&"cannon": PackedFloat32Array([12.0, 14.0, 16.0]),
+}
 ## Game seconds a boss stays in the dark before even its silhouette is lost.
 @export var boss_lost_after: float = 3.0
 

@@ -1316,7 +1316,7 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 | Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_burn_share` (mới, thay `burst_share` và `burst_burn_part`) | 21% ngay + 14% cháy | 30% cháy trong 3 giây |
 | Bùng sáng phá khiên | `systems/darkness/soul_lamp.gd` | không | có, trừ boss |
 | Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 100 linh hồn |
-| Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | theo cấp trụ (Cung 25-40 m, Pháo 15-20 m), bắn cả vào bóng tối |
+| Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | Cung 14 / 16 / 20 m, Pháo 12 / 14 / 16 m theo cấp (`common/darkness_data.gd`, `tower_ranges`), bắn cả vào bóng tối; các map khác không đổi |
 | Số đường wave 1-6 | `data/config/game_modes/dark_point.tres`, `single_lane_last_wave` (mới) | 1-2 | 1 |
 
 - Damage của bùng sáng giảm theo lửa còn lại trong đèn, như trước. Boss vẫn mất 3%.
