@@ -179,7 +179,7 @@ func burst() -> bool:
 		_strike(enemy, strength)
 	_show_burst(strength)
 	EventBus.sfx_requested.emit(&"enemy_explode", global_position, -1)
-	EventBus.screen_shake_requested.emit(BURST_SHAKE, &"stomp")
+	EventBus.screen_shake_requested.emit(BURST_SHAKE, &"soul_lamp")
 	take_fire(fuel)
 	return true
 

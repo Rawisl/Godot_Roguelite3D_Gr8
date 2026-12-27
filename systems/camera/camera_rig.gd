@@ -23,6 +23,8 @@ extends Node3D
 const SwordOverlay := preload("res://art/vfx/sword_impact_overlay.gd")
 ## Sources of a screen shake that make it an impact shake: see impact_offset_scale.
 const IMPACT_SOURCES: Array[StringName] = [&"skill_impact", &"boss_impact"]
+## Sources of a screen shake that are a boss's: see boss_shake_share.
+const BOSS_SOURCES: Array[StringName] = [&"boss_impact", &"boss", &"boss_break", &"boss_phase", &"enrage", &"stomp", &"necromancer", &"cave_boss"]
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const NO_BODIES: Array[RID] = []
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
@@ -68,6 +70,9 @@ const PHONE_ZOOM := 1.12
 @export var kick_max: float = 0.9
 @export var kick_pace: float = 21.0
 @export_range(0.1, 1.0) var kick_drag: float = 0.55
+## How far a boss shakes and kicks the view, as a share of what its blows ask for. However many of them fall together,
+## they never shake it farther than this share of the cap.
+@export_range(0.0, 1.0) var boss_shake_share: float = 0.5
 
 @export_group("Corridor chase")
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
@@ -181,7 +186,7 @@ func _ready() -> void:
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
-	EventBus.camera_kick_requested.connect(add_kick)
+	EventBus.camera_kick_requested.connect(_on_camera_kick_requested)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_crossing_started.connect(_on_crossing_started)
 	EventBus.hazard_trial_crossing_cancelled.connect(_on_crossing_cancelled)
@@ -1174,7 +1179,16 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 			_stop_shake()
 
 
+## Only bosses kick the view.
+func _on_camera_kick_requested(push: Vector3) -> void:
+	add_kick(push * boss_shake_share)
+
+
 func _on_screen_shake_requested(intensity: float, source: StringName) -> void:
+	if BOSS_SOURCES.has(source):
+		# The view moves by the square of the trauma.
+		var most := sqrt(boss_shake_share)
+		intensity = minf(intensity * most, most - _trauma)
 	if IMPACT_SOURCES.has(source):
 		add_impact_shake(intensity)
 	else:

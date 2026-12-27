@@ -271,7 +271,7 @@ func _tick_drops() -> void:
 			Rubble.burst(holder, at, 4, 3.0, 0.2)
 			if not hurt and _strike_hero(at, _abyss_data().drop_radius, _abyss_data().drop_damage, 5.0):
 				hurt = true
-		EventBus.screen_shake_requested.emit(0.55, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.55, &"cave_boss")
 		_drop_spikes()
 	if move_time >= _abyss_data().drop_warning + 0.6:
 		_finish()
@@ -305,7 +305,7 @@ func _tick_lash() -> void:
 	if _strikes == 0:
 		_strikes = 1
 		_sound(&"impact")
-		EventBus.screen_shake_requested.emit(0.4, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.4, &"cave_boss")
 	if _strikes == 1:
 		var cmd := _get_valid_commander()
 		if cmd != null:
@@ -319,7 +319,7 @@ func _tick_lash() -> void:
 		_strikes = 3 if _strikes == 2 else 4
 		Fx.arc(get_parent(), global_position + Vector3.UP * 0.8, rotation.y, reach, Fx.PALE, _abyss_data().lash_arc)
 		Fx.ring(get_parent(), global_position, reach, LILAC, 0.45)
-		EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 	if move_time >= warning + _abyss_data().lash_spin + 0.6:
 		_keep_turn()
 		_finish()
@@ -366,7 +366,7 @@ func _tick_rifts(delta: float) -> void:
 		_strikes = 1
 		_sound(&"impact")
 		Fx.flash(holder, _ahead(1.8 * _size()) + Vector3.UP * 0.5, VIOLET, 5.0, 0.25)
-		EventBus.screen_shake_requested.emit(0.5, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.5, &"cave_boss")
 	if _rift_front < reach:
 		var before := _rift_front
 		_rift_front = minf(reach, _rift_front + reach / maxf(_abyss_data().rift_seconds, 0.01) * delta)
@@ -432,7 +432,7 @@ func _tick_dive(delta: float) -> void:
 				global_position = _floor_spot(global_position, global_position.y)
 				_spot = global_position
 				_warn_circle(DIVE, _spot, radius, _abyss_data().dive_warning)
-				EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
+				EventBus.screen_shake_requested.emit(0.25, &"cave_boss")
 		Dive.LOCK:
 			if move_time >= _abyss_data().dive_warning:
 				_dive = Dive.RISE
@@ -523,7 +523,7 @@ func _tick_waves(delta: float) -> void:
 		_sound(&"impact")
 		Fx.flash(get_parent(), global_position + Vector3.UP * 0.5, VIOLET, 5.0, 0.25)
 		Fx.cracks(get_parent(), global_position, 3.0 * _size(), 1.4)
-		EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 		_send_wave()
 		_opening_due = true
 	_run_waves(delta)
@@ -620,7 +620,7 @@ func _tick_eclipse() -> void:
 		for share: float in [0.35, 0.65, 1.0]:
 			Fx.ring(holder, global_position, reach * share, LILAC, 0.35 + share * 0.3)
 		Fx.cracks(holder, global_position, reach * 0.7, 2.0)
-		EventBus.screen_shake_requested.emit(0.8, &"cave_enemy")
+		EventBus.screen_shake_requested.emit(0.8, &"cave_boss")
 		var cmd := _get_valid_commander()
 		if cmd != null and not _is_lit(cmd.global_position):
 			_strike_hero(global_position, reach, _abyss_data().eclipse_damage, _abyss_data().eclipse_knockback)
@@ -659,7 +659,7 @@ func _land(at: Vector3, radius: float) -> void:
 	Fx.ring(holder, at, radius * 1.1, LILAC, 0.45)
 	Fx.spikes(holder, at, radius * 0.85, 12, 1.4, 0.03)
 	Rubble.burst(holder, at, 6, 3.0, 0.2)
-	EventBus.screen_shake_requested.emit(0.5, &"cave_enemy")
+	EventBus.screen_shake_requested.emit(0.5, &"cave_boss")
 
 
 func _drop_spikes() -> void:
@@ -695,7 +695,7 @@ func _on_cut(id: StringName) -> void:
 func _darken() -> void:
 	dark = true
 	Fx.flash(get_parent(), global_position + Vector3.UP * 3.0, Color(0.55, 0.3, 1.0), 7.0, 0.5)
-	EventBus.screen_shake_requested.emit(0.5, &"cave_enemy")
+	EventBus.screen_shake_requested.emit(0.5, &"cave_boss")
 	if in_hazard_room:
 		return
 	var sheet := PlaneMesh.new()

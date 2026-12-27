@@ -267,7 +267,7 @@ func _land(at: Vector3, radius: float) -> void:
 		Fx.spikes(holder, at, radius * 0.4, 9, 1.0, 0.0)
 	Fx.shards(holder, at + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
 	Fx.cloud(holder, at + Vector3.UP * 0.2, radius * 0.6, 16, 1.0, Fx.FROST)
-	EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
+	EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 
 
 func _clear_move() -> void:
