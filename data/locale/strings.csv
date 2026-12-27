@@ -1968,6 +1968,17 @@ winning_outro.line.together,Đông đủ cả rồi đấy.
 winning_outro.line.fell,Hắn ngã thật rồi kìa.
 winning_outro.line.fading,Nhìn giúp mình cả đoạn này nữa. Hồi đó mình chưa được thấy.
 winning_outro.farewell,[Cảm] [ơn] [nhé][!]
+journey_outro.line.look_back,"Đi xa thế này rồi, bạn còn nhớ hồi đầu không?"
+journey_outro.line.gate,Bạn bảo chừng nào còn đứng đây thì không con nào qua được.
+journey_outro.line.souls,Bạn cứ tưởng họ hy sinh rồi thì sẽ về nhà. Ai ngờ họ lại đi vào núi.
+journey_outro.line.cave,"Rồi bạn nhận ra họ trong đá, toàn người từng giữ cổng với bạn."
+journey_outro.line.fire,"Trên đá có chữ dặn đừng đập. Nhưng họ kêu lạnh, sao bạn bỏ đi được."
+journey_outro.line.eye,Hóa ra [hắn] chỉ đợi có thế.
+journey_outro.line.lost,Lúc ấy bạn tưởng chẳng còn nhà để mà về nữa.
+journey_outro.line.together,"Vậy mà ngoảnh lại, ai cũng còn đứng đó."
+journey_outro.line.shut,[Hắn] nhắm mắt rồi. Mình về thôi.
+journey_outro.line.door,Hai người ấy lại thức chờ cửa kìa.
+journey_outro.line.kept,Bạn hứa đưa mọi người về. Giờ thì về đủ cả rồi.
 
 practice.trade,"Chợ, vật phẩm và thành"
 practice.skills,"Kỹ năng"
