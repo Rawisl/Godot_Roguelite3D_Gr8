@@ -1286,7 +1286,7 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 | Máu Demon Lord ở WAVE ???, mỗi thanh | như trên, hệ số cuối | 5890 | 12368 |
 
 - Mốc là Bulwark (1600 máu gốc) cùng wave, nhân 1.4. Boss 1300 máu gốc đúng 1.4 lần; boss 1200 và 1400 thấp và cao hơn 8%. Demon Lord lấy mốc Necromancer, cả hai đều hồi đầy một lần.
-- Đây là bản chép: khi `GameConfig.boss_hp_scale` đổi thì phải tính lại, hệ số = `GameConfig.boss_hp_scale` x 1.4 x 1600 / 1300, chia thêm 0.9 ở wave 1-8 (xem mục dưới).
+- Đây là bản chép: khi `GameConfig.boss_hp_scale` đổi thì phải tính lại, hệ số = `GameConfig.boss_hp_scale` x 1.4 x 1600 / 1300, chia thêm 0.9 ở wave 1-8 và nhân 1.2 ở wave 3-8, 1.21 từ wave 9 (xem các mục dưới).
 - Trước khi đổi, bot (6 run, thành và chỉ huy được giữ sống) hạ boss trong 24-29 giây ở mọi wave.
 
 ## 2026-12-27: quái Điểm hắc ám nhẹ tay hơn
@@ -1321,3 +1321,13 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 - Damage của bùng sáng giảm theo lửa còn lại trong đèn, như trước. Boss vẫn mất 3%.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: máu boss Điểm hắc ám wave 3-8 thêm x1.2, từ wave 9 thêm x1.21
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 3-8 | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 1.4 lần boss map 1 | 1.68 lần (x1.2) |
+| Máu boss từ wave 9, cả WAVE ??? | như trên | 1.4 lần boss map 1 | 1.69 lần (x1.21) |
+
+- Lý do: chơi thử thấy boss nửa đầu map còn hơi yếu. Từ wave 9 tăng hai lần x1.1, nên boss wave 9 trâu hơn boss wave 8 khoảng 10%.
+- Chưa đo bằng bot.
