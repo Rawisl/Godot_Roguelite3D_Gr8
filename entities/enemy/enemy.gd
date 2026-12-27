@@ -1203,7 +1203,7 @@ func enter_frenzy() -> void:
 
 
 ## Removes the unit with no gold, prestige or kill. The wave counts it as gone, so the wave can
-## end. False for a boss or a unit already dead. reason is STUCK, HARD_CAP or STAGE, for the log.
+## end. False for a boss or a unit already dead. reason is STUCK or HARD_CAP, for the log.
 func cull(reason: StringName) -> bool:
 	if is_dead or not can_be_culled():
 		return false
