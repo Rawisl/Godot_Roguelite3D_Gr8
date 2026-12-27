@@ -1193,9 +1193,10 @@ Boss wave 18 vẫn để lại một kiếm nữa. Các chế độ khác giữ 
 | Hồ Linh Săn Mồi, nhịp vồ | như trên, `hunt_time` | 5 giây | 0.5 giây một con |
 | Hồ Linh Săn Mồi, hồi của từng con | như trên, `fox_rest` (mới) | không có | 1.5 giây |
 | Phản Nhịp, miễn đòn sau khi đỡ | `data/skills/perfect_rhythm.tres`, `parry_iframe` (mới) | không có | 0.2 giây |
+| Hồ Linh Săn Mồi, sát thương mỗi cú vồ | như trên, `bite_damage` | 220% | 150% |
 | Hồ Linh Săn Mồi, choáng | như trên, `stun` | 1.5 giây | bỏ |
 | Phá Giáp Trảm, chiều rộng | `data/skills/fourth_edge.tres`, `width` | 5 m | 6 m |
 | Phá Giáp Trảm, đẩy lùi | như trên, `knockback` (mới) | không có | 0.5 m |
 | Nguyên Tố Cộng Hưởng, nổ lan | `data/skills/elemental_resonance.tres`, `echo_gap` (mới) | không có | mỗi quân dính nổ lại nổ tại chỗ, 3 giây một lần; mỗi nhát chỉ gây sát thương một lần lên mỗi quân |
 
-Sát thương mỗi cú vồ (220%) và mỗi vụ nổ (90%) không đổi.
+Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).

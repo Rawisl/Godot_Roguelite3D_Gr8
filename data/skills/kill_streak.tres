@@ -17,7 +17,7 @@ icon_plain = ExtResource("3_plain")
 counters = Array[StringName]([&"archer", &"sniper", &"assassin", &"frost_archer", &"spider_rider", &"ice_bat", &"meteor_caller", &"pillar_stalker"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"bite_damage": PackedFloat32Array(220),
+&"bite_damage": PackedFloat32Array(150),
 &"fox_rest": PackedFloat32Array(1.5),
 &"foxes": PackedFloat32Array(3),
 &"hunt_time": PackedFloat32Array(0.5),
