@@ -44,6 +44,8 @@ func _ready() -> void:
 	GameState.current = GameState.AppState.RUN
 	for frame in 30:
 		await get_tree().process_frame
+	# No mode of this map ends with the film any more; here it does.
+	GameModeData.of_run(get_tree()).has_win_film = true
 	_start_fight()
 
 

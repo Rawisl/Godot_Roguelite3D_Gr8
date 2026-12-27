@@ -103,12 +103,14 @@ const FALLBACK_ENEMY_ID := &"grunt"
 const GUIDED_BOSS := &"gatebreaker"
 ## Metres round a portal its units appear in.
 const PORTAL_SPREAD := 1.4
+## Real seconds the last boss is seen to fall where no film follows it.
+const LAST_FALL_SECONDS := 2.8
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
 @export var enable_victory_screen: bool = true
 ## The film of the win before its panel (WinningOutro). The game scene turns it on; it shows only with
-## the victory screen.
+## the victory screen, and in the modes that have one (GameModeData.has_win_film).
 @export var enable_winning_outro: bool = false
 ## Off: no wave starts on a timer and the next wave button only shows in PREP.
 @export var wave_clock_enabled: bool = true
@@ -2636,16 +2638,16 @@ func _announce_victory() -> void:
 		_waiting_victory_continue = true
 		_refresh_next_wave_available()
 		if enable_winning_outro:
-			await _play_winning_outro()
+			await _see_the_win()
 	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
 
 
-## A mode without endless waves: the film, then the run is over and RunEnd shows the win.
+## A mode without endless waves: its last boss falls, then the run is over and RunEnd shows the win.
 func _end_won_run() -> void:
 	_waiting_victory_continue = true
 	_refresh_next_wave_available()
 	if enable_winning_outro:
-		await _play_winning_outro()
+		await _see_the_win()
 	var rs := _get_run_state()
 	if rs != null and _mode().has_survival_challenge:
 		_begin_survival_challenge()
@@ -2740,6 +2742,14 @@ func _play_winning_outro() -> void:
 	var outro := film.instantiate() as WinningOutro
 	battlefield.add_child(outro)
 	await outro.play(fortress)
+
+
+## The film of the mode; without one the last boss is only seen to fall.
+func _see_the_win() -> void:
+	if _mode().has_win_film:
+		await _play_winning_outro()
+	else:
+		await TimeManager.wait_pausable_real(LAST_FALL_SECONDS)
 
 
 func _on_victory_continue_requested() -> void:
