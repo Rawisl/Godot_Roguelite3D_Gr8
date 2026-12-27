@@ -2728,9 +2728,16 @@ func random_challenge_scene(rng: RandomNumberGenerator) -> PackedScene:
 func _play_winning_outro() -> void:
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	# A map without a gate brings a film of its own, about what the group fortress holds there.
+	var film: PackedScene = null
+	if battlefield != null and battlefield.has_meta(GameState.WIN_FILM):
+		film = battlefield.get_meta(GameState.WIN_FILM)
+		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if fortress == null:
 		return
-	var outro := (load("res://ui/screens/winning_outro.tscn") as PackedScene).instantiate() as WinningOutro
+	if film == null:
+		film = load("res://ui/screens/winning_outro.tscn")
+	var outro := film.instantiate() as WinningOutro
 	battlefield.add_child(outro)
 	await outro.play(fortress)
 

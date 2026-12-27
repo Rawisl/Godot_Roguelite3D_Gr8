@@ -37,6 +37,8 @@ const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
 ## Meta of a run scene: the script of its own film of a lost run, played as DefeatOutro is.
 const DEFEAT_FILM := &"defeat_film"
+## Meta of a run scene: the scene of its own film of a won run, played by the wave manager as WinningOutro is.
+const WIN_FILM := &"win_film"
 ## Pages of the main menu: they open and close with a plain cut, as the white fade flashes between two dark screens.
 const MENU_PAGES: Array[AppState] = [AppState.SETTINGS, AppState.LEADERBOARD]
 const SETTINGS_PATH := "user://settings.cfg"
