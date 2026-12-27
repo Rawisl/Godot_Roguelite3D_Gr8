@@ -4,7 +4,8 @@ extends Resource
 @export_range(0.0, 0.12, 0.005) var edge_fraction := 0.04
 @export_range(0.0, 0.12, 0.005) var gap_fraction := 0.03
 
-func apply(layout: Control, book: Button, updates: Button) -> void:
+## buttons stand in the top right corner, the first one outermost; a hidden one leaves no gap.
+func apply(layout: Control, buttons: Array[Button]) -> void:
 	var area := Rect2(Vector2.ZERO, layout.size)
 	if not OS.has_feature("web"):
 		var safe := Rect2(DisplayServer.get_display_safe_area())
@@ -16,7 +17,7 @@ func apply(layout: Control, book: Button, updates: Button) -> void:
 	var short_edge := minf(area.size.x, area.size.y)
 	var side := short_edge * button_fraction
 	var corner := Vector2(area.end.x, area.position.y) + Vector2(-1, 1) * short_edge * edge_fraction
-	for button: Button in [updates, book]:
+	for button in buttons:
 		# Scale the artwork, unread badge and touch target together.
 		button.scale = Vector2.ONE * side / button.size.x
 		button.position = corner - Vector2(side, 0)

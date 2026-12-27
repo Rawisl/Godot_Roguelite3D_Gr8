@@ -1084,7 +1084,7 @@ func _cards_left() -> bool:
 	return practice.is_empty() and (run_state.is_beginner or _is_over) and not _cards_told and not cards_learned()
 
 
-## The cards lesson comes once the gold pays for a card, in the beginner run from the first countdown
+## The cards lesson comes once the player has some gold (BeginnerData.cards_at_gold), in the beginner run from the first countdown
 ## on (the guided towers stand by then), in a later run once its first wave has begun, and only between
 ## waves: never over a fight still going on.
 func _cards_due() -> bool:
@@ -1095,9 +1095,7 @@ func _cards_due() -> bool:
 	# Never in the wait before wave 1: the first break after a wave, as in the first run.
 	if wave_manager.waves_cleared == 0 and wave_manager.wave_state == Enums.WaveState.PREP:
 		return false
-	var rewards := stage.rewards()
-	if rewards == null or rewards.config == null or stage.gold() == null \
-			or stage.gold().gold < rewards.config.card_price(0):
+	if stage.rewards() == null or stage.gold() == null or stage.gold().gold < data.cards_at_gold:
 		return false
 	return wave_manager.wave_state == Enums.WaveState.PREP
 
@@ -1905,7 +1903,9 @@ func _all_cards_price(offers: Array[Dictionary]) -> int:
 		var only: StringName = offer.get("allow", RewardService.ANY_ACTIVE)
 		# Any active skill comes at rank C.
 		var tier := 0 if only == RewardService.ANY_ACTIVE else rewards.config.tier_of(only)
-		price += rewards.config.card_price(tier) + int(offer.get("rerolls", 0)) * rewards.get_reroll_price()
+		var card: SkillData = null if only == RewardService.ANY_ACTIVE else rewards.find_card_data(only)
+		var kind: SkillData.Kind = card.kind if card != null else SkillData.Kind.ACTIVE
+		price += rewards.config.card_price(tier, kind) + int(offer.get("rerolls", 0)) * rewards.get_reroll_price()
 	return price
 
 

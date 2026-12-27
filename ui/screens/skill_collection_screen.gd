@@ -3,7 +3,7 @@ extends Control
 ## The pool of skill cards taken into a run. Above, the deck: a grid of 8 x 3 places, filled with the
 ## cards of the pool. Below, the shelf: every card not in the pool, in one row that slides sideways,
 ## the owned cards first and then the others (dark), each part from the low tier up, with a filter by tier and a switch
-## for owned cards only. A click moves a card between the two with a short slide; "i" or a right click
+## for owned cards only. A click moves a card between the two with a short slide; a right click
 ## opens the detail panel, where a card is also upgraded with shards.
 ## The deck is edited as a draft: cards come and go freely up to the most, and Apply checks that the
 ## deck holds the least to the most, and of each tier, and saves it. Auto pick fills the draft from the
@@ -423,7 +423,6 @@ func _slide(card_id: StringName, from_look: PoolCard.Look, from_rect: Rect2, tar
 	flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flyer.show_card(card_id, SaveManager.get_section(SaveManager.META), _skills.get(SkillCard.skill_of(card_id)))
 	add_child(flyer)
-	flyer.info_button.visible = false
 	flyer.custom_minimum_size = Vector2.ZERO
 	flyer.size = from_rect.size
 	flyer.global_position = from_rect.position
