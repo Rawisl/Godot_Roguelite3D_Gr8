@@ -49,7 +49,7 @@ func refresh() -> void:
 func _make_button(opt: Dictionary) -> BuildOption:
 	var data: TowerData = opt.data
 	var lv: TowerLevelData = data.levels[opt.level - 1]
-	var attack_range := DarknessRule.cap_range(get_tree(), lv.attack_range)
+	var attack_range := lv.attack_range
 	var reason: StringName = opt.locked_reason
 	if reason == &"":
 		reason = SlotActions.transaction_block(_service())

@@ -86,7 +86,7 @@ const ISLAND_PEDESTAL_TOP := 3.7
 const ISLAND_PILLAR_GAP := 3.4
 ## Least metres from its middle to open ground: the pedestal stands on rock all round.
 const ISLAND_PEDESTAL_DEPTH := 2.9
-## What a tower on it reaches (DarknessData.tower_light); the spot is picked by how much of the units' way
+## What a tower on it lights (DarknessData.tower_light); the spot is picked by how much of the units' way
 ## lies inside.
 const TOWER_REACH := 11.0
 ## Inside this distance from the middle the lanes are narrower, which brings the islands up to them.

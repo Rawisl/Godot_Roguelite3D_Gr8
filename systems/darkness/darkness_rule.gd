@@ -1,8 +1,7 @@
 class_name DarknessRule
 extends Node3D
 ## The dark of a map. A level that holds this node hides every enemy outside the light of the
-## commander, the towers and the home zone (DarkVeil) and keeps tower range down to a tower's own
-## light. Terrain stays readable: the dark laid over the picture is only a look, drawn from the same
+## commander, the towers and the home zone (DarkVeil). Towers shoot into the dark as well. Terrain stays readable: the dark laid over the picture is only a look, drawn from the same
 ## lights by art/shaders/darkness.gdshader, before every transparent effect, so telegraphs, fire and
 ## eyes keep their full colour.
 ##
@@ -54,13 +53,6 @@ func _ready() -> void:
 
 static func find(tree: SceneTree) -> DarknessRule:
 	return tree.get_first_node_in_group(GROUP) as DarknessRule if tree != null else null
-
-
-## Range of a tower that would reach base metres: no farther than its own light on a dark map, also
-## once the whole map is lit.
-static func cap_range(tree: SceneTree, base: float) -> float:
-	var rule := find(tree)
-	return minf(base, rule.data.tower_light) if rule != null else base
 
 
 func is_lit() -> bool:

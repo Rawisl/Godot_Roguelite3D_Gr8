@@ -653,19 +653,18 @@ func test_tower() -> void:
 	var place := _at(33.0, 122.5)
 	var tower := _build_tower(place)
 	tower.apply_level(3)
-	assert_true(is_equal_approx(tower.get_attack_range(), 11.0), "a level 3 Arrow tower is held to eleven metres")
+	assert_true(is_equal_approx(tower.get_attack_range(), tower.data.levels[2].attack_range), "a level 3 Arrow tower shoots as far as its level says")
 	var cannon := CANNON.instantiate() as Tower
 	cannon.position = _at(33.0, 200.0)
 	add_child(cannon)
-	assert_true(is_equal_approx(cannon.get_attack_range(), 11.0) and _rule.data.tower_light == 11.0, "a Cannon tower too, and both light that far")
+	assert_true(is_equal_approx(cannon.get_attack_range(), cannon.data.levels[0].attack_range) and _rule.data.tower_light == 11.0, "a Cannon tower too, and both light eleven metres")
 	cannon.queue_free()
 	var near := _stand(GRUNT, place + Vector3(9.0, 0, 0))
 	await _frames(4)
 	assert_true(tower._is_valid_target(near), "it shoots what stands in its light")
-	near.global_position = place + Vector3(11.4, 0, 0)
-	await _put_commander(place + Vector3(8, 0, 2))
-	assert_true(not near.in_dark and not tower._is_valid_target(near), "not what only another light shows")
-	await _put_commander(_at(12.0, -56.0))
+	near.global_position = place + Vector3(12.5, 0, 0)
+	await _frames(4)
+	assert_true(near.in_dark and tower._reach_distance_sq(near) >= 0.0, "and what stands in the dark beyond it")
 	var pillar := _level.get_node(^"NavigationRegion3D/Geometry/Rocks/Pillar8") as Node3D
 	var way := pillar.global_position - place
 	way.y = 0.0
@@ -785,6 +784,6 @@ func test_lit_map() -> void:
 	await _frames(4)
 	assert_true(not late.in_dark and not late.has_node(^"DarkVeil"), "a unit that comes later has no veil")
 	assert_true(get_tree().root.find_children("*", "LightZone", true, false).is_empty(), "and no light is checked any more")
-	assert_true(is_equal_approx(tower.get_attack_range(), 11.0) and tower._is_valid_target(late), "a tower keeps its limit and still shoots")
+	assert_true(tower._is_valid_target(late), "a tower still shoots")
 	await _remove([tower, unit, late])
 #endregion
