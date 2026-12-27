@@ -1,7 +1,7 @@
 extends Node3D
 ## Every monster of the cave map, one at a time, on the map, fighting the real commander. Run this
 ## scene with F6. Arrows or the list change monster, T switches between the fox fighting on its own
-## and you playing it, Enter starts the fight again, 0 lines the whole roster up.
+## and you playing it, Enter starts the fight again, 0 lines the whole roster up, E makes the units elites.
 ## 9 stages a boss's armour breaking (BreakCutscene): the boss on screen, else the crystal golem.
 ## In here every unit hunts the commander, so the fight comes to you; on the map most of them
 ## march on the Fortress. The commander is healed when it runs low.
@@ -49,36 +49,67 @@ const LINEUP: Array = [
 ]
 ## Each entry: title, how it fights, units as [scene, offset from home], and what else it needs
 ## (towers on the wall, a cocoon at an offset from home). On its own the fox waits at home; with
-## "chase" it runs at the nearest monster, with "flank" it goes round behind it.
+## "chase" it runs at the nearest monster, with "flank" it goes round behind it. "elite" tells what an elite adds,
+## and "elite_units" are who fights in place of units then, only the first of them an elite.
+## With "spare_piles" the fox leaves a fallen unit alone, to show it stand up.
+## "elite_hp" is the share of its HP an elite starts with, for one whose skill comes late in a fight.
 const ROSTER: Array[Dictionary] = [
 	{"title": "Xương thợ mỏ", "text": "Quân cận chiến cơ bản (như Grunt): đi thành đàn, áp sát rồi bổ cuốc.",
-		"units": [["miner", Vector3(8, 0, -2)], ["miner", Vector3(9, 0, 0)], ["miner", Vector3(8, 0, 2)]]},
+		"units": [["miner", Vector3(8, 0, -2)], ["miner", Vector3(9, 0, 0)], ["miner", Vector3(8, 0, 2)]],
+		"elite": "Đào hang chui xuống đất (không gì chạm tới), đất nứt chạy tới cáo rồi nó trồi lên sau lưng (vòng đỏ).",
+		"elite_units": [["miner", Vector3(12, 0, 0)]]},
 	{"title": "Cung thủ băng", "text": "Như Archer: đứng xa bắn tên, ưu tiên trụ trên tường.",
-		"units": [["frost_archer", Vector3(7, 0, -2.5)], ["frost_archer", Vector3(7, 0, 2.5)]]},
+		"units": [["frost_archer", Vector3(7, 0, -2.5)], ["frost_archer", Vector3(7, 0, 2.5)]],
+		"elite": "Bắn 3 mũi tên xòe quạt (3 vạch đỏ), gai băng mọc dọc đường bay, trúng thì chậm. Đứng vào khe giữa hai vạch.",
+		"elite_units": [["frost_archer", Vector3(7, 0, 0)]]},
 	{"title": "Xương vác thuốc nổ", "text": "Như Suicide Squad: áp sát, ngòi cháy 1 giây (vòng đỏ) rồi nổ. Hạ trước khi tới hoặc né ra.",
-		"units": [["bomber", Vector3(8, 0, -2)], ["bomber", Vector3(11, 0, 2)]]},
+		"units": [["bomber", Vector3(8, 0, -2)], ["bomber", Vector3(11, 0, 2)]], "home": WALL_HOME, "towers": true,
+		"elite": "Nhảy bổ vào mục tiêu từ xa (vòng đỏ chỗ đáp) rồi nổ, để lại vùng cháy. Hạ lúc đang nhảy thì không nổ.",
+		"elite_units": [["bomber", Vector3(8, 0, 0)]]},
 	{"title": "Vệ binh xanh ngọc", "text": "Như Knight: còn nửa máu thì không thể bị thương trong 5 giây (sáng vàng, hiện khiên).",
-		"units": [["jade_guard", Vector3(7, 0, 0)]]},
+		"units": [["jade_guard", Vector3(7, 0, 0)]],
+		"elite": "Còn 1/4 máu (hoặc trúng đòn đáng lẽ chết) thì hóa thành cục băng 4 giây: đứng im, không gì làm bị thương.\nRồi cục băng phát nổ (vòng đỏ), gây sát thương xung quanh, nó chui ra đầy máu. Một lần duy nhất. (Ở đây nó vào trận với 30% máu để thấy ngay.)", "elite_hp": 0.3},
 	{"title": "Pháp sư băng", "text": "Đứng xa gọi gai băng trồi lên chỗ cáo đứng (vòng đỏ), trúng thì chậm. Bị áp sát thì chớp ra xa.",
-		"units": [["frost_mage", Vector3(7, 0, -1.5)], ["frost_mage", Vector3(9, 0, 2)]], "chase": true},
+		"units": [["frost_mage", Vector3(7, 0, -1.5)], ["frost_mage", Vector3(9, 0, 2)]], "chase": true,
+		"elite": "Gọi bão tuyết: cáo ở xa thì bão trùm chỗ cáo đứng; cáo áp sát thì bão nổ ngay trên đầu nó, rộng và đau hơn.",
+		"elite_units": [["frost_mage", Vector3(7, 0, 0)]]},
 	{"title": "Slime băng", "text": "Đánh chết con lớn thì nó vỡ ra, 2 con vừa nhảy ra; con vừa chết lại ra 2 con nhỏ. Càng nhỏ càng nhanh.\nPhải diệt đủ 1 + 2 + 4 con. Con lớn để lại vũng băng làm chậm cáo.",
-		"units": [["slime", Vector3(6, 0, 0)]]},
+		"units": [["slime", Vector3(6, 0, 0)]],
+		"elite": "Bị thương thì hút quái nhỏ ở gần vào bụng để hồi máu; giết nó thì con bị nuốt chui ra. (Ở đây nó vào trận với 60% máu để thấy ngay.)",
+		"elite_units": [["slime", Vector3(7, 0, 0)], ["miner", Vector3(8.5, 0, -2)], ["miner", Vector3(8.5, 0, 2)]], "elite_hp": 0.6},
 	{"title": "Nhện băng", "text": "Từ 3 con: vây vòng quanh cáo rồi lần lượt nhảy bổ (vạch đỏ báo trước), trúng thì chậm.\nDưới 3 con chỉ cắn thường.",
-		"units": [["spider", Vector3(8, 0, -3)], ["spider", Vector3(9, 0, -1)], ["spider", Vector3(9, 0, 1)], ["spider", Vector3(8, 0, 3)]]},
+		"units": [["spider", Vector3(8, 0, -3)], ["spider", Vector3(9, 0, -1)], ["spider", Vector3(9, 0, 1)], ["spider", Vector3(8, 0, 3)]],
+		"elite": "Phun tơ xuống chỗ cáo đứng (vòng đỏ). Giẫm vào thì dính chặt, không đi không lướt được: chém 2 nhát mới rách.",
+		"elite_units": [["spider", Vector3(8, 0, 0)]]},
 	{"title": "Dơi băng", "text": "Bay vào có quầng tím: trụ không bắn được (kiếm vẫn chém). Bám lên trụ thì hết quầng, trụ bắn chậm, ba con là tắt; Tháp cung bắn tới (dựng thêm sau 9 giây).\nKhiêu khích (Q) kéo dơi xuống đánh cáo. Bám lâu thì mỏi, tự sà xuống nghỉ.",
-		"units": [["bat", Vector3(5, 0, 1)], ["bat", Vector3(7, 0, 4)]], "home": WALL_HOME, "towers": true},
+		"units": [["bat", Vector3(5, 0, 1)], ["bat", Vector3(7, 0, 4)]], "home": WALL_HOME, "towers": true,
+		"elite": "Bám lên trụ thì hít hơi 2 giây (vòng tím co giãn) rồi thét: mọi trụ quanh đó tê liệt 3 giây.\nKhiêu khích (Q) kéo nó xuống trước khi thét là hụt.",
+		"elite_units": [["bat", Vector3(5, 0, 1)]]},
 	{"title": "Khổng lồ hai đầu", "text": "Áp sát thì nó giậm đất (vòng đỏ), giữ xa thì một đầu phun băng theo vạch, làm chậm. Đánh thường không cắt được chiêu (choáng thì được). Còn nửa máu thì vỡ một đầu: hết phun, đi và đánh nhanh hơn.\nĐứng gần kén thì kén chỉ ăn 40% sát thương. Cáo đi xa hơn 10 m thì nó quay về canh kén.",
-		"units": [["ice_giant", Vector3(9, 0, 1.5)]], "brood": Vector3(8, 0, -3)},
+		"units": [["ice_giant", Vector3(9, 0, 1.5)]], "brood": Vector3(8, 0, -3),
+		"elite": "Hai đầu cùng ra chiêu: vừa giậm đất (vòng đỏ) vừa quét hơi băng hình quạt. Còn nửa máu thì một đầu rơi xuống thành bom băng, 3 giây sau nổ: chém 2 nhát cho vỡ hoặc chạy xa.\n(Ở đây nó vào trận với 52% máu để thấy ngay.)", "elite_hp": 0.52,
+		"elite_units": [["ice_giant", Vector3(6.5, 0, 1)]]},
 	{"title": "Giáp ma", "text": "Khiên đỡ gần hết sát thương từ phía trước (tia lửa), xoay người chậm: phải vòng ra sau lưng mà đánh.",
-		"units": [["haunted_armour", Vector3(6, 0, 0)]], "flank": true},
+		"units": [["haunted_armour", Vector3(6, 0, 0)]], "flank": true,
+		"elite": "Cứ vài giây lại giơ khiên, cho 2 đồng minh gần nhất một lớp khiên chặn trọn một đòn.",
+		"elite_units": [["haunted_armour", Vector3(7, 0, 0)], ["ice_bones", Vector3(6, 0, -2)], ["ice_bones", Vector3(6, 0, 2)],
+			["miner", Vector3(10, 0, 3)]]},
 	{"title": "Dũng sĩ sa ngã", "text": "Lại gần thì gồng (vòng đỏ), xoay rìu quanh mình rồi bổ nứt đất.",
-		"units": [["fallen_barbarian", Vector3(7, 0, -2)], ["fallen_barbarian", Vector3(9, 0, 2)]]},
+		"units": [["fallen_barbarian", Vector3(7, 0, -2)], ["fallen_barbarian", Vector3(9, 0, 2)]],
+		"elite": "Dưới nửa máu thì nổi điên: xoay rìu đuổi theo cáo 4 giây, rồi chóng mặt đứng im 2 giây, lúc đó mà đánh.\n(Ở đây nó vào trận với 45% máu để thấy ngay.)", "elite_hp": 0.45,
+		"elite_units": [["fallen_barbarian", Vector3(7, 0, 0)]]},
 	{"title": "Xương băng", "text": "Mỗi nhát trúng làm cáo lạnh thêm: chậm dần, nhát thứ 3 đóng băng 0.8 giây. Cả đàn cộng dồn chung.",
-		"units": [["ice_bones", Vector3(7, 0, -2)], ["ice_bones", Vector3(8, 0, 0)], ["ice_bones", Vector3(7, 0, 2)]]},
+		"units": [["ice_bones", Vector3(7, 0, -2)], ["ice_bones", Vector3(8, 0, 0)], ["ice_bones", Vector3(7, 0, 2)]],
+		"elite": "Chết lần đầu thì rã thành đống xương, 3 giây sau đứng dậy với nửa máu, trừ khi bị chém 3 nhát vào đống xương.\n(Ở đây nó vào trận với 30% máu để thấy ngay. Cáo tự diễn chừa đống xương ra để thấy nó đứng dậy; bấm T để tự chém.)", "elite_hp": 0.3, "spare_piles": true,
+		"elite_units": [["ice_bones", Vector3(7, 0, 0)]]},
 	{"title": "Cung thủ cưỡi nhện", "text": "Giữ khoảng cách, vừa chạy vừa bắn; bị áp sát thì nhảy lùi. Giết nhện thì cung thủ rơi xuống đánh tiếp.",
-		"units": [["spider_rider", Vector3(8, 0, -2)], ["spider_rider", Vector3(9, 0, 2)]], "chase": true},
+		"units": [["spider_rider", Vector3(8, 0, -2)], ["spider_rider", Vector3(9, 0, 2)]], "chase": true,
+		"elite": "Tất sát tiễn: dải đỏ ngắm theo cáo, khóa hướng rồi bắn, trúng mất 15% máu tối đa. Nhảy né nhiều hơn.",
+		"elite_units": [["spider_rider", Vector3(8, 0, 0)]]},
 	{"title": "Troll tuyết", "text": "Chuỳ bổ xuống và quét ngang xen kẽ. Lại gần thì gầm, nhảy đập 2 nhịp đuổi theo rồi nện một cú lớn (vòng đỏ).\nĐể yên 3 giây thì tự hồi máu (vòng xanh lá): phải đánh liên tục.",
-		"units": [["snow_troll", Vector3(7, 0, 0)]]},
+		"units": [["snow_troll", Vector3(7, 0, 0)]],
+		"elite": "Cáo ở xa thì nó vo tuyết rồi lăn cầu tuyết tới (vạch đỏ): càng lăn càng to, càng nhanh, càng đau, trúng thì văng.\nNé sang bên, hoặc chém một nhát cho vỡ lúc còn nhỏ.",
+		"elite_units": [["snow_troll", Vector3(12, 0, 0)]]},
 	{"title": "Băng Thạch (boss)", "text": "Áp sát: đập hai tay (vòng đỏ) hoặc quét tay một cung rộng. Đứng xa: nó ném tảng băng, chỗ rơi thành vũng làm chậm.\nĐánh hết giáp thì sang pha hai.",
 		"units": [["ice_golem", Vector3(9, 0, 0)]], "chase": true},
 	{"title": "Băng Thạch: vỡ giáp", "text": "Vân rực sáng, thêm Gai băng ba vòng: nện ba nhịp, mỗi nhịp một vòng xa hơn.",
@@ -105,8 +136,13 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["cave_abyss", Vector3(9, 0, 0)]], "chase": true, "broken": true},
 ]
 
+## What the spawner makes of an elite.
+const SCALE: ScaleConfig = preload("res://data/config/scale_config.tres")
+
 var index := 0
 var auto := true
+## Units come out as elites.
+var elites := false
 
 var _level: Node3D
 var _units: Node3D
@@ -154,8 +190,9 @@ func _ready() -> void:
 	_lineup_camera.size = 20.0
 	add_child(_lineup_camera)
 	_build_ui()
-	# "-- cave_abyss" on the command line opens on that unit's first fight.
+	# "-- cave_abyss" on the command line opens on that unit's first fight, "-- spider elite" on its elite's.
 	var asked := OS.get_cmdline_user_args()
+	elites = asked.has("elite")
 	var first := 0
 	for i in ROSTER.size():
 		if not asked.is_empty() and ROSTER[i].units[0][0] == asked[0]:
@@ -186,6 +223,7 @@ func _build_ui() -> void:
 	for i in ROSTER.size():
 		_add_button("%d. %s" % [i + 1, ROSTER[i].title], show_entry.bind(i))
 	_add_button("0. Cả đội đứng hàng", show_lineup)
+	_add_button("E. Bật / tắt tinh anh", toggle_elites)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -218,8 +256,13 @@ func show_entry(entry: int) -> void:
 	_lineup = false
 	_home = row.get("home", HOME)
 	_place_commander(_home)
-	for unit: Array in row.units:
-		var enemy := spawn(unit[0], _home + unit[1])
+	var with_help := elites and row.has("elite_units")
+	var units: Array = row.elite_units if with_help else row.units
+	for unit: Array in units:
+		var enemy := spawn(unit[0], _home + unit[1], elites and (not with_help or unit == units[0]))
+		if enemy.is_elite and row.has("elite_hp"):
+			enemy.health.hp = roundi(enemy.health.max_hp * float(row.elite_hp))
+			enemy.invuln_used = true
 		if row.get("broken", false):
 			# The whole armour in one blow: it starts the second phase at once.
 			var boss := enemy as BossEnemy
@@ -269,8 +312,13 @@ func _on_boss_phase_changed(phase: StringName) -> void:
 	_staged = null
 
 
+func toggle_elites() -> void:
+	elites = not elites
+	show_entry(index)
+
+
 ## Puts one unit of the cave on the field.
-func spawn(unit: String, at: Vector3) -> Enemy:
+func spawn(unit: String, at: Vector3, elite := false) -> Enemy:
 	var enemy := (load(UNITS % unit) as PackedScene).instantiate() as Enemy
 	var data := enemy.data.duplicate() as EnemyData
 	if not data.ignores_hero:
@@ -282,6 +330,9 @@ func spawn(unit: String, at: Vector3) -> Enemy:
 	enemy.position = at
 	enemy.rotation.y = -PI / 2.0
 	_units.add_child(enemy)
+	if elite:
+		enemy.apply_wave_scale(SCALE.elite_hp_mult, SCALE.elite_damage_mult, 1.0)
+		enemy.make_elite(SCALE.elite_size)
 	return enemy
 
 
@@ -404,6 +455,8 @@ func _drive(living: Array, delta: float) -> void:
 			nearest = enemy
 	_commander.set(&"auto_aim", nearest.global_position if nearest != null else _home + Vector3.RIGHT * 5.0)
 	_swing_left -= delta
+	if nearest != null and nearest.is_reviving and ROSTER[index].get("spare_piles", false):
+		_swing_left = 0.5
 	if nearest != null and best <= SWORD_DISTANCE and _swing_left <= 0.0:
 		_swing_left = 0.9
 		input.register_press(&"attack")
@@ -435,10 +488,10 @@ func _update_text() -> void:
 		_title.text = "Cả đội"
 		_label.text = "Cả đội đứng hàng, tên ở dưới chân mỗi con.\n← → hoặc bấm tên bên trái để xem từng con đánh."
 		return
-	_title.text = "%d/%d  %s" % [index + 1, ROSTER.size(), ROSTER[index].title]
+	_title.text = "%d/%d  %s%s" % [index + 1, ROSTER.size(), ROSTER[index].title, " (tinh anh)" if elites else ""]
 	var health: HealthComponent = _commander.health
-	_label.text = "%s\nCáo: %d/%d máu, tốc độ %.1f   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   Enter diễn lại   0 cả đội\n9: xem boss vỡ giáp (đang ở mục boss nào thì diễn boss đó)" % [
-			ROSTER[index].text, health.hp, health.max_hp, _commander.get_move_speed(),
+	_label.text = "%s\nCáo: %d/%d máu, tốc độ %.1f   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   Enter diễn lại   E tinh anh   0 cả đội\n9: xem boss vỡ giáp (đang ở mục boss nào thì diễn boss đó)" % [
+			ROSTER[index].elite if elites and ROSTER[index].has("elite") else ROSTER[index].text, health.hp, health.max_hp, _commander.get_move_speed(),
 			"đang TỰ DIỄN" if auto else "BẠN ĐANG CHƠI (WASD, chuột, Space)"]
 
 
@@ -457,6 +510,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_lineup()
 		KEY_9:
 			stage_break()
+		KEY_E:
+			toggle_elites()
 		KEY_T:
 			auto = not auto
 		_:

@@ -27,3 +27,14 @@ extends EnemyData
 
 ## Called by the taunt, it flies this much faster.
 @export var lured_speed: float = 1.3
+
+@export_group("Elite: scream")
+## Hanging on a tower it draws breath this long, then every tower this near is out for a while. Called or thrown
+## off its tower before that, it screams at nothing.
+@export var scream_delay: float = 0.5
+@export var scream_windup: float = 2.0
+@export var scream_radius: float = 6.0
+@export var scream_slow: float = 0.95
+@export var scream_seconds: float = 3.0
+## Game seconds between the screams of any two bats.
+@export var scream_gap: float = 6.0

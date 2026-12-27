@@ -231,6 +231,8 @@ var _pull_stop: float = 0.0
 var _pull_point: Vector3 = Vector3.ZERO
 ## What holds the commander in its jaws, null when free. It carries him; sword presses go to it.
 var _grabber: Node = null
+## The web the commander is stuck in, null when free (snare).
+var _snared_by: Node3D = null
 # True if knockback was applied to velocity during this physics frame
 var _was_pushed: bool = false
 var _hit_reaction_timer: float = 0.0
@@ -849,6 +851,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _shift_velocity.x * share / delta
 		velocity.z += _shift_velocity.z * share / delta
 
+	if is_snared():
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var before_move := global_position
 	move_and_slide()
 	_keep_out_of_spawn_zones(before_move)
@@ -931,6 +936,27 @@ func release_grab(fling: Vector3 = Vector3.ZERO) -> void:
 
 func is_grabbed() -> bool:
 	return _grabber != null
+
+
+## A web catches the commander: it cannot walk or dodge until by lets go (free_from_snare) or is gone, but it can
+## turn, strike and cast. False when it does not hold.
+func snare(by: Node3D) -> bool:
+	if is_dead or is_untouchable() or has_iframe() or is_snared() or is_grabbed():
+		return false
+	if shield.guards_control() or resists_debuff():
+		return false
+	_snared_by = by
+	_stop_shift()
+	return true
+
+
+func free_from_snare(by: Node3D) -> void:
+	if _snared_by == by:
+		_snared_by = null
+
+
+func is_snared() -> bool:
+	return is_instance_valid(_snared_by) and not _snared_by.is_queued_for_deletion()
 
 
 ## The part of velocity that is not the commander's own doing: a shove or a pull.
@@ -1620,7 +1646,7 @@ func _keep_channel_spin_playing() -> void:
 
 
 func _try_dodge(camera: Camera3D) -> void:
-	if is_dodging or _dodge_cooldown_timer > 0.0:
+	if is_dodging or _dodge_cooldown_timer > 0.0 or is_snared():
 		return
 	if is_attacking:
 		_interrupt_attack(true)
@@ -1712,7 +1738,7 @@ func _dodge_clip() -> StringName:
 ## Starts a dash along dir for a skill (After Image): as long and with the invulnerability of a dodge, but it
 ## does not use the dodge cooldown. False when the commander cannot dash now.
 func start_skill_dash(dir: Vector3) -> bool:
-	if is_dodging or is_dead or is_stunned or dir.is_zero_approx():
+	if is_dodging or is_dead or is_stunned or is_snared() or dir.is_zero_approx():
 		return false
 	if is_attacking:
 		_interrupt_attack(true)
@@ -1931,7 +1957,7 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	else:
-		var input := _move_input()
+		var input := Vector2.ZERO if is_snared() else _move_input()
 		var speed := get_move_speed()
 
 		var cam_basis := camera.global_transform.basis
@@ -3023,6 +3049,8 @@ func take_damage(damage_input: Variant) -> void:
 			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
 		if is_using_skill:
 			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
+	if info.hp_share > 0.0 and final_amount > 0:
+		final_amount = maxi(1, roundi(health.max_hp * info.hp_share))
 
 	if not info.is_true and _ward_left > 0:
 		var soaked := mini(_ward_left, final_amount)

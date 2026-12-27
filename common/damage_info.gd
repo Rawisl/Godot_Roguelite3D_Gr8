@@ -33,6 +33,9 @@ var is_ranged: bool = false
 var guard_break: float = 0.0
 ## A hit of a passive card. Passive cards never react to one, so they cannot set each other off.
 var is_passive: bool = false
+## Above 0: the hit takes this share of the commander's full HP whatever its armour, in place of amount. A dodge,
+## a parry and a shield still stop it. Only the commander reads it.
+var hp_share: float = 0.0
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
 ## Hazard pillar. Built with true_damage().
 var is_true: bool = false

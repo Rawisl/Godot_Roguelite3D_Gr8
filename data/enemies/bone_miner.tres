@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://30imeqvs5d6t"]
+[gd_resource type="Resource" script_class="BoneMinerData" format=3 uid="uid://30imeqvs5d6t"]
 ; The cave's miner: the numbers of grunt, under its own name (levels/cave/enemies).
 
-[ext_resource type="Script" uid="uid://b5nxx0eyswlc0" path="res://common/enemy_data.gd" id="1_h4kaj"]
+[ext_resource type="Script" path="res://common/bone_miner_data.gd" id="1_h4kaj"]
 
 [resource]
 script = ExtResource("1_h4kaj")
@@ -52,4 +52,3 @@ revive_dmg_mult = 1
 revive_hp_pct = 1
 id = &"bone_miner"
 display_name_key = "enemy.bone_miner"
-metadata/_custom_type_script = "uid://b5nxx0eyswlc0"

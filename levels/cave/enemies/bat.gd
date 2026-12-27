@@ -6,14 +6,20 @@ extends Enemy
 ## while, sooner and longer when no tower can shoot it. So it can always be killed. With no tower
 ## left it goes for the Fortress. Like the assassin, what towers cannot do the commander can: the
 ## taunt calls it on its way or off its tower, even late in the wave, and a skill's push or pull
-## carries it, off its tower too.
+## carries it, off its tower too. An elite on its tower draws a long breath and screams: the towers round it go out for a
+## moment. Off its tower before that, it does not.
 
 const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
+const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
 enum Flight { SEEK, CLIMB, PERCHED, SWOOP, REST, LURED }
 
 ## Where it hangs, above the tower's own origin, one to each side.
 const PERCH := Vector3(0.7, 2.0, 0.75)
+const SCREAM := &"bat_scream"
+const SCREAM_COLOR := Color(0.72, 0.4, 1.0)
+## Seconds between the rings that close in on it as it draws breath.
+const BREATH_GAP := 0.35
 const VEIL_COLOR := Color(0.45, 0.2, 0.75, 0.38)
 
 var flight := Flight.SEEK
@@ -29,6 +35,10 @@ var _bite_left := 0.0
 var _seek_left := 0.0
 var _hang_time := 0.0
 var _rest_left := 0.0
+## Seconds of the breath drawn for the scream, below 0 before it begins; one scream each time it hangs.
+var _breath := -1.0
+var _breath_ring := 0.0
+var _screamed := false
 var _rest_spot := Vector3.ZERO
 
 static var _veil_mesh: SphereMesh
@@ -273,6 +283,8 @@ func _climb(delta: float) -> void:
 	if done >= 1.0:
 		flight = Flight.PERCHED
 		_hang_time = 0.0
+		_breath = -1.0
+		_screamed = false
 		_bite_left = 0.4
 		play_anim(&"Hover")
 
@@ -288,10 +300,66 @@ func _hang(delta: float) -> void:
 	if prey is Tower:
 		var hanging := 1 + _riders(prey, true)
 		(prey as Tower).hold_fire_slow(StatusComponent.BAT_SLOW, _bat_data().slow_by_count[mini(hanging, _bat_data().slow_by_count.size()) - 1], 0.3)
-	_bite(delta)
 	_hang_time += delta
+	if _tick_scream(delta):
+		return
+	_bite(delta)
 	if _hang_time >= (_bat_data().hang_seconds if _can_be_shot() else _bat_data().unshot_hang_seconds):
 		_start_swoop()
+
+
+func is_drawing_breath() -> bool:
+	return flight == Flight.PERCHED and _breath >= 0.0
+
+
+## True while it draws breath for the scream: it does not bite then.
+func _tick_scream(delta: float) -> bool:
+	if _screamed or not _can_scream():
+		return false
+	if _breath < 0.0:
+		if _hang_time < _bat_data().scream_delay or not CaveEnemy.is_turn_free(SCREAM, _bat_data().scream_gap):
+			return false
+		CaveEnemy.take_turn(SCREAM)
+		_breath = 0.0
+		_breath_ring = 0.0
+		play_anim(&"Echo_Scream", 0.6)
+	_breath += delta
+	_breath_ring -= delta
+	if _breath_ring <= 0.0:
+		_breath_ring = BREATH_GAP
+		var share := _breath / _bat_data().scream_windup
+		Fx.flash(get_parent(), global_position + Vector3.UP * 0.9, SCREAM_COLOR, 1.5 + 2.5 * share, BREATH_GAP)
+		Fx.ring(get_parent(), prey.global_position + Vector3.UP * 0.4, _bat_data().scream_radius,
+				Color(SCREAM_COLOR, 0.5 + 0.5 * share), BREATH_GAP * 1.6, 0.12)
+	if _breath < _bat_data().scream_windup:
+		return true
+	_breath = -1.0
+	_screamed = true
+	_scream()
+	return true
+
+
+func _can_scream() -> bool:
+	if not is_elite or is_ally:
+		return false
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	return run_state == null or not run_state.is_tutorial
+
+
+func _scream() -> void:
+	play_anim(&"Echo_Scream", 2.0)
+	var at := global_position + Vector3.UP * 0.5
+	for i in 3:
+		Fx.ring(get_parent(), at + Vector3.UP * 0.4 * i, _bat_data().scream_radius * (1.0 - 0.2 * i), SCREAM_COLOR, 0.5 + 0.12 * i, 0.3)
+	Fx.flash(get_parent(), at, SCREAM_COLOR, 6.0, 0.35)
+	EventBus.screen_shake_requested.emit(0.2, &"cave_enemy")
+	_sound_attack(&"guard_break")
+	for node in get_tree().get_nodes_in_group(&"tower"):
+		var tower := node as Tower
+		if tower == null or flat_distance_to(tower.global_position) > _bat_data().scream_radius:
+			continue
+		if tower.apply_fire_slow(_bat_data().scream_slow, _bat_data().scream_seconds):
+			Fx.flash(get_parent(), tower.global_position + Vector3.UP * 1.5, SCREAM_COLOR, 3.0, 0.4)
 
 
 ## True when a standing tower that hits flyers has this bat in range.

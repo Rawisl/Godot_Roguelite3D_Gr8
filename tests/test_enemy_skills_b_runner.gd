@@ -282,10 +282,18 @@ func test_bomber_falls_back_on_the_fuse() -> void:
 func test_cave_bomber_keeps_the_fuse() -> void:
 	var structure := _structure(&"tower")
 	var bomber := _unit(CAVE_BOMBER_SCENE, Vector3(1.0, 0.0, 0.0), structure)
-	assert_true(bomber.data.skill == null, "The cave bomber has no skill")
+	assert_true(not bomber.has_skill(), "The cave's normal bomber has no skill")
 	bomber.change_state(Enums.EnemyState.ATTACK)
 	_step(bomber)
 	assert_true(bomber.is_fuse_lit() and bomber.skill == &"", "It lights the standing fuse as before")
+	_clean([bomber, structure])
+	structure = _structure(&"tower")
+	bomber = _unit(CAVE_BOMBER_SCENE, Vector3(4.0, 0.0, 0.0), structure, true)
+	_step(bomber)
+	assert_true(bomber.skill == &"leap", "Its elite leaps")
+	_run(bomber, 2.0)
+	assert_true(bomber.self_destructed and structure.hits.size() == 1 and _pools() == 1,
+			"It blows up on landing and leaves fire")
 	_clean([bomber, structure])
 
 

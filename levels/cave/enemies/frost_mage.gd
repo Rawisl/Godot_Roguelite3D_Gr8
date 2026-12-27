@@ -1,14 +1,22 @@
 extends "res://levels/cave/enemies/cave_enemy.gd"
 ## Frost mage. Near the commander it stands off and calls ice up where the fox stands (red circle
 ## first), which slows, and blinks away when rushed. On structures it throws shards of ice.
+## An elite also calls a blizzard (blizzard.gd): on the commander from afar, and, wider and harder, on its own
+## head when the commander is close.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
-
+const Blizzard := preload("res://levels/cave/enemies/blizzard.gd")
+const STORM := &"storm"
+const STORM_CLIP := &"ranged/Ranged_Magic_Summon"
+const STORM_RECOVER := 0.6
 
 var _blink_left := 0.0
 var _mark := Vector3.ZERO
 var _struck := false
 var _charge: MeshInstance3D
+var _storm_left := -1.0
+## The blizzard being called comes down on the mage itself.
+var _storm_near := false
 
 static var _mage_data_defaults: FrostMageData
 
@@ -23,7 +31,10 @@ func _mage_data() -> FrostMageData:
 
 
 func _physics_process(delta: float) -> void:
-	_blink_left = maxf(0.0, _blink_left - delta * TimeManager.arena_scale_for(self))
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	_blink_left = maxf(0.0, _blink_left - scaled)
+	if is_elite:
+		_storm_left = maxf(0.0, (_storm_left if _storm_left >= 0.0 else _mage_data().storm_first) - scaled)
 	super(delta)
 
 
@@ -33,6 +44,9 @@ func _hold_ground(_delta: float) -> bool:
 		return false
 	change_state(Enums.EnemyState.ADVANCE)
 	var distance := flat_distance(hero.global_position)
+	if is_elite and _storm_left <= 0.0 and may_use_elite_skill(STORM, _mage_data().storm_gap):
+		_start_storm(hero, distance)
+		return true
 	if distance < _mage_data().blink_within and _blink_left <= 0.0:
 		_blink(hero)
 		return true
@@ -51,8 +65,46 @@ func _hold_ground(_delta: float) -> bool:
 	_struck = false
 	warn_circle(&"frost_spell", _mark, _mage_data().spell_radius, _mage_data().spell_warning)
 	play_anim(&"ranged/Ranged_Magic_Spellcasting", 1.3)
-	_start_charge()
+	_start_charge(_mage_data().spell_warning)
 	return true
+
+
+func _start_storm(hero: Node3D, distance: float) -> void:
+	start_elite_skill(STORM)
+	face(hero.global_position)
+	velocity = Vector3(0.0, velocity.y, 0.0)
+	_storm_near = distance <= _mage_data().storm_near_within
+	_mark = global_position if _storm_near else hero.global_position
+	_struck = false
+	warn_circle(&"frost_storm", _mark, _storm_radius(), _mage_data().storm_warning)
+	play_anim(STORM_CLIP, _length_of(STORM_CLIP) / (_mage_data().storm_warning + STORM_RECOVER))
+	_start_charge(_mage_data().storm_warning)
+
+
+func _storm_radius() -> float:
+	return _mage_data().storm_near_radius if _storm_near else _mage_data().storm_far_radius
+
+
+func _tick_storm() -> void:
+	if not _struck and skill_time >= _mage_data().storm_warning:
+		_struck = true
+		_warnings.clear()
+		_end_charge()
+		var share := _mage_data().storm_near_damage if _storm_near else _mage_data().storm_far_damage
+		var storm := Blizzard.new()
+		storm.setup(self, _mage_data(), _storm_radius(), maxi(1, roundi(hit_damage() * share)))
+		storm.position = (get_parent() as Node3D).to_local(_mark) if get_parent() is Node3D else _mark
+		get_parent().add_child(storm)
+		Fx.flash(get_parent(), _mark + Vector3.UP * 1.5, Fx.FROST, _storm_radius() * 1.6, 0.35)
+		Fx.ring(get_parent(), _mark, _storm_radius(), Fx.FROST)
+	if skill_time >= _mage_data().storm_warning + STORM_RECOVER:
+		_storm_left = _mage_data().storm_cooldown
+		end_skill(_mage_data().spell_cooldown)
+
+
+## The commander at its feet does not knock the blizzard out of it; a stun does.
+func is_steady() -> bool:
+	return skill == STORM
 
 
 ## Away from the commander, to the first spot it can really stand and walk from: on the floor's
@@ -114,8 +166,8 @@ func _vanish_burst(at: Vector3) -> void:
 	Fx.shards(holder, at + Vector3.UP, 8, 1.4, 0.3, 0.45)
 
 
-## A ball of light swelling over the staff while the spell is called.
-func _start_charge() -> void:
+## A ball of light swelling over the staff for the seconds the spell is called.
+func _start_charge(seconds: float) -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
 	ball.height = 1.0
@@ -127,7 +179,7 @@ func _start_charge() -> void:
 	_charge.position = Vector3(-0.45, 2.3, 0.25)
 	_charge.scale = Vector3.ONE * 0.1
 	add_child(_charge)
-	_charge.create_tween().tween_property(_charge, "scale", Vector3.ONE * 0.75, _mage_data().spell_warning)
+	_charge.create_tween().tween_property(_charge, "scale", Vector3.ONE * 0.75, seconds)
 
 
 func _end_charge() -> void:
@@ -137,6 +189,9 @@ func _end_charge() -> void:
 
 
 func _tick_skill(_delta: float) -> void:
+	if skill == STORM:
+		_tick_storm()
+		return
 	if not _struck and skill_time >= _mage_data().spell_warning:
 		_struck = true
 		_end_charge()
@@ -155,6 +210,8 @@ func _tick_skill(_delta: float) -> void:
 
 func _on_skill_cancelled() -> void:
 	_end_charge()
+	if skill == STORM:
+		_storm_left = _mage_data().storm_cooldown * (1.0 if _struck else 0.5)
 
 
 ## A shard of ice that hits its structure when it gets there.
@@ -183,7 +240,7 @@ func _execute_attack_action() -> void:
 		bolt.queue_free())
 
 func is_channeling() -> bool:
-	return skill == &"spell" and not _struck
+	return (skill == &"spell" or skill == STORM) and not _struck
 
 
 func skill_rest() -> float:

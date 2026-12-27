@@ -2,9 +2,15 @@ extends "res://levels/cave/enemies/cave_enemy.gd"
 ## Snow troll. Its club comes down overhead or across by turns. Near the commander it roars and
 ## goes into a frenzy: two hopping pounds that chase it and a great smash, each with its red circle.
 ## Left unhurt for a few seconds its flesh knits back, so it has to be kept under fire.
+## An elite packs snow into a ball and sends it rolling at a commander that keeps away.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Clips := preload("res://levels/cave/enemies/troll_clips.gd")
+const Snowball := preload("res://levels/cave/enemies/snowball.gd")
+
+const BALL := &"snowball"
+## Seconds of the smash clip at which the ball is let go, and the rest after it.
+const BALL_RECOVER := 0.8
 
 ## Radians a second its heavy body comes round while it walks.
 const TURN_RATE := 4.0
@@ -28,6 +34,8 @@ var _swing := 0
 var _quiet := 0.0
 var _last_hp := 0
 var _glow_left := 0.0
+var _ball: Node3D
+var _ball_left := 0.0
 
 
 static var _troll_data_defaults: SnowTrollData
@@ -54,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	var scaled := delta * TimeManager.arena_scale_for(self)
 	# A thinking tick after a rested one has turned for both (CrowdTicks).
 	_pace_walk(yaw, delta * _ticks_covered)
+	_ball_left = maxf(0.0, _ball_left - scaled)
 	_quiet = 0.0 if health.hp < _last_hp else _quiet + scaled
 	if is_regenerating():
 		health.heal_fractional(health.max_hp * _troll_data().regen_rate * scaled)
@@ -101,6 +110,7 @@ func _execute_melee_strike() -> void:
 func _try_skill() -> void:
 	var hero := hero_within(_troll_data().frenzy_range)
 	if hero == null:
+		_try_snowball()
 		return
 	start_skill(&"frenzy")
 	face(hero.global_position)
@@ -113,7 +123,67 @@ func _try_skill() -> void:
 	Fx.cloud(holder, global_position + Vector3.UP * 2.2, 0.8, 14, 0.8, SNOW)
 
 
+func _try_snowball() -> void:
+	var hero := hero_within(_troll_data().ball_range)
+	if hero == null or _ball_left > 0.0 or flat_distance(hero.global_position) < _troll_data().ball_min_range \
+			or not may_use_elite_skill(BALL, _troll_data().ball_gap):
+		return
+	start_elite_skill(BALL)
+	face(hero.global_position)
+	_struck = false
+	warn_line(&"troll_snowball", _facing(), _troll_data().ball_reach, _troll_data().ball_radius_to * 2.0,
+			_troll_data().ball_windup)
+	play_anim(&"troll/Smash", SMASH_HIT / _troll_data().ball_windup)
+	if anim_player != null:
+		anim_player.seek(0.0, true)
+	_ball = Snowball.make_ball()
+	get_parent().add_child(_ball)
+	_ball.scale = Vector3.ONE * 0.05
+
+
+func _tick_snowball() -> void:
+	var windup := _troll_data().ball_windup
+	if not _struck:
+		var share := clampf(skill_time / windup, 0.0, 1.0)
+		var size := _troll_data().ball_radius_from * maxf(0.08, share)
+		_ball.global_position = _blow_from + _facing() * 1.9 + Vector3.UP * size
+		_ball.scale = Vector3.ONE * size
+		_ball.rotation.x = share * TAU
+		if share >= 1.0:
+			_roll_ball()
+	elif skill_time >= windup + BALL_RECOVER:
+		_ball_left = _troll_data().ball_cooldown
+		end_skill(SkillEnemy.OPENING_DELAY)
+
+
+func _roll_ball() -> void:
+	_struck = true
+	_warnings.clear()
+	_drop_ball()
+	var ball := Snowball.new()
+	ball.setup(self, _troll_data(), _facing(), hit_damage())
+	get_parent().add_child(ball)
+	ball.global_position = _blow_from + _facing() * 1.9
+	Fx.cloud(get_parent(), ball.global_position, 0.9, 12, 0.9, SNOW)
+	_sound_attack(&"brute_shock")
+
+
+func _drop_ball() -> void:
+	if is_instance_valid(_ball):
+		_ball.queue_free()
+	_ball = null
+
+
+func _on_skill_cancelled() -> void:
+	if skill == BALL:
+		_ball_left = _troll_data().ball_cooldown
+	_drop_ball()
+
+
 func _tick_skill(delta: float) -> void:
+	if skill == BALL:
+		_tick_snowball()
+		return
 	_step_time += delta
 	if _step < 0:
 		if _step_time >= _troll_data().roar_seconds:
@@ -176,7 +246,7 @@ func _land(ahead: float, radius: float, damage: float, knockback: float, shake: 
 
 ## Nothing knocks it out of a frenzy but a stun.
 func is_steady() -> bool:
-	return skill == &"frenzy"
+	return skill == &"frenzy" or skill == BALL
 
 func is_lunging() -> bool:
 	return skill == &"frenzy"

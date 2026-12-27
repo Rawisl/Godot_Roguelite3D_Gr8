@@ -1,6 +1,6 @@
 extends SkillEnemy
 ## The Bomber. With a skill it crouches, leaps onto its target and blows up where it lands; an elite
-## leaves the ground burning. Without one (the cave's bombers) it lights its fuse on contact as before.
+## leaves the ground burning. Without one (the cave's normal bombers) it lights its fuse on contact as before.
 
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
 const Fx := preload("res://art/vfx/enemy_move_fx.gd")

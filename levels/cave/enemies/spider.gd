@@ -1,15 +1,26 @@
 extends "res://levels/cave/enemies/cave_enemy.gd"
 ## Ice spider. It hunts the commander in packs: three or more ring it, and one at a time leaps in,
 ## with a warning strip first; a bite that lands slows. Fewer than three just bite.
+## An elite, alone or not, also spits a web where the commander stands (spider_web.gd).
 
 const LEAP_HEIGHT := 1.2
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const SpiderDeath := preload("res://levels/cave/enemies/spider_death.gd")
+const Web := preload("res://levels/cave/enemies/spider_web.gd")
+const WEB := &"web"
+const SPIT_CLIP := &"Venom_Spit"
+## Second of the clip at which it spits, and how high its mouth is.
+const SPIT_AT := 0.95
+const MOUTH := 0.7
+const WEB_RECOVER := 0.4
 
 var since_leap := 100.0
 
 var _landing := Vector3.ZERO
 var _bitten := false
+var _web_left := -1.0
+var _web_mark := Vector3.ZERO
+var _spat := false
 
 
 static var _spider_data_defaults: IceSpiderData
@@ -25,7 +36,10 @@ func _spider_data() -> IceSpiderData:
 
 
 func _physics_process(delta: float) -> void:
-	since_leap += delta * TimeManager.arena_scale_for(self)
+	var scaled := delta * TimeManager.arena_scale_for(self)
+	since_leap += scaled
+	if is_elite:
+		_web_left = maxf(0.0, (_web_left if _web_left >= 0.0 else _spider_data().web_first) - scaled)
 	super(delta)
 
 
@@ -45,6 +59,9 @@ func _hold_ground(_delta: float) -> bool:
 	var hero := hero_within(_spider_data().hunt_range)
 	if hero == null or not is_after_hero():
 		return false
+	if _may_spit(hero):
+		_start_web(hero)
+		return true
 	var mates := pack()
 	if mates.size() < _spider_data().pack_size:
 		return false
@@ -96,7 +113,41 @@ func _start_leap(hero: Node3D) -> void:
 	play_anim(&"Attack_01", 0.9 / (_spider_data().leap_warning + _spider_data().leap_flight))
 
 
+func _may_spit(hero: Node3D) -> bool:
+	if not is_elite or _web_left > 0.0 or not may_use_elite_skill(WEB, _spider_data().web_gap):
+		return false
+	if flat_distance(hero.global_position) > _spider_data().web_range:
+		return false
+	return not (hero.has_method(&"is_snared") and hero.is_snared())
+
+
+func _start_web(hero: Node3D) -> void:
+	start_elite_skill(WEB)
+	face(hero.global_position)
+	_web_mark = hero.global_position
+	_spat = false
+	act(SPIT_CLIP, SPIT_AT, _spider_data().web_windup)
+	warn_circle(&"spider_web", _web_mark, _spider_data().web_radius, _spider_data().web_windup + _spider_data().web_flight)
+
+
+func _tick_web() -> void:
+	if not _spat and skill_time >= _spider_data().web_windup:
+		_spat = true
+		# The web is on its way: nothing done to the spider calls its warning off now.
+		_warnings.clear()
+		follow_through()
+		var web := Web.new()
+		web.setup(global_position + (_facing() * 0.7 + Vector3.UP * MOUTH) * scale.y, _web_mark, _spider_data(), is_ally)
+		get_parent().add_child(web)
+	if _spat and skill_time >= _spider_data().web_windup + WEB_RECOVER and is_clip_done():
+		_web_left = _spider_data().web_cooldown
+		end_skill(WEB_RECOVER)
+
+
 func _tick_skill(delta: float) -> void:
+	if skill == WEB:
+		_tick_web()
+		return
 	if skill_time < _spider_data().leap_warning:
 		return
 	var flight := skill_time - _spider_data().leap_warning
@@ -139,6 +190,10 @@ func apply_stun(duration: float) -> bool:
 
 
 func _on_skill_cancelled() -> void:
+	if skill == WEB:
+		# Cut before it spat: it tries again sooner.
+		_web_left = _spider_data().web_cooldown * (1.0 if _spat else 0.5)
+		return
 	set_model_height(0.0)
 	since_leap = 0.0
 
