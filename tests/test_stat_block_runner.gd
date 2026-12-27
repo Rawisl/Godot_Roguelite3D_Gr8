@@ -246,8 +246,8 @@ func test_commander_level_growth() -> void:
 	EventBus.reward_picked.emit(&"vitality", &"STAT", 3)
 	commander.health.hp = 50
 	EventBus.level_up.emit(30, 1)
-	assert_true(commander.health.max_hp == 580 and commander.health.hp == 50,
-		"level HP adds to meta and vitality without healing")
+	assert_true(commander.health.max_hp == 580 and commander.health.hp == 450,
+		"level HP adds to meta and vitality and heals the 400 gained")
 	assert_near(commander.get_attack(), 38.0, "the Attack grows with the level")
 	# 50% of the Attack at level 30 (38).
 	var hit := DamageInfo.skill_hit(50.0, 1.15, Enums.DamageType.PHYSICAL, commander, Vector3.ZERO, true)

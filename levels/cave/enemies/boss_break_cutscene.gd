@@ -4,8 +4,8 @@ extends Node
 ## bursts with a held frame and a white flash, the view springs back to take it in, rests on the boss,
 ## and goes back. Every boss is shot its own way (SHOTS).
 ## The pause goes through TimeManager: the shot runs at x1 and the chosen speed comes back after, and
-## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. The
-## reduced_motion setting leaves it out, and screen_shake and reduce_flash tone it down.
+## it waits while anything else (the pause menu) holds the game. Esc or a tap skips it. With the
+## reduced_motion setting the view cuts there and back (ViewCut); screen_shake and reduce_flash tone it down.
 ## Call play right after the armour breaks, before the fight has run on (staged_boss.gd,
 ## BREAK_STAGE). The cave's bosses, the campaign's Bulwarks and centipedes and the turn of the fight of
 ## the dark point's (DemonScene, which has their shots) are all filmed here.
@@ -199,11 +199,11 @@ func _exit_tree() -> void:
 		_give_back()
 
 
-## Stages the break of boss. Does nothing while one runs, while the game is paused, or with motion
-## reduced; the break then plays where it is.
+## Stages the break of boss. Does nothing while one runs or while the game is paused; the break then
+## plays where it is.
 func play(boss: StagedBoss) -> void:
 	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
-			or GameState.get_setting(&"reduced_motion", false) == true or not _can_stage(boss):
+			or not _can_stage(boss):
 		return
 	_previous = get_viewport().get_camera_3d()
 	if _previous == null:
@@ -434,7 +434,8 @@ func _set_camera() -> void:
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
 	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else float(_from.yaw)
-	_cuts = ViewCut.is_needed(_previous) or (_boss is DemonBoss and ViewCut.is_far(_previous, _boss.global_position))
+	_cuts = ViewCut.is_needed(_previous) or (_boss is DemonBoss and ViewCut.is_far(_previous, _boss.global_position)) \
+			or GameState.get_setting(&"reduced_motion", false) == true
 	_turned = RockSight.find_turn(_boss, _shot, _base_yaw) if _boss is DemonBoss else _clear_side(_base_yaw)
 	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.to) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE

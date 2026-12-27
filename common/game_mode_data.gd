@@ -24,6 +24,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_tutorial: bool = false
 ## The run is over once it is won; otherwise it goes on past the victory wave.
 @export var ends_at_victory: bool = false
+## A won run plays a film (WaveManager.enable_winning_outro): the last map of the campaign, where the story ends.
+@export var has_win_film: bool = false
 ## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
 @export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
 ## Splits boss_pool by stretches of the map: for each boss of it, in the same order, the first wave of its stretch, which
