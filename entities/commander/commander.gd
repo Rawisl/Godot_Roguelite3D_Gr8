@@ -448,9 +448,7 @@ func get_stat(stat_key: StringName, fallback: float) -> float:
 
 
 func _on_stat_card_applied(_card_id: StringName) -> void:
-	var new_max := stat_block.get_max_hp()
-	if new_max != health.max_hp:
-		health.set_max_hp(new_max, true)
+	_sync_max_hp()
 
 
 func _on_progression_reset() -> void:
@@ -461,9 +459,14 @@ func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
 		return
 	apply_level_modifiers(stat_block, level)
+	_sync_max_hp()
+
+
+## Takes max HP from the stat block. A living commander is healed by exactly the amount it grew.
+func _sync_max_hp() -> void:
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
-		health.set_max_hp(new_max)
+		health.set_max_hp(new_max, true)
 
 
 func apply_level_modifiers(block: StatBlock, level: int) -> void:
