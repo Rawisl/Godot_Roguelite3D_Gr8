@@ -1,9 +1,9 @@
 class_name FireWave
 extends SwordSlam
-## The great cut the last blow of the fire sword sends out where the blade hits the ground: a tall edge of
-## fire stands on its tip and races straight ahead, throwing a dense spray of sparks. The ground it passes
-## burns on behind it (FireGround, laid by BurningGround, which deals the damage).
-## It flies on after the commander has stopped, thins and goes out at the far end.
+## The great cuts the last blow of the fire sword sends out where the blade hits the ground: tall edges of
+## fire stand on their tips and race ahead, fanned out from that one spot, throwing a dense spray of sparks. The
+## ground they pass burns on behind them (FireGround, laid by BurningGround, which deals the damage).
+## They fly on after the commander has stopped, thin and go out at the far end. A MultiMesh draws them all in one go.
 
 ## Seconds it flies at the plain attack speed.
 @export var fly_time := 0.7
@@ -27,15 +27,19 @@ const MARGIN := 1.1
 var _age := -1.0
 var _rate := 1.0
 var _distance := 9.0
+## Metres the edges have come.
+var _come := 0.0
+## The ways they go, in radians round the one straight ahead.
+var _turns := PackedFloat32Array([0.0])
 
-@onready var _edge := $Edge as MeshInstance3D
+@onready var _edge := $Edge as MultiMeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 
 
 func _ready() -> void:
 	super()
 	top_level = true
-	_edge.mesh = _edge_mesh()
+	_edge.multimesh = SwordFxPart.many(_edge_mesh())
 	ShaderParams.set_param(_edge, &"arc_height", height)
 	ShaderParams.set_param(_edge, &"arc_length", lean)
 	ShaderParams.set_param(_edge, &"body_length", body_length)
@@ -45,6 +49,11 @@ func _ready() -> void:
 
 func is_playing() -> bool:
 	return _age >= 0.0
+
+
+## The ways the next cuts go, in radians round the one straight ahead.
+func set_turns(turns: PackedFloat32Array) -> void:
+	_turns = turns
 
 
 ## Leaves from the point on the ground the blade hit and flies distance metres along way. rate is the attack
@@ -57,6 +66,8 @@ func launch(from: Vector3, way: Vector3, distance: float, rate: float) -> void:
 	_age = 0.0
 	_rate = maxf(rate, 0.1)
 	_distance = distance
+	_edge.multimesh.instance_count = _turns.size()
+	SwordFxPart.fan_out(_bits, _turns)
 	ShaderParams.set_param(_edge, &"seed", randf())
 	show()
 	_thin_out()
@@ -65,9 +76,9 @@ func launch(from: Vector3, way: Vector3, distance: float, rate: float) -> void:
 	_show_age(0.0)
 
 
-## Where the edge's tip is, in the world.
+## Where the tip of the middle edge is, in the world.
 func front() -> Vector3:
-	return _edge.global_position
+	return global_transform * Vector3(0.0, 0.0, _come)
 
 
 func _process(delta: float) -> void:
@@ -84,17 +95,20 @@ func _process(delta: float) -> void:
 
 func _show_age(delta: float) -> void:
 	var t := clampf(_age / fly_time, 0.0, 1.0)
-	var before := _edge.position.z
-	_edge.position.z = _distance * BurningGround.spread(t)
+	var before := _come
+	_come = _distance * BurningGround.spread(t)
 	_edge.visible = t < 1.0
-	_edge.scale = Vector3.ONE * lerpf(0.5, 1.0, smoothstep(0.0, grow_share, t))
+	var grown := lerpf(0.5, 1.0, smoothstep(0.0, grow_share, t))
+	for i in _turns.size():
+		var turn := Basis(Vector3.UP, _turns[i])
+		_edge.multimesh.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * grown), turn * Vector3(0.0, 0.0, _come)))
 	ShaderParams.set_param(_edge, &"age", t)
 	if t >= 1.0:
 		_bits.emitting = false
 	elif delta > 0.0:
-		_set_motion(_bits, &"from_point", Vector3(0.0, 0.06, maxf(_edge.position.z - spark_length, 0.0)))
-		_set_motion(_bits, &"to_point", Vector3(0.0, 0.1, _edge.position.z))
-		_set_motion(_bits, &"push", global_basis.z * (_edge.position.z - before) / delta * 0.22)
+		_set_motion(_bits, &"from_point", Vector3(0.0, 0.06, maxf(_come - spark_length, 0.0)))
+		_set_motion(_bits, &"to_point", Vector3(0.0, 0.1, _come))
+		_set_motion(_bits, &"push", global_basis.z * (_come - before) / delta * 0.22)
 
 
 func _edge_mesh() -> ArrayMesh:

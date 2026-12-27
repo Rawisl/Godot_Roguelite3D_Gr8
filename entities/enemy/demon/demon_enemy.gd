@@ -131,6 +131,10 @@ func _leave_fight() -> void:
 	change_state(Enums.EnemyState.ADVANCE)
 
 
+func can_rest_tick() -> bool:
+	return not is_casting() and not is_blowing() and super()
+
+
 func is_casting() -> bool:
 	return cast_left >= 0.0
 
@@ -168,6 +172,14 @@ func _close_cast() -> void:
 	if is_instance_valid(_cast_bar):
 		_cast_bar.queue_free()
 	_cast_bar = null
+
+
+func is_channeling() -> bool:
+	return is_casting()
+
+
+func interrupt_channel() -> void:
+	cancel_cast()
 
 
 ## The channel ran to its end. Override.
@@ -394,7 +406,7 @@ func _execute_melee_strike() -> void:
 #region Death
 ## Whether its death leaves a black spot on the ground. Override.
 func leaves_spot() -> bool:
-	return not is_ally
+	return not is_ally and not cleansed
 
 
 func _on_died() -> void:

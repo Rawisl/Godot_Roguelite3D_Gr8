@@ -327,6 +327,8 @@ func _grip() -> void:
 		return
 	_has_it = true
 	gripped.emit()
+	if is_instance_valid(_hero):
+		_hero.hold_up(_sword.weapon)
 	_sword.hand_over()
 
 

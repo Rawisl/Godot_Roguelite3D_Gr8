@@ -19,7 +19,7 @@ signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COM
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
-signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the wave 30 victory screen, shown before the hidden boss (not the win)
+signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the last wave's victory screen, shown before the hidden boss (not the win)
 signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
 signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
 signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows
@@ -80,7 +80,7 @@ signal prestige_pending_changed(value: int)
 signal boss_chests_dropped(position: Vector3, chest_id: StringName, count: int)  # WaveManager -> ChestDropManager
 signal boss_reward_paid(wave_index: int)  # WaveManager -> BossWheelService: the boss of this wave fell and the run goes on; its gold, Mithril and chests are out
 signal boss_wheel_opened(cards: Array[StringName], result: Dictionary)  # BossWheelService -> HUD: turn the wheel of these skill cards to result.card (BossWheel.award); the game is frozen
-signal boss_wheel_closed  # HUD -> BossWheelService: the wheel is off the screen, the game may go on
+signal boss_wheel_closed(slot: int)  # HUD -> BossWheelService: the wheel is off the screen, the game may go on; slot = the active slot the won skill goes into, -1 for none
 signal chest_collected(chest_id: StringName, run_total: int)  # RunState -> HUD: one more chest in the run
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED
@@ -160,6 +160,7 @@ signal commander_swing_started(swing: Dictionary)  # Commander -> Phantom Echo, 
 signal commander_swing_struck(combo_step: int, direction: Vector3)  # Commander -> passive cards: the blade of a plain swing lands, hit or miss, once per swing after its damage; a swing cut before that never sends it
 signal commander_sword_hit(combo_step: int, direction: Vector3, targets: Array)  # Commander -> skills: a plain swing hit at least one enemy, once per swing after the damage; targets are the Enemy nodes hit, nearest first, still valid
 signal card_steps_changed(card_id: StringName, steps: int, most: int, time_share: float, color: Color)  # Passive cards -> HUD: the steps a passive card has gathered over the commander's head; time_share of the time it keeps them is left (-1: it keeps them); most 0 once the card is gone
+signal enemy_guard_broken(target: Node3D)  # Enemy -> passive cards: a hit with DamageInfo.guard_break took its shield, ward or invulnerable spell away
 signal commander_dodged(origin: Vector3, direction: Vector3)  # Commander -> skills: a dodge starts at origin and runs along direction
 signal commander_hit_landed(target: Node3D, info: DamageInfo)  # Commander -> passive cards: a sword, skill or passive hit of the commander took HP off an enemy, once per hit, after the damage (the target may be dead)
 signal phantom_echo_scheduled(combo_step: int, direction: Vector3, start_in: float, speed: float, reach: float, arc_deg: float)  # Phantom Echo -> VFX: the phantom plays that swing start_in seconds from now
@@ -183,7 +184,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
-signal sword_dropped(weapon_id: StringName, from_sky: bool)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell or fallen from the sky
+signal sword_dropped(weapon_id: StringName)  # RunState -> SwordDropManager: a sword goes into the ground, thrown by the boss that just fell
 signal sword_landed(weapon_id: StringName, position: Vector3)  # SwordDropManager -> HUD: it stands in the ground, to be pulled out by walking up to it
 signal sword_drawn(weapon_id: StringName)  # SwordDropManager -> HUD: the commander has pulled it out and the scene of it is over
 signal weapons_lent(owned: Array[StringName])  # RunState -> HUD: the training room's weapons, without a gain

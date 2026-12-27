@@ -132,7 +132,7 @@ const POTION_STEP_HP := 0.55
 ## The boss weapon the repair steps hand over, and the durability it has lost at the start of each:
 ## less than one Mithril mends, more than that, and all of it (-1).
 const REPAIR_WEAPON := &"burn"
-const REPAIR_LOSS := {REPAIR_SMALL: 4, REPAIR_BIG: 25, REPAIR_BROKEN: -1}
+const REPAIR_LOSS := {REPAIR_SMALL: 4, REPAIR_BIG: 15, REPAIR_BROKEN: -1}
 ## Share of max HP the Fortress is left with when its repair step starts.
 const FORTRESS_STEP_HP := 0.6
 ## The skeletons shown hitting the Fortress, and the beats of that scene in real seconds: the glide

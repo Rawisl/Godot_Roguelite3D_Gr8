@@ -24,6 +24,8 @@ const FOLLOW_SPEED := 1.5
 var skill: StringName = &""
 var skill_time := 0.0
 var skill_cooldown := OPENING_DELAY
+## The unit has decided to use its skill and only waits for it to start.
+var _skill_chosen := false
 ## True while the unit keeps a place of its own near the commander instead of walking its lane.
 var holding_ground := false
 
@@ -69,7 +71,7 @@ func _update_state(delta: float) -> void:
 		if held:
 			change_state(Enums.EnemyState.ADVANCE)
 		# A swing being wound up lands first, and its clip plays out: a skill does not eat it.
-		if skill_cooldown <= 0.0 and not _is_mid_swing() and not _is_following_through(delta) and _may_use_skill():
+		if skill_cooldown <= 0.0 and not _is_mid_swing() and not _is_following_through(delta) and _may_use_skill() and _chooses_skill():
 			_try_skill()
 			if skill != &"":
 				return
@@ -87,6 +89,30 @@ func is_after_hero() -> bool:
 ## than the commander it is after.
 func _may_use_skill() -> bool:
 	return is_after_hero() and (data.skill == null or (has_skill() and has_cast_room()))
+
+
+## Decides whether the unit uses the skill it could use on the commander now (GameConfig.enemy_skill_chance). When
+## it does not, it fights on without it for enemy_skill_scan_interval.
+func _chooses_skill() -> bool:
+	if _skill_chosen or not _rolls_for_skill():
+		return true
+	if not _is_hero_in_skill_range():
+		return false
+	_skill_chosen = hero_rng.randf() < GameConfig.enemy_skill_chance
+	if not _skill_chosen:
+		skill_cooldown = GameConfig.enemy_skill_scan_interval
+	return _skill_chosen
+
+
+## True when using the skill is left to chance: an arena unit's, on the commander. Override for a skill that is not
+## always aimed at them.
+func _rolls_for_skill() -> bool:
+	return data.skill != null and not is_ally
+
+
+func _is_hero_in_skill_range() -> bool:
+	var hero := hero_within(data.skill.cast_range)
+	return hero != null and flat_distance(hero.global_position) >= data.skill.min_range
 
 
 ## True for an arena unit whose data gives it a skill it may use: some are for elites only, and in the
@@ -233,6 +259,10 @@ func _steers_without_avoidance() -> bool:
 	return skill != &"" or super()
 
 
+func can_rest_tick() -> bool:
+	return skill == &"" and super()
+
+
 ## True while a skill cannot be knocked out of the unit by blows. Override.
 func is_steady() -> bool:
 	return false
@@ -249,6 +279,20 @@ func _take_poise_hit(info: DamageInfo) -> bool:
 func _start_sword_nudge(info: DamageInfo) -> void:
 	if not is_steady():
 		super(info)
+
+
+func _cut_lunge() -> void:
+	super()
+	cancel_skill(skill_rest())
+
+
+func interrupt_channel() -> void:
+	cancel_skill(skill_rest())
+
+
+## Game seconds from the end of the unit's skill to the next. Override for a unit without data.skill.
+func skill_rest() -> float:
+	return data.skill.cooldown if data != null and data.skill != null else BLOCKED_REST
 
 
 ## Moves the unit its own way this tick, in place of the usual state machine; true when it did.
@@ -294,10 +338,12 @@ func start_skill(id: StringName) -> void:
 	if data.skill != null and _counts_as_caster() and not is_ally:
 		add_to_group(CASTER_GROUP)
 	skill = id
+	_skill_chosen = false
 	skill_time = 0.0
 	_clip_length = 0.0
 	_clip_hold = -1.0
-	_blow_from = global_position
+	# A unit born of another starts its hop before it is in the tree.
+	_blow_from = global_position if is_inside_tree() else position
 	velocity.x = 0.0
 	velocity.z = 0.0
 
@@ -442,12 +488,13 @@ func _strike_foe(hero: Node3D, centre: Vector3, radius: float, damage_mult: floa
 	var base := scaled_damage if scaled_damage > 0 else data.base_damage
 	var direction := away.normalized() if away.length_squared() > 0.001 else _facing()
 	var info := DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, knockback, direction)
+	info.is_ranged = data.is_ranged
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
 		return false
-	# A dodge through the blow is a miss: no slow either. The commander still gets the call.
+	# A dodge through the blow or a parry is a miss: no slow either. The commander still gets the call.
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## Hits the commander, and any ally of it, that stands in the warned cone along forward. True on a hit that landed.
@@ -486,9 +533,9 @@ static func in_strip(offset: Vector3, forward: Vector3, reach: float, width: flo
 
 
 ## One hit on the commander from a skill or from something a skill left in the world, whose source may
-## be gone by then. A dodge or the fortress quarter makes it a miss. Returns true on a hit that landed.
+## be gone by then. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
 static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, from: Variant, knockback: float,
-		away: Vector3, is_dot := false) -> bool:
+		away: Vector3, is_dot := false, is_ranged := false) -> bool:
 	if hero == null or not is_instance_valid(hero) or not hero.has_method(&"take_damage") or amount <= 0:
 		return false
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
@@ -498,9 +545,11 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	var info := DamageInfo.new(amount, type, from, knockback, direction)
 	info.is_dot = is_dot
 	info.is_area = true
+	# What a unit that shoots does is always from afar: an aimed shot, a rain of arrows.
+	info.is_ranged = is_ranged or (is_instance_valid(from) and from is Enemy and from.data != null and from.data.is_ranged)
 	var dodged: bool = hero.get(&"is_dodging") == true
 	hero.take_damage(info)
-	return not dodged
+	return not dodged and not info.parried
 
 
 ## From now until the skill ends, or _pass_through_done, the unit goes through the commander's body and
@@ -521,11 +570,13 @@ func _pass_through_done() -> void:
 func slow_hero(pct: float, duration: float) -> void:
 	var hero := _get_valid_commander()
 	if hero != null:
-		slow_commander(hero, pct, duration)
+		slow_commander(hero, pct, duration, self)
 
 
-static func slow_commander(hero: Node3D, pct: float, duration: float) -> void:
+static func slow_commander(hero: Node3D, pct: float, duration: float, from: Node3D = null) -> void:
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
+		return
+	if hero.has_method(&"resists_debuff") and hero.resists_debuff(from):
 		return
 	if hero is Enemy:
 		(hero as Enemy).apply_slow(pct, duration, -1, &"enemy_skill")

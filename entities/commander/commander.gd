@@ -119,8 +119,6 @@ const CAST_SKILLS := {
 	&"star_shower": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": StarShowerSkill.CAST_TIME},
 	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
-	&"fox_fire": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
-	&"wind_step": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"mirror_fox": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# The hand goes up and holds (the circle shows), comes down just before the first burst, and the caster
 	# stays rooted RECOVERY after it (the other bursts play on without it).
@@ -212,6 +210,8 @@ var _weapon_run_state: RunState
 var _weapon_model: Node
 ## The blade in the other hand, of a weapon that comes in two.
 var _off_hand_model: Node3D
+## A sword just pulled out that is only held up for the scene of it (hold_up), and its other half.
+var _held_up: Array[Node3D] = []
 ## Radians a second the model is turning, kept between ticks so its turns are smooth.
 var _yaw_speed: float = 0.0
 ## Where the last eased turn left the model; anywhere else means it was placed or snapped since, and starts at rest.
@@ -346,6 +346,9 @@ var _hit_move_lock_left: float = 0.0
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
 var _shift_duration: float = 0.0
+## The last blow being struck leaps, and the game seconds until it leaves the ground: only then does it move ahead.
+var _blow_leaps := false
+var _take_off_left := 0.0
 ## Game seconds a swing step takes.
 const SWORD_STEP_DURATION: float = 0.18
 ## Metres every swing steps forward along the aim, even with the enemy already in reach.
@@ -426,6 +429,7 @@ func _ready() -> void:
 	_sync_wave_state()
 	_sync_camera_view()
 	_apply_equipped_weapon()
+	_drop_real_shadow(_aim_pivot)
 	_refresh_aura.call_deferred()
 
 
@@ -477,24 +481,22 @@ func is_hazard_held() -> bool:
 	return hazard_trial_state != null and hazard_trial_state.is_held()
 
 
+## How many times its starting Attack the commander has from levels.
 func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
 
-## Base damage the skill percents are read against: the commander's own sword damage, without
-## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
-func get_skill_base_damage() -> float:
-	return stat_block.get_base(&"sword_damage")
+## The Attack that the basic attack, skills and weapon effects are percents of, raised by the level. Percent
+## bonuses are left out: each hit adds them up in its dealt multiplier.
+func get_attack() -> float:
+	return (stat_block.get_base(&"attack") + stat_block.get_add_total(&"attack")) * get_level_damage_scale()
 
 
-func _get_sword_raw_damage() -> float:
-	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
-	return base * get_level_damage_scale()
-
-
-## Damage of one plain sword hit before the dealt multiplier (get_sword_dealt_mult) and the finisher's bonus.
-func get_sword_raw_damage() -> float:
-	return _get_sword_raw_damage()
+## Damage of a combo hit in percent of the Attack.
+func _attack_pct(combo_step: int) -> float:
+	if combo_step == FINISHER:
+		return stats.attack_pct_hit3
+	return stats.attack_pct_hit1 if combo_step % 2 == 1 else stats.attack_pct_hit2
 
 
 func _setup_health() -> void:
@@ -614,9 +616,14 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## True while a dodge or a skill with iframes is running: nothing but TRUE damage lands.
+## True while a dodge, a skill with iframes or a leaping last blow is running: nothing but TRUE damage lands.
 func has_iframe() -> bool:
-	return is_dodging or _cast_iframe
+	return is_dodging or _cast_iframe or _is_leaping()
+
+
+## A last blow whose clip leaps (take_off) is still on its way to the ground.
+func _is_leaping() -> bool:
+	return _blow_leaps and is_attacking and not _has_struck
 
 
 ## Locks the skills for seconds (the spore fiend). A shorter lock never cuts a longer one short.
@@ -646,6 +653,8 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	# Only the walk on the field clears it: left on, the body would keep its side to the way it walks in the quarter.
+	_was_pushed = false
 	_pull_velocity = Vector3.ZERO
 	_grabber = null
 	_hit_reaction_timer = 0.0
@@ -747,9 +756,9 @@ func _setup_input() -> void:
 	add_child(_cmd_input)
 
 
-## The commander never walks into any of the spawn zones: a step that would end inside
-## one is undone on the ground plane. A level may open a zone to the commander (metadata
-## commander_may_enter) where units could otherwise stand and shoot from out of its reach.
+## The commander never walks into a closed spawn zone: a step that would end inside one is
+## undone on the ground plane. A level opens a zone to the commander with the metadata
+## commander_may_enter; the skills that stop at a zone's edge go into an open one too.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
 		var zone := node as Area3D
@@ -905,9 +914,9 @@ func _physics_grabbed(camera: Camera3D) -> void:
 		_anim_player.play(ANIM_IDLE, 0.2)
 
 
-## A boss takes hold of the commander. False when it cannot: down, in town or mid dodge.
+## A boss takes hold of the commander. False when it cannot: down, in town, mid dodge or mid leap.
 func grab(grabber: Node) -> bool:
-	if is_dead or is_grabbed() or is_untouchable() or is_dodging or _cast_iframe or is_hazard_held():
+	if is_dead or is_grabbed() or is_untouchable() or has_iframe() or is_hazard_held():
 		return false
 	if is_attacking:
 		_interrupt_attack()
@@ -992,7 +1001,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _dodge_cooldown_timer == 0.0 or ceili(prev_cd) != ceili(_dodge_cooldown_timer):
 			EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
 	_dodge_trail.set_active(_dodge_recovering())
-	_foot_dust.set_moving(not is_dead and is_on_floor() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
+	_foot_dust.set_moving(not is_dead and is_on_floor() and not _is_leaping() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
 
 	if _battle_cry_cd_timer > 0.0:
 		var prev_cd := _battle_cry_cd_timer
@@ -1010,6 +1019,10 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 			_end_skill()
 
 	if is_attacking and not _has_struck:
+		if _take_off_left > 0.0:
+			_take_off_left -= delta
+			if _take_off_left <= 0.0:
+				_start_shift(_attack_strike_dir, _equipped_weapon_data.get_param(&"leap_distance"), _strike_timer)
 		if _windup_left > 0.0:
 			_windup_left -= delta
 			if _windup_left <= 0.0:
@@ -1089,6 +1102,9 @@ func _command_busy_left(command: StringName) -> float:
 	if is_attacking and command != &"dodge" and not _is_instant_command(command):
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
+	if command == &"dodge" and _is_leaping():
+		# Up in the air nothing can hit it anyway; it rolls off once it is down.
+		left = maxf(left, _strike_timer)
 	if skill_runner != null and _is_skill_command(command):
 		left = maxf(left, skill_runner.get_wait_left(_skill_slot(command)))
 	if command == &"attack":
@@ -1641,7 +1657,7 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	EventBus.commander_dodged.emit(global_position, _dodge_dir)
 	# Even a late dodge leaves the full continuation window after landing.
 	if _combo_reset_timer > 0.0:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
 	# The dodge lifts the move lock after a hit, not the attack lock of the finisher.
@@ -1981,23 +1997,45 @@ func fox_size() -> float:
 
 
 ## Drops what it was doing and puts the sword in hand away, for the clips that pull out the new one, which run though the
-## battle stands still: whoever asks plays them. The new sword comes into the hand as the run gives it (weapon_equipped).
+## battle stands still: whoever asks plays them. The new sword comes into the hand as the run gives it (weapon_equipped),
+## or is held up for the scene alone (hold_up).
 func begin_sword_draw() -> AnimationPlayer:
 	drop_actions()
 	velocity = Vector3.ZERO
 	_run_in_pause(Node.PROCESS_MODE_ALWAYS)
 	_guard_ring.hide()
-	for held: Node3D in [_weapon_model, _off_hand_model, _weapon_group_node(&"weapon_default_model")]:
-		if is_instance_valid(held):
-			held.hide()
+	_show_sword(false)
 	return _anim_player
 
 
+## Has the sword it pulled out in its hands until end_sword_draw, though the run keeps another one equipped.
+func hold_up(weapon: WeaponData) -> void:
+	var mount := _weapon_group_node(&"weapon_mount")
+	if mount == null or weapon.model == null or (_equipped_weapon_data != null and _equipped_weapon_data.id == weapon.id):
+		return
+	_held_up = _put_in_hands(weapon, mount)
+
+
 func end_sword_draw() -> void:
+	for held in _held_up:
+		if is_instance_valid(held):
+			held.free()
+	_held_up.clear()
+	_show_sword(true)
 	_run_in_pause(Node.PROCESS_MODE_INHERIT)
 	_guard_ring.show()
 	_anim_player.speed_scale = 1.0
 	_anim_player.play(ANIM_IDLE, 0.25)
+
+
+## Shows the sword in hand or puts it out of sight; the plain one is part of the fox and hidden behind any other.
+func _show_sword(shown: bool) -> void:
+	for held: Node3D in [_weapon_model, _off_hand_model]:
+		if is_instance_valid(held):
+			held.visible = shown
+	var plain := _weapon_group_node(&"weapon_default_model")
+	if plain != null:
+		plain.visible = shown and not is_instance_valid(_weapon_model)
 
 
 ## The fox and what its sword shows, for a scene that runs though the battle stands still.
@@ -2009,7 +2047,7 @@ func _run_in_pause(mode: Node.ProcessMode) -> void:
 
 ## The blade in hand flares up.
 func flare_sword() -> void:
-	for held: Node3D in [_weapon_model, _off_hand_model]:
+	for held: Node3D in [_weapon_model, _off_hand_model] + _held_up:
 		var blade := held.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(held) else null
 		if blade != null:
 			blade.flare()
@@ -2218,7 +2256,7 @@ func _start_attack(hit_index: int) -> void:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
 	# A last blow of a sword's own keeps the time of the plain one; its clip only settles for longer, or runs slower
-	# (pace). A swing of its own brings its length and its contact with it.
+	# (pace). A swing of its own brings its length and its contact with it, and so does a last blow that leaps.
 	var clip := COMBO_LIBRARY.get_animation(COMBO_ANIM_CLIPS[hit_index - 1])
 	var contact: float = CONTACT[hit_index - 1]
 	var own_clip := _swing_clip(hit_index)
@@ -2229,6 +2267,8 @@ func _start_attack(hit_index: int) -> void:
 	var weight := minf(_weapon_attack_speed(), 1.0)
 	_windup_left = 0.0
 	_follow_left = 0.0
+	_blow_leaps = has_own and hit_index == FINISHER and _anim_player.get_animation(own_clip).has_meta(&"take_off")
+	_take_off_left = 0.0
 	if hit_index == FINISHER:
 		var rate := (stats.attack_interval if stats != null else 0.45) / maxf(interval, 0.01)
 		_cut_from = TRAIL.FINISHER_SWEEP_START
@@ -2241,6 +2281,14 @@ func _start_attack(hit_index: int) -> void:
 		_windup_left /= COMBO_PLAYBACK_SPEED
 		_swing_speed *= COMBO_PLAYBACK_SPEED
 		_strike_timer = _windup_left + (contact - _cut_from) / _swing_speed
+		if _blow_leaps:
+			var leap := _anim_player.get_animation(own_clip)
+			var after := _attack_timer - _strike_timer
+			_windup_left = 0.0
+			_swing_speed = rate / weight
+			_take_off_left = float(leap.get_meta(&"take_off")) / _swing_speed
+			_strike_timer = float(leap.get_meta(&"floor_time")) / _swing_speed
+			_attack_timer = _strike_timer + after
 	else:
 		_swing_speed = COMBO_PLAYBACK_SPEED * clip.length / maxf(interval * weight, 0.01)
 		_attack_timer = interval
@@ -2268,7 +2316,7 @@ func _start_attack(hit_index: int) -> void:
 
 	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
 	var step_time := SWORD_STEP_DURATION
-	if target != null:
+	if target != null and not _blow_leaps:
 		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
 		var lunge := minf(to_target.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
 		if to_target.length() > reach and lunge > step:
@@ -2298,7 +2346,7 @@ func _start_attack(hit_index: int) -> void:
 		if _slash_trails != null and _slash_trails.has_method(&"set_hit_shape"):
 			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), _hit_arc(1), _hit_arc(FINISHER),
 				_hit_range(FINISHER))
-	if step > 0.0:
+	if step > 0.0 and not _blow_leaps:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
@@ -2480,7 +2528,7 @@ func _end_attack() -> void:
 		_start_hit3_recovery()
 	else:
 		current_combo_hit = _hit_after(current_combo_hit)
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 		# Regular hits hold the commander in place a moment; the next swing may still follow.
 		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
 
@@ -2511,14 +2559,14 @@ func _interrupt_attack(by_dodge := false) -> void:
 
 	# A dodge during windup retries the same swing without skipping its damage.
 	if by_dodge and not struck and current_combo_hit > 1:
-		_combo_reset_timer = stats.combo_window if stats else 0.75
+		_combo_reset_timer = stats.combo_window if stats else 1.5
 	elif struck:
 		if current_combo_hit >= FINISHER:
 			current_combo_hit = 1
 			_combo_reset_timer = 0.0
 		else:
 			current_combo_hit = _hit_after(current_combo_hit)
-			_combo_reset_timer = stats.combo_window if stats else 0.75
+			_combo_reset_timer = stats.combo_window if stats else 1.5
 	else:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
@@ -2531,7 +2579,7 @@ func _play_attack_animation(combo_step: int) -> void:
 	var anim_clip := _swing_clip(combo_step)
 	var speed := _cut_from / _windup_left if _windup_left > 0.0 else _swing_speed
 	if _anim_player.has_animation(anim_clip):
-		var blend := 0.0 if combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1) else 0.05
+		var blend := 0.0 if combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1) else 0.1 if _blow_leaps else 0.05
 		_anim_player.play(anim_clip, blend, speed)
 
 
@@ -2564,7 +2612,9 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var arc_deg := _hit_arc(combo_step)
 
 	var max_targets := _hit_targets()
-	var sword_raw := _get_sword_raw_damage()
+	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
+	if _equipped_weapon_data != null:
+		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult" if combo_step == FINISHER else &"swing_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
 	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2
@@ -2572,10 +2622,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index] * _knockback_mult()
 
 	var dragon_wear := 0
-	if combo_step == FINISHER:
-		if _slam_ground(sword_raw):
-			dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
-		sword_raw *= stats.combo_hit3_mult
+	if combo_step == FINISHER and _slam_ground(get_attack()):
+		dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
 	var candidates: Array[Dictionary] = []
@@ -2662,32 +2710,36 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does beside the hit comes
 ## from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword), freeze_duration freezes
-## the enemies round the commander (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
+## the enemies round the commander and leaves the ground iced over (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
 ## calls up whirlwinds that drag the enemies off (the twin blades), ally_count calls up units that fight for the
 ## commander and spends the rage (Ma Kiếm). True when a dragon went.
-func _slam_ground(sword_raw: float) -> bool:
+func _slam_ground(attack: float) -> bool:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
 	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
 	var from := global_position + facing * Vector3(blade_lands.x, 0.0, blade_lands.z * 0.6)
-	var rate := _swing_speed / TRAIL.FINISHER_SWING_SPEED
+	var rate := _swing_speed / (1.0 if _blow_leaps else TRAIL.FINISHER_SWING_SPEED)
 	var weapon := _equipped_weapon_data
 	var reach := 0.0
+	var stays := 0.0
 	var dragon_went := false
 	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
 		if _burning_ground == null:
 			_burning_ground = BurningGround.new()
 			_burning_ground.name = "BurningGround"
 			add_child(_burning_ground)
-		_burning_ground.lay(from, way, weapon, sword_raw, get_sword_dealt_mult(), get_sword_damage_type(), rate)
+		_burning_ground.lay(from, way, weapon, attack, get_sword_dealt_mult(), get_sword_damage_type(), rate)
 		reach = weapon.get_param(&"ground_length")
+		if _sword_fx is FireSwordFx:
+			(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(weapon))
 	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
 		if _frost_nova == null:
 			_frost_nova = FrostNova.new()
 			_frost_nova.name = "FrostNova"
 			add_child(_frost_nova)
-		_frost_nova.spread(global_position, weapon, rate)
+		_frost_nova.spread(global_position, weapon, rate, get_sword_damage_type())
 		reach = weapon.get_param(&"freeze_radius")
+		stays = weapon.get_param(&"floor_duration")
 	elif weapon != null and weapon.get_param(&"dragon_time") > 0.0:
 		if _thunder_dragon == null:
 			_thunder_dragon = THUNDER_DRAGON.instantiate() as ThunderDragon
@@ -2703,7 +2755,7 @@ func _slam_ground(sword_raw: float) -> bool:
 		if _host_of_demons().call_up(global_position, way, weapon, self):
 			_set_sword_rage(0)
 	if _sword_fx != null:
-		_sword_fx.slam(from, way, rate, reach)
+		_sword_fx.slam(from, way, rate, reach, stays)
 	return dragon_went
 
 
@@ -2743,7 +2795,7 @@ func get_sword_damage_type() -> Enums.DamageType:
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
 func get_sword_dealt_mult() -> float:
-	return 1.0 + stat_block.get_mul_total(&"sword_damage") + get_weapon_dealt_bonus()
+	return stat_block.get_dealt_mult(&"basic_attack_damage") + get_weapon_dealt_bonus()
 
 
 ## What a Living Altar adds to the damage of the sword and the skills for a while (DemonRules.grant_bargain).
@@ -2760,22 +2812,23 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var weapon := _equipped_weapon_data
 	if weapon == null or info.is_skill:
 		return
-	var sword_raw := _get_sword_raw_damage()
+	var attack := get_attack()
 	match weapon.effect_id:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
-			target.apply_burn(sword_raw * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
+			target.apply_burn(attack * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
 		&"chain":
-			_chain_weapon_hit(target, info.damage_type, weapon, sword_raw)
+			# One a swing.
+			if not _chain_spent:
+				_chain_spent = true
+				open_chain(target, info.damage_type, weapon)
 
 
-func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData, sword_raw: float) -> void:
-	if _chain_spent:
-		return
-	_chain_spent = true
-	var raw := sword_raw * weapon.get_param(&"chain_damage_pct")
+## Lightning that strikes target and leaps from there from one enemy to the next beside it, each of them once.
+func open_chain(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData) -> void:
+	var raw := get_attack() * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
 	var radius: float = weapon.get_param(&"chain_radius")
@@ -2786,6 +2839,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		var bolt := DamageInfo.outgoing(raw, get_sword_dealt_mult(), damage_type, self)
 		bolt.is_weapon_effect = true
 		bolt.is_chain = true
+		bolt.opens_chain = index == 0
 		current.take_damage(bolt)
 		var next: Enemy = null
 		var nearest := radius
@@ -2894,7 +2948,7 @@ func end_skill_guard() -> void:
 ## top of its own run, so it can still walk and act; its run speed is not changed. A dodge, a cast
 ## iframe or the town ignore it.
 func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
-	if is_dodging or _cast_iframe:
+	if has_iframe():
 		return
 	_set_pull(toward, speed, duration)
 
@@ -2952,7 +3006,12 @@ func take_damage(damage_input: Variant) -> void:
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or _cast_iframe) and not info.is_true:
+	if has_iframe() and not info.is_true:
+		if is_dodging and passive_runner != null:
+			passive_runner.on_hit_dodged(info)
+		return
+	if passive_runner != null and passive_runner.parries(info):
+		info.parried = true
 		return
 	if not info.is_true and shield.absorb(info, self):
 		return
@@ -2987,12 +3046,12 @@ func take_damage(damage_input: Variant) -> void:
 		info.source,
 		info.knockback_force,
 		info.hit_direction
-	)
+	).caused_by(info.cause)
 	var damage_taken := health.take_damage(processed_info)
 	if damage_taken > 0 and not info.is_dot and is_instance_valid(info.source) and info.source is Enemy:
 		EventBus.commander_hit_by_enemy.emit(info.source is BossEnemy or info.source.is_boss())
 
-	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
+	var can_knockback: bool = not has_iframe() and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -3043,9 +3102,17 @@ func ward_time_left() -> float:
 	return _ward_time if _ward_left > 0 else 0.0
 
 
+## True when a passive card keeps an ill effect (a slow, a stun, a drain, wear) off the commander. from is who did it,
+## null when nobody in particular did.
+func resists_debuff(from: Node3D = null) -> bool:
+	return passive_runner != null and not is_dead and passive_runner.blocks_debuff(from)
+
+
 ## Poison pools call this each tick. Inside the Town it takes no new effect.
 func apply_slow_status() -> bool:
 	if is_untouchable() or is_dead or (health != null and health.hp <= 0):
+		return false
+	if resists_debuff():
 		return false
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
@@ -3071,9 +3138,11 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_untouchable() or is_dodging or _cast_iframe or shield.guards_control():
+	if is_untouchable() or has_iframe() or shield.guards_control():
 		return false
 	if health != null and health.hp <= 0:
+		return false
+	if _stun_immunity_timer <= 0.0 and resists_debuff():
 		return false
 	var max_dur := _max_stun_duration()
 	var target_dur := max_dur if duration < 0.0 else duration
@@ -3264,16 +3333,35 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 			_warned_weapon_mount = true
 			push_warning("Commander: weapon_mount and weapon_default_model groups are required for weapon models")
 		return
-	_weapon_model = weapon.model.instantiate()
-	mount.add_child(_weapon_model)
+	var models := _put_in_hands(weapon, mount)
+	_weapon_model = models[0]
+	_off_hand_model = models[1] if models.size() > 1 else null
 	default_model.hide()
+
+
+## The model of a weapon on the mount of the right hand and, of one that comes in two, its other half in the left hand.
+func _put_in_hands(weapon: WeaponData, mount: Node3D) -> Array[Node3D]:
+	var model := weapon.model.instantiate() as Node3D
+	mount.add_child(model)
+	_drop_real_shadow(model)
+	var models: Array[Node3D] = [model]
 	# A weapon that comes in two carries the one for the other hand with it.
-	var off_hand := _weapon_model.get_node_or_null(^"OffHand") as Node3D
+	var off_hand := model.get_node_or_null(^"OffHand") as Node3D
 	var left_mount := _weapon_group_node(&"weapon_mount_left")
 	if off_hand != null and left_mount != null:
 		off_hand.reparent(left_mount, false)
 		off_hand.transform = Transform3D.IDENTITY
-		_off_hand_model = off_hand
+		models.append(off_hand)
+	return models
+
+
+## Takes the meshes under root out of the shadow map: like the units, the commander has a spot on the ground instead
+## (UnitShadows).
+func _drop_real_shadow(root: Node) -> void:
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Runs and stands the way the sword in hand is carried.
@@ -3390,6 +3478,7 @@ func _on_died() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_was_pushed = false
 	_stop_shift()
 	_hit3_recovery = -1.0
 	_hit_move_lock_left = 0.0

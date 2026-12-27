@@ -53,16 +53,8 @@ var _stepping := false
 var _twist: Twist
 ## The commander dodging through its body, when one is.
 var _passing: CharacterBody3D
-static var _cave_data_defaults: CaveBossData
-
-## This boss's numbers, from its data (CaveBossData). The defaults when the data is of another kind,
-## as in a preview or a test.
-func _cave_data() -> CaveBossData:
-	if data is CaveBossData:
-		return data as CaveBossData
-	if _cave_data_defaults == null:
-		_cave_data_defaults = CaveBossData.new()
-	return _cave_data_defaults
+## True while the blow landing is something it threw (DamageInfo.is_ranged).
+var _thrown := false
 
 
 func _ready() -> void:
@@ -444,7 +436,7 @@ func _warn_line(kind: StringName, forward: Vector3, reach: float, width: float, 
 
 
 ## Hits the commander, and any ally of it, that stands within radius of centre; a dodge through it is a miss. True when
-## it landed. It is thrown away from centre, or along push when one is given.
+## it landed or was parried (was_parried). It is thrown away from centre, or along push when one is given.
 func _strike_hero(centre: Vector3, radius: float, damage_mult: float, knockback: float,
 		push := Vector3.ZERO) -> bool:
 	var landed := false
@@ -465,7 +457,11 @@ func _strike_foe(cmd: Node3D, centre: Vector3, radius: float, damage_mult: float
 	if push.length_squared() > 0.001:
 		direction = Vector3(push.x, 0.0, push.z).normalized()
 	var dodged: bool = cmd.get(&"is_dodging") == true
-	cmd.take_damage(DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction))
+	var info := DamageInfo.new(roundi(base * damage_mult), data.damage_type, self, _soften(knockback), direction)
+	info.is_ranged = _thrown
+	cmd.take_damage(info)
+	if cmd.is_in_group(&"commander"):
+		was_parried = info.parried
 	return not dodged
 
 
@@ -501,14 +497,6 @@ func _strike_hero_arc(forward: Vector3, reach: float, arc: float, damage_mult: f
 ## The first boss's cues: the cave's have none of their own yet.
 func _sound(action: StringName) -> void:
 	EventBus.bulwark_sfx.emit(get_instance_id(), action)
-
-
-func get_taken_mult(info: DamageInfo = null) -> float:
-	var mult := super(info)
-	if spawn_wave >= _cave_data().tower_shy_from_wave and info != null and is_instance_valid(info.source) \
-			and info.source.is_in_group(&"tower"):
-		mult *= _cave_data().tower_taken_mult
-	return mult
 
 
 ## Where a move may put something on the ground near at (a cocoon, a crystal, a pillar, a

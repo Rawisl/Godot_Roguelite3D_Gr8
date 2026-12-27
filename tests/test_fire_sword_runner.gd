@@ -8,6 +8,8 @@ extends Node
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const BURN: WeaponData = preload("res://data/weapons/burn.tres")
+## Radians from one of its burning strips to the next.
+var _arm := deg_to_rad(BURN.get_param(&"ground_arm_deg"))
 const LAB := "res://tests/sword_lab.tscn"
 const LAST := 7
 ## Clip second the last blow meets the ground.
@@ -38,6 +40,7 @@ func _ready() -> void:
 	await test_keeps_time_with_the_attack_speed()
 	await test_broken_off()
 	await test_hits_like_the_plain_sword()
+	await test_fire_bites_half_a_cut()
 	await test_ground_burns()
 	await test_strips_do_not_add_up()
 	await test_plain_sword_leaves_no_fire()
@@ -123,6 +126,10 @@ func test_cuts_follow_the_blade() -> void:
 func test_last_blow() -> void:
 	var commander := await _commander(&"burn")
 	var fx := commander._sword_fx as FireSwordFx
+	var blows: Array[int] = [1]
+	while blows[-1] != LAST and blows.size() < 9:
+		blows.append(commander._hit_after(blows[-1]))
+	assert_true(blows == [1, 2, 3, 4, LAST], "Four swings, then the last blow %s" % [blows])
 	var seen := {"glint": -1.0, "wave": -1.0}
 	var clip_at := func() -> float: return fx.player.current_animation_position
 	await _swing(commander, LAST, func() -> void:
@@ -203,8 +210,42 @@ func _dummy(at: Vector3) -> Enemy:
 	return enemy
 
 
+## Where the blade of a last blow to the front lands.
+func _landing(commander: CharacterBody3D) -> Vector3:
+	var lands: Vector3 = SwordFx.DATA.get_meta(&"floor_point")
+	return commander.global_position + Vector3.FORWARD * lands.z * 0.6
+
+
 func _lost(enemy: Enemy) -> int:
 	return enemy.health.max_hp - enemy.health.hp
+
+
+func test_fire_bites_half_a_cut() -> void:
+	var commander := await _commander(&"burn")
+	var foe := _dummy(commander.global_position + Vector3(0.0, 0.0, -1.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	commander._attack_strike_dir = Vector3.FORWARD
+	var cut := [0]
+	var bites: Array[int] = []
+	foe.health.damaged.connect(func(amount: int, info: DamageInfo) -> void:
+		if info.is_weapon_effect:
+			bites.append(amount)
+		else:
+			cut[0] = amount)
+	foe.take_damage(DamageInfo.outgoing(commander.get_attack(), commander.get_sword_dealt_mult(), commander.get_sword_damage_type(), commander))
+	foe._tick_status(5.0)
+	assert_true(cut[0] > 0 and bites.size() == 3, "A cut sets the enemy on fire for three bites (%d)" % bites.size())
+	assert_true(bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 2.5 / 3.0) <= 1.0), "Together they take two and a half times the Attack (%s of %d)" % [bites, cut[0]])
+	bites.clear()
+	commander._slam_ground(commander.get_attack())
+	var ground := commander._burning_ground as BurningGround
+	ground.set_physics_process(false)
+	for i in 4:
+		ground.tick(BurningGround.BEAT)
+	assert_true(bites.size() == 4 and bites.all(func(bite: int) -> bool: return absf(bite - cut[0] * 0.5) <= 1.0), "So does each beat of the burning ground (%s)" % [bites])
+	foe.free()
+	commander.free()
 
 
 func test_ground_burns() -> void:
@@ -212,11 +253,16 @@ func test_ground_burns() -> void:
 	commander._attack_strike_dir = Vector3.FORWARD
 	var on_it := _dummy(Vector3(0.0, 0.0, -9.0))
 	var at_the_rim := _dummy(Vector3(1.2, 0.0, -5.0))
-	var beside := _dummy(Vector3(3.2, 0.0, -5.0))
+	# As far out as the end of the fire, on the arm to its left and to its right, between two arms and past them.
+	var landed := _landing(commander)
+	var on_left := _dummy(landed + Vector3.FORWARD.rotated(Vector3.UP, _arm) * 8.0)
+	var on_right := _dummy(landed + Vector3.FORWARD.rotated(Vector3.UP, -_arm) * 8.0)
+	var between := _dummy(landed + Vector3.FORWARD.rotated(Vector3.UP, _arm * 0.5) * 8.6)
+	var beside := _dummy(landed + Vector3.FORWARD.rotated(Vector3.UP, _arm * 1.8) * 5.0)
 	var past_it := _dummy(Vector3(0.0, 0.0, -12.5))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var raw: float = commander._get_sword_raw_damage()
+	var raw: float = commander.get_attack()
 	commander._slam_ground(raw)
 	var ground := commander._burning_ground as BurningGround
 	ground.set_physics_process(false)
@@ -230,17 +276,25 @@ func test_ground_burns() -> void:
 	for i in 20:
 		ground.tick(1.0 / 60.0)
 	assert_true(ground.count() == 0, "and is out after 5 s")
+	assert_true(ground._spare.size() == 1 and ground._spare[0].is_playing(), "Its flames go out after the last beat")
 	var whole := raw * BURN.get_param(&"ground_total_pct")
 	assert_true(hits.size() == 10, "An enemy that stays on it is burnt ten times (%d)" % hits.size())
 	assert_true(absf(_lost(on_it) - whole) <= 1.0, "for %d%% of the sword's damage in all (%d of %d)" % [roundi(BURN.get_param(&"ground_total_pct") * 100.0), _lost(on_it), raw])
 	assert_true(_lost(at_the_rim) == _lost(on_it), "So is one whose body touches the rim")
-	assert_true(_lost(beside) == 0 and _lost(past_it) == 0, "Enemies beside it and past its end are not hurt")
+	assert_true(BURN.get_param(&"ground_arms") == 3.0 and _lost(on_left) == _lost(on_it) and _lost(on_right) == _lost(on_it), "The fire runs three ways from the one blow")
+	assert_true(_lost(between) == 0 and _lost(beside) == 0 and _lost(past_it) == 0, "Enemies between two of them, beside them and past their end are not hurt")
+	var by_the_blade := _dummy(landed + Vector3.FORWARD)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	commander._slam_ground(raw)
+	for i in 2:
+		ground.tick(BurningGround.BEAT)
+	assert_true(absf(_lost(by_the_blade) - raw * BURN.get_param(&"ground_total_pct") * 0.2) <= 1.0, "Where they meet an enemy burns as on one (%d)" % _lost(by_the_blade))
 	var own_kind := hits.filter(func(info: DamageInfo) -> bool: return info.is_dot and info.is_weapon_effect and info.is_from_commander())
 	var gentle := hits.filter(func(info: DamageInfo) -> bool: return info.damage_type == BURN.damage_type and info.poise_damage == 0)
 	assert_true(own_kind.size() == hits.size() and gentle.size() == hits.size(), "It burns as the weapon's own effect: the commander's, no stagger")
 	assert_true(on_it.burn_timer <= 0.0, "and does not count as another sword hit")
-	assert_true(ground._spare.size() == 1 and ground._spare[0].is_playing(), "Its flames go out after the last beat")
-	for enemy: Enemy in [on_it, at_the_rim, beside, past_it]:
+	for enemy: Enemy in [on_it, at_the_rim, on_left, on_right, between, beside, past_it, by_the_blade]:
 		enemy.free()
 	commander.free()
 
@@ -251,7 +305,7 @@ func test_strips_do_not_add_up() -> void:
 	var enemy := _dummy(Vector3(0.0, 0.0, -5.0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var raw: float = commander._get_sword_raw_damage()
+	var raw: float = commander.get_attack()
 	commander._slam_ground(raw)
 	var ground := commander._burning_ground as BurningGround
 	ground.set_physics_process(false)

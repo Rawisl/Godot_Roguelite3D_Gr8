@@ -247,14 +247,16 @@ func _tear_out(stands: Transform3D) -> void:
 
 
 ## The blade of the last blow meets the ground at from, struck along way. rate is the attack speed against the
-## plain one; distance is how far the effect reaches where the weapon's data sets it, else 0.
-func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0) -> void:
+## plain one; distance is how far the effect reaches where the weapon's data sets it, else 0, and stays how many seconds
+## it lies there.
+func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0, stays := 0.0) -> void:
 	_sound(_slam_audio)
 	_shake(slam_shake)
 	if _slams.is_empty():
 		return
 	var next: SwordSlam = _slams.pop_front()
 	_slams.append(next)
+	next.stays = stays
 	next.launch(from, way, distance, rate)
 
 
@@ -328,11 +330,14 @@ func swing_volume() -> float:
 #endregion
 
 
-## Attack speed against the plain one, read off the clip: the last blow winds up at 0.6 and falls at 1.45.
+## Attack speed against the plain one, read off the clip: the last blow winds up at 0.6 and falls at 1.45, but one that
+## leaps runs at its own.
 func _attack_rate() -> float:
 	var speed := absf(player.get_playing_speed())
 	if is_zero_approx(speed):
 		return 1.0
+	if player.has_animation(last_clip) and player.get_animation(last_clip).has_meta(&"take_off"):
+		return clampf(speed, 0.5, 2.5)
 	var plain := 0.6 if player.current_animation_position < float((_paths[last_clip] as Dictionary).t0) else 1.45
 	return clampf(speed / plain, 0.5, 2.5)
 

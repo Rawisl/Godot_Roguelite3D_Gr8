@@ -1,10 +1,9 @@
 class_name PoolCard
 extends PanelContainer
-## One skill card on the pool screen, a piece of rough wood in a metal rim of its tier: the icon in the ring of its tier, the name, the tier letter and
-## the "i" button for the detail panel. A DECK card is the small one in the grid of cards that go into
+## One skill card on the pool screen, a piece of rough wood in a metal rim of its tier: the icon in the ring of its tier, the name and the
+## tier letter. A DECK card is the small one in the grid of cards that go into
 ## the run; a SHELF card is the bigger one on the sliding shelf, with the meta level under the name.
-## A card the account does not own is dark; one with the shards for its next level pings on its "i"
-## (UpgradePing). Click moves the card, a right click or "i" opens its detail.
+## A card the account does not own is dark. Click moves the card, a right click opens its detail.
 
 signal pressed(card_id: StringName)
 signal info_pressed(card_id: StringName)
@@ -25,9 +24,6 @@ enum Look { DECK, SHELF }
 @export var text_color := Color(0.98, 0.93, 0.8, 1.0)
 @export var dim_color := Color(0.72, 0.68, 0.6, 1.0)
 @export var locked_tint := Color(0.42, 0.4, 0.38, 1.0)
-## The small round "i" button: fill, border and text.
-@export var info_fill := Color(0.0, 0.0, 0.0, 0.55)
-@export var info_border := Color("a1978d")
 ## Under the mouse a card grows by this share and its frame lights up by this factor, over hover_time seconds.
 @export var hover_scale := 1.06
 @export var hover_glow := 1.35
@@ -40,14 +36,12 @@ enum Look { DECK, SHELF }
 
 var card_id: StringName
 var look: Look
-var info_button := Button.new()
 
 var _icon := TextureRect.new()
 var _name := Label.new()
 var _level := Label.new()
 var _tier := Label.new()
 var _hover_tween: Tween
-var _ping := UpgradePing.new()
 
 
 func _init(new_look: Look = Look.SHELF) -> void:
@@ -79,7 +73,7 @@ func _init(new_look: Look = Look.SHELF) -> void:
 	_level.add_theme_font_size_override(&"font_size", 16)
 	_level.add_theme_color_override(&"font_color", dim_color)
 	_level.visible = not deck
-	# The tier letter and the info button sit over the corners of the card.
+	# The tier letter sits over the corner of the card.
 	var corners := Control.new()
 	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(corners)
@@ -89,32 +83,6 @@ func _init(new_look: Look = Look.SHELF) -> void:
 	# Inside the rim, clear of it.
 	_tier.position = Vector2(5, -1) if deck else Vector2(4, -3)
 	corners.add_child(_tier)
-	info_button.text = "i"
-	var button_size := 24.0 if deck else 34.0
-	info_button.focus_mode = Control.FOCUS_NONE
-	for state in [&"normal", &"hover", &"pressed", &"focus"]:
-		var round_style := StyleBoxFlat.new()
-		round_style.bg_color = info_fill.lightened(0.25) if state == &"hover" else info_fill
-		round_style.set_border_width_all(2)
-		round_style.border_color = info_border
-		round_style.set_corner_radius_all(int(button_size * 0.5))
-		round_style.set_content_margin_all(0)
-		info_button.add_theme_stylebox_override(state, round_style)
-	info_button.add_theme_color_override(&"font_color", text_color)
-	info_button.add_theme_color_override(&"font_hover_color", text_color)
-	info_button.add_theme_color_override(&"font_pressed_color", text_color)
-	info_button.add_theme_font_size_override(&"font_size", 15 if deck else 20)
-	info_button.custom_minimum_size = Vector2(button_size, button_size)
-	info_button.anchor_left = 1.0
-	info_button.anchor_right = 1.0
-	info_button.offset_left = -button_size - 2.0
-	info_button.offset_right = -2.0
-	info_button.offset_top = 0.0
-	info_button.offset_bottom = button_size
-	info_button.pressed.connect(func() -> void: info_pressed.emit(card_id))
-	corners.add_child(info_button)
-	info_button.add_child(_ping)
-	_ping.set_active(false)
 	mouse_entered.connect(_set_hover.bind(true))
 	mouse_exited.connect(_set_hover.bind(false))
 
@@ -131,7 +99,6 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 	_name.uppercase = false
 	_tier.add_theme_color_override(&"font_color", colour)
 	modulate = Color.WHITE if owned else locked_tint
-	_ping.set_active(SkillCollection.can_level_up(meta, card_id))
 	if owned:
 		_level.text = UiFormat.tr_fmt(&"collection.level",
 				{"level": SkillCollection.get_level(meta, card_id), "max": SkillCollection.CONFIG.max_level()})

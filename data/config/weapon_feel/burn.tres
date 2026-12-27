@@ -11,7 +11,7 @@ push = 0.06
 
 [sub_resource type="Resource" id="Cue_heavy"]
 script = ExtResource("2_cue")
-stop_hit = 0.08
+stop_hit = 0.06
 shakes = PackedFloat32Array(0.4, 0.2)
 shake_times = PackedFloat32Array(0.0, 0.09)
 push = 0.14

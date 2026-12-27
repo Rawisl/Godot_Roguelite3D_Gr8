@@ -6,7 +6,7 @@
 
 [node name="DemonHost" type="Node3D"]
 script = ExtResource("1")
-kinds_without_a_wave = PackedStringArray("res://entities/enemy/grunt.tscn", "res://entities/enemy/brute.tscn", "res://entities/enemy/knight.tscn", "res://entities/enemy/undead.tscn")
+kinds_without_a_wave = Array[String](["res://entities/enemy/grunt.tscn", "res://entities/enemy/brute.tscn", "res://entities/enemy/knight.tscn", "res://entities/enemy/undead.tscn"])
 
 [node name="Call" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("2")

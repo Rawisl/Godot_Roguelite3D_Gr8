@@ -3,4 +3,5 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#define TOON_FADES
 #include "res://art/shaders/toon_family.gdshaderinc"

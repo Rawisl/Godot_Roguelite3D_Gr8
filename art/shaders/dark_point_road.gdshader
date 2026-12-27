@@ -60,10 +60,13 @@ void fragment() {
 	}
 	Spot spot = Spot(at, uv, lay, shows);
 	vec2 lean = look_lean((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	vec2 shift = crack_shift(lean, look_depth(at.across, at.down), spot);
-	worn = track_at(track, shift, spot);
-	vec3 lie = track_lie(shift, spot);
-	at.place += shift;
+	vec3 lie = track_lie(vec2(0.0), spot);
+	vec2 shift = crack_shift(lean, look_depth(at.across, at.down), lie.z, spot);
+	if (shift != vec2(0.0)) {
+		worn = track_at(track, shift, spot);
+		lie = track_lie(shift, spot);
+		at.place += shift;
+	}
 	worn.r = without_cracks(worn.r, textureLod(track, uv, 5.0).r);
 	ALBEDO = mix(ground_color(at), mix(track_dark.rgb, track_light.rgb, worn.r), worn.a * shows) * (1.0 - crack_shade * lie.z);
 	NORMAL = normalize((VIEW_MATRIX * vec4(relief_normal(lie.xy), 0.0)).xyz);

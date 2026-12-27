@@ -1,13 +1,19 @@
 class_name DitherFade
 extends RefCounted
-## Fades a mesh that uses the toon_dither material. dither_alpha is a plain uniform (an instance
+## Fades a mesh whose material can fade (can_fade). dither_alpha is a plain uniform (an instance
 ## uniform reads wrong on the Web build), so a fading mesh gets its own copy of the material and
 ## sets the uniform there. At full opacity the original materials are put back, so a mesh that is
 ## not fading shares the material again and keeps its batching.
+## A material that can fade is best drawn with a solid shader and named the fading one in its meta
+## FADING_SHADER_META, which only the copies take: a shader that can discard keeps the graphics card
+## from skipping what lies hidden behind the mesh, even at full opacity. An Intel UHD took half as long again
+## for a frame beside the fortress while its walls carried one all the time.
 
 const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
 const ALPHA_PARAM := &"dither_alpha"
-## The toon family's other shaders: they have the dither_alpha uniform but are not fade materials.
+## Meta on a material drawn solid while it does not fade: the shader it fades with.
+const FADING_SHADER_META := &"fading_shader"
+## The toon family's other shaders, which are not fade materials; toon_stealth has the dither_alpha uniform all the same.
 const TOON_FAMILY := [preload("res://art/shaders/toon.gdshader"),
 		preload("res://art/shaders/toon_stealth.gdshader"), preload("res://art/shaders/toon_cloth_tint.gdshader")]
 ## Meta on the mesh while it holds private copies: the materials to put back.
@@ -43,15 +49,18 @@ static func get_alpha(geo: GeometryInstance3D) -> float:
 static var _alpha_shaders: Dictionary = {}
 
 
-static func _is_dither(material: Material) -> bool:
+## True when a mesh with this material can fade.
+static func can_fade(material: Material) -> bool:
 	var shader_material := material as ShaderMaterial
 	if shader_material == null or shader_material.shader == null:
 		return false
+	if shader_material.has_meta(FADING_SHADER_META):
+		return true
 	var shader := shader_material.shader
 	if shader == DITHER_SHADER:
 		return true
-	# The rest of the toon family carries dither_alpha too, only to compile to the same program
-	# as toon_dither (toon_family.gdshaderinc): a mesh with one of them does not fade.
+	# toon_stealth carries dither_alpha too, only to compile to the same program as toon_dither
+	# (toon_family.gdshaderinc): a mesh with one of them does not fade.
 	if shader in TOON_FAMILY:
 		return false
 	if not _alpha_shaders.has(shader):
@@ -64,22 +73,29 @@ static func _is_dither(material: Material) -> bool:
 	return _alpha_shaders[shader]
 
 
-## Gives geo a private copy of each dither material it shows. False when it has none.
+static func _fading_copy(material: Material) -> Material:
+	var copy := material.duplicate() as ShaderMaterial
+	if material.has_meta(FADING_SHADER_META):
+		copy.shader = material.get_meta(FADING_SHADER_META)
+	return copy
+
+
+## Gives geo a private copy of each material it shows that can fade. False when it has none.
 static func _make_copies(geo: GeometryInstance3D) -> bool:
 	var originals := {"override": null, "override_copied": false, "surfaces": {}}
-	if _is_dither(geo.material_override):
+	if can_fade(geo.material_override):
 		originals["override"] = geo.material_override
 		originals["override_copied"] = true
-		geo.material_override = geo.material_override.duplicate()
+		geo.material_override = _fading_copy(geo.material_override)
 	elif geo.material_override == null:
 		var mesh_instance := geo as MeshInstance3D
 		if mesh_instance != null and mesh_instance.mesh != null:
 			for i in mesh_instance.mesh.get_surface_count():
 				var active := mesh_instance.get_active_material(i)
-				if not _is_dither(active):
+				if not can_fade(active):
 					continue
 				originals["surfaces"][i] = mesh_instance.get_surface_override_material(i)
-				mesh_instance.set_surface_override_material(i, active.duplicate())
+				mesh_instance.set_surface_override_material(i, _fading_copy(active))
 	if not originals["override_copied"] and originals["surfaces"].is_empty():
 		return false
 	geo.set_meta(ORIGINALS_META, originals)

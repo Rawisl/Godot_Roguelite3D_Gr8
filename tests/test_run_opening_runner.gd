@@ -83,6 +83,11 @@ func _test_with_comic() -> void:
 	_check(scene != null and scene.scene_file_path == RunLoader.RUN_SCENE, "the run is ready behind it")
 	await get_tree().process_frame
 	var comic := ScreenManager._opening
+	_check(not comic.can_process() and comic.modulate.a < 0.2, "it comes out of black, standing still")
+	_press_right()
+	_check(await _until(func() -> bool: return comic.can_process()) and is_equal_approx(comic.modulate.a, 1.0) and comic.page == 0,
+			"then it is in full view and starts")
+	_check(not ScreenManager._arena_loading_card.visible and ScreenManager._fade.color == Color.BLACK, "with nothing but black behind it")
 	_check(get_tree().paused and TimeManager.has_pause_reason(TimeManager.REASON_OPENING), "the run waits meanwhile")
 	var whole := _countdown()
 	for i in 120:
@@ -92,11 +97,7 @@ func _test_with_comic() -> void:
 	_check(comic.can_process() and comic.is_visible_in_tree(), "the comic itself plays")
 	var page: int = comic.page
 	for i in 2:
-		var press := InputEventKey.new()
-		press.keycode = KEY_RIGHT
-		press.physical_keycode = KEY_RIGHT
-		press.pressed = true
-		get_viewport().push_input(press)
+		_press_right()
 		await get_tree().process_frame
 	_check(comic.page == page + 1, "it takes the player's keys while the change still locks the rest")
 	var huds := scene.find_children("*", "CanvasLayer", true, false).filter(func(node: Node) -> bool:
@@ -113,9 +114,15 @@ func _test_with_comic() -> void:
 			"no key reaches the run behind the comic")
 	var shift: float = comic._film_shift
 	_check(await _until(func() -> bool: return comic._film_shift != shift), "the film holes move")
+	GameState.current = GameState.AppState.RUN
+	GameState.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(GameState._pause_menu == null, "a click outside the window during the comic opens no pause menu")
+	GameState.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 	comic._finish()
+	_check(comic.visible and not comic.can_process(), "the comic stays to fade away")
 	_check(comic._film_timer.is_stopped(), "the film stops with the comic")
 	_check(await _until(func() -> bool: return not ScreenManager.is_fading()), "closing it ends the change")
+	_check(GameState._pause_menu == null, "and the player who came back finds no pause menu")
 	_check(ScreenManager._opening == null and not TimeManager.has_pause_reason(TimeManager.REASON_OPENING)
 			and get_tree().current_scene == scene, "and the same run goes on")
 	var before := _countdown()
@@ -124,11 +131,23 @@ func _test_with_comic() -> void:
 	_check(TimeManager.is_paused or _countdown() < before, "its clock runs")
 
 
+func _press_right() -> void:
+	var press := InputEventKey.new()
+	press.keycode = KEY_RIGHT
+	press.physical_keycode = KEY_RIGHT
+	press.pressed = true
+	get_viewport().push_input(press)
+
+
 func _test_without() -> void:
 	_hand_over()
 	TimeManager.reset()
 	ScreenManager.change_scene(RunLoader.RUN_SCENE, load(RunLoader.RUN_SCENE))
+	GameState.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(await _until(func() -> bool: return not ScreenManager.is_fading()), "a run without a comic opens")
 	for i in 5:
 		await get_tree().process_frame
 	_check(not TimeManager.has_pause_reason(TimeManager.REASON_OPENING), "and is not left waiting")
+	_check(GameState._pause_menu != null, "a player still away as it opens finds it paused")
+	GameState.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	GameState.resume()

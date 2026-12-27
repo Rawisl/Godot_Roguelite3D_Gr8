@@ -58,6 +58,7 @@ func gather(at: Vector3, seconds: float) -> void:
 func hunt(prey: Node3D, priest: SacrificeHierophant, radius: float, strike: DemonStrike) -> void:
 	_prey = prey
 	_strike = strike
+	_strike.is_ranged = true
 	_priest = priest
 	_look = priest.look_of_fx()
 	_trail = BloodTail.behind(self, _look, 0.62, tail_time)

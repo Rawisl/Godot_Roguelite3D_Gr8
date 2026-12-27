@@ -1,0 +1,19 @@
+~ start
+Cô chủ quán: Chỉ huy! Ghé đúng lúc đấy, ấm trà còn nóng.
+Cô chủ quán: Đêm qua gió từ phía hang băng thổi về, cả dãy sạp run cầm cập.
+=> menu
+
+~ menu
+Cô chủ quán: Ngài muốn nghe chuyện gì?
+- Trong thị trấn có tin gì mới?
+	Cô chủ quán: Bác thợ rèn thức trắng ba đêm để đóng đinh cho cổng thành.
+	Cô chủ quán: Bác ấy bảo cổng còn đứng thì bác còn chưa chịu đi ngủ. Ngài khuyên bác ấy một câu giúp tôi.
+	=> menu
+- Cô không sợ lũ quái sao?
+	Cô chủ quán: Sợ chứ. Nhưng đóng sạp bỏ chạy thì ai bán trà cho lính gác?
+	Chỉ huy: Còn tôi ở trên tường thành, cô cứ pha trà.
+	Cô chủ quán: Nói được thì làm được nhé. Ấm sau tôi không tính tiền.
+	=> menu
+- Tôi phải đi đây.
+	Cô chủ quán: Đi cẩn thận. Nhớ quay lại trước khi trà nguội.
+	=> END

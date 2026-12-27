@@ -122,7 +122,8 @@ func register_press(action: StringName) -> void:
 
 ## Movement vector from WASD with the same diagonal normalisation as Input.get_vector.
 func get_move_vector() -> Vector2:
-	if ScreenManager.has_dialog():
+	# Standing still in a conversation: W and S pick the reply then.
+	if ScreenManager.has_dialog() or DialogueBalloon.any_open(get_tree()):
 		return Vector2.ZERO
 	if guided_move != Vector2.ZERO:
 		return guided_move

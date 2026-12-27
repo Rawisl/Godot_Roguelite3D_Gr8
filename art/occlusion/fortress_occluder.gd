@@ -2,10 +2,10 @@ class_name FortressOccluder
 extends Node3D
 ## The fortress wall hides the ground behind it from the camera, which is where enemies hit it.
 ## This puts the model in the "occluder" group so OcclusionManager fades it when it covers the
-## commander or the enemies around them. Fading needs a dither material, so every plain material of
-## the model (StandardMaterial3D, the toon shader) is swapped for a toon_dither copy first (an unshaded one stays unshaded); materials
-## that already carry dither_alpha (the masonry) stay as they are. Meshes, the battlement multimeshes
-## and the CSG trim all fade.
+## commander or the enemies around them. Every plain material of the model (StandardMaterial3D, the toon
+## shader) is swapped for a toon copy first that fades with toon_dither (DitherFade.FADING_SHADER_META; an
+## unshaded one stays unshaded); materials that can fade already (the masonry) stay as they are. Meshes,
+## the battlement multimeshes and the CSG trim all fade.
 
 const TOON_SHADER := preload("res://art/shaders/toon.gdshader")
 const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
@@ -70,7 +70,7 @@ func _prepare_mesh(mesh_instance: MeshInstance3D) -> void:
 			mesh_instance.set_surface_override_material(surface, replaced)
 
 
-## The same material with dither, shared between the meshes that shared the original; the material
+## The same material able to fade, shared between the meshes that shared the original; the material
 ## itself when it cannot be converted.
 func _dither_version(material: Material) -> Material:
 	if material == null:
@@ -78,30 +78,21 @@ func _dither_version(material: Material) -> Material:
 	if _converted.has(material):
 		return _converted[material]
 	var result: Material = material
-	if material is StandardMaterial3D:
+	if DitherFade.can_fade(material):
+		pass
+	elif material is StandardMaterial3D:
 		var standard := material as StandardMaterial3D
 		var unshaded := standard.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
 		var made := ShaderMaterial.new()
-		made.shader = UNSHADED_DITHER_SHADER if unshaded else DITHER_SHADER
+		made.shader = UNSHADED_DITHER_SHADER if unshaded else TOON_SHADER
+		if not unshaded:
+			made.set_meta(DitherFade.FADING_SHADER_META, DITHER_SHADER)
 		made.set_shader_parameter(&"albedo_color", standard.albedo_color)
 		if standard.albedo_texture != null:
 			made.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
 		result = made
 	elif material is ShaderMaterial and (material as ShaderMaterial).shader == TOON_SHADER:
-		var source := material as ShaderMaterial
-		var made := ShaderMaterial.new()
-		made.shader = DITHER_SHADER
-		for uniform: Dictionary in TOON_SHADER.get_shader_uniform_list():
-			var value: Variant = source.get_shader_parameter(uniform["name"])
-			if value != null:
-				_set_if_present(made, uniform["name"], value)
-		result = made
+		result = material.duplicate()
+		result.set_meta(DitherFade.FADING_SHADER_META, DITHER_SHADER)
 	_converted[material] = result
 	return result
-
-
-func _set_if_present(target: ShaderMaterial, parameter: StringName, value: Variant) -> void:
-	for uniform: Dictionary in DITHER_SHADER.get_shader_uniform_list():
-		if uniform["name"] == parameter:
-			target.set_shader_parameter(parameter, value)
-			return

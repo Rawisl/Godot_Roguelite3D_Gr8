@@ -3,10 +3,14 @@ extends Node
 ## stand-in Commander: the seeded roll, the trigger, the copy of the boss, the slow arena, the
 ## pillars and their lasers, and both ways out.
 
+const MemorySave := preload("res://tests/memory_save.gd")
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const ROOM_SCENE: PackedScene = preload("res://levels/corridor/hazard_room.tscn")
 
-## Boss waves of a 30 wave map.
-const MAP_BOSS_WAVES := 6
+## Waves with a boss: the most a map has, then endless ones.
+const BOSS_WAVES: Array[int] = [5, 10, 15, 18, 23, 28, 33, 38, 43]
+const MAP_BOSS_WAVES := 4
 
 var passes: int = 0
 var fails: int = 0
@@ -70,6 +74,7 @@ func _ready() -> void:
 	print("\n=======================================================")
 	print("              HAZARD BOSS EVENT RUNNER TEST            ")
 	print("=======================================================")
+	MemorySave.use()
 	# These checks are about the rules, so the exit cinematic is skipped.
 	GameConfig.hazard_exit_cinematic = false
 	EventBus.hazard_event_rolled.connect(func(w: int, on: bool) -> void: _rolls.append([w, on]))
@@ -120,6 +125,7 @@ func _setup() -> void:
 	add_child(_commander)
 	_commander.global_position = Vector3(-6.0, 0.0, 1.0)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	add_child(_wm)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -175,7 +181,7 @@ func _skip_intro() -> void:
 
 func test_roll() -> void:
 	var trial := _trial()
-	var boss_wave := GameConfig.boss_wave_interval
+	var boss_wave := BOSS_WAVES[0]
 	var first := trial.event_roll(boss_wave)
 	assert_true(trial.event_roll(boss_wave) == first, "The roll of a wave is the same for the same seed")
 	var seed_before := _wm.run_seed
@@ -194,7 +200,6 @@ func test_roll() -> void:
 ## Boss waves without a fall raise the chance, and a map's worth of them never makes it certain.
 func test_pity() -> void:
 	var trial := _trial()
-	var interval := GameConfig.boss_wave_interval
 	var seed_before := _wm.run_seed
 	var steps_ok := true
 	var open_ok := true
@@ -205,7 +210,7 @@ func test_pity() -> void:
 		var last := trial.event_chance()
 		steps_ok = steps_ok and is_equal_approx(last, GameConfig.hazard_event_chance)
 		for i in MAP_BOSS_WAVES:
-			trial.roll_event(interval * (i + 1))
+			trial.roll_event(BOSS_WAVES[i])
 			var now := trial.event_chance()
 			steps_ok = steps_ok and now - last >= GameConfig.hazard_event_step_min - 0.001 \
 					and now - last <= GameConfig.hazard_event_step_max + 0.001
@@ -213,7 +218,7 @@ func test_pity() -> void:
 		open_ok = open_ok and last < 1.0
 		# The miss limit still makes a wave certain, for a lower limit than today's.
 		trial._misses = GameConfig.hazard_event_max_misses
-		var wave := interval * 4
+		var wave := BOSS_WAVES[3]
 		trial.roll_event(wave)
 		certain_ok = certain_ok and trial.event_wave == wave
 	assert_true(steps_ok, "Each missed boss wave adds its step to the chance")
@@ -232,8 +237,7 @@ func test_pity() -> void:
 ## The certain wave pulls the pair in at the drawn HP with no hits, but only within range.
 func test_certain_pull() -> void:
 	var trial := _trial()
-	var interval := GameConfig.boss_wave_interval
-	var wave := interval * 4
+	var wave := BOSS_WAVES[3]
 	var boss := _start_boss_wave(wave)
 	# The stand-in start of a wave resets the trial: set the misses after it.
 	trial._misses = GameConfig.hazard_event_max_misses
@@ -264,7 +268,7 @@ func test_certain_pull() -> void:
 
 func test_trigger_rules() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval)
+	var boss := _start_boss_wave(BOSS_WAVES[0])
 	trial.event_wave = 0
 	for _i in GameConfig.hazard_trigger_hits:
 		_hit(boss)
@@ -303,7 +307,7 @@ func test_trigger_rules() -> void:
 
 func test_enter() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 3)
+	var boss := _start_boss_wave(BOSS_WAVES[2])
 	_hit(boss, 300)
 	var outside := _commander.global_position
 	_commander.health.hp = _commander.health.max_hp / 4
@@ -340,7 +344,7 @@ func test_enter() -> void:
 
 func test_intro() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 9)
+	var boss := _start_boss_wave(BOSS_WAVES[8])
 	await _fall_in(boss, false)
 	var room_boss := trial.get_room_boss()
 	var seq := trial.get_pillars()
@@ -385,7 +389,7 @@ func test_intro() -> void:
 
 func test_lasers() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 3)
+	var boss := _start_boss_wave(BOSS_WAVES[2])
 	await _fall_in(boss)
 	var seq := trial.get_pillars()
 	var times := GameConfig.hazard_pillar_charge_times
@@ -462,7 +466,7 @@ func test_lasers() -> void:
 
 func test_pillars() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 4)
+	var boss := _start_boss_wave(BOSS_WAVES[3])
 	await _fall_in(boss)
 	var seq := trial.get_pillars()
 	var room_boss := trial.get_room_boss()
@@ -503,7 +507,7 @@ func test_pillars() -> void:
 
 func test_boss_died() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 5)
+	var boss := _start_boss_wave(BOSS_WAVES[4])
 	await _fall_in(boss)
 	var defeats := _boss_defeats
 	_exits.clear()
@@ -517,7 +521,7 @@ func test_boss_died() -> void:
 
 func test_hero_died() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 6)
+	var boss := _start_boss_wave(BOSS_WAVES[5])
 	await _fall_in(boss)
 	var room_boss := trial.get_room_boss()
 	_hit(room_boss, 400)
@@ -541,7 +545,7 @@ func test_hero_died() -> void:
 ## boss the commander is fighting on the arena.
 func test_cheat_entry() -> void:
 	var trial := _trial()
-	var wave := GameConfig.boss_wave_interval * 8
+	var wave := BOSS_WAVES[7]
 	_rs.wave_index = wave - 1
 	_wm.start_prep()
 	_wm.start_combat()
@@ -579,7 +583,7 @@ func test_cheat_entry() -> void:
 
 func test_run_end_in_room() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 7)
+	var boss := _start_boss_wave(BOSS_WAVES[2])
 	await _fall_in(boss)
 	_exits.clear()
 	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})

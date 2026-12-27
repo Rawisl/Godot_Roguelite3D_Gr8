@@ -1,8 +1,8 @@
 class_name DamageInfo
 extends RefCounted
 
-## Base damage a skill's percent is read against when the caster has none of its own (the skill lab
-## dummy, tests): the commander's sword damage at level 0.
+## Attack a percent is read against when the caster has none of its own (the skill lab dummy, tests):
+## the commander's at level 0.
 const REFERENCE_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 
 var amount: int = 0
@@ -18,12 +18,19 @@ var is_dot: bool = false
 var is_weapon_effect: bool = false
 ## A jump of the lightning sword's chain, which WeaponFxManager draws. Set along with is_weapon_effect.
 var is_chain: bool = false
+## The first hit of its chain: no lightning leads to it.
+var opens_chain: bool = false
 ## The floating damage number of this hit stays longer and bigger (a very heavy skill hit).
 var heavy_number: bool = false
 ## A hit of an active skill (skill_hit).
 var is_skill: bool = false
 ## The skill it is a hit of, for its look (SkillHitFx) and its feel (SkillFeelFx); empty when nobody said.
 var skill_id: StringName = &""
+## A blow from afar: an arrow, a thrown thing, a beam, a rock out of the sky. It cannot be parried, however near who sent it stands.
+var is_ranged: bool = false
+## Above 0: the hit goes through every guard (a shield, a ward, an invulnerable spell), breaks it, and keeps the
+## target from being warded again for that many game seconds.
+var guard_break: float = 0.0
 ## A hit of a passive card. Passive cards never react to one, so they cannot set each other off.
 var is_passive: bool = false
 ## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
@@ -38,6 +45,11 @@ var is_area: bool = false
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
 var sword_knockback: float = 0.0
+## Name the run statistics file this hit under when source cannot tell: the skill or passive card that dealt
+## it, or the unit behind an area hit. Never read by combat.
+var cause: StringName = &""
+## Written by the commander's take_damage: a passive card parried it, so nothing else it brings (a slow, a stun, a pull) may follow.
+var parried: bool = false
 ## Written by DamageCalc.resolve.
 var resist: float = 1.0
 var immune: bool = false
@@ -85,9 +97,8 @@ static func true_damage(p_amount: int, p_source: Variant = null) -> DamageInfo:
 	return info
 
 
-## p_raw is the skill's damage in percent of the caster's base damage (150 = one and a half sword
-## hits): the commander's base sword damage, raised by its level. Upgrades to the sword (Sharpness, the
-## weapon) do not raise the base; they reach skills through the dealt multiplier.
+## p_raw is the skill's damage in percent of the caster's Attack (attack_of). Percent bonuses (Sharpness)
+## are not in it: they come through the dealt multiplier.
 static func skill_hit(
 	p_raw: float,
 	p_dealt_mult: float,
@@ -98,23 +109,28 @@ static func skill_hit(
 	p_skill_id: StringName = &""
 ) -> DamageInfo:
 	var dealt_mult := p_dealt_mult
-	var raw := p_raw * skill_base_damage(p_caster) / 100.0
+	var raw := p_raw * attack_of(p_caster) / 100.0
 	if is_instance_valid(p_caster):
 		if p_caster.has_method(&"get_weapon_dealt_bonus"):
 			dealt_mult += float(p_caster.call(&"get_weapon_dealt_bonus"))
-		if p_caster.has_method(&"get_level_damage_scale"):
-			raw *= float(p_caster.call(&"get_level_damage_scale"))
 	var info := outgoing(raw, dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
 	info.is_skill = true
 	info.skill_id = p_skill_id
+	info.cause = p_skill_id
 	return info
 
 
-## The caster's base damage for skill percents; the reference sword damage without a caster that has one.
-static func skill_base_damage(p_caster: Node) -> float:
-	if is_instance_valid(p_caster) and p_caster.has_method(&"get_skill_base_damage"):
-		return float(p_caster.call(&"get_skill_base_damage"))
-	return REFERENCE_STATS.sword_damage if REFERENCE_STATS != null else 20.0
+## The caster's Attack that damage percents are read against; the reference one without a caster that has it.
+static func attack_of(p_caster: Node) -> float:
+	if is_instance_valid(p_caster) and p_caster.has_method(&"get_attack"):
+		return float(p_caster.call(&"get_attack"))
+	return REFERENCE_STATS.attack if REFERENCE_STATS != null else 20.0
+
+
+## Names the hit for the run statistics (see cause) and gives it back.
+func caused_by(id: StringName) -> DamageInfo:
+	cause = id
+	return self
 
 
 func is_from_commander() -> bool:

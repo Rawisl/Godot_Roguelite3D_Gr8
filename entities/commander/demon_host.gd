@@ -17,7 +17,7 @@ extends Node3D
 @export var boss_ahead := 3.4
 ## Who comes where no wave is running (the sword lab, a test).
 ## Paths, since the scene of a unit cannot be loaded while the commander's still is.
-@export_file("*.tscn") var kinds_without_a_wave: PackedStringArray = []
+@export_file("*.tscn") var kinds_without_a_wave: Array[String] = []
 
 var _waiting: Array[Dictionary] = []
 ## Those out there now, called up or turned.

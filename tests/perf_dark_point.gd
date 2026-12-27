@@ -75,6 +75,7 @@ class Probe extends Node:
 		_say("preload %.1f s" % _since(began))
 		if "--noboot" in args:
 			ScreenManager._boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+			ScreenManager._boot_warmed_scaled = ScreenManager._is_scaled()
 		if not ("--noboot" in args or "--nowarm" in args):
 			began = Time.get_ticks_usec()
 			await ScreenManager.warm_at_boot()

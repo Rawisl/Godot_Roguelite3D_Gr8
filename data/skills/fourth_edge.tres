@@ -14,11 +14,12 @@ name_key = &"skill.fourth_edge.name"
 description_key = &"skill.fourth_edge.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+counters = Array[StringName]([&"knight", &"brute", &"haunted_armour", &"jade_guard", &"ward_bearer"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"combo_step": PackedFloat32Array(4),
-&"pierce": PackedFloat32Array(2),
-&"range": PackedFloat32Array(7),
-&"wave_damage": PackedFloat32Array(60),
-&"width": PackedFloat32Array(3)
+&"range": PackedFloat32Array(12),
+&"swings": PackedFloat32Array(3),
+&"ward_off": PackedFloat32Array(4),
+&"wave_damage": PackedFloat32Array(140),
+&"width": PackedFloat32Array(5)
 })

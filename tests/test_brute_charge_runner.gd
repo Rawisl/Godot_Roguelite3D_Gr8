@@ -4,6 +4,7 @@ const LEVEL := preload("res://levels/corridor/level.tscn")
 const BARRICADE := preload("res://entities/tower/cannon.tscn")  # stands in for the removed Barricade
 const ARROW := preload("res://entities/tower/arrow.tscn")
 const BRUTE := preload("res://entities/enemy/brute.tscn")
+const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 
 var _passed := 0
@@ -13,6 +14,7 @@ var _failed := 0
 func _ready() -> void:
 	await _test_corridor_charge()
 	await _test_commander_charge()
+	_test_ally_charge()
 	print("BRUTE CHARGE TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -105,6 +107,24 @@ func _test_commander_charge() -> void:
 	TimeManager.game_time += GameConfig.charge_commander_cooldown
 	brute._check_charge_contacts()
 	_check(melee_hp - commander.health.hp == brute.data.base_damage, "A contact hits again once the cooldown expires")
+
+
+## A unit fighting for the commander has no is_dodging; the charge must hit it like the commander.
+func _test_ally_charge() -> void:
+	var ally := GRUNT.instantiate() as Enemy
+	ally.position = Vector3(30.0, 0.0, 0.0)
+	add_child(ally)
+	ally.set_physics_process(false)
+	ally.spawn_grace = false
+	ally.is_in_spawn_zone = false
+	ally.change_state(Enums.EnemyState.ADVANCE)
+	_check(HeroAlly.turn(ally, 10.0, 1.0) != null, "A grunt turns to the commander's side")
+	var brute := _spawn_brute(self, Vector3(30.5, 0.0, 0.0))
+	brute.set_physics_process(false)
+	var hp := ally.health.hp
+	brute._charge_hit_ready_at = -INF
+	brute._hit_charge_commander(ally)
+	_check(ally.health.hp < hp, "A Brute's charge hits an ally that stands in its way")
 
 
 func _spawn_brute(parent: Node3D, at: Vector3) -> Enemy:

@@ -148,15 +148,18 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	var found := SkillGeometry.make_query(box, tag).hit(world.direct_space_state, xform)
 	var hits := 0
 	for enemy in SkillGeometry.damageable(found):
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat).caused_by(tag))
 		hits += 1
 	return hits
 
 
-## Distance along dir to the first spawn zone edge, limit when the path stays clear of every zone.
+## Distance along dir to the edge of the first spawn zone closed to the commander, limit when the
+## path stays clear of them all.
 static func spawn_zone_distance(caster: Node3D, dir: Vector3, limit: float) -> float:
 	var result := limit
 	for node in caster.get_tree().get_nodes_in_group(&"spawn_zone"):
+		if node.get_meta(&"commander_may_enter", false):
+			continue
 		var shape_node := SkillGeometry.find_box_shape(node as Area3D)
 		if shape_node == null:
 			continue

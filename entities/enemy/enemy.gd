@@ -10,6 +10,15 @@ signal state_changed(new_state: Enums.EnemyState, old_state: Enums.EnemyState)
 const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
+## Units whose helmet, cape and weapon are drawn with the body (MeshMerger.join_gear), each with what stays apart: the
+## Undead throws its scythe, a lit bomb glows alone.
+const JOINED_GEAR := {
+	&"grunt": [], &"archer": [], &"brute": [], &"knight": [], &"rider": [], &"assassin": [], &"sniper": [],
+	&"undead": [&"Scythe"], &"captain": [&"Bomb"], &"suicide_squad": [&"Bomb"],
+}
+## Game seconds between two looks for something to steer around, and the metres to it that are always enough.
+const AVOIDANCE_LOOK_INTERVAL := 0.25
+const AVOIDANCE_MARGIN := 3.0
 ## A stun longer than this shows stars over the unit's head, this many metres above it.
 const STUN_HALO_MIN: float = 0.5
 const STUN_HALO_GAP: float = 1.0
@@ -76,6 +85,8 @@ const SNAP_SLIDE_MAX: float = 1.0
 const SNAP_SLIDE_TIME: float = 0.12
 ## Game seconds a unit removed as stuck takes to sink into the ground.
 const SINK_TIME: float = 0.4
+## The reason of a cull that comes with the death of the wave's boss (go_with_boss).
+const BOSS_GONE_WITH := &"BOSS_DOWN"
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
 ## Allies on the field: seconds a unit keeps the foe it took, and metres that one counts as nearer than another.
@@ -143,6 +154,11 @@ var _heal_cuts: Dictionary[StringName, Dictionary] = {}
 ## Game seconds a ward still keeps every effect off this unit (a Ward Bearer near it renews it): no slow,
 ## burn, wound, stun, freeze, pull, push or taunt. Damage lands as usual.
 var effect_ward_left: float = 0.0
+## Game seconds in which nothing can ward the unit: a hit broke its guard.
+var ward_off_left: float = 0.0
+## True once the commander's killing hit burned what the unit would do in death: it does not rise again, split, blow up
+## or leave anything behind.
+var cleansed: bool = false
 ## Burn: damage per tick, game seconds left, progress to the next tick and who set it.
 var burn_per_tick: float = 0.0
 var burn_timer: float = 0.0
@@ -154,6 +170,8 @@ var burn_typeless: bool = false
 ## Laser fires on this enemy, see apply_laser_fire.
 var _laser_fires: Dictionary = {}
 var _burn_clock: float = 0.0
+## Skill the fire comes from, for the run statistics.
+var _burn_cause: StringName = &""
 var _burn_from_commander: bool = false
 ## A skill set the burn, not the sword in hand.
 var _burn_from_skill: bool = false
@@ -203,7 +221,6 @@ var in_dark: bool = false
 ## A boss so long in the dark that its silhouette is gone too.
 var lost_in_dark: bool = false
 var spawn_grace_timer: float = 0.0
-var _spawn_zone_min_x: float = 8.0
  
 var attack_windup_timer: float = 0.0
 ## The swing being wound up shows its cone on the ground: where that cone starts, and how far the unit
@@ -357,6 +374,10 @@ var _progress_timer: float = 0.0
 var _full_targets_until: Dictionary = {}
 ## Avoidance: safe velocity the NavAgent returned for the last desired velocity.
 var _safe_velocity: Vector3 = Vector3.ZERO
+## True while avoidance is off because nothing to avoid is near (NearObstacles).
+var _avoidance_rests := false
+## Game seconds until the unit looks again.
+var _avoidance_look := 0.0
 var _has_safe_velocity: bool = false
 var _stall_time: float = 0.0
 ## Side of the current sidestep while blocked: +1 left, -1 right, 0 none chosen yet.
@@ -377,6 +398,17 @@ static var _cached_enemies: Array[Node] = []
 static var _last_cache_frame: int = -1
 static var _node_cache_events_connected := false
 
+## The level's CrowdTicks, which lets units of a crowd think every other tick; null when it has none.
+static var crowd_ticks: CrowdTicks = null
+## Which half of the crowd the unit thinks with, 0 or 1; -1 until CrowdTicks puts it in one.
+var crowd_half := -1
+## Physics ticks the current one covers: 2 after one the unit let pass. Whatever turns or slows by a share per
+## tick goes by it; clocks get the time of both in delta.
+var _ticks_covered := 1
+var _has_rested := false
+## True when the unit kept walking in the tick it let pass, so only one step is left to take.
+var _has_glided := false
+
 static func invalidate_node_cache() -> void:
 	_last_cache_frame = -1
 	_cached_towers.clear()
@@ -392,6 +424,7 @@ static var _lane_ref_length: float = 0.0
  
 @onready var health: HealthComponent = %Health
 @onready var nav: NavigationAgent3D = %NavAgent
+@onready var _shown_model := get_node_or_null(^"Model") as Node3D
 @onready var _body_shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 ## The shape of the HurtBox area: what the commander's sword, towers, shots and area skills measure to.
 @onready var _hurt_shape := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
@@ -439,6 +472,8 @@ func _ready() -> void:
 	_collect_hurt_shapes()
 	# A character comes as eight to ten skinned parts, each a draw and a skinning pass of its own.
 	MeshMerger.merge_under(self)
+	if data != null and JOINED_GEAR.has(data.id):
+		MeshMerger.join_gear(self, JOINED_GEAR[data.id])
 	# On a dark map the darkness rule hides the unit outside the lights, but never one of the commander's side.
 	if not is_ally:
 		get_tree().call_group(&"darkness", &"watch", self)
@@ -481,19 +516,26 @@ func _ready() -> void:
 	nav.avoidance_mask = 1
 	nav.velocity_computed.connect(_on_velocity_computed)
  
-	_init_spawn_zone_bounds()
 	_play_locomotion_anim()
 	_setup_navigation.call_deferred()
-	_drop_cheap_shadows.call_deferred()
+	_drop_real_shadows.call_deferred()
 
 
-## Moving skinned units are drawn into every shadow cascade; below the top shadow row only the
-## towers and the scenery cast, which is what the eye reads, at a fraction of the cost.
-func _drop_cheap_shadows() -> void:
-	if int(QualitySettings.current(&"shadow_quality")) >= QualitySettings.SHADOW_HIGH:
-		return
+## Moving skinned units are drawn into every shadow cascade. Only the towers and the scenery cast, which is what the
+## eye reads, at a fraction of the cost; UnitShadows puts a spot under a unit instead.
+func _drop_real_shadows() -> void:
 	for node in find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Whether the unit stands there to be seen, so that it darkens the ground under it (UnitShadows). A unit
+## in stealth does too: its body is faint, and the spot shows where it stands. A unit the dark hides does
+## not (DarkVeil leaves it visible and takes its meshes off their render layers): the spot would give it away.
+func shows_on_ground() -> bool:
+	if is_dead or in_dark or not is_visible_in_tree() or (data != null and data.is_flying):
+		return false
+	# A boss still under the floor, or high above it, as it makes its entrance darkens nothing yet.
+	return _shown_model == null or (_shown_model.visible and _shown_model.position.y > -1.0 and _shown_model.position.y < 6.0)
 
 
 ## Locale key of what this unit is called: a boss is named by the look its wave gives it.
@@ -560,7 +602,10 @@ func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
 		anim_player.speed_scale = 0.0 if frozen_timer > 0.0 else _base_anim_speed * _arena_time_factor
  
+## A unit lying down to revive keeps its death pose, whatever state it is sent to meanwhile (FRENZY, a taunt).
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
+	if is_reviving:
+		return
 	if anim_player == null or not is_instance_valid(anim_player):
 		return
 	if not anim_player.has_animation(clip_name):
@@ -594,20 +639,6 @@ func _attack_clip_frozen() -> bool:
 ## True for a regular melee unit, whose attack clip is timed to its wind-up.
 func _syncs_attack_clip() -> bool:
 	return data != null and not data.is_ranged and not is_boss() and data.anim_attack_hit_time > 0.0
- 
-func _init_spawn_zone_bounds() -> void:
-	var sz := get_tree().get_first_node_in_group(&"spawn_zone") as Area3D
-	if sz == null:
-		var root := get_tree().current_scene
-		if root != null:
-			sz = root.find_child("SpawnZone", true, false) as Area3D
-	if sz != null:
-		var col := sz.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if col != null and col.shape is BoxShape3D:
-			var box := col.shape as BoxShape3D
-			_spawn_zone_min_x = sz.global_position.x - (box.size.x * 0.5)
-		else:
-			_spawn_zone_min_x = sz.global_position.x - 6.0
  
 func _setup_navigation() -> void:
 	if not is_inside_tree():
@@ -697,7 +728,7 @@ func is_in_stealth() -> bool:
 ## Puts a ward on the unit that takes the next hit whole, whoever deals it. It does not stack, and
 ## burning goes through it without using it up.
 func grant_ward() -> void:
-	if is_dead or has_ward:
+	if is_dead or has_ward or ward_off_left > 0.0:
 		return
 	has_ward = true
 	ward_changed.emit(true)
@@ -747,7 +778,7 @@ func _tick_invuln(delta: float) -> void:
 
 ## True when dropping to 0 HP lays the unit down to revive instead of killing it.
 func _will_revive() -> bool:
-	return data != null and revives_used < data.revive_count
+	return data != null and not cleansed and revives_used < data.revive_count
 
 
 ## Lies down for revive_delay game seconds: no rewards, no enemy_died, not targetable, no
@@ -755,6 +786,10 @@ func _will_revive() -> bool:
 ## and its hit damage times revive_dmg_mult. hit_by_commander is kept.
 func _start_revive() -> void:
 	revives_used += 1
+	_thaw()
+	_hide_stun_halo()
+	# Before is_reviving, which keeps every other clip off the unit (play_anim).
+	_play_death_pose()
 	is_reviving = true
 	_cancel_swing_mark()
 	_revive_timer = data.revive_delay
@@ -767,7 +802,6 @@ func _start_revive() -> void:
 	_nudge_timer = 0.0
 	_pulled = false
 	_end_aloft()
-	_play_death_pose()
 	_set_model_flag(&"set_reviving", true)
 
 
@@ -1209,9 +1243,22 @@ func cull(reason: StringName) -> bool:
 		var tween := create_tween()
 		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
 		tween.tween_callback(queue_free)
+	elif reason == BOSS_GONE_WITH and is_inside_tree():
+		UnitVanish.play(self)
 	else:
 		queue_free()
 	return true
+
+
+## Units of its wave it still has to let out, for a body that holds some.
+func units_held() -> int:
+	return 0
+
+
+## Goes with the boss of its wave: gone at once for the game, with nothing paid, while its body comes apart. False
+## for a boss or a unit already dead.
+func go_with_boss() -> bool:
+	return cull(BOSS_GONE_WITH)
 
 
 ## Sends the unit back to a random point of the spawn zone to walk the lane again. HP, buffs,
@@ -1639,9 +1686,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 			velocity = Vector3.ZERO
 			_end_aloft()
 			_hide_stun_halo()
-			if frozen_timer > 0.0:
-				frozen_timer = 0.0
-				_set_frozen_look(false)
+			_thaw()
 			_play_death_anim()
  
 func _physics_process(delta: float) -> void:
@@ -1650,6 +1695,12 @@ func _physics_process(delta: float) -> void:
 	# A tower sold, rebuilt or torn down since the last tick: nothing below may be handed the freed node.
 	if not is_instance_valid(current_target):
 		current_target = null
+	if not _has_rested and crowd_ticks != null and crowd_ticks.lets_rest(self):
+		_rest_tick(delta)
+		return
+	_ticks_covered = 2 if _has_rested else 1
+	_has_rested = false
+	delta *= _ticks_covered
 	# Arena units run on arena time while the boss fight is in the Hazard room.
 	var time_factor := TimeManager.arena_scale_for(self)
 	_apply_arena_time_factor(time_factor)
@@ -1688,15 +1739,42 @@ func _physics_process(delta: float) -> void:
 		_check_charge_contacts()
 
 
-## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not.
+## True while the unit only walks or waits, so a tick can pass without it (CrowdTicks). Override for a unit
+## with something of its own that has to run every tick.
+func can_rest_tick() -> bool:
+	match current_state:
+		Enums.EnemyState.SPAWN, Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT, Enums.EnemyState.FRENZY:
+			return not (is_boss() or is_reviving or is_fuse_lit() or _is_charger()) \
+					and _nudge_timer <= 0.0 and poise_break_timer <= 0.0 and is_on_floor()
+	return false
+
+
+## Lets a tick pass: the unit only keeps going the way it went. Against a wall it stands, and the next tick
+## takes both steps, sliding along it.
+func _rest_tick(delta: float) -> void:
+	_has_rested = true
+	_has_glided = not is_on_wall()
+	if _has_glided and (velocity.x != 0.0 or velocity.z != 0.0):
+		global_position += Vector3(velocity.x, 0.0, velocity.z) * delta * _arena_time_factor
+
+
+## The share of the way to where it faces that a unit turns in this tick.
+func _turn_share() -> float:
+	return 0.2 if _ticks_covered == 1 else 0.36
+
+
+## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not. After a
+## tick the unit stood still in, the step is that much longer.
 func _move_scaled(time_factor: float) -> void:
-	if time_factor >= 1.0:
+	var step := minf(time_factor, 1.0) * (1 if _has_glided else _ticks_covered)
+	_has_glided = false
+	if step == 1.0:
 		move_and_slide()
 		return
-	velocity *= time_factor
+	velocity *= step
 	move_and_slide()
-	if time_factor > 0.0:
-		velocity /= time_factor
+	if step > 0.0:
+		velocity /= step
 
 
 ## Animations follow arena time too. Only touches the player when the factor changed.
@@ -1831,10 +1909,11 @@ func _hit_charge_tower(tower: Tower) -> void:
 func _hit_charge_commander(commander: Node3D) -> void:
 	if TimeManager.game_time < _charge_hit_ready_at or not is_instance_valid(commander) or not commander.has_method(&"take_damage"):
 		return
-	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")) \
+	if commander.is_queued_for_deletion() or commander.get(&"is_dead") == true \
 			or (commander.has_method(&"is_in_town") and commander.is_in_town()):
 		return
-	if bool(commander.get(&"is_dodging")):
+	# Allies stand in the way too, and they have no dodge.
+	if commander.get(&"is_dodging") == true:
 		return
 	_charge_hit_ready_at = TimeManager.game_time + GameConfig.charge_commander_cooldown
 	var hit_direction := commander.global_position - global_position
@@ -1850,7 +1929,7 @@ func is_effect_warded() -> bool:
 
 ## Keeps every effect off the unit for the next seconds, and rids it of those already on it.
 func hold_effect_ward(seconds: float) -> void:
-	if is_dead or seconds <= 0.0:
+	if is_dead or seconds <= 0.0 or ward_off_left > 0.0:
 		return
 	if not is_effect_warded():
 		_shake_off_effects()
@@ -1892,6 +1971,73 @@ func apply_slow(pct: float, duration: float, damage_type: int = -1, source: Stri
 		return false
 	_slows[source] = {"pct": clampf(pct, 0.0, 1.0), "left": duration}
 	return true
+
+
+#region Answers of the commander's passive cards
+## Takes away what keeps hits or effects off the unit (invulnerable, a ward, an effect ward) and keeps new wards off
+## for seconds. True when there was something to take.
+func break_guard(seconds: float) -> bool:
+	if is_dead or seconds <= 0.0:
+		return false
+	var had := is_invulnerable() or has_ward or is_effect_warded()
+	if is_invulnerable():
+		_invuln_timer = 0.0
+		_set_model_flag(&"set_invulnerable", false)
+	if has_ward:
+		_spend_ward()
+	effect_ward_left = 0.0
+	ward_off_left = maxf(ward_off_left, seconds)
+	if had:
+		EventBus.enemy_guard_broken.emit(self)
+	return had
+
+
+## True while it throws itself at something: a charge, a pounce, a leap, a lit fuse. Override for a skill of its own.
+func is_lunging() -> bool:
+	return not is_dead and (rush_active or is_fuse_lit())
+
+
+## Stops a lunge where it is and freezes the unit for seconds when it can be frozen. True when a lunge was stopped.
+func break_lunge(seconds: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_effect_warded() or not is_lunging():
+		return false
+	_cut_lunge()
+	stun_immunity_timer = 0.0
+	apply_freeze(seconds)
+	return true
+
+
+## Ends the lunge itself. Override together with is_lunging.
+func _cut_lunge() -> void:
+	end_rush(false)
+	if is_fuse_lit():
+		_cancel_blast()
+
+
+## True while it casts or draws a long shot that can be cut short. Override.
+func is_channeling() -> bool:
+	return false
+
+
+## Cuts that short: it has to wait for the whole of its rest and start over. Override together with is_channeling.
+func interrupt_channel() -> void:
+	pass
+
+
+## True when the unit does something as it dies that burning its body takes away.
+func has_death_trick() -> bool:
+	return data != null and (data.revive_count > 0 or data.explode_on_death or data.explode_on_contact)
+
+
+## True while nothing can heal the unit.
+func is_heal_sealed() -> bool:
+	return health.heal_taken_mult <= 0.0
+
+
+## Brings a hidden unit into the open for good.
+func reveal() -> void:
+	has_struck = true
+#endregion
 
 
 ## Whether one of these sources slows it now.
@@ -1997,8 +2143,9 @@ func add_shock(limit: int, duration: float, stun: float) -> bool:
 ## second through take_damage as a DoT hit. A new hit only resets the time left, it does not add
 ## damage. Refused under the same rules as apply_slow. from_skill is the fire of a skill, which is no hit of the
 ## sword. typeless is a tower's fire, which no resisted type reduces; a weaker fire of another kind does not put it out.
+## cause names the ticks for the run statistics.
 func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0,
-		from_skill := false, typeless := false) -> bool:
+		from_skill := false, typeless := false, cause: StringName = &"") -> bool:
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
 	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
@@ -2014,10 +2161,18 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 	burn_damage_type = damage_type
 	burn_typeless = typeless
 	burn_dealt_mult = dealt_mult
+	_burn_cause = cause
 	burn_source = source if is_instance_valid(source) else null
 	_burn_from_commander = burn_source != null and burn_source.is_in_group(&"commander")
 	_burn_from_skill = from_skill
 	return true
+
+
+## Puts the fire out when one of causes lit it.
+func stop_burn_of(causes: Array[StringName]) -> void:
+	if burn_timer > 0.0 and _burn_cause in causes:
+		burn_timer = 0.0
+		_burn_clock = 0.0
 
 
 ## A cannon's laser fire: per_second damage for duration seconds, kept apart per cannon (cannon_id ->
@@ -2106,6 +2261,7 @@ func _burn_tick() -> void:
 	info.typeless = burn_typeless
 	info.hit_by_commander = info.hit_by_commander or _burn_from_commander
 	info.is_weapon_effect = true
+	info.cause = _burn_cause
 	info.is_skill = _burn_from_skill
 	take_damage(info)
 
@@ -2114,6 +2270,7 @@ func _update_timers(delta: float) -> void:
 	life_timer += delta
 
 	effect_ward_left = maxf(0.0, effect_ward_left - delta)
+	ward_off_left = maxf(0.0, ward_off_left - delta)
 	_tick_status(delta)
 
 	_progress_timer -= delta
@@ -2170,11 +2327,7 @@ func _update_state(delta: float) -> void:
 	match current_state:
 		Enums.EnemyState.SPAWN:
 			spawn_grace_timer += delta
-			var exited_zone: bool = (global_position.x < _spawn_zone_min_x)
-			if is_instance_valid(spawn_zone_area):
-				exited_zone = not WaveManager.is_in_zone(spawn_zone_area, global_position)
-			var expired: bool = (spawn_grace_timer >= GameConfig.spawn_grace_max_time)
-			if exited_zone or expired:
+			if spawn_grace_timer >= GameConfig.spawn_grace_time:
 				spawn_grace = false
 				is_in_spawn_zone = false
 				change_state(Enums.EnemyState.FRENZY if is_frenzied else Enums.EnemyState.ADVANCE)
@@ -2440,7 +2593,7 @@ func _turn_to_attack_target() -> void:
 	var look_dir := _get_attack_point(current_target) - global_position
 	look_dir.y = 0.0
 	if look_dir.length_squared() > 0.001:
-		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), 0.2)
+		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), _turn_share())
 
 
 ## Degrees between the unit's facing and the point it swings at (0 when it stands on it).
@@ -2595,7 +2748,7 @@ func _move_towards_direction(dir: Vector3) -> void:
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -2637,8 +2790,8 @@ func _update_navigation_movement(_delta: float) -> void:
  
 	# Stop if navigation agent finished and enemy reached the target distance
 	if nav.is_navigation_finished() and dist_to_dest <= nav.target_desired_distance:
-		velocity.x = move_toward(velocity.x, 0.0, 1.0)
-		velocity.z = move_toward(velocity.z, 0.0, 1.0)
+		velocity.x = move_toward(velocity.x, 0.0, _ticks_covered)
+		velocity.z = move_toward(velocity.z, 0.0, _ticks_covered)
 		return
  
 	var next_path_pos := nav.get_next_path_position()
@@ -2662,7 +2815,7 @@ func _update_navigation_movement(_delta: float) -> void:
 		velocity.z = move_dir.z * move_speed
  
 		var target_yaw := atan2(move_dir.x, move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+		rotation.y = lerp_angle(rotation.y, target_yaw, _turn_share())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -3194,7 +3347,9 @@ func _release_slot_if_knocked_out() -> void:
 		_release_melee_slot()
 
 func _release_melee_slot() -> void:
-	nav.target_desired_distance = data.attack_range if data else 1.0
+	# A unit born in the frame it goes is not ready yet.
+	if nav != null:
+		nav.target_desired_distance = data.attack_range if data else 1.0
 	if current_target != null and is_instance_valid(current_target) and current_target.has_method(&"release_melee_slot"):
 		current_target.release_melee_slot(self)
  
@@ -3300,6 +3455,7 @@ func _is_skipped_full_target(t: Node3D) -> bool:
 ## Walking states hand their velocity to the NavAgent and move with the safe velocity it
 ## returns (one physics frame later). Standing, attacking and knockback keep their own velocity.
 func _apply_avoidance(delta: float) -> void:
+	_rest_avoidance(delta)
 	if not nav.avoidance_enabled:
 		return
 	if _following_charge_lane or _steers_without_avoidance():
@@ -3341,6 +3497,29 @@ func _apply_avoidance(delta: float) -> void:
 		velocity.z = _safe_velocity.z
 
 
+## Turns avoidance off while nothing to steer around is near, and on again in good time. Bosses keep theirs, and a
+## unit whose avoidance someone else turned off is left as it is.
+func _rest_avoidance(delta: float) -> void:
+	if is_boss() or not (nav.avoidance_enabled or _avoidance_rests):
+		return
+	_avoidance_look -= delta
+	if _avoidance_look > 0.0:
+		return
+	_avoidance_look = AVOIDANCE_LOOK_INTERVAL
+	# What it may walk until it looks again, with room to turn aside.
+	var reach := nav.radius + AVOIDANCE_MARGIN + _move_speed() * AVOIDANCE_LOOK_INTERVAL * 2.0
+	var rests := not NearObstacles.any_near(nav.get_navigation_map(), global_position, reach)
+	if rests == _avoidance_rests:
+		return
+	_avoidance_rests = rests
+	nav.avoidance_enabled = not rests
+	# The answer still held is an old one, and nothing blocks a unit in the open.
+	_has_safe_velocity = false
+	_stall_time = 0.0
+	_sidestep_sign = 0.0
+	_sidestep_flip_at = 1.0
+
+
 ## True while the unit walks its last metres without avoidance (see BossEnemy).
 func _steers_without_avoidance() -> bool:
 	return false
@@ -3363,6 +3542,8 @@ func _pick_sidestep(left: Vector3, to_dest: Vector3) -> float:
 
 
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	if _avoidance_rests:
+		return
 	_safe_velocity = safe_velocity
 	_has_safe_velocity = true
 
@@ -3410,6 +3591,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if is_ally and BattleSide.is_hero_side(info.source):
 		return 0
 	_credit_ally_hit(info)
+	if info.guard_break > 0.0:
+		break_guard(info.guard_break)
  
 	# Burn ticks are not fresh hits: they neither turn the unit nor keep its chase going.
 	if not is_ally and not info.is_dot and BattleSide.is_hero_side(info.source):
@@ -3669,9 +3852,7 @@ func _take_poise_hit(info: DamageInfo) -> bool:
 		poise_left = maxi(0, poise_left - info.poise_damage)
 		if poise_left > 0:
 			return false
-		poise_break_timer = GameConfig.enemy_poise_break_time
-		if _markers != null:
-			_markers.set_poise_broken(true)
+		_begin_poise_break()
 	var dir := info.hit_direction
 	dir.y = 0.0
 	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
@@ -3681,6 +3862,29 @@ func _take_poise_hit(info: DamageInfo) -> bool:
 	var distance := info.sword_knockback
 	# Light units (those with a sword nudge) keep their clip: the break only cuts the swing and slides.
 	if data != null and data.sword_nudge > 0.0:
+		_poise_slide_back(away, distance)
+	else:
+		_poise_push_back(away, distance)
+	return true
+
+
+func _begin_poise_break() -> void:
+	poise_left = 0
+	poise_break_timer = GameConfig.enemy_poise_break_time
+	if _markers != null:
+		_markers.set_poise_broken(true)
+
+
+## Breaks the unit's poise at once, whatever is left of it, and pushes it distance metres along direction. Refused for
+## a unit without poise (a boss), a dead or warded one, and one a skill holds steady.
+func break_poise(direction: Vector3, distance: float) -> bool:
+	if max_poise() <= 0 or is_dead or is_reviving or spawn_grace or is_effect_warded() or _holds_its_siege():
+		return false
+	if not is_poise_broken():
+		_begin_poise_break()
+	direction.y = 0.0
+	var away := direction.normalized() if direction.length_squared() > 0.001 else -_facing()
+	if data.sword_nudge > 0.0:
 		_poise_slide_back(away, distance)
 	else:
 		_poise_push_back(away, distance)
@@ -3738,9 +3942,9 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 
 ## Stuns the unit for duration game seconds (at most enemy_stun_max_time): it stops where it is and
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
-## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
+## be stunned for enemy_stun_immunity_time. Refused for bosses and dead, reviving or spawning units.
 func apply_stun(duration: float) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
+	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
 		return false
 	if stun_immunity_timer > 0.0:
 		return false
@@ -3920,6 +4124,13 @@ func _tick_freeze(delta: float) -> void:
 		_set_frozen_look(false)
 
 
+## Ends a freeze at once.
+func _thaw() -> void:
+	if frozen_timer > 0.0:
+		frozen_timer = 0.0
+		_set_frozen_look(false)
+
+
 ## Pauses or resumes the animation and puts the ice on or takes it off the body (UnitMarkers.lay_ice).
 func _set_frozen_look(on: bool) -> void:
 	_update_anim_speed()
@@ -4003,6 +4214,8 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	# The hit that takes HP to 0 names the killer; true damage is scripted, not a kill.
 	if info != null and not info.is_true:
 		killer_source = &"HERO" if info.is_from_commander() else &"TOWER"
+		if info.is_from_commander() and not is_boss() and PassiveRunner.cleanses_dead(get_tree() if is_inside_tree() else null):
+			cleansed = true
 	# A unit about to revive is not killed yet.
 	if info == null or info.is_true or _will_revive():
 		return
@@ -4116,9 +4329,7 @@ func shake_off_effects() -> void:
 	wound_pct = 0.0
 	wound_timer = 0.0
 	burn_timer = 0.0
-	if frozen_timer > 0.0:
-		frozen_timer = 0.0
-		_set_frozen_look(false)
+	_thaw()
 	_hide_stun_halo()
 	if is_poise_broken():
 		_end_poise_break()
@@ -4169,7 +4380,7 @@ func _on_died() -> void:
 
 	# A Captain killed still blows up where it fell; a lit Suicide Squad killed does not.
 	_cancel_blast()
-	if data != null and data.explode_on_death:
+	if data != null and data.explode_on_death and not cleansed:
 		_schedule_death_blast()
 	else:
 		_set_model_flag(&"set_fuse", false)
@@ -4220,8 +4431,8 @@ func _grant_kill_rewards() -> void:
 
 ## enemy_died for a unit gone without a kill: a self-destruct, a cull, a victory removal.
 func _emit_died_without_reward() -> void:
-	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, global_position,
-			&"OTHER", false, false)
+	var at := global_position if is_inside_tree() else position
+	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, at, &"OTHER", false, false)
 
 
 ## Gold this unit pays on death with the last-hit share, at the wave it spawned in, before the

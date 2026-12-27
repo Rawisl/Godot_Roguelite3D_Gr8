@@ -59,23 +59,26 @@ func _test_conversion() -> void:
 	var lit := ember.get_active_material(0) as ShaderMaterial
 	assert_true(lit != null and lit.shader.resource_path.ends_with("unshaded_dither.gdshader")
 		and lit.get_shader_parameter(&"albedo_color") == Color(1, 0.4, 0.1), "an unshaded glow stays unshaded and keeps its colour")
-	assert_true(DitherFade.new() != null and DitherFade._is_dither(lit), "the unshaded dither version can still fade")
+	assert_true(DitherFade.can_fade(lit), "the unshaded dither version can still fade")
 	var made := a.get_active_material(0) as ShaderMaterial
-	assert_true(made != null and made.shader.resource_path.ends_with("toon_dither.gdshader"),
-		"a plain material becomes a toon_dither one")
+	assert_true(made != null and made.shader == TOON and DitherFade.can_fade(made),
+		"a plain material becomes a toon one, drawn solid, that can fade")
 	assert_true(made != null and made.get_shader_parameter(&"albedo_color") == Color(0.2, 0.4, 0.6),
 		"the colour of the plain material is kept")
 	assert_true(a.get_active_material(0) == b.get_active_material(0), "meshes that shared a material still share the copy")
 	var toon_made := c.get_active_material(0) as ShaderMaterial
-	assert_true(toon_made != null and toon_made.shader.resource_path.ends_with("toon_dither.gdshader")
+	assert_true(toon_made != null and toon_made != STONE and toon_made.shader == TOON and DitherFade.can_fade(toon_made)
 			and toon_made.get_shader_parameter(&"albedo_color") == STONE.get_shader_parameter(&"albedo_color"),
-		"a toon material becomes toon_dither with its own parameters")
+		"a toon material becomes a copy that can fade, with its own parameters")
 	assert_true(STONE.shader == TOON, "the shared toon material itself is not touched")
 	assert_true(is_equal_approx(float(a.get_meta(OcclusionManager.ALPHA_META)), holder.occluded_alpha),
 		"each mesh carries the wall's own fade alpha")
 	DitherFade.set_alpha(a, 0.2)
 	assert_true(is_equal_approx(DitherFade.get_alpha(a), 0.2), "a converted mesh fades")
+	assert_true((a.get_active_material(0) as ShaderMaterial).shader.resource_path.ends_with("toon_dither.gdshader"),
+		"it takes the shader that can discard only while it fades")
 	DitherFade.set_alpha(a, 1.0)
+	assert_true(a.get_active_material(0) == made, "at full opacity it is drawn solid again")
 	holder.queue_free()
 
 
@@ -150,6 +153,15 @@ func _test_shadow_zone() -> void:
 	commander.add_to_group(&"commander")
 	world.add_child(commander)
 	commander.global_position = Vector3(60.0, 0.0, 30.0)
+	# A wall slot far along the wall: its block hides nobody by itself.
+	var slot := WallSlot.new()
+	slot.add_to_group(&"slot")
+	world.add_child(slot)
+	slot.global_position = Vector3(-2.0, 4.0, 60.0)
+	var tower := (load("res://contents/assets/towers/arrow_tower_model.tscn") as PackedScene).instantiate() as Node3D
+	slot.add_child(tower)
+	var plinths := (load("res://levels/arena_blockout/wall_slot_plinths.gd") as GDScript).new() as Node3D
+	world.add_child(plinths)
 	var enemy := Node3D.new()
 	enemy.add_to_group(&"enemy")
 	world.add_child(enemy)
@@ -167,11 +179,26 @@ func _test_shadow_zone() -> void:
 		"an enemy standing in the wall's shadow fades it, with the commander far away (lowest %.2f)" % _lowest_alpha(model))
 	assert_true(_highest_alpha(model) < 0.35,
 		"the whole fortress fades together, battlements included, none left solid (highest %.2f)" % _highest_alpha(model))
+	assert_true(is_equal_approx(_highest_alpha(tower), manager.follower_alpha),
+		"the tower on the slot fades along, a little less (%.2f)" % _highest_alpha(tower))
+	manager.set_hover_target(tower)
+	for i in 40:
+		await get_tree().process_frame
+	assert_true(is_equal_approx(_highest_alpha(tower), manager.follower_alpha), "a hovered one too")
+	manager.set_hover_target(null)
+	assert_true(plinths.get_child_count() == 1 and _highest_alpha(plinths) < 0.35,
+		"the blocks under the wall slots fade with it (%.2f)" % _highest_alpha(plinths))
 	enemy.global_position = Vector3(20.0, 0.0, 0.0)
 	for i in 60:
 		await get_tree().process_frame
 	assert_true(_lowest_alpha(model) > 0.99, "the wall is solid again when the enemy leaves the shadow")
+	assert_true(_lowest_alpha(plinths) > 0.99 and _lowest_alpha(tower) > 0.99, "and so are the blocks and the tower")
 	world.queue_free()
+
+
+## Stands in for a build slot on the wall.
+class WallSlot extends Node3D:
+	var zone := Enums.SlotZone.WALL
 
 
 func _highest_alpha(model: Node) -> float:

@@ -141,6 +141,7 @@ const SECTIONS: Array[Dictionary] = [
 		"title": &"credits.section.tools",
 		"entries": [
 			{"name": "Godot Engine", "by": "Juan Linietsky, Ariel Manzur and contributors", "licence": "MIT", "url": "https://godotengine.org/license"},
+			{"name": "Dialogue Manager 4.2.0", "by": "Nathan Hoad and contributors", "licence": "MIT", "url": "https://github.com/nathanhoad/godot_dialogue_manager", "source": ["addons/dialogue_manager"]},
 			{"name": "Blender", "by": "Blender Foundation"},
 		],
 	},
