@@ -88,7 +88,7 @@ func _process(_delta: float) -> void:
 func _set_apart(apart: bool) -> void:
 	_apart = apart
 	_sheet.visible = apart
-	_hud.custom_viewport = _view if apart else null
+	_hud.custom_viewport = _view if apart else get_tree().root
 	for path in FOLLOWING:
 		var item := _hud.get_node_or_null(path) as CanvasItem
 		if item != null:
@@ -100,7 +100,7 @@ func _set_apart(apart: bool) -> void:
 func _drop() -> void:
 	set_process(false)
 	if is_instance_valid(_hud) and _apart:
-		_hud.custom_viewport = null
+		_hud.custom_viewport = get_tree().root
 	_apart = false
 	_hud = null
 	for node: Node in [_view, _sheet, _under]:

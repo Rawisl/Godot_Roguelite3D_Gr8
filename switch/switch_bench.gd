@@ -8,8 +8,8 @@ const SCREENS := {"main.tscn": 1.0}
 ## Enemies up from which on it is a fight worth measuring.
 const CROWD := 12
 const ASKED := "user://do_toc_do"
-const SETTLE := 0.35
-const SECONDS := 1.6
+const SETTLE := 0.25
+const SECONDS := 0.9
 
 var _seen := {}
 var _open := ""
