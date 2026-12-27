@@ -9,7 +9,8 @@ extends Node
 ## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and the files of
 ## a boss one boss ahead: the first boss behind that card, each next one while the intro before it holds still. Where the
 ## engine can compile for a hidden view while the game goes on (the patched Web template), the next boss is drawn during
-## the waves instead and no wait grows for it.
+## the waves instead and no wait grows for it. Off the web all its bosses are drawn behind that card, so no intro is held:
+## the shaders are kept on disk there, and only the first launch waits long for them.
 
 ## A part was drawn; for tests.
 signal part_drawn(part: ShaderWarmupList)
@@ -87,6 +88,10 @@ func on_map_opened() -> void:
 		return
 	_sort_files(run)
 	await _draw_new(_opening)
+	if _opens_with_every_boss():
+		for id in _boss_lists:
+			await _draw_boss(id)
+		return
 	var first := _boss_after(maxi(_waves_cleared(), 0))
 	if _compiles_ahead():
 		_draw_ahead(first)
@@ -186,6 +191,10 @@ func _boss_after(wave: int) -> StringName:
 ## Whether shaders of a hidden view can compile while the game is in use.
 func _compiles_ahead() -> bool:
 	return WarmupView.compiles_hidden_views()
+
+
+func _opens_with_every_boss() -> bool:
+	return not OS.has_feature("web")
 
 
 ## Draws one part in the hidden view; false when the run scene went away first or the part drew nothing for part_timeout.
