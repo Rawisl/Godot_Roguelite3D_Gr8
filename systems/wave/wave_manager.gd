@@ -141,9 +141,6 @@ const TIME_EPSILON := 0.0001
 
 var _victory_handled: bool = false
 var _waiting_victory_continue: bool = false
-## True from the start of the survival challenge: the waves are over, the units on the map belong to
-## the challenge and their deaths do not count against any wave.
-var survival_active: bool = false
 var _wave_clear_pending: bool = false
 
 var _fallback_current_wave: int = 1
@@ -2483,8 +2480,6 @@ func forget_unit(enemy: Enemy) -> void:
 func _on_enemy_died(enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
 	if killer != &"OTHER" and enemy_scenes.has(enemy_type) and not _beaten_kinds.has(enemy_type):
 		_beaten_kinds.append(enemy_type)
-	if survival_active:
-		return
 	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()
@@ -2651,17 +2646,14 @@ func _end_won_run() -> void:
 	if enable_winning_outro:
 		await _see_the_win()
 	var rs := _get_run_state()
-	if rs != null and _mode().has_survival_challenge:
-		_begin_survival_challenge()
-		return
 	if rs != null:
 		rs.end_run(GameState.VICTORY)
 
 
 ## For the debug tools: the victory wave counts as cleared and the win is announced as if its boss had
-## just fallen, so a campaign run goes on to the survival challenge. The winning film is skipped.
+## just fallen. The winning film is skipped.
 func debug_win_run() -> void:
-	if _victory_handled or survival_active:
+	if _victory_handled:
 		return
 	_clear_spawn_queue()
 	_remove_leftover_units()
@@ -2677,55 +2669,6 @@ func debug_win_run() -> void:
 	enable_winning_outro = false
 	_announce_victory()
 	enable_winning_outro = film
-
-
-## The run goes on as the survival challenge; it ends the run itself.
-func _begin_survival_challenge() -> void:
-	survival_active = true
-	_clear_spawn_queue()
-	var challenge := SurvivalChallenge.new()
-	challenge.name = "SurvivalChallenge"
-	add_child(challenge)
-	challenge.begin(self)
-
-
-## One unit of the survival challenge, out of a random lane, with the numbers of the last scripted wave
-## times the given factors. It goes for the commander only, pays nothing and is not counted by any wave.
-func spawn_challenge_unit(scene: PackedScene, hp_factor: float, damage_factor: float, speed_factor: float,
-		intercept_bias: float = 0.0) -> Enemy:
-	var enemy := scene.instantiate() as Enemy if scene != null else null
-	if enemy == null:
-		return null
-	var wave := GameConfig.victory_wave
-	# Every lane of the arena, not only the ones the last wave used.
-	var zone: Area3D = null
-	if not _spawn_zones.is_empty():
-		zone = _spawn_zones[randi() % _spawn_zones.size()]
-	enemy.position = _random_point_in_zone(zone)
-	enemy.spawn_grace = true
-	enemy.is_in_spawn_zone = true
-	enemy.spawn_zone_area = zone
-	enemy.lane_path = get_zone_lane_curve(zone)
-	var mults := get_wave_mults(wave)
-	enemy.apply_wave_scale(mults.x * hp_factor * _mode().enemy_hp_mult, mults.y * damage_factor,
-			mults.z * speed_factor, wave, _scale_config())
-	enemy.chase_commander_only = true
-	enemy.challenge_speed_factor = speed_factor
-	enemy.intercept_bias = intercept_bias
-	enemy.reward_scale = Vector4.ZERO
-	enemy.add_to_group(&"challenge_unit")
-	if enemy_container != null and is_instance_valid(enemy_container):
-		enemy_container.add_child(enemy)
-	else:
-		add_child(enemy)
-	EventBus.enemy_spawned.emit(enemy)
-	return enemy
-
-
-## The scene of a unit type chosen at random for the challenge.
-func random_challenge_scene(rng: RandomNumberGenerator) -> PackedScene:
-	var ids := enemy_scenes.keys()
-	return enemy_scenes[ids[rng.randi_range(0, ids.size() - 1)]]
 
 
 ## Loaded here, so a scene without the film does not pull its models in.

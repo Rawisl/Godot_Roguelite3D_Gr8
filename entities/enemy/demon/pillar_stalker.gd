@@ -316,11 +316,18 @@ func _come_down(foot: Vector3) -> void:
 	_snap_to_navmesh()
 
 
+func pull_down() -> bool:
+	if is_dead or not is_perched():
+		return false
+	_come_down(_foot_of(_pillar))
+	_climb_rest_left = demon().climb_rest
+	return true
+
+
 ## A stun from a skill takes it off the pillar too.
 func change_state(new_state: Enums.EnemyState) -> void:
-	if is_perched() and new_state == Enums.EnemyState.STAGGER:
-		_come_down(_foot_of(_pillar))
-		_climb_rest_left = demon().climb_rest
+	if new_state == Enums.EnemyState.STAGGER:
+		pull_down()
 	super(new_state)
 	if new_state != Enums.EnemyState.ATTACK:
 		_drop_aim()

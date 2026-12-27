@@ -36,6 +36,8 @@ var _intro_id := 0
 var _intro_running := false
 var _intro_rests: Dictionary[Control, Vector2] = {}
 var _intro_tweens: Array[Tween] = []
+## Counts the fake victories and the runs, so one that waits for the skill wheel is dropped with its run.
+var _fake_id := 0
 ## Shown but not opened yet: the HUD was hidden when the victory came.
 var _open_pending := false
 
@@ -78,6 +80,7 @@ func _ready() -> void:
 
 
 func _on_run_started() -> void:
+	_fake_id += 1
 	_open_pending = false
 	_was_fake = false
 	_finish_intro()
@@ -104,10 +107,22 @@ func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
 
 
 ## The last wave's victory before the hidden boss: it looks the same, but closing it starts the glitch.
+## The skill wheel of the last boss comes first.
 func _on_hidden_victory_shown(stats: Dictionary) -> void:
+	_fake_id += 1
+	var id := _fake_id
+	while _is_wheel_ahead():
+		await get_tree().process_frame
+		if not is_inside_tree() or id != _fake_id:
+			return
 	_fake = true
 	_was_fake = true
 	show_stats(stats)
+
+
+func _is_wheel_ahead() -> bool:
+	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
+	return wheel != null and (wheel.is_waiting() or wheel.is_open())
 
 
 ## Kept apart from the signal so the test scene can draw it without a run.

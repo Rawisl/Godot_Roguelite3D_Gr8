@@ -1,0 +1,157 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/upgrade_card.gd" id="1_card"]
+[ext_resource type="Script" path="res://ui/screens/tier_badge.gd" id="2_badge"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="3_font"]
+[ext_resource type="Script" path="res://ui/screens/upgrade_ping.gd" id="4_ping"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/upgrade_icon.svg" id="5_arrow"]
+
+[sub_resource type="StyleBoxFlat" id="arrow_disc"]
+bg_color = Color(0.94, 0.64, 0.23, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.1137, 0.0627, 0.0392, 1)
+corner_radius_top_left = 27
+corner_radius_top_right = 27
+corner_radius_bottom_right = 27
+corner_radius_bottom_left = 27
+
+[node name="UpgradeCard" type="Button"]
+custom_minimum_size = Vector2(300, 392)
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+script = ExtResource("1_card")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 24
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Margin/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="Control" parent="Margin/Box/Icon"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -52.0
+offset_right = 16.0
+offset_bottom = 10.0
+mouse_filter = 2
+script = ExtResource("2_badge")
+
+[node name="Name" type="Label" parent="Margin/Box" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(256, 66)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/line_spacing = -2
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Level" type="Label" parent="Margin/Box" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Margin/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ChestBar"
+show_percentage = false
+
+[node name="Count" type="Label" parent="Margin/Box/Bar" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrow" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = -14.0
+offset_right = 14.0
+offset_bottom = 40.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("arrow_disc")
+
+[node name="Picture" type="TextureRect" parent="Arrow"]
+modulate = Color(0.1137, 0.0627, 0.0392, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Ping" type="Control" parent="Arrow"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_ping")

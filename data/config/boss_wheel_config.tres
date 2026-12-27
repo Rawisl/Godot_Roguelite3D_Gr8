@@ -4,9 +4,16 @@
 
 [resource]
 script = ExtResource("1_cfg")
-cards_by_boss = Dictionary[int, PackedStringArray]({
-1: PackedStringArray("arcane_lance:A", "star_shower:A", "triple_dash:A", "blade_rain:A", "spirit_line:A", "spirit_shield:A"),
-2: PackedStringArray("soul_lantern:S", "gravity_well:S", "nine_tails:S", "blood_pact:A", "blade_tempest:A", "vortex_pull:A", "mirror_array:A", "gravity_well:A")
+tier_chances = Dictionary[int, PackedFloat32Array]({
+3: PackedFloat32Array(0, 100, 0, 0),
+6: PackedFloat32Array(0, 30, 70, 0),
+11: PackedFloat32Array(0, 0, 60, 40),
+15: PackedFloat32Array(0, 0, 1, 99)
 })
-mixed_s_chance = 0.3
-shards = 1
+tier_shown = Dictionary[int, PackedFloat32Array]({
+3: PackedFloat32Array(0, 84, 15, 1),
+6: PackedFloat32Array(0, 40, 50, 10),
+11: PackedFloat32Array(0, 10, 50, 40),
+15: PackedFloat32Array(0, 5, 25, 70)
+})
+unowned_chance = 0.7

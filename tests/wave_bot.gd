@@ -44,6 +44,8 @@ extends "res://tests/cheat_main.gd"
 ##   swaps the lowest tier skill of that group for a higher tier card of the offer; when no card of the
 ##   offer is worth buying at any price and no swap waits, it rerolls once while it can still pay a
 ##   card afterwards;
+## - it takes the skill a boss's wheel gives: into the open slot, else over its lowest tier skill when the won
+##   card is of a higher tier;
 ## - under REPAIR_AT of the Fortress health it walks back and uses the emergency repair; inside the
 ##   quarter under FULL_REPAIR_AT it buys the full repair.
 ## With a window (no --headless) the run goes on when the window loses focus; Esc still pauses it.
@@ -169,6 +171,9 @@ var _deaths := 0
 var _potions_bought := 0
 var _potions_used := 0
 var _swaps := 0
+## Cards the boss wheels gave, and how many of them went into a slot.
+var _wheel_cards: Array[String] = []
+var _wheel_taken := 0
 var _repairs := 0
 var _full_repairs := 0
 ## Walk progress, to notice a commander that cannot get anywhere.
@@ -269,6 +274,7 @@ func _ready() -> void:
 		_add_to_wave(&"deaths", 1))
 	EventBus.xp_gained.connect(func(amount: float, _cmd: bool) -> void: _add_to_wave(&"xp_gained", amount))
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph)
+	EventBus.boss_wheel_opened.connect(_on_boss_wheel_opened, CONNECT_DEFERRED)
 
 
 func _start_run() -> void:
@@ -819,7 +825,7 @@ func _reroll_if_stuck(gold_manager: GoldManager) -> void:
 		return
 	var price: int = service.call(&"get_reroll_price")
 	var config := service.get(&"config") as RewardConfig
-	var cheapest_card: int = config.card_price(RewardConfig.Tier.C) if config != null else 0
+	var cheapest_card: int = config.card_price(RewardConfig.Tier.C, SkillData.Kind.STAT) if config != null else 0
 	if price + cheapest_card > gold_manager.gold - _potion_reserve():
 		return
 	if OS.has_environment("BOT_TRACE"):
@@ -875,6 +881,20 @@ func _swap_target() -> Dictionary:
 		if int(card.get("tier", 0)) > state.get_tier(group[slot]):
 			best = {"card": card, "slot": slot}
 	return best
+
+
+## The wheel waits for the player: the bot leaves it at once and tells it where the won skill goes.
+func _on_boss_wheel_opened(_cards: Array[StringName], result: Dictionary) -> void:
+	var slot: int = result.get("slot", -1)
+	var state := _skill_state()
+	if slot == -1 and state != null and not result.get("held", []).is_empty():
+		var lowest := _lowest_tier_slot(state, state.active)
+		if state.get_tier(state.active[lowest]) < int(result["tier"]):
+			slot = lowest
+	_wheel_cards.append(String(result["card"]))
+	_wheel_taken += int(slot != -1)
+	for screen: BossWheelScreen in find_children("*", "BossWheelScreen", true, false):
+		screen.close_with(slot)
 
 
 func _lowest_tier_slot(state: RunSkillState, group: Array[StringName]) -> int:
@@ -1197,7 +1217,7 @@ func _finish(result: StringName) -> void:
 		"skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,
 		"cards_bought": _cards_bought, "card_gold": _card_gold, "town_exits": _town_exits,
 		"dodges": _dodge_count, "deaths": _deaths, "potions_bought": _potions_bought, "potions_used": _potions_used,
-		"swaps": _swaps, "rerolls": _rerolls, "repairs": _repairs, "full_repairs": _full_repairs, "unsticks": _unsticks,
+		"swaps": _swaps, "wheel_cards": _wheel_cards, "wheel_taken": _wheel_taken, "rerolls": _rerolls, "repairs": _repairs, "full_repairs": _full_repairs, "unsticks": _unsticks,
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
 		"waves": _bot_rows(run),

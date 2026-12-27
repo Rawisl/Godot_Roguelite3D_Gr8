@@ -76,9 +76,8 @@ const HELD_SKILLS := {
 	&"blade_rain": BladeRainSkill.LIFT_TIME,
 }
 ## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
-## leaves its effect playing. Star Shower is told of the
-## cut so that it stops marking; the stars it has marked still fall.
-const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade", &"star_shower"]
+## leaves its effect playing.
+const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade"]
 ## Triple Dash clips, one per dash. The first two are played so the blade passes in front
 ## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
 ## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
@@ -115,7 +114,7 @@ const CAST_SKILLS := {
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"ice_lotus": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
-	# The hand goes up and stays up while the stars are marked; a dodge, a stun or death ends the marking.
+	# The hand goes up and stays up for the cast; a stun ends the marking, a dodge lets every star fall.
 	&"star_shower": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": StarShowerSkill.CAST_TIME},
 	&"lightning_strike": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	&"torrent": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
@@ -302,6 +301,8 @@ var _battle_cry_zone: BattleCryZone
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
 ## share of incoming damage it still takes; no knockback meanwhile.
 var _skill_guard_left: float = 0.0
+## Game seconds left of grant_iframe.
+var _iframe_left: float = 0.0
 var _skill_guard_taken: float = 1.0
 ## Seconds the spinning loop keeps playing for a skill that spins on (Blade Tempest).
 var _spin_loop_left: float = 0.0
@@ -447,9 +448,7 @@ func get_stat(stat_key: StringName, fallback: float) -> float:
 
 
 func _on_stat_card_applied(_card_id: StringName) -> void:
-	var new_max := stat_block.get_max_hp()
-	if new_max != health.max_hp:
-		health.set_max_hp(new_max, true)
+	_sync_max_hp()
 
 
 func _on_progression_reset() -> void:
@@ -460,9 +459,14 @@ func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
 		return
 	apply_level_modifiers(stat_block, level)
+	_sync_max_hp()
+
+
+## Takes max HP from the stat block. A living commander is healed by exactly the amount it grew.
+func _sync_max_hp() -> void:
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
-		health.set_max_hp(new_max)
+		health.set_max_hp(new_max, true)
 
 
 func apply_level_modifiers(block: StatBlock, level: int) -> void:
@@ -614,9 +618,15 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## True while a dodge, a skill with iframes or a leaping last blow is running: nothing but TRUE damage lands.
+## True while a dodge, a skill with iframes, a leaping last blow or a granted moment (grant_iframe) is running: nothing but
+## TRUE damage lands.
 func has_iframe() -> bool:
-	return is_dodging or _cast_iframe or _is_leaping()
+	return is_dodging or _cast_iframe or _iframe_left > 0.0 or _is_leaping()
+
+
+## Nothing but TRUE damage lands for seconds of game time (a parry). A longer one still running stays.
+func grant_iframe(seconds: float) -> void:
+	_iframe_left = maxf(_iframe_left, seconds)
 
 
 ## A last blow whose clip leaps (take_off) is still on its way to the ground.
@@ -970,6 +980,7 @@ func _physics_in_town(camera: Camera3D, delta: float) -> void:
 
 
 func _update_cooldowns_and_timers(delta: float) -> void:
+	_iframe_left = maxf(0.0, _iframe_left - delta)
 	if _skill_guard_left > 0.0:
 		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
 	if _ward_left > 0:
