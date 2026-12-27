@@ -11,8 +11,8 @@ const FRIENDS: Array[Array] = [
 const FRIEND_CREAM := Color(1.0, 0.84, 0.60)
 const SOUL_ICE := Color(0.36, 0.80, 1.0)
 
-## Microseconds of a frame after which a slow build waits for the next.
-const SLICE := 4000
+## Parts that a slow build does in one frame.
+const PARTS_A_FRAME := 2
 ## Steps of the film that _keep_apart goes through at a time.
 const APART_AT_ONCE := 10
 
@@ -37,22 +37,22 @@ func _parts() -> Array[Callable]:
 	return []
 
 
-## Builds the stage; slowly, only as much a frame as SLICE allows, so that what goes on meanwhile does not stop for it.
+## Builds the stage; slowly, only a few parts a frame, so that what goes on meanwhile does not stop for it.
 ## Asked for at once while it is being built slowly, it is finished at once.
 func build(slowly := false) -> void:
 	if not _begun:
 		_begun = true
 		_left = _parts()
 		_left.reverse()
-	var began := Time.get_ticks_usec()
+	var done := 0
 	while not _left.is_empty():
 		(_left.pop_back() as Callable).call()
 		_added.reverse()
 		_left.append_array(_added)
 		_added.clear()
-		if slowly and Time.get_ticks_usec() - began >= SLICE:
+		done += 1
+		if slowly and done % PARTS_A_FRAME == 0:
 			await get_tree().process_frame
-			began = Time.get_ticks_usec()
 	built = true
 
 
