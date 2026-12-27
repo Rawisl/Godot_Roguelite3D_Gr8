@@ -4,7 +4,7 @@ extends Node
 ## sets up; the few edits that need the game's own files are listed there. Does nothing without the "switch" feature.
 
 const PARTS: Array[String] = ["res://switch/switch_log.gd", "res://switch/switch_bench.gd", "res://switch/switch_light_map.gd",
-	"res://switch/switch_cuts.gd"]
+	"res://switch/switch_cuts.gd", "res://switch/switch_hud.gd"]
 const MENU_ROOM := "res://levels/menu_room/menu_room.tscn"
 
 ## The console's buttons beside each action's keys: a button, or an axis with its direction.

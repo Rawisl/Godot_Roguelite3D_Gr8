@@ -83,6 +83,14 @@ func _run(id: String, scene: Node) -> void:
 		_say(id, "sub views off (%d)" % subs.size(), await _measure(), base)
 		for i in subs.size():
 			subs[i].render_target_update_mode = modes[i]
+	var hud_picture := get_node_or_null(^"../SwitchHud")
+	if hud_picture != null:
+		hud_picture.set(&"on", false)
+		_say(id, "hud drawn every frame", await _measure(), base)
+		hud_picture.set(&"on", true)
+	for layer: CanvasLayer in scene.find_children("*", "CanvasLayer", true, false):
+		if layer.visible and layer.get_child_count() > 0:
+			await _hidden(id, "layer %s" % scene.get_path_to(layer), [layer], base)
 	await _hidden(id, "2d layers off", scene.find_children("*", "CanvasLayer", true, false), base)
 	var hud := scene.get_node_or_null(^"Hud/Root")
 	if hud != null:
