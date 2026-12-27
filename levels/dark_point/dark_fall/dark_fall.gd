@@ -6,6 +6,10 @@ extends CanvasLayer
 ## Esc, Space or Enter, goes to the end.
 
 const ShardMeshes := preload("res://levels/dark_point/dark_fall/shard_meshes.gd")
+## The model the crystal and its loose shards are in, and their names there.
+const CORE := preload("res://contents/assets/environment/dark_point/crystal_core.glb")
+const CORE_CRYSTAL := &"Core_Crystal"
+const CORE_SHARDS: Array[StringName] = [&"Core_Shard_A", &"Core_Shard_B"]
 const BARRIER := preload("res://art/shaders/dark_fall_barrier.gdshader")
 const CRYSTAL := preload("res://art/shaders/dark_fall_crystal.gdshader")
 const DARK := preload("res://art/shaders/dark_fall_dark.gdshader")
@@ -220,14 +224,15 @@ func _set_stage() -> void:
 	_wall.set_shader_parameter(&"blows", _blow_places(0.0))
 	for node in get_parent().find_children("*", "KitPieces", true, false):
 		var kit := node as KitPieces
-		if kit.piece in [&"ENV_05_Crystal_Shard_A", &"ENV_05_Crystal_Shard_B"]:
+		if kit.piece in CORE_SHARDS:
 			_loose.append(kit)
-		elif kit.piece == &"ENV_05_Energy_Crystal":
+		elif kit.piece == CORE_CRYSTAL:
 			_hide(kit)
-			var model := KitPieces.mesh_of(kit.piece)
+			var model := KitPieces.mesh_of(kit.piece, kit.kit)
 			var middles := ShardMeshes.middles(model, _random)
 			_crystal = _material(CRYSTAL, 16)
 			_crystal.set_shader_parameter(&"pieces", middles)
+			_crystal.set_shader_parameter(&"height", model.get_aabb().end.y)
 			_shown = _piece(ShardMeshes.crystal(model, middles, _random), _crystal)
 			_shown.global_transform = kit.global_transform * kit.place(0)
 			_foot = _shown.position
@@ -248,7 +253,7 @@ func _set_stage() -> void:
 static func samples() -> Array[Node]:
 	var nodes: Array[Node] = [DemonHand.new()]
 	var chance := RandomNumberGenerator.new()
-	var crystal := KitPieces.mesh_of(&"ENV_05_Energy_Crystal")
+	var crystal := KitPieces.mesh_of(CORE_CRYSTAL, CORE)
 	var pieces: Array[Array] = [[ShardMeshes.barrier(6.5, WALL_HEIGHT, chance), BARRIER],
 			[ShardMeshes.crystal(crystal, ShardMeshes.middles(crystal, chance), chance), CRYSTAL],
 			[QuadMesh.new(), FLASH], [QuadMesh.new(), EYE], [QuadMesh.new(), DARK]]
