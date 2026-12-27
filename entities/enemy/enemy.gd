@@ -1617,8 +1617,15 @@ func apply_curse(mod: WaveModifierData) -> void:
 	else:
 		speed_multiplier = wave_speed_mult
  
+## A frozen unit whose target is lost or that has to wait its turn does not walk off: it chooses anew once it has thawed.
+func _is_held_by_ice(new_state: Enums.EnemyState) -> bool:
+	if frozen_timer <= 0.0 or stagger_timer <= 0.0 or current_state != Enums.EnemyState.STAGGER:
+		return false
+	return new_state in [Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT]
+
+
 func change_state(new_state: Enums.EnemyState) -> void:
-	if current_state == new_state:
+	if current_state == new_state or _is_held_by_ice(new_state):
 		return
 	var old_state := current_state
 	current_state = new_state
@@ -1974,6 +1981,12 @@ func break_guard(seconds: float) -> bool:
 	if had:
 		EventBus.enemy_guard_broken.emit(self)
 	return had
+
+
+## Brings a unit that holds on to something high (a tower, a pillar) down to the floor. True when it was up there. Override
+## for a unit that climbs.
+func pull_down() -> bool:
+	return false
 
 
 ## True while it throws itself at something: a charge, a pounce, a leap, a lit fuse. Override for a skill of its own.
@@ -3781,7 +3794,8 @@ func apply_knockback(force_vector: Vector3) -> void:
 		is_attacking_active = false
 	_previous_state = current_state if current_state != Enums.EnemyState.STAGGER else _previous_state
 	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = GameConfig.enemy_stagger_time
+	# A blow at a frozen unit does not thaw it.
+	stagger_timer = maxf(GameConfig.enemy_stagger_time, frozen_timer)
 	_poise_push = false
 
 
@@ -3951,6 +3965,16 @@ func apply_freeze(duration: float) -> bool:
 	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
 	_set_frozen_look(true)
 	return true
+
+
+## A freeze that waits for no cool-down, left by a stun, another freeze or itself. Refused where a stun is for another reason.
+func apply_freeze_anew(duration: float) -> bool:
+	var rest := stun_immunity_timer
+	stun_immunity_timer = 0.0
+	if apply_freeze(duration):
+		return true
+	stun_immunity_timer = rest
+	return false
 
 
 ## Throws the unit up by height metres and stuns it for stun game seconds, or for as long as it is in the air when that
@@ -4162,7 +4186,7 @@ func _poise_push_back(direction: Vector3, distance: float) -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = stagger + maxf(0.0, GameConfig.enemy_poise_settle_time)
+	stagger_timer = maxf(stagger + maxf(0.0, GameConfig.enemy_poise_settle_time), frozen_timer)
 	_poise_push = true
  
 func _on_health_damaged(_amount: int, info: DamageInfo) -> void:

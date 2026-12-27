@@ -2364,7 +2364,7 @@ func test_star_shower() -> void:
 	var clip: Dictionary = probe.CAST_SKILLS.get(&"star_shower", {})
 	assert_true(not clip.is_empty() and is_equal_approx(float(clip.time), 0.5) and is_equal_approx(float(clip.clip_time), 0.5)
 			and clip.clip == probe.CAST_SKILLS[&"ice_lotus"].clip, "it raises the hand and the cast takes 0.5 s")
-	assert_true(probe.DODGE_TAKES_EFFECT.has(&"star_shower") and not probe.DODGE_TAKES_EFFECT.has(&"ice_lotus"), "a dodge tells it the cast was cut, unlike the lotus")
+	assert_true(not probe.DODGE_TAKES_EFFECT.has(&"star_shower"), "a dodge does not tell it the cast was cut")
 	probe.free()
 	assert_true(SkillRunner.keep_after(&"star_shower", true) == 0.0, "a cut cast keeps its stars from the first second")
 
@@ -2442,6 +2442,18 @@ func test_star_shower() -> void:
 	var long_effect := _shower_cast(data, commander, centre, long_marks, long_lands)
 	long_effect.tick(5.0)
 	assert_true(long_marks.size() == 30 and long_lands.size() == 30, "one 5 s frame makes and lands all thirty stars, once each (%d marks, %d lands)" % [long_marks.size(), long_lands.size()])
+
+	# A dodge out of the cast leaves every star to fall.
+	var dodged_marks: Array = []
+	var dodged_lands: Array = []
+	var dodged_effect := _shower_cast(data, commander, centre, dodged_marks, dodged_lands)
+	_tick_to(dodged_effect, 0.25)
+	commander._cast_clip = commander.ANIM_CAST_RAISE
+	commander._cast_skill = &"star_shower"
+	commander._interrupt_skill(true)
+	assert_true(commander._cast_clip == &"" and not dodged_effect._stopped, "a dodge frees the commander and does not stop the stars")
+	dodged_effect.tick(5.0)
+	assert_true(dodged_marks.size() == 30 and dodged_lands.size() == 30, "all thirty still land")
 
 	# A cut cast stops new spots: the ones already chosen still fall.
 	var cut_marks: Array = []

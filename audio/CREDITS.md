@@ -119,6 +119,9 @@ the tool reads them from a folder:
 `fire_hit_1..3.wav` (the fire sword touching an enemy) and
 `hero_kill_1..3.wav` (an enemy struck down by the commander) are made by the team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
 
+`parry_clash_1..2.wav` (two blades meeting, for the parry of the Riposte card) are made by the team with
+`tools/audio/make_parry_sfx.py`: synthesized in Python (numpy, scipy), no recordings and no licence needed.
+
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
 Made by the team with `tools/audio/make_enemy_skill_sfx.py`: synthesized in Python (numpy), no

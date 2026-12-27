@@ -4,9 +4,10 @@ extends PassiveEffect
 ## kept `sword_time` seconds from the last one. At `swords` of them they all burst for `burst_damage` percent of a
 ## sword hit, plus `hp_share` of the enemy's max HP for each sword (`boss_hp_share` on a boss), and break its poise,
 ## once every `break_rest` seconds. A hit of an active skill bursts the swords there are, for their part of the damage.
-## Looks: the swords stay stuck in the enemy; as they burst they pull out, turn once and stab in crosswise.
+## Looks: the swords stay stuck in the enemy; as they burst they pull out and stab in crosswise,
+## with a cut of light for each and a wave over the floor.
 
-const AURA_STRENGTH := 0.4
+const AURA_STRENGTH := 0.7
 const AURA_PRIORITY := 30
 
 ## Per enemy (instance id): {target, swords, left (seconds they stay), rest (seconds before it breaks again)}.
@@ -38,7 +39,7 @@ func stick(enemy: Enemy) -> void:
 	var look := fx()
 	if look != null:
 		look.props.stick_sword(enemy, int(entry.swords) - 1)
-		look.spirit_step(enemy.global_position + Vector3.UP)
+		look.spirit_step(enemy.global_position + Vector3.UP, int(entry.swords))
 	if int(entry.swords) >= int(value(&"swords")):
 		burst(enemy)
 
@@ -59,7 +60,7 @@ func burst(enemy: Enemy) -> void:
 	var look := fx()
 	if look != null:
 		look.props.burst_swords(enemy)
-		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.burst_time)
+		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.burst_time, way_to(enemy))
 	EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
 	if enemy.is_dead:
 		return

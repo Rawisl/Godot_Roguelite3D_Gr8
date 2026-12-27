@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cug70jxena3ku"]
+
+[ext_resource type="Shader" uid="uid://cijln58470ml2" path="res://art/shaders/passive_parry_spark.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "passive_parry_spark"
+render_priority = 4
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.97, 0.82, 1)
+shader_parameter/body_color = Color(1, 0.72, 0.2, 1)
+shader_parameter/deep_color = Color(1, 0.26, 0.03, 1)
+shader_parameter/brightness = 1.6
