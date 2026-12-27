@@ -4,7 +4,8 @@ extends Node
 
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 const ARROW := preload("res://entities/tower/arrow.tscn")
-const OPEN := 82.0
+## Degrees of an opening between two lanes, clear of their lamps.
+const OPEN := 132.0
 
 var passes := 0
 var fails := 0

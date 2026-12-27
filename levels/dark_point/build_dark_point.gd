@@ -99,9 +99,10 @@ const ALTAR := Vector2(24.7, -49)
 ## A pedestal this near the altar reaches whoever kneels there, on any side of it. The islands with room for one
 ## that near take it.
 const ALTAR_WATCH := 9.5
-## The soul lamps, in the other three openings, by place on the map and the lanes each lights: a lamp there reaches the
-## lanes on both sides of it. The altar has the fourth opening, so lanes 1 and 2 share none.
-const LAMPS: Dictionary[Vector2, Array] = {Vector2(22, 37.5): [2, 3], Vector2(22, 127.5): [3, 4], Vector2(22, 221): [4, 1]}
+## The soul lamps: a pair for every lane, one on each side of it. How far along the lane they stand (0 to 1), where the
+## crossway leaves open ground, and how far from its middle, off the road.
+const LAMPS_ALONG := 0.46
+const LAMP_OUT := 6.2
 const LAMP_RADIUS := 1.2
 const LAMP_HEIGHT := 1.9
 ## Ground kept open where the crossway passes that opening: its middle and radius.
@@ -586,11 +587,11 @@ func _build_ground() -> void:
 	var lamps := StaticBody3D.new()
 	lamps.collision_mask = 0
 	_add(geometry, lamps, "LampPosts")
-	for place: Vector2 in LAMPS:
+	for spot in _lamp_spots():
 		var shape := CylinderShape3D.new()
 		shape.radius = LAMP_RADIUS
 		shape.height = LAMP_HEIGHT
-		_collision(lamps, "LampPost%d" % (lamps.get_child_count() + 1), shape, at(place) + Vector3.UP * LAMP_HEIGHT * 0.5)
+		_collision(lamps, "LampPost%d" % (lamps.get_child_count() + 1), shape, _beside_lane(spot, LAMP_OUT) + Vector3.UP * LAMP_HEIGHT * 0.5)
 
 	_add(geometry, _instance(BARRIER_SCENE), "Barrier")
 
@@ -952,15 +953,23 @@ func _build_sacrifice() -> void:
 	_add(rules, altar, "Altar")
 
 
+## Lane, how far along it, side: as _beside_lane takes them.
+func _lamp_spots() -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for lane in range(1, LANES.size() + 1):
+		for side: float in [1.0, -1.0]:
+			spots.append(Vector3(lane, LAMPS_ALONG, side))
+	return spots
+
+
 func _build_lamps() -> void:
 	var lamps := SoulLamps.new()
 	lamps.data = load("res://data/config/darkness.tres") as DarknessData
 	_add(_level, lamps, "SoulLamps")
-	for place: Vector2 in LAMPS:
+	for spot in _lamp_spots():
 		var lamp := _instance(LAMP_SCENE) as SoulLamp
-		lamp.position = at(place)
-		for lane: int in LAMPS[place]:
-			lamp.lanes.append(StringName("LaneCurve%d" % lane))
+		lamp.position = _beside_lane(spot, LAMP_OUT)
+		lamp.lane = StringName("LaneCurve%d" % int(spot.x))
 		_add(lamps, lamp, "Lamp%d" % (lamps.get_child_count() + 1))
 #endregion
 

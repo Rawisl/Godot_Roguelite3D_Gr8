@@ -1309,8 +1309,11 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 | Tham số | File | Cũ | Mới |
 | --- | --- | --- | --- |
-| Giây cháy mỗi linh hồn / đèn đầy | `common/darkness_data.gd`, `spot_burn`, `lamp_most` | 4 / 32 | 8 / 64 |
-| Lửa tối thiểu để bùng, lửa Kẻ hút năng lượng uống | như trên, `burst_least`, `leech_drink` | 12 / 6 | 24 / 12 (vẫn 3 và 1.5 linh hồn) |
+| Giây cháy mỗi linh hồn / đèn đầy | `common/darkness_data.gd`, `spot_burn`, `lamp_most` | 4 / 32 (8 linh hồn) | 3.75 / 60 (16 linh hồn, cháy cả cặp đèn) |
+| Tầm sáng khi đầy, mỗi đèn | như trên, `lamp_light` | 24 m | 20 m |
+| Linh hồn mang tối đa | như trên, `carry_most` | 15 | 16 |
+| Số đèn | `levels/dark_point/build_dark_point.gd` | 3 đèn ở khoảng trống giữa hai đường | 4 cặp, mỗi đường một cặp ở giữa đường, hai bên |
+| Lửa tối thiểu để bùng, lửa Kẻ hút năng lượng uống | như trên, `burst_least`, `leech_drink` | 12 / 6 | 22.5 / 11.25 (vẫn cùng phần của đèn đầy) |
 | Ánh đèn đang cháy làm chậm quái, trừ boss | như trên, `lamp_slow` (mới) | không có | 15% |
 | Bùng sáng, choáng | như trên, `burst_stun` | 2 giây | 4 giây (vượt trần 3 giây của choáng thường) |
 | Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_burn_share` (mới, thay `burst_share` và `burst_burn_part`) | 21% ngay + 14% cháy | 30% cháy trong 3 giây |
@@ -1319,6 +1322,7 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 | Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | Cung 14 / 16 / 20 m, Pháo 12 / 14 / 16 m theo cấp (`common/darkness_data.gd`, `tower_ranges`), bắn cả vào bóng tối; các map khác không đổi |
 | Số đường wave 1-6 | `data/config/game_modes/dark_point.tres`, `single_lane_last_wave` (mới) | 1-2 | 1 |
 
+- Một cặp đèn dùng chung lửa: nạp một đèn thì cả hai cháy, tốn như một; bùng sáng cả hai cùng lúc, mỗi quái chỉ dính một lần.
 - Damage của bùng sáng giảm theo lửa còn lại trong đèn, như trước. Boss vẫn mất 3%.
 - Chưa đo bằng bot và chưa chơi thử.
 

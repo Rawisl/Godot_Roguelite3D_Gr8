@@ -2192,14 +2192,6 @@ radius = 1.5
 height = 1.9
 radius = 1.2
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_j8iue"]
-height = 1.9
-radius = 1.2
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_vnbku"]
-height = 1.9
-radius = 1.2
-
 [sub_resource type="PlaneMesh" id="PlaneMesh_wfrj6"]
 material = ExtResource("12_hm71y")
 size = Vector2(30, 30)
@@ -4581,16 +4573,36 @@ shape = SubResource("CylinderShape3D_m56fx")
 collision_mask = 0
 
 [node name="LampPost1" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1401616050]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.453773, 0.95, 13.392752)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.376582, 0.95, -31.653845)
 shape = SubResource("CylinderShape3D_aypsh")
 
 [node name="LampPost2" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1674092707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.392752, 0.95, 17.453773)
-shape = SubResource("CylinderShape3D_j8iue")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0168831, 0.95, -31.251352)
+shape = SubResource("CylinderShape3D_aypsh")
 
 [node name="LampPost3" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=979197686]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.603611, 0.95, -14.433298)
-shape = SubResource("CylinderShape3D_vnbku")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.527348, 0.95, -7.336872)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost4" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=278124613]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.65077, 0.95, 4.879964)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost5" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=2124558833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.164326, 0.95, 30.275204)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost6" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=912486384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8141866, 0.95, 31.386082)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost7" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1589390924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.52735, 0.95, 7.3368754)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost8" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=164923303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.650764, 0.95, -4.8799605)
+shape = SubResource("CylinderShape3D_aypsh")
 
 [node name="Barrier" parent="NavigationRegion3D/Geometry" unique_id=1699724659 instance=ExtResource("10_hpw1c")]
 
@@ -5399,13 +5411,33 @@ script = ExtResource("53_nlxyn")
 data = ExtResource("45_vv835")
 
 [node name="Lamp1" parent="SoulLamps" unique_id=1302102105 instance=ExtResource("54_v8ugb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.453773, 0, 13.392752)
-lanes = Array[StringName]([&"LaneCurve2", &"LaneCurve3"])
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.376582, 0, -31.653845)
+lane = &"LaneCurve1"
 
 [node name="Lamp2" parent="SoulLamps" unique_id=459095547 instance=ExtResource("54_v8ugb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.392752, 0, 17.453773)
-lanes = Array[StringName]([&"LaneCurve3", &"LaneCurve4"])
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0168831, 0, -31.251352)
+lane = &"LaneCurve1"
 
 [node name="Lamp3" parent="SoulLamps" unique_id=1279661758 instance=ExtResource("54_v8ugb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.603611, 0, -14.433298)
-lanes = Array[StringName]([&"LaneCurve4", &"LaneCurve1"])
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.527348, 0, -7.336872)
+lane = &"LaneCurve2"
+
+[node name="Lamp4" parent="SoulLamps" unique_id=908669483 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.65077, 0, 4.879964)
+lane = &"LaneCurve2"
+
+[node name="Lamp5" parent="SoulLamps" unique_id=878998396 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.164326, 0, 30.275204)
+lane = &"LaneCurve3"
+
+[node name="Lamp6" parent="SoulLamps" unique_id=373739000 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8141866, 0, 31.386082)
+lane = &"LaneCurve3"
+
+[node name="Lamp7" parent="SoulLamps" unique_id=1179045923 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.52735, 0, 7.3368754)
+lane = &"LaneCurve4"
+
+[node name="Lamp8" parent="SoulLamps" unique_id=311451420 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.650764, 0, -4.8799605)
+lane = &"LaneCurve4"

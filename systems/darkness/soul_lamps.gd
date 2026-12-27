@@ -1,8 +1,8 @@
 class_name SoulLamps
 extends Node3D
 ## The soul lamps of the dark point and what feeds them. The commander picks up the black spots of dead demons
-## (DemonRules) by walking over them and gives them to a lamp by standing at it. A lamp burns down only while a unit of
-## one of its lanes is on the map; what it holds and what the commander carries last from wave to wave. In WAVE ???,
+## (DemonRules) by walking over them and gives them to a lamp by standing at it: the one across the lane gets the
+## same fire for nothing more. A pair burns down only while a unit of its lane is on the map; what it holds and what the commander carries last from wave to wave. In WAVE ???,
 ## with the whole map lit, the lamps rest. The rubble of a fallen tower takes them the same way (TowerRevival) and keeps
 ## what it got until the tower stands again. The numbers are in DarknessData.
 
@@ -33,6 +33,10 @@ func _ready() -> void:
 		var lamp := child as SoulLamp
 		if lamp != null:
 			lamp.setup(data)
+			for other in _lamps:
+				if other.lane == lamp.lane:
+					other.twin = lamp
+					lamp.twin = other
 			_lamps.append(lamp)
 	_flame = CARRIED_FLAME.instantiate() as CarriedFlame
 	add_child(_flame)
@@ -76,14 +80,16 @@ func _process(delta: float) -> void:
 		_look_at_units()
 		for lamp in _lamps:
 			lamp.slow_lit(LOOK_INTERVAL * 2.0)
-	for lamp in _lamps:
-		if lamp.lanes.any(func(lane: StringName) -> bool: return _busy_lanes.has(lane)):
+	for i in _lamps.size():
+		var lamp := _lamps[i]
+		# Once for each pair.
+		if _busy_lanes.has(lamp.lane) and (lamp.twin == null or _lamps.find(lamp.twin) > i):
 			lamp.take_fire(delta)
 
 
 ## What a burst shows, for the shader warm-up: it is built in code when a lamp first bursts.
 func get_warmup_nodes() -> Array[Node]:
-	var look := _lamps[0].fire_look if not _lamps.is_empty() else null
+	var look := _fire_look() if not _lamps.is_empty() else null
 	if look == null:
 		return []
 	var shock := MeshInstance3D.new()
@@ -123,14 +129,27 @@ func _feed(from: Vector3, delta: float) -> void:
 			_feed_left = data.feed_interval
 			_carry(carried - 1)
 			lamp.add_fire(data.spot_burn)
+			for each in lamp.pair():
+				_send_soul(each.bowl(), each.take_soul)
 			return
 	for revival: TowerRevival in _revivals.values():
 		if _flat_gap(revival.global_position, from) <= data.revive_reach:
 			_feed_left = data.feed_interval
 			_carry(carried - 1)
-			if revival.add_soul():
-				revival.slot.revive()
+			_send_soul(revival.global_position + Vector3.UP * 0.6, revival.take_soul)
+			if revival.add_soul() and revival.slot.revive():
+				TowerRevival.blaze(self, revival.global_position, _fire_look())
+				EventBus.sfx_requested.emit(&"fire_burst", revival.global_position, -1)
 			return
+
+
+## The picture of a soul that leaves the flame at the commander's shoulder.
+func _send_soul(to: Vector3, landed: Callable) -> void:
+	SoulWisp.fly(self, _flame.global_position + Vector3.UP * 0.3, to, _fire_look(), landed)
+
+
+func _fire_look() -> DemonFxLook:
+	return _lamps[0].fire_look
 
 
 func _on_slot_state_changed(slot_id: StringName, state: StringName) -> void:

@@ -2362,7 +2362,7 @@ alert.demon_portal,Một cổng quỷ đã mở trên đường
 alert.blood_bargain,Hiến máu: +{percent}% sát thương trong {seconds}s
 hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
-hud.soul_sparks.tip,"Linh hồn đang mang: đi qua đốm lửa xanh của quỷ chết để nhặt, đứng cạnh hồn đăng để nạp. Ánh hồn đăng đốt lớp vỏ bóng che chở quỷ và làm chúng chậm lại. Đứng cạnh trụ đã đổ để truyền linh hồn, đủ thì trụ sống lại. Đứng cạnh đèn đang cháy có thể cho nó bùng sáng: hết lửa, mọi quỷ trong ánh đèn vỡ khiên, bị thương, choáng và cháy lửa xanh."
+hud.soul_sparks.tip,"Linh hồn đang mang: đi qua đốm lửa xanh của quỷ chết để nhặt, đứng cạnh hồn đăng để nạp, đèn bên kia đường cũng cháy theo. Ánh hồn đăng đốt lớp vỏ bóng che chở quỷ và làm chúng chậm lại. Đứng cạnh trụ đã đổ để truyền linh hồn, đủ thì trụ sống lại. Đứng cạnh đèn đang cháy có thể cho nó bùng sáng: hết lửa, mọi quỷ trong ánh đèn vỡ khiên, bị thương, choáng và cháy lửa xanh."
 hud.soul_lamp.burst,"Bùng sáng: phá khiên, thiêu {percent}% máu, choáng {seconds}s"
 hud.tower_revival,"Hồi sinh trụ: {souls}/{need} linh hồn"
 skill.fourth_edge.name,Phá Giáp Trảm

@@ -10,12 +10,17 @@ const FLAME_LEAST := 0.5
 const FLAME_MOST := 2.2
 const FLAME_SPEED := 5.0
 const LABEL_HEIGHT := 3.4
+## How much bigger the flame flares as a soul lands in it, and how fast that is over.
+const FLARE := 0.35
+const FLARE_FADE := 1.6
 
 var slot: Slot
 var souls := 0
 ## The commander is close enough to give. Kept by SoulLamps.
 var hero_near := false
 var _need := 1
+var _flared := 0.0
+var _flame_size := 0.0
 var _flame := MeshInstance3D.new()
 var _label := Label3D.new()
 
@@ -53,6 +58,21 @@ func add_soul() -> bool:
 	return souls >= _need
 
 
+## A soul lands on the rubble.
+func take_soul() -> void:
+	if GameState.get_setting(&"reduced_motion", false) != true:
+		_flared = FLARE
+
+
+## The tower stands up out of its fire: a pillar of it, a wave of light and embers.
+static func blaze(level: Node, at: Vector3, look: DemonFxLook) -> void:
+	AbyssFlash.light(level, at + Vector3.UP * 2.0, look, 11.0, 5.0, 0.5)
+	AbyssFire.rise(level, at, 6.0, 1.6, look, 0.9)
+	AbyssShock.roll(level, at, 6.0, look, 1.2, 0.45)
+	AbyssSparks.throw(level, AbyssSparks.Kind.EMBER, at + Vector3.UP, Vector3.UP, 24, look, 11.0, 60.0, 0.8)
+	AbyssSparks.throw(level, AbyssSparks.Kind.MOTE, at + Vector3.UP, Vector3.UP, 12, look, 4.0, 80.0, 1.2)
+
+
 func _show_count() -> void:
 	_label.text = tr(&"hud.tower_revival").format({"souls": souls, "need": _need})
 
@@ -60,5 +80,7 @@ func _show_count() -> void:
 func _process(delta: float) -> void:
 	_label.visible = hero_near or souls > 0
 	var wanted := lerpf(FLAME_LEAST, FLAME_MOST, float(souls) / _need) if souls > 0 else 0.0
-	_flame.scale = Vector3.ONE * maxf(lerpf(_flame.scale.x, wanted, 1.0 - exp(-FLAME_SPEED * delta)), 0.01)
-	_flame.visible = _flame.scale.x > 0.03
+	_flame_size = lerpf(_flame_size, wanted, 1.0 - exp(-FLAME_SPEED * delta))
+	_flared = move_toward(_flared, 0.0, delta * FLARE_FADE)
+	_flame.scale = Vector3.ONE * maxf(_flame_size * (1.0 + _flared), 0.01)
+	_flame.visible = _flame_size > 0.03

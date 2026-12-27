@@ -1,10 +1,11 @@
 extends Node
 ## The soul lamps and the dark shells of the dark point on the real level:
-## - three lamps stand between the lanes and light both lanes beside them
+## - a pair of lamps stands halfway along every lane, one on each side of it, and shares its fire and its burst
+## - a soul is seen to fly to whatever is given it
 ## - a demon of the waves wears a shell that takes damage before its HP; bosses, raised units and the altar do not
 ## - only the light of a burning lamp takes the shell off, from units that walk in and from those already there
 ## - black spots are picked up by walking over them, up to a limit, and go into a lamp without waste
-## - a lamp burns only while one of its lanes has a unit; what is left lasts over waves and not over runs
+## - a lamp burns only while its lane has a unit; what is left lasts over waves and not over runs
 ## - a shell a lamp burns off is seen to tear, and the demon stops short
 ## - the commander can burst a lamp with enough fire: damage and a stun for all in its light, and the fire is gone
 ## - a Mana Leech drinks from a lamp once
@@ -46,7 +47,10 @@ func _ready() -> void:
 	_data = _lamps.data
 	EventBus.soul_sparks_changed.connect(func(carried: int, most: int) -> void: _heard = Vector2i(carried, most))
 	await _frames(5)
+	# The navigation of the map is there a few frames later than the map.
+	await _frames(10)
 	test_places()
+	await test_pair()
 	await test_shell()
 	await test_who_wears_one()
 	await test_other_lights()
@@ -124,21 +128,56 @@ func _remove(nodes: Array[Node]) -> void:
 
 
 func test_places() -> void:
-	assert_true(_lamps.lamps().size() == 3, "three lamps stand on the map")
-	var served: Array[StringName] = []
-	for lamp in _lamps.lamps():
-		assert_true(lamp.lanes.size() == 2 and not lamp.is_burning(), "%s serves two lanes and starts without fire" % lamp.name)
-		for lane in lamp.lanes:
-			served.append(lane)
-			var curve := (_level.get_node(NodePath(lane)) as Path3D).curve
-			var farthest := 0.0
-			for point in curve.get_baked_points():
-				if point.distance_to(lamp.global_position) <= _data.lamp_light:
-					farthest = maxf(farthest, point.length())
-			assert_true(farthest > 24.0 and farthest < curve.get_point_position(0).length() - 10.0,
-					"%s lights %s out to %.1f m and leaves its head dark" % [lamp.name, lane, farthest])
-	for i in 4:
-		assert_true(served.has(StringName("LaneCurve%d" % (i + 1))), "lane %d has a lamp" % (i + 1))
+	assert_true(_lamps.lamps().size() == 8, "eight lamps stand on the map")
+	var map := _level.get_world_3d().navigation_map
+	for number in range(1, 5):
+		var curve := _lane(number).curve
+		var pair := _lamps.lamps().filter(func(lamp: SoulLamp) -> bool: return lamp.lane == StringName("LaneCurve%d" % number))
+		assert_true(pair.size() == 2 and pair[0].twin == pair[1] and pair[1].twin == pair[0], "lane %d has a pair of them" % number)
+		var sides: Array[float] = []
+		var near := true
+		var reached := true
+		for lamp: SoulLamp in pair:
+			var along := curve.get_closest_offset(lamp.global_position)
+			var on_lane := curve.sample_baked(along)
+			var way := (curve.sample_baked(along + 0.5) - on_lane).normalized()
+			sides.append(signf(way.cross(Vector3.UP).dot(lamp.global_position - on_lane)))
+			near = near and absf(along / curve.get_baked_length() - 0.46) < 0.05 and absf(on_lane.distance_to(lamp.global_position) - 6.2) < 0.4
+			var beside := NavigationServer3D.map_get_closest_point(map, lamp.global_position.move_toward(on_lane, _data.feed_reach - 0.4))
+			reached = reached and Vector2(beside.x - lamp.global_position.x, beside.z - lamp.global_position.z).length() <= _data.feed_reach
+		assert_true(near and sides[0] == -sides[1], "halfway along it, one on each side")
+		assert_true(reached, "both within reach of a commander on foot")
+
+
+## One soul lights both, for the price of one.
+func test_pair() -> void:
+	await _put_commander(Vector3(0, 0, -9))
+	var lamp := _lamp(1)
+	var twin := lamp.twin
+	_lamps._carry(3)
+	await _frames(3)
+	await _put_commander(lamp.global_position + Vector3(2.0, 0, 0))
+	var flew := get_tree().root.find_children("*", "SoulWisp", true, false).size()
+	await _seconds(_data.feed_interval * 3 + 0.3)
+	assert_true(_lamps.carried == 0 and is_equal_approx(lamp.fuel, 3 * _data.spot_burn) and is_equal_approx(twin.fuel, lamp.fuel), "three souls burn as long in both lamps")
+	assert_true(flew >= 2, "a soul is seen to fly to each (%d)" % flew)
+	assert_true(not _lamp(3).is_burning(), "and in no other pair")
+	await _seconds(0.8)
+	assert_true(get_tree().root.find_children("*", "SoulWisp", true, false).is_empty(), "none is left in the air")
+	lamp.add_fire(_data.lamp_most)
+	assert_true(is_equal_approx(lamp.fuel, 60.0) and is_equal_approx(_data.spot_burn * 16, 60.0) and _data.carry_most == 16, "16 souls, all the commander carries, fill a pair for 60 s")
+	await _seconds(1.2)
+	assert_true(is_equal_approx(lamp.light_reach(), 20.0) and is_equal_approx(twin.light_reach(), 20.0), "and each lights 20 m")
+	var between := await _stand(OFFERLING, (lamp.global_position + twin.global_position) * 0.5)
+	var beyond := await _stand(OFFERLING, twin.global_position + (twin.global_position - lamp.global_position).normalized() * 15.0)
+	await _frames(4)
+	await get_tree().process_frame
+	assert_true(lamp.burst() and not twin.is_burning(), "one bursts both")
+	assert_true(absf(between.burn_per_tick * _data.burst_burn_seconds - between.health.max_hp * 0.3) < 1.0, "what stands in both lights burns once")
+	assert_true(beyond.burn_timer > 0.0, "what only the other one lights burns too")
+	await _remove([between, beyond])
+	_put_out()
+	await _seconds(_data.lamp_fade + 0.2)
 
 
 func test_shell() -> void:
@@ -210,14 +249,14 @@ func test_lamp_light() -> void:
 	var there := await _stand(OFFERLING, inside)
 	var outside := await _stand(OFFERLING, lamp.global_position + lamp.global_position.normalized() * (_data.lamp_light + 3.0))
 	assert_true(there.in_dark and there.health.shell > 0, "a lamp without fire lights nothing")
-	lamp.add_fire(20.0)
+	lamp.add_fire(30.0)
 	await _seconds(0.9)
 	assert_true(not there.in_dark and there.health.shell == 0, "a lamp that catches takes the shell off those already round it")
 	assert_true(outside.in_dark and outside.health.shell > 0, "and not off one beyond its light")
 	outside.global_position = inside + Vector3(1, 0, 0)
 	await _frames(5)
 	assert_true(outside.health.shell == 0, "one that walks in loses it")
-	lamp.take_fire(20.0)
+	lamp.take_fire(30.0)
 	await _seconds(_data.lamp_fade * 0.25)
 	var zone := lamp.get_node(^"LightZone") as LightZone
 	assert_true(zone.radius > _data.lamp_rest and zone.radius < 14.0, "out of fire, its light draws in")
@@ -256,7 +295,7 @@ func test_calls_and_carried_flame() -> void:
 	assert_true(low.x > _data.lamp_rest and low.y > little, "fed, its flame and its light grow")
 	lamp.add_fire(_data.lamp_most)
 	await _seconds(1.2)
-	assert_true(is_equal_approx(light.radius, 24.0) and fire.scale.x > low.y, "up to 24 m with all it holds")
+	assert_true(is_equal_approx(light.radius, 20.0) and fire.scale.x > low.y, "up to 20 m with all it holds")
 	assert_true(not ring.visible, "a burning lamp does not call")
 	lamp.take_fire(_data.lamp_most - 5.0)
 	await _seconds(1.5)
@@ -302,22 +341,22 @@ func test_feed() -> void:
 	assert_true(_lamps.carried == 0 and is_equal_approx(lamp.fuel, 5 * _data.spot_burn), "standing at a lamp gives it every spot carried")
 	_lamps.carried = _data.carry_most
 	await _seconds(_data.feed_interval * _data.carry_most + 0.6)
-	var fitted := floori(_data.lamp_most / _data.spot_burn) - 5
-	assert_true(is_equal_approx(lamp.fuel, _data.lamp_most) and _lamps.carried == _data.carry_most - fitted, "a full lamp takes no more, the rest stay with the commander")
+	var fitted := roundi(_data.lamp_most / _data.spot_burn) - 5
+	assert_true(fitted == 11 and absf(lamp.fuel - _data.lamp_most) < 0.01 and _lamps.carried == _data.carry_most - fitted, "a full lamp takes no more, the rest stay with the commander")
 	_put_out()
 	_lamps.carried = 0
 
 
 func test_burning_down() -> void:
 	await _put_commander(Vector3(0, 0, -9))
-	for lamp in _lamps.lamps():
-		lamp.add_fire(20.0)
+	for number: int in [1, 3, 5, 7]:
+		_lamp(number).add_fire(20.0)
 	await _seconds(0.6)
 	assert_true(_lamps.lamps().all(func(lamp: SoulLamp) -> bool: return is_equal_approx(lamp.fuel, 20.0)), "with no unit on the lanes no lamp burns down")
-	var unit := await _stand(OFFERLING, FAR, 2)
+	var unit := await _stand(OFFERLING, FAR, 1)
 	await _seconds(1.0)
-	assert_true(_lamp(1).fuel < 19.6 and _lamp(1).fuel > 18.0, "a unit of lane 2 burns the lamp of lanes 2 and 3 down")
-	assert_true(is_equal_approx(_lamp(2).fuel, 20.0) and is_equal_approx(_lamp(3).fuel, 20.0), "and no other")
+	assert_true(_lamp(1).fuel < 19.6 and _lamp(1).fuel > 18.0, "a unit of lane 1 burns its pair down, no faster than one lamp")
+	assert_true(is_equal_approx(_lamp(2).fuel, _lamp(1).fuel) and is_equal_approx(_lamp(3).fuel, 20.0) and is_equal_approx(_lamp(8).fuel, 20.0), "and no other")
 	await _remove([unit])
 
 
@@ -485,7 +524,7 @@ func test_tower_reach() -> void:
 		lamp.add_fire(20.0)
 	await _frames(4)
 	assert_true(is_equal_approx((towers[0] as Tower).get_attack_range(), reach) and reach > _data.tower_light, "a tower reaches as far as its level says, past its own light")
-	assert_true(_rule._zones.size() == 15 and _rule._zones.size() <= DarknessRule.MAX_LIGHTS, "with every tower and lamp the %d lights fit the shader" % _rule._zones.size())
+	assert_true(_rule._zones.size() == 20 and _rule._zones.size() <= DarknessRule.MAX_LIGHTS, "with every tower and lamp the %d lights fit the shader" % _rule._zones.size())
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.make_current()
@@ -500,7 +539,7 @@ func test_tower_reach() -> void:
 		camera.look_at(_lamp(1).global_position)
 	await get_tree().process_frame
 	shown.append((_rule.overlay.material_override as ShaderMaterial).get_shader_parameter(&"light_count"))
-	assert_true(shown[0] == 0 and shown[2] > 0 and shown[2] < 15, "only the lights in the picture are drawn (%s)" % [shown])
+	assert_true(shown[0] == 0 and shown[2] > 0 and shown[2] < 20, "only the lights in the picture are drawn (%s)" % [shown])
 	camera.free()
 	await _remove(towers)
 

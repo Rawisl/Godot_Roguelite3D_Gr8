@@ -1,6 +1,7 @@
 class_name SoulLamp
 extends Node3D
-## A lamp of the dark point between two lanes. A little flame always stands in it. Fed, the flame and the ground it
+## A lamp of the dark point beside a lane. Its twin stands across that lane and shares its fire: what one is given or
+## loses the other is too, and they burst together. A little flame always stands in it. Fed, the flame and the ground it
 ## lights grow with the fire it holds and shrink as that burns down, and its light burns the dark shells off
 ## (LightZone.burns_shells). SoulLamps feeds it and burns it down.
 ## Without fire a ring on the ground calls for it, louder while the commander has spots to give.
@@ -25,8 +26,8 @@ const WAVE_SECONDS := 0.6
 ## Metres up to the bowl its fire stands in.
 const BOWL := 1.5
 
-## Names of the lane curves whose units burn it down.
-@export var lanes: Array[StringName] = []
+## Name of the lane curve it stands by, whose units burn it down.
+@export var lane: StringName = &""
 ## Size of the little flame it always has, and of the flame with all the fire it holds.
 @export var flame_rest: float = 0.32
 @export var flame_most: float = 1.5
@@ -35,11 +36,16 @@ const BOWL := 1.5
 ## How loud it calls for fire, 0 to 1: while the commander has nothing to give, and while there are spots to feed.
 @export var call_idle: float = 0.35
 @export var call_ready: float = 1.0
+## How much bigger its flame flares for a moment as a soul lands in it, and how fast that is over.
+@export var flare: float = 0.35
+@export var flare_fade: float = 1.6
 ## Height in metres of the fire its burst throws up, with the least fire and with all it holds.
 @export var burst_fire_least: float = 3.5
 @export var burst_fire_most: float = 7.0
 
-## Game seconds of fire left.
+## The lamp across the lane. Set by SoulLamps.
+var twin: SoulLamp
+## Game seconds of fire left, the same in both.
 var fuel := 0.0
 ## The commander stands close enough to feed or burst it. Kept by SoulLamps.
 var hero_near := false
@@ -51,6 +57,8 @@ var _zone: LightZone
 var _prompt: Label3D
 var _motes: AbyssSparks
 var _calling := 0.0
+var _flared := 0.0
+var _flame_size := 0.0
 ## Enemies a burst set alight that its wave has not reached yet, and the seconds until it does. Only the picture waits.
 var _to_light: Dictionary[int, float] = {}
 
@@ -61,6 +69,7 @@ var _to_light: Dictionary[int, float] = {}
 func _ready() -> void:
 	# Each flame has a height and a falter of its own.
 	_flame.material_override = _flame.material_override.duplicate()
+	_flame_size = flame_rest
 	_flame.scale = Vector3.ONE * flame_rest
 	_call.material_override = _call.material_override.duplicate()
 	if GameState.get_setting(&"reduced_motion", false) == true:
@@ -103,7 +112,24 @@ func light_reach() -> float:
 	return lerpf(_data.lamp_rest, _data.lamp_light, grown())
 
 
+func pair() -> Array[SoulLamp]:
+	var both: Array[SoulLamp] = [self]
+	if twin != null:
+		both.append(twin)
+	return both
+
+
 func add_fire(seconds: float) -> void:
+	for lamp in pair():
+		lamp._gain(seconds)
+
+
+func take_fire(seconds: float) -> void:
+	for lamp in pair():
+		lamp._lose(seconds)
+
+
+func _gain(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	if not is_burning():
@@ -111,7 +137,7 @@ func add_fire(seconds: float) -> void:
 	fuel = minf(fuel + seconds, _data.lamp_most)
 
 
-func take_fire(seconds: float) -> void:
+func _lose(seconds: float) -> void:
 	if not is_burning():
 		return
 	fuel = maxf(fuel - seconds, 0.0)
@@ -119,11 +145,16 @@ func take_fire(seconds: float) -> void:
 		_zone.burns_shells = false
 
 
+## The living enemies in its light.
+func lit() -> Array[Enemy]:
+	return _zone.enemies() if is_instance_valid(_zone) else ([] as Array[Enemy])
+
+
 ## Slows what stands in the light of its fire for some game seconds. Renewed by SoulLamps.
 func slow_lit(seconds: float) -> void:
-	if not is_burning() or not is_instance_valid(_zone):
+	if not is_burning():
 		return
-	for enemy in _zone.enemies():
+	for enemy in lit():
 		enemy.apply_slow(_data.lamp_slow, seconds, -1, SLOW)
 
 
@@ -131,6 +162,17 @@ func _catch_fire() -> void:
 	if is_instance_valid(_zone):
 		_zone.start_burning()
 	EventBus.sfx_requested.emit(&"fire_burst", global_position, -1)
+
+
+## A soul lands in the bowl.
+func take_soul() -> void:
+	if GameState.get_setting(&"reduced_motion", false) != true:
+		_flared = flare
+
+
+## Where a soul flies to.
+func bowl() -> Vector3:
+	return global_position + Vector3.UP * (BOWL + 0.4)
 
 
 ## Brings the light to the reach of the fire: out as it is fed, in as it burns down or goes all at once.
@@ -175,19 +217,23 @@ func _process(delta: float) -> void:
 
 
 #region The burst
-## Only with an enemy in its light, so that no fire is thrown away by a stray key.
+## Only with an enemy in the light of either, so that no fire is thrown away by a stray key.
 func can_burst() -> bool:
-	return hero_near and fuel >= _data.burst_least and is_instance_valid(_zone) and not _zone.enemies().is_empty()
+	return hero_near and fuel >= _data.burst_least and pair().any(func(lamp: SoulLamp) -> bool: return not lamp.lit().is_empty())
 
 
-## Spends all its fire at once. False when it cannot burst now.
+## Spends all the fire of both at once. False when it cannot burst now. What stands in both lights is struck once.
 func burst() -> bool:
 	if not can_burst():
 		return false
 	var strength := fuel / _data.lamp_most
-	for enemy in _zone.enemies():
-		_strike(enemy, strength)
-	_show_burst(strength)
+	var struck: Array[Enemy] = []
+	for lamp in pair():
+		for enemy in lamp.lit():
+			if not struck.has(enemy):
+				struck.append(enemy)
+				lamp._strike(enemy, strength)
+		lamp._show_burst(strength)
 	EventBus.sfx_requested.emit(&"enemy_explode", global_position, -1)
 	EventBus.screen_shake_requested.emit(BURST_SHAKE, &"soul_lamp")
 	take_fire(fuel)
@@ -268,7 +314,8 @@ func _prompt_text() -> String:
 
 func _tend_flame(delta: float) -> void:
 	_flame.visible = not resting
-	var size := lerpf(_flame.scale.x, lerpf(flame_rest, flame_most, grown()), 1.0 - exp(-FLAME_SPEED * delta))
-	_flame.scale = Vector3.ONE * size
+	_flame_size = lerpf(_flame_size, lerpf(flame_rest, flame_most, grown()), 1.0 - exp(-FLAME_SPEED * delta))
+	_flared = move_toward(_flared, 0.0, delta * flare_fade)
+	_flame.scale = Vector3.ONE * _flame_size * (1.0 + _flared)
 	var falters: bool = is_burning() and fuel < _data.lamp_low and GameState.get_setting(&"reduced_motion", false) != true
 	(_flame.material_override as ShaderMaterial).set_shader_parameter(&"falter", 1.0 if falters else 0.0)

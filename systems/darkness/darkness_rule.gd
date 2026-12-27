@@ -10,7 +10,7 @@ extends Node3D
 
 const GROUP := &"darkness"
 ## Lights the shader can take; the array in darkness.gdshader has the same size.
-const MAX_LIGHTS := 16
+const MAX_LIGHTS := 20
 
 @export var data: DarknessData
 ## Metres around this node that are always lit (the barrier zone).
