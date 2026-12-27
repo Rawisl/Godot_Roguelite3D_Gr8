@@ -6,8 +6,12 @@
 script = ExtResource("1_script")
 id = &"inferno"
 name_key = &"mode.inferno"
+campaign_map = true
 needs_campaign = true
 ends_at_victory = true
+boss_pool = Array[StringName]([&"vac_lua", &"hoa_son", &"thiet_quyen", &"xich_kiem", &"tan_ky"])
+boss_pool_from = Array[int]([3, 3, 8, 8, 14])
+final_boss = &"viem_long"
 gold_mult = 1.1
 boss_mithril_drop = 2
 enemy_hp_mult = 1.3

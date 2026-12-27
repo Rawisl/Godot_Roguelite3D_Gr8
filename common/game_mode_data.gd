@@ -26,6 +26,10 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var ends_at_victory: bool = false
 ## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
 @export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
+## Splits boss_pool by stretches of the map: for each boss of it, in the same order, the first wave of its stretch, which
+## runs to the next one named here. Bosses with the same wave share a pool, and a boss wave draws from the pool of its
+## stretch. Empty keeps one pool for the whole map.
+@export var boss_pool_from: Array[int] = []
 ## The boss of the victory wave; empty takes one of the pool that has not come.
 @export var final_boss: StringName = &"night_blade"
 ## Waves of which at least one always has a boss, first and last; 0 leaves the draw as it falls. It moves the bosses of a

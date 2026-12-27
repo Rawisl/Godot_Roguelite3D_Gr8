@@ -20,11 +20,11 @@ const MODEL_SIZE := 2.8
 const BODY_RADIUS := 2.1
 const BODY_HEIGHT := 1.6
 ## Whole waves it stands broken after its stones run out or the demons' one is destroyed.
-const REPAIR_WAVES := 4
+const REPAIR_WAVES := 2
 ## The waves the two are first mended by: they never come back together, so one is always scarce.
-const FIRST_READY_WAVES := [4, 13]
+const FIRST_READY_WAVES := [3, 8]
 ## Waves between one coming back and the other.
-const APART_WAVES := 3
+const APART_WAVES := 2
 ## Game seconds three sappers need; fewer work slower.
 const REPAIR_SECONDS := 20.0
 ## Sappers killed past this share of the work leave a broken engine mended for us.
@@ -632,7 +632,7 @@ func _show() -> void:
 			var keys := "" if PhoneInput.enabled else TownMarkers.interact_text(INTERACT, tr(&"inferno.catapult.leave"), &"")
 			_say("%s\n%s" % [tr(&"inferno.catapult.ours") % stones, keys], AIM_COLOUR)
 		Stage.BROKEN:
-			_say(tr(&"inferno.catapult.broken") % ready_wave, Color(0.7, 0.64, 0.6))
+			_say(tr(&"inferno.catapult.broken") % maxi(1, ready_wave - wave), Color(0.7, 0.64, 0.6))
 		Stage.THEIRS:
 			_say(tr(&"inferno.catapult.theirs"), Color(1.0, 0.35, 0.25))
 

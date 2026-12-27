@@ -46,6 +46,15 @@ func can_be_culled() -> bool:
 	return false
 
 
+## No cull takes it, but the death of its wave's boss breaks it like a blow, with nothing paid.
+func go_with_boss() -> bool:
+	if is_dead:
+		return false
+	reward_scale = Vector4.ZERO
+	_on_died()
+	return true
+
+
 func can_be_recycled() -> bool:
 	return false
 

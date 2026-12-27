@@ -15,12 +15,12 @@ const CIRCLE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn")
 const Decor := preload("res://levels/inferno/inferno_decor.gd")
 
 ## The wave the wagons first come on and the thrower is first fought over, rolled for each run.
-const FIRST_WAGON := Vector2i(4, 6)
-const FIRST_CATAPULT := Vector2i(7, 9)
+const FIRST_WAGON := Vector2i(3, 4)
+const FIRST_CATAPULT := Vector2i(5, 6)
 ## [share of the wave that rides, weight]. 0 means no wagon.
 const RIDERS: Array[Vector2] = [Vector2(0.0, 30.0), Vector2(0.5, 30.0), Vector2(1.0 / 3.0, 25.0), Vector2(0.25, 15.0)]
 const FIRST_RIDERS := 0.5
-const TWO_FROM_WAVE := 12
+const TWO_FROM_WAVE := 8
 const TWO_CHANCE := 0.4
 ## Game seconds after the wave starts that a wagon sets off, and how much later a second one does.
 const SET_OFF := Vector2(2.0, 8.0)
@@ -88,7 +88,8 @@ func _on_enemy_spawned(node: Node) -> void:
 	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	if waves == null:
 		return
-	for zone in waves.get_wave_zones(waves.current_wave):
+	# Its own wave's trenches: the next wave may already be out, and on others.
+	for zone in waves.get_wave_zones(unit.spawn_wave):
 		if signf(zone.global_position.z) == -side:
 			# The trenches mirror each other.
 			unit.global_position.z = -unit.global_position.z
@@ -121,20 +122,23 @@ func _on_wave_started(wave: int, is_boss: bool) -> void:
 		seed_wave.call_deferred(wave)
 
 
-static func first_wagon_wave(run_seed: int) -> int:
-	return _roll_in(run_seed, "first_wagon", FIRST_WAGON)
+## bosses is the run's own boss waves (WaveManager.get_boss_schedule).
+static func first_wagon_wave(run_seed: int, bosses: Dictionary[int, StringName]) -> int:
+	return _roll_in(run_seed, "first_wagon", FIRST_WAGON, bosses)
 
 
-static func first_catapult_wave(run_seed: int) -> int:
-	return _roll_in(run_seed, "first_catapult", FIRST_CATAPULT)
+static func first_catapult_wave(run_seed: int, bosses: Dictionary[int, StringName]) -> int:
+	return _roll_in(run_seed, "first_catapult", FIRST_CATAPULT, bosses)
 
 
-static func _roll_in(run_seed: int, key: String, span: Vector2i) -> int:
+static func _roll_in(run_seed: int, key: String, span: Vector2i, bosses: Dictionary[int, StringName]) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, key])
 	var wave := rng.randi_range(span.x, span.y)
 	# Nothing of ours comes on a boss wave.
-	return wave + 1 if wave % GameConfig.boss_wave_interval == 0 else wave
+	while bosses.has(wave):
+		wave += 1
+	return wave
 
 
 static func roll_riders(rng: RandomNumberGenerator) -> float:
@@ -163,11 +167,11 @@ func seed_wave(wave: int) -> void:
 
 
 func _seed_wagons(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
-	var first := first_wagon_wave(waves.run_seed)
+	var first := first_wagon_wave(waves.run_seed, waves.get_boss_schedule())
 	if wave < first:
 		return
 	var share := FIRST_RIDERS if wave == first else roll_riders(rng)
-	var lanes := _lanes()
+	var lanes := _wave_lanes(waves, wave)
 	if share <= 0.0 or lanes.is_empty():
 		return
 	# Every unit that carries the running total past a whole number rides, unless it is too big to.
@@ -291,7 +295,7 @@ func _place(waves: WaveManager, wave: int, scene: PackedScene, at: Vector3) -> E
 
 
 func _seed_engine(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
-	var first := first_catapult_wave(waves.run_seed)
+	var first := first_catapult_wave(waves.run_seed, waves.get_boss_schedule())
 	var due := wave >= first and wave - _last_engine_wave >= 2 and rng.randf() < CATAPULT_CHANCE
 	var theirs := _engines.any(func(engine: CatapultScript) -> bool: return engine.stage == CatapultScript.Stage.THEIRS)
 	if _target != null or theirs or not (wave == first or due):
@@ -384,6 +388,16 @@ func _about(scene: PackedScene) -> Dictionary:
 
 func _holder(waves: WaveManager) -> Node:
 	return waves.enemy_container if is_instance_valid(waves.enemy_container) else waves
+
+
+## The trenches this wave comes down: a wagon keeps to them, so none rolls in where no warning is lit.
+func _wave_lanes(waves: WaveManager, wave: int) -> Array[Path3D]:
+	var lanes: Array[Path3D] = []
+	for zone in waves.get_wave_zones(wave):
+		var lane := waves.get_zone_lane_curve(zone)
+		if lane != null and not lane in lanes:
+			lanes.append(lane)
+	return lanes
 
 
 func _lanes() -> Array[Path3D]:

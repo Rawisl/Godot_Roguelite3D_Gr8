@@ -121,6 +121,22 @@ func _physics_process(delta: float) -> void:
 		docked.emit()
 
 
+## One still waiting out of sight has nothing to show: it is gone at once.
+func go_with_boss() -> bool:
+	if is_dead or visible:
+		return super()
+	is_dead = true
+	share.clear()
+	_emit_died_without_reward()
+	queue_free()
+	return true
+
+
+## The next wave is not called while more than its last few are still aboard.
+func units_held() -> int:
+	return share.size()
+
+
 func _stop_at() -> float:
 	return lane.curve.get_baked_length() - END_GAP
 

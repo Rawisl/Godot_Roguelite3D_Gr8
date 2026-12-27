@@ -32,67 +32,67 @@ tier = &"C"
 [sub_resource type="Resource" id="g_ash_wolf"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_ash_wolf")
-min_wave = 4
+min_wave = 3
 tier = &"B"
 
 [sub_resource type="Resource" id="g_cinder_beetle"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_cinder_beetle")
-min_wave = 6
+min_wave = 4
 tier = &"B"
 
 [sub_resource type="Resource" id="g_ember_wasp"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_ember_wasp")
-min_wave = 8
+min_wave = 6
 tier = &"B"
 
 [sub_resource type="Resource" id="g_spore_fiend"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_spore_fiend")
-min_wave = 11
+min_wave = 8
 tier = &"B"
 
 [sub_resource type="Resource" id="g_magma_crab"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_magma_crab")
-min_wave = 13
+min_wave = 9
 tier = &"A"
 
 [sub_resource type="Resource" id="g_flame_elemental"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_flame_elemental")
-min_wave = 16
+min_wave = 10
 tier = &"A"
 
 [sub_resource type="Resource" id="g_ember_golem"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_ember_golem")
-min_wave = 18
+min_wave = 12
 tier = &"A"
 
 [sub_resource type="Resource" id="g_crimson_elemental"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_crimson_elemental")
-min_wave = 21
+min_wave = 13
 tier = &"A"
 
 [sub_resource type="Resource" id="g_fire_golem"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_fire_golem")
-min_wave = 23
+min_wave = 14
 tier = &"A"
 
 [sub_resource type="Resource" id="g_lava_elemental"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_lava_elemental")
-min_wave = 26
+min_wave = 16
 tier = &"A"
 
 [sub_resource type="Resource" id="g_basalt_golem"]
 script = ExtResource("2_group")
 enemy = ExtResource("e_basalt_golem")
-min_wave = 28
+min_wave = 17
 tier = &"A"
 
 [resource]

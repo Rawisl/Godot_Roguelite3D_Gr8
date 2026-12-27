@@ -12,6 +12,9 @@ const Wagon := preload("res://levels/inferno/siege_wagon.gd")
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 const Decor := preload("res://levels/inferno/inferno_decor.gd")
 
+## Sends two crimson elementals, down both trenches.
+const PAIR_WAVE := 14
+
 var passes := 0
 var fails := 0
 var run: Node
@@ -37,11 +40,14 @@ func _ready() -> void:
 	director = run.find_child("SiegeDirector", true, false)
 	check(waves != null and director != null, "The inferno run has a wave manager and a siege director")
 	test_waves()
+	# The groups below need normal waves, whatever seed the run drew.
+	waves.fixed_bosses = {6: &"gatebreaker", GameConfig.victory_wave: &"night_blade"}
 	test_rolls()
 	test_sites()
 	test_throwers_at_start()
 	await test_wagon()
 	await test_wagon_at_gate()
+	await test_boss_end()
 	await test_queue()
 	await test_engine_repaired()
 	await test_engine_taken()
@@ -131,6 +137,14 @@ func _interact() -> void:
 	await _frames(3)
 
 
+func _first_wagon() -> int:
+	return Director.first_wagon_wave(waves.run_seed, waves.get_boss_schedule())
+
+
+func _first_catapult() -> int:
+	return Director.first_catapult_wave(waves.run_seed, waves.get_boss_schedule())
+
+
 func _wagons() -> Array:
 	return director._wagons.map(func(entry: Dictionary) -> Node: return entry.wagon)
 
@@ -151,15 +165,32 @@ func test_waves() -> void:
 		if units.is_empty() or units.any(func(unit: Dictionary) -> bool: return not InfernoGame.UNITS.has(unit.id)):
 			bad.append(str(wave))
 	check(bad.is_empty(), "Every wave sends inferno monsters and nothing else %s" % ", ".join(bad))
-	check(waves.get_boss_id(5) == &"bulwark" and waves.get_boss_id(10) == &"skeletal_centipede",
-			"The campaign's bosses stand in on the boss waves")
+	var mode := run.get_node(^"Gameplay/RunState").mode as GameModeData
+	var schedule := waves.get_boss_schedule()
+	check(mode.campaign_map and waves.wave_script.get_last_wave() == GameConfig.victory_wave,
+			"It is a campaign map with a row for each of its %d waves" % GameConfig.victory_wave)
+	check(schedule.has(GameConfig.victory_wave) and schedule.size() > GameConfig.mid_boss_min
+			and schedule.keys().all(func(wave: int) -> bool: return waves.boss_scenes.has(waves.get_boss_id(wave))),
+			"Its bosses are drawn for the run, the last wave's always there %s" % schedule)
+	var crowded := PackedStringArray()
+	var paired := PackedStringArray()
+	for wave in range(1, GameConfig.victory_wave + 1):
+		var sent := waves._scripted_units(wave, waves._scale_config().enemy_count_mult)
+		# The two wagons a wave can have take room too.
+		if sent.size() + (2 if wave >= Director.FIRST_WAGON.x else 0) > GameConfig.wave_max_units:
+			crowded.append(str(wave))
+		var strong := sent.filter(func(unit: Dictionary) -> bool: return unit.id in Director.APART).size()
+		if strong > waves._scale_config().get_lane_range(wave).x:
+			paired.append(str(wave))
+	check(crowded.is_empty(), "No wave is over the most units %s" % ", ".join(crowded))
+	check(paired.is_empty(), "Two crimson elementals only come on a wave with two trenches %s" % ", ".join(paired))
 	for id: StringName in [&"fire_slime", &"cinder_beetle"]:
 		check(not director._about(InfernoGame.UNITS[id]).fighter, "%s is never picked to work a thrower" % id)
 	for id: StringName in [&"fire_golem", &"lava_elemental", &"basalt_golem"]:
 		check(director._about(InfernoGame.UNITS[id]).hp >= Director.TOO_BIG, "%s is too big for a wagon" % id)
 	var short: Array[int] = []
-	for wave in range(Director.FIRST_CATAPULT.x, 31):
-		if wave % GameConfig.boss_wave_interval == 0:
+	for wave in range(Director.FIRST_CATAPULT.x, GameConfig.victory_wave):
+		if waves.is_boss_wave(wave):
 			continue
 		var fighters := waves.generate_wave_composition(wave, waves.run_seed).filter(
 				func(unit: Dictionary) -> bool: return director._about(InfernoGame.UNITS[unit.id]).fighter)
@@ -170,7 +201,7 @@ func test_waves() -> void:
 
 func test_hitboxes() -> void:
 	print("\n[GROUP 7] Hitboxes")
-	await _start(Director.first_wagon_wave(waves.run_seed))
+	await _start(_first_wagon())
 	var engine := director._engines[0] as Catapult
 	var hero := get_tree().get_first_node_in_group(&"commander") as CharacterBody3D
 	if _wagons().is_empty():
@@ -275,13 +306,20 @@ func test_rolls() -> void:
 	var engines := {}
 	var shares := {}
 	var rng := RandomNumberGenerator.new()
+	var mode := GameModeData.load_mode(GameModeData.INFERNO)
+	var clash := 0
 	for i in 300:
-		wagons[Director.first_wagon_wave(i)] = true
-		engines[Director.first_catapult_wave(i)] = true
+		var bosses := BossSchedule.build(i, mode)
+		var wagon := Director.first_wagon_wave(i, bosses)
+		var engine := Director.first_catapult_wave(i, bosses)
+		clash += int(bosses.has(wagon)) + int(bosses.has(engine))
+		wagons[wagon] = true
+		engines[engine] = true
 		rng.seed = i
 		shares[Director.roll_riders(rng)] = true
-	check(wagons.size() == 2 and wagons.has(4) and wagons.has(6), "Wagons first come on wave 4 or 6, never a boss wave")
-	check(engines.size() == 3 and engines.keys().min() == 7 and engines.keys().max() == 9, "The thrower comes on wave 7 to 9")
+	check(clash == 0, "Neither first comes on a wave the run has a boss on")
+	check(wagons.keys().min() == 3 and wagons.keys().max() == 5, "Wagons first come on wave 3 to 5 %s" % [wagons.keys()])
+	check(engines.keys().min() == 5 and engines.keys().max() == 7, "The thrower is first fought over on wave 5 to 7 %s" % [engines.keys()])
 	check(shares.size() == 4, "A wave sends a half, a third, a quarter or none of itself by wagon")
 	check(Wagon.wagon_hp(0) == 500 and Wagon.wagon_hp(800) == 740 and Wagon.wagon_hp(99999) == 1500,
 			"A wagon is tougher the more it carries")
@@ -311,7 +349,7 @@ func test_throwers_at_start() -> void:
 
 func test_cheat() -> void:
 	print("\n[GROUP 10] The inferno's cheat page")
-	await _start(21, 999)
+	await _start(PAIR_WAVE, 999)
 	await _only()
 	ScreenManager.close_all_dialogs()
 	var panel := run.get_node(^"CheatPanel") as CanvasLayer
@@ -345,7 +383,7 @@ func test_cheat() -> void:
 	ScreenManager.close_all_dialogs()
 	await cheat._fight_first()
 	await _frames(3)
-	check(waves.current_wave == 16 and waves.wave_state == Enums.WaveState.COMBAT,
+	check(waves.current_wave == 10 and waves.wave_state == Enums.WaveState.COMBAT,
 			"It fights the first wave with the chosen monster (wave %d, state %d)" % [waves.current_wave, waves.wave_state])
 	panel.toggle_panel()
 	check(not cheat._page.visible and not cheat._page.is_in_group(&"frees_cursor"), "Closed, the cursor is the game's")
@@ -365,13 +403,13 @@ func _only(keep: Enemy = null) -> void:
 
 func test_apart() -> void:
 	print("\n[GROUP 9] Strong ones are not set down side by side")
-	await _start(21, 999)
+	await _start(PAIR_WAVE, 999)
 	await _only()
 	var scene := waves.get_enemy_scene(&"crimson_elemental")
-	var at := waves.get_wave_zones(21)[0].global_position
+	var at := waves.get_wave_zones(PAIR_WAVE)[0].global_position
 	at.y = 0.1
-	var one := waves.spawn_wave_unit(scene, 21, at)
-	var two := waves.spawn_wave_unit(scene, 21, at + Vector3(0.0, 0.0, 1.0))
+	var one := waves.spawn_wave_unit(scene, PAIR_WAVE, at)
+	var two := waves.spawn_wave_unit(scene, PAIR_WAVE, at + Vector3(0.0, 0.0, 1.0))
 	check(signf(one.global_position.z) != signf(two.global_position.z),
 			"The second crimson elemental takes the other trench (z %.0f and %.0f)"
 			% [one.global_position.z, two.global_position.z])
@@ -383,7 +421,7 @@ func test_apart() -> void:
 
 func test_wagon() -> void:
 	print("\n[GROUP 3] A wagon on the road")
-	var first := Director.first_wagon_wave(waves.run_seed)
+	var first := _first_wagon()
 	await _start(first)
 	var wagons := _wagons()
 	check(wagons.size() == 1, "The first wagon wave has one wagon")
@@ -425,7 +463,7 @@ func test_wagon() -> void:
 
 func test_wagon_at_gate() -> void:
 	print("\n[GROUP 4] A wagon at the gate")
-	await _start(Director.first_wagon_wave(waves.run_seed))
+	await _start(_first_wagon())
 	if _wagons().is_empty():
 		check(false, "A wagon to drive to the gate")
 		return
@@ -463,6 +501,39 @@ func test_wagon_at_gate() -> void:
 	check(not waves._wave_units.has(wagon) and not is_instance_valid(wagon), "Broken, it leaves the wave and is gone")
 
 
+## A wagon holds its wave open for whoever is aboard, and goes with the boss of the wave after.
+func test_boss_end() -> void:
+	print("\n[GROUP 4a] Wagons and the end of a wave")
+	await _start(_first_wagon(), 999)
+	if _wagons().is_empty():
+		check(false, "A wagon to end a wave with")
+		return
+	var wagon := _wagons()[0] as Wagon
+	await _only(wagon)
+	wagon.share.resize(6)
+	for i in 6:
+		wagon.share[i] = InfernoGame.UNITS[&"fire_slime"]
+	waves._flag_spawned[wagon.spawn_wave] = 20
+	check(wagon.units_held() == 6 and not waves._is_flag_cleared(wagon.spawn_wave), "Six still aboard hold back the next wave")
+	wagon.share.resize(2)
+	check(waves._is_flag_cleared(wagon.spawn_wave), "The last few do not")
+	var lanes := waves.get_wave_zones(wagon.spawn_wave).map(func(zone: Area3D) -> Path3D: return waves.get_zone_lane_curve(zone))
+	check(wagon.lane in lanes, "It takes a trench of its wave")
+	waves._end_boss_wave_units()
+	await _frames(3)
+	check(not is_instance_valid(wagon) and director._wagons.is_empty(), "Waiting out of sight, it is gone with the boss")
+	await _start(_first_wagon(), 999)
+	wagon = _wagons()[0] as Wagon
+	await _only(wagon)
+	_hurry_wagons()
+	await _frames(3)
+	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
+	var before := gold.gold
+	waves._end_boss_wave_units()
+	await _frames(3)
+	check(wagon.is_dead and not waves._wave_units.has(wagon) and gold.gold == before, "On the road it breaks and pays nothing")
+
+
 ## Units taken for a wagon or as sappers leave the rest of the queue with its own pauses.
 func test_queue() -> void:
 	print("\n[GROUP 4b] The queue keeps its pauses")
@@ -484,7 +555,7 @@ func test_queue() -> void:
 
 func test_engine_repaired() -> void:
 	print("\n[GROUP 5] A broken thrower the demons mend")
-	var wave := Director.first_catapult_wave(waves.run_seed)
+	var wave := _first_catapult()
 	await _start(wave, 999)
 	var engine := director._target as Catapult
 	check(engine != null and engine.stage == Catapult.Stage.BROKEN, "Sappers are sent to a broken one on the first wave")
@@ -526,7 +597,7 @@ func test_engine_repaired() -> void:
 
 func test_engine_taken() -> void:
 	print("\n[GROUP 6] A ready thrower defended and used")
-	await _start(Director.first_catapult_wave(waves.run_seed))
+	await _start(_first_catapult())
 	var engine := director._target as Catapult
 	if engine == null:
 		check(false, "A thrower the sappers go for")
