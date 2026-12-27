@@ -5,7 +5,7 @@ extends Node3D
 ## (LightZone.burns_shells). SoulLamps feeds it and burns it down.
 ## Without fire a ring on the ground calls for it, louder while the commander has spots to give.
 ## Its light slows them too. The commander beside it can burst it: all its fire goes at once, and whatever stands in its
-## light loses its shields and is hurt, stunned and set on blue fire.
+## light loses its shields, is stunned and burns with blue fire.
 
 ## Metres a second its light spreads at when it is fed.
 const SPREAD_SPEED := 30.0
@@ -209,17 +209,14 @@ func _show_burst(strength: float) -> void:
 
 ## The lamp is the source, so the demons do not all turn on the commander; the kill still counts as the commander's.
 func _strike(enemy: Enemy, strength: float) -> void:
-	var share := _data.burst_boss_share
-	if not enemy.is_boss():
-		share = _data.burst_share
-		enemy.health.break_shell()
-		enemy.break_guard(_data.burst_stun)
-	var info := DamageInfo.new(maxi(1, roundi(enemy.health.max_hp * share * strength)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
-	info.typeless = true
-	info.is_area = true
-	enemy.take_damage(info)
 	if enemy.is_boss():
+		var info := DamageInfo.new(maxi(1, roundi(enemy.health.max_hp * _data.burst_boss_share * strength)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
+		info.typeless = true
+		info.is_area = true
+		enemy.take_damage(info)
 		return
+	enemy.health.break_shell()
+	enemy.break_guard(_data.burst_stun)
 	enemy.apply_long_stun(_data.burst_stun)
 	var burnt := enemy.health.max_hp * _data.burst_burn_share * strength
 	var hero := get_tree().get_first_node_in_group(&"commander")
@@ -262,7 +259,7 @@ func _is_tapped(at: Vector2) -> bool:
 func _prompt_text() -> String:
 	var strength := fuel / _data.lamp_most
 	var line := tr(&"hud.soul_lamp.burst").format({
-		"percent": roundi((_data.burst_share + _data.burst_burn_share) * strength * 100.0),
+		"percent": roundi(_data.burst_burn_share * strength * 100.0),
 		"seconds": String.num(_data.burst_stun, 1),
 	})
 	return line if PhoneInput.enabled else "[%s]  %s" % [TownStallPanel.key_text(ACTION), line]

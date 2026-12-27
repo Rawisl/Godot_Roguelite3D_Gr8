@@ -1313,7 +1313,7 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 | Lửa tối thiểu để bùng, lửa Kẻ hút năng lượng uống | như trên, `burst_least`, `leech_drink` | 12 / 6 | 24 / 12 (vẫn 3 và 1.5 linh hồn) |
 | Ánh đèn đang cháy làm chậm quái, trừ boss | như trên, `lamp_slow` (mới) | không có | 15% |
 | Bùng sáng, choáng | như trên, `burst_stun` | 2 giây | 4 giây (vượt trần 3 giây của choáng thường) |
-| Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_share`, `burst_burn_share` (mới) | 21% ngay + 14% cháy | 21% ngay + 30% cháy |
+| Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_burn_share` (mới, thay `burst_share` và `burst_burn_part`) | 21% ngay + 14% cháy | 30% cháy trong 3 giây |
 | Bùng sáng phá khiên | `systems/darkness/soul_lamp.gd` | không | có, trừ boss |
 | Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 100 linh hồn |
 | Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | theo cấp trụ (Cung 25-40 m, Pháo 15-20 m), bắn cả vào bóng tối |

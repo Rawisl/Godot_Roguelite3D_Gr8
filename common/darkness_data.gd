@@ -51,11 +51,10 @@ extends Resource
 @export_group("Lamp burst")
 ## Game seconds of fire a lamp needs before the commander can burst it.
 @export var burst_least: float = 24.0
-## What the burst of a full lamp takes off everything in its light at once, as a share of max HP, and the same for a
-## boss. A lamp with less fire does less, in step with the fire.
-@export var burst_share: float = 0.21
+## What the burst of a full lamp takes off a boss in its light at once, as a share of max HP. A lamp with less fire does
+## less, in step with the fire.
 @export var burst_boss_share: float = 0.03
-## Share of max HP that burns off over burst_burn_seconds on top of that, in step with the fire too. Not on a boss.
+## Share of max HP that burns off everything else over burst_burn_seconds, in step with the fire too.
 @export_range(0.0, 1.0) var burst_burn_share: float = 0.3
 @export var burst_burn_seconds: float = 3.0
 ## Game seconds any burst stuns; bosses are not stunned.

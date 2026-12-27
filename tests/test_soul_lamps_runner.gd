@@ -378,14 +378,18 @@ func test_burst() -> void:
 	Input.parse_input_event(press)
 	await _frames(2)
 	assert_true(not lamp.is_burning(), "the interact key bursts it, and all its fire is gone")
-	var wanted := roundi(near.health.max_hp * _data.burst_share)
-	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP at once (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
+	assert_true(near.health.max_hp - near.health.hp <= 1, "the burst takes no HP at once (%d)" % (near.health.max_hp - near.health.hp))
 	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.burst_stun - 0.2 and is_equal_approx(_data.burst_stun, 4.0), "and stuns for four seconds, past the longest any other stun lasts")
 	assert_true(near.burn_timer > 0.0 and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * 0.3) < 1.0, "and 30% of max HP burns off")
 	assert_true(not near.has_ward and not near.is_effect_warded(), "its shields are gone at once")
 	await _seconds(0.5)
 	var fire := near.get_node_or_null(^"SoulBurn") as SoulBurn
 	assert_true(fire != null and fire.visible, "in blue fire, seen on the demon")
+	near.set_physics_process(true)
+	await _seconds(_data.burst_burn_seconds + 0.4)
+	near.set_physics_process(false)
+	var lost := near.health.max_hp - near.health.hp
+	assert_true(absi(lost - roundi(near.health.max_hp * 0.3)) <= 3, "the fire takes about 30%% of max HP in all (%d of %d)" % [lost, near.health.max_hp])
 	assert_true(near.health.hit_by_commander, "it counts as the commander's hit")
 	assert_true(far.health.hp == far.health.max_hp and far.health.shell > 0, "nothing beyond the light is touched")
 	var boss_lost := boss_hp - boss.health.hp
@@ -394,9 +398,9 @@ func test_burst() -> void:
 	lamp.add_fire(_data.burst_least - 1.0)
 	await _seconds(0.8)
 	assert_true(not lamp.can_burst(), "a lamp with little fire does not burst")
-	var before := near.health.hp
 	lamp.add_fire(_data.lamp_most * 0.5 - lamp.fuel)
-	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * 0.5)) <= 1, "half the fire, half the damage")
+	near.burn_timer = 0.0
+	assert_true(lamp.burst() and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * 0.15) < 1.0, "half the fire, half the burn")
 	await _remove([near, far, boss])
 	_put_out()
 
