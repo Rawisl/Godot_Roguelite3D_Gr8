@@ -1,7 +1,8 @@
 extends Node
 ## Switch builds only: hides the scenery of the arena that nothing walks into or reads, for the console's small graphics
-## chip. The camera there is the locked top-down one, so the far mountains and forest are never in the frame, and the
-## houses are the town's backdrop. Hidden, not freed: other scripts still find the nodes they name.
+## chip. The camera of the fight looks straight down on it, so the far mountains and forest are never in the frame, and
+## the houses are the town's backdrop. A film (a boss's entrance, an armour break, the end of a run) looks across the
+## map with a camera of its own: while one is on, all of it is shown.
 
 const RUN_SCENE := "main.tscn"
 const ARENA := ^"LevelHolder/Level/Arena"
@@ -24,6 +25,8 @@ const WAKE_EVERY := 0.25
 var _emitters: Array[CPUParticles3D] = []
 var _last_lit := {}
 var _wait := 0.0
+var _scene: Node
+var _shown := true
 
 
 func _ready() -> void:
@@ -60,8 +63,8 @@ func _lighten() -> void:
 	var scene := get_tree().current_scene
 	if scene == null or scene.scene_file_path.get_file() != RUN_SCENE:
 		return
-	for part: String in HIDDEN:
-		show_part(scene, part, false)
+	_scene = scene
+	_shown = true
 	var arena := scene.get_node(ARENA)
 	var ground := arena.get_node_or_null(GROUND) as MeshInstance3D
 	if ground != null:
@@ -83,6 +86,14 @@ func _lighten() -> void:
 	# In daylight the lamps only tint the wall beside them, and every one is another light on the whole street.
 	for lamp: OmniLight3D in arena.find_children("*", "OmniLight3D", true, false):
 		lamp.visible = false
+	# Shown until the loading screen goes, so the warm-up behind it draws the scenery's shaders too and the first film
+	# does not stop for them.
+	while ScreenManager.is_fading():
+		await get_tree().process_frame
+	if not is_instance_valid(scene):
+		return
+	if not RenderingServer.frame_pre_draw.is_connected(_follow_camera):
+		RenderingServer.frame_pre_draw.connect(_follow_camera)
 	# The damage effects are built as the level gets ready, a little after the scene is in.
 	await get_tree().create_timer(1.0).timeout
 	if not is_instance_valid(scene):
@@ -94,6 +105,22 @@ func _lighten() -> void:
 			if node is CPUParticles3D:
 				_emitters.append(node)
 	set_process(true)
+
+
+## Right before each picture is drawn, so the first one of a film has its scenery already.
+func _follow_camera() -> void:
+	if not is_instance_valid(_scene) or not _scene.is_inside_tree():
+		RenderingServer.frame_pre_draw.disconnect(_follow_camera)
+		return
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig == null:
+		return
+	var film := get_viewport().get_camera_3d() != rig.get_top_down_camera()
+	if film == _shown:
+		return
+	_shown = film
+	for part: String in HIDDEN:
+		show_part(_scene, part, film)
 
 
 static func show_part(scene: Node, part: String, on: bool) -> void:
