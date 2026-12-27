@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dnxncst7sw7s4"]
+
+[ext_resource type="Script" uid="uid://mei4up88ni2k" path="res://tools/dark_point/portraits.gd" id="1"]
+
+[node name="DarkPointPortraits" type="Node" unique_id=495821422]
+script = ExtResource("1")

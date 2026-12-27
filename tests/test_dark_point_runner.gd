@@ -435,6 +435,10 @@ func test_clusters() -> void:
 	assert_true(kept and straight, "three waves in a row keep to the same two lanes")
 	assert_true(moved, "and the next three come from another side")
 	assert_true(boss_right, "the boss comes through a lane of its wave")
+	var game := preload("res://levels/dark_point/dark_point_game.gd")
+	var faceless := (game.DEMONS.keys() + game.BOSSES.keys()).filter(func(id: StringName) -> bool:
+		return not ResourceLoader.exists("res://art/cards/portraits/%s.png" % id))
+	assert_true(faceless.is_empty(), "every demon and boss has a picture for its wave card %s" % [faceless])
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
 	assert_true(not run.mode.has_hazard_trial, "the mode has no Hazard Trial")
