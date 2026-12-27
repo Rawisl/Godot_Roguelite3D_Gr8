@@ -19,8 +19,6 @@ var in_town: bool = false
 var crossed_on_foot: bool = false
 ## Keeps the gate shut both ways while the beginner run needs the commander on this side.
 var gate_held: bool = false
-## The survival challenge keeps the gate open to the arena at every moment.
-var challenge_open: bool = false
 ## Game seconds until the gate, shut behind the commander as it went out, opens again.
 var reopen_left: float = 0.0
 
@@ -106,7 +104,7 @@ func is_gate_open() -> bool:
 ## True while the commander may walk in from the arena: at any time, wave or not, except for a moment
 ## after it went out.
 func is_open_to_arena() -> bool:
-	return not gate_held and (challenge_open or reopen_left <= 0.0)
+	return not gate_held and reopen_left <= 0.0
 
 
 ## True when the commander stands where the gate can be used from its side.
@@ -178,7 +176,6 @@ func clamp_position() -> void:
 
 func reset() -> void:
 	_landing_left = 0.0
-	challenge_open = false
 	reopen_left = 0.0
 	if not in_town:
 		return

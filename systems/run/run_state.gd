@@ -40,9 +40,6 @@ var victory_reached: bool = false
 ## Chests picked up in this run by chest type (SkillCollection chest ids). The run end puts them in the
 ## account's stock.
 var run_chests: Dictionary[StringName, int] = {}
-## Survival challenge result: the multiplier reached and the seconds lived, 0 outside the challenge.
-var survival_multiplier: float = 0.0
-var survival_time: float = 0.0
 ## The rules of the mode being played (RunConfig.mode).
 var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 ## The guided first run (RunConfig.tutorial): it records nothing in the save.
@@ -286,8 +283,6 @@ func init_from_config(config: RunConfig) -> void:
 	hazard_session = {}
 	victory_reached = false
 	run_chests.clear()
-	survival_multiplier = 0.0
-	survival_time = 0.0
 	_configured = true
 
 
@@ -579,13 +574,6 @@ func get_chest_total() -> int:
 	return total
 
 
-## Multiplies the chests of the run, each type rounded down. The survival challenge pays its reward with it.
-func multiply_chests(factor: float) -> void:
-	for chest_id in run_chests:
-		run_chests[chest_id] = floori(run_chests[chest_id] * maxf(factor, 0.0))
-	EventBus.chest_collected.emit(&"", get_chest_total())
-
-
 ## Adds Mithril and tells the HUD and the Fortress panel. Zero or negative amounts are ignored.
 func add_mithril(amount: int) -> void:
 	if amount <= 0:
@@ -611,8 +599,6 @@ func end_run(end_type: StringName = &"DEFEAT") -> void:
 	_run_is_ended = true
 	# Chests still on the ground are picked up with the run.
 	get_tree().call_group(&"chest_drops", &"collect_all")
-	# A survival challenge still running (the run was abandoned) is settled as a fall.
-	get_tree().call_group(&"survival_challenge", &"settle")
 	var summary := build_summary(end_type, get_run_result())
 	EventBus.run_ended.emit(end_type, summary)
 
@@ -644,8 +630,6 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		"run_seed": run_seed,
 		"victory_reached": victory_reached,
 		"chests": _chests_for_summary(),
-		"survival_multiplier": survival_multiplier,
-		"survival_time": survival_time,
 		"gold": gold,
 		"mithril": mithril,
 		"prestige_pending": prestige_pending,

@@ -94,8 +94,6 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_chests_from_wave: int = 0
 @export var boss_chests_first: int = 3
 @export var boss_chests_step_waves: int = 10
-## After the victory wave the run goes on as the survival challenge instead of ending.
-@export var has_survival_challenge: bool = false
 
 @export_group("Curse cards")
 ## First wave that can draw a card; 0 keeps GameConfig.curse_min_wave.
