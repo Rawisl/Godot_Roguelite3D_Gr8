@@ -1,0 +1,134 @@
+~ hello_1
+Bác Đe: Đứng xa cái đe ra một chút, tia lửa không biết ai là chỉ huy đâu.
+Bác Đe: Tôi là Đe. Trong thành này cái gì bằng sắt mà còn đứng được là qua tay tôi.
+- Rất vui được gặp bác.
+	Bác Đe: Vui thì để sau. Giữ được cái cổng đã rồi hẵng vui.
+	=> END
+- Bác nghỉ tay chút đi.
+	Bác Đe: Nghỉ? Lũ xương ngoài kia có nghỉ đâu.
+	=> END
+
+~ chat_1
+Bác Đe: Ba đêm nay tôi đóng đinh cho cổng thành.
+Bác Đe: Cổng còn đứng thì tôi còn chưa đi ngủ.
+- Bác ngủ đi, tôi canh cổng cho.
+	Bác Đe: Hứ. Lần trước có người nói thế rồi ngáy to hơn cả tiếng chuông.
+	Bác Đe: Nhưng thôi, chỉ huy đã nói thì tôi chợp mắt nửa canh.
+	=> END
+- Đinh của bác chắc thật.
+	Bác Đe: Chắc hay không thì lũ Lực sĩ húc vào mới biết. Tụi nó có biết choáng là gì đâu.
+	=> END
+
+~ chat_2
+Bác Đe: Kiếm của chỉ huy đâu, đưa tôi coi lưỡi.
+- Vẫn còn bén mà.
+	Bác Đe: Người dùng kiếm ai cũng nói thế cho tới lúc nó gãy.
+	Bác Đe: Sứt mẻ thì ghé lò rèn. Có Mithril là tôi sửa lại như mới.
+	=> END
+- Hôm nào rảnh tôi ghé.
+	Bác Đe: Quân địch nó không đợi hôm nào rảnh đâu.
+	=> END
+
+~ chat_3
+Bác Đe: Cái con bé Nấm lại chạy ngang lò, suýt đá đổ thùng nước tôi.
+Bác Đe: Nó bảo nó đang đi "công vụ". Công vụ gì mà miệng dính đầy vụn bánh.
+=> END
+
+~ chat_4
+Bác Đe: Hồi xưa lò này chỉ rèn lưỡi cày với móng ngựa.
+Bác Đe: Giờ cả ngày toàn mũi tên với đinh cổng. Tay tôi quên mất cái cày hình dạng ra sao.
+- Hết trận này bác lại rèn cày.
+	Bác Đe: Chỉ huy hứa nhé. Cái cày đầu tiên tôi tặng luôn, khỏi lấy tiền.
+	=> END
+- Cày thì để làm gì lúc này.
+	Bác Đe: Để nhớ là mình đang giữ cái thành này cho chuyện gì.
+	=> END
+
+~ chat_5
+Bác Đe: Than sắp hết. Lính già Tư bảo sẽ khuân giúp.
+Bác Đe: Khuân được đúng một bao rồi đứng kể chuyện đánh trận tới tối.
+=> END
+
+~ war_1
+Bác Đe: Chuông kêu rồi mà còn đứng đây nói chuyện với tôi à?
+Bác Đe: Đi đi! Sắt tôi lo, người thì chỉ huy lo.
+=> END
+
+~ war_2
+Bác Đe: Nghe tiếng ngoài tường không? Đinh mới của tôi đang được thử đấy.
+Bác Đe: Đừng để nó bị thử lâu quá.
+=> END
+
+~ low_1
+Bác Đe: Tường nứt tới mức tôi đứng đây còn nghe nó rên.
+Bác Đe: Đinh với ván tôi chỉ vá được bên trong. Bên ngoài là việc của chỉ huy, và cái búa sửa thành.
+- Tôi sẽ không để nó sập.
+	Bác Đe: Nói thì tôi nghe. Làm được thì tôi đãi một bữa.
+	=> END
+- Nếu nó sập thì sao?
+	Bác Đe: Thì tôi cầm búa ra đứng cửa. Già rồi nhưng đập xương vẫn được.
+	=> END
+
+~ boss_1
+Bác Đe: Nghe nói chỉ huy vừa hạ con to xác kia.
+Bác Đe: Mặt đất rung tới đây, đổ mất của tôi nửa thùng đinh. Đáng!
+=> END
+
+~ revived_1
+Bác Đe: Ơ kìa. Tôi vừa nghe đồn chỉ huy gục rồi cơ mà.
+- Tin đồn thôi.
+	Bác Đe: Đồn mà Bé Nấm khóc sưng cả mắt. Lát nhớ dỗ nó.
+	=> END
+- Gục rồi lại đứng dậy.
+	Bác Đe: Giống cái đinh tốt. Bẻ cong thì gõ cho thẳng, dùng tiếp.
+	=> END
+
+~ rare_1
+Bác Đe: Chỉ huy này... tôi có đứa học việc đứng gác cổng hôm chuông kêu đầu tiên.
+Bác Đe: Cái búa nhỏ kia là của nó. Tôi vẫn treo đó.
+Bác Đe: Thôi. Lò đang nóng, đứng buồn là phí than.
+=> END
+
+~ chat_6
+Bác Đe: Sáng nay có người trả lại mũi tên nhặt ngoài tường. Đầu tên còn dính miếng [[giáp|xương|vải rách]].
+Bác Đe: Tôi nung lại hết. Sắt không biết nó từng bắn trúng ai.
+=> END
+
+~ chat_7
+Bác Đe: Lính trong thành giữ giáp như giữ cái nồi thủng. Móp méo mới chịu đem tới.
+- Để tôi nhắc tụi nó.
+	Bác Đe: Chỉ huy nhắc thì tụi nó nghe. Tôi nhắc thì tụi nó bảo tôi đòi tiền.
+	=> END
+- Chắc tụi nó ngại bác.
+	Bác Đe: Ngại cái gì. Tôi có la đâu. Tôi chỉ nói to.
+	=> END
+
+~ chat_8
+Bác Đe: Đêm qua lò tắt giữa chừng, không ai thổi. Lửa tự xẹp.
+Bác Đe: Tôi làm nghề ba chục năm chưa thấy vậy. Chắc than ẩm. Cứ cho là than ẩm đi.
+=> END
+
+~ chat_9
+Bác Đe: Cái nỏ đá của chỉ huy ăn đá như lính ăn cơm. Mà đá thì không mọc.
+Bác Đe: Chọn chỗ đông mà bắn, đừng bắn cho vui tai.
+=> END
+
+~ hurt_1
+Bác Đe: Đợt vừa rồi đinh bay ra khỏi ván. Đinh tôi đóng đó! Tụi nó xúc phạm tôi.
+=> END
+
+~ clean_1
+Bác Đe: Không một vết nứt. Hôm nay tôi được rèn đúng một cái móng ngựa cho đỡ nhớ.
+=> END
+
+~ busy_1
+Bác Đe: Đang nung, nói chuyện là hư mẻ sắt.
+=> END
+
+~ busy_2
+Bác Đe: Chỉ huy đứng đó là che hết ánh lò của tôi.
+=> END
+
+~ busy_3
+Bác Đe: Hết chuyện rồi. Búa còn việc.
+=> END

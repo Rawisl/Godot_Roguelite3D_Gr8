@@ -52,7 +52,8 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	var scaled := delta * TimeManager.arena_scale_for(self)
-	_pace_walk(yaw, delta)
+	# A thinking tick after a rested one has turned for both (CrowdTicks).
+	_pace_walk(yaw, delta * _ticks_covered)
 	_quiet = 0.0 if health.hp < _last_hp else _quiet + scaled
 	if is_regenerating():
 		health.heal_fractional(health.max_hp * _troll_data().regen_rate * scaled)
@@ -176,3 +177,10 @@ func _land(ahead: float, radius: float, damage: float, knockback: float, shake: 
 ## Nothing knocks it out of a frenzy but a stun.
 func is_steady() -> bool:
 	return skill == &"frenzy"
+
+func is_lunging() -> bool:
+	return skill == &"frenzy"
+
+
+func skill_rest() -> float:
+	return _troll_data().frenzy_cooldown

@@ -34,7 +34,7 @@ func _ready() -> void:
 ## A phone browser: the whole folder sweep holds every texture in the project (over 1 GB
 ## uncompressed), past what Safari lets a tab keep, so only the listed scenes are loaded there.
 static func is_phone_web() -> bool:
-	return OS.has_feature("web_ios") or OS.has_feature("web_android")
+	return OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("switch")
 
 
 func _process(_delta: float) -> void:

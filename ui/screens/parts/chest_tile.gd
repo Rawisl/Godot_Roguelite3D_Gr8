@@ -34,11 +34,14 @@ func _draw(item: RID, rect: Rect2) -> void:
 	var hole := metal.grow(-rim_width)
 	var turn := maxf(corner - rim_width * 0.6, 1.0)
 	var mouth := ChestPlate.cut(hole, turn)
-	var iron := ChestPlate.metal_tint(rim)
-	mesh.band(inside, mouth, iron, iron, ChestPlate.IRON.get_rid(), metal.position, maxf(metal.size.x, metal.size.y))
 	hole = hole.grow(-1.5)
 	var points := ChestPlate.cut(hole, turn)
+	# Before the metal, so all that has no picture is one draw call; the rings only touch.
 	mesh.band(mouth, points, ink, ink)
+	if not wooden:
+		mesh.shaded(points, recess_top, recess_bottom)
+	var iron := ChestPlate.metal_tint(rim)
+	mesh.band(inside, mouth, iron, iron, ChestPlate.IRON.get_rid(), metal.position, maxf(metal.size.x, metal.size.y))
 	if wooden:
 		var size := FACE.get_size()
 		var used := (hole.size * ChestPlate.PICTURE_SCALE).min(size * 0.9)
@@ -47,6 +50,4 @@ func _draw(item: RID, rect: Rect2) -> void:
 		for point in points:
 			uvs.append((from + (point - hole.position) / hole.size * used) / size)
 		mesh.shape(points, wood, uvs, FACE.get_rid())
-	else:
-		mesh.shaded(points, recess_top, recess_bottom)
 	mesh.flush()

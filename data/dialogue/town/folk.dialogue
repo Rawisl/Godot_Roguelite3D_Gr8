@@ -1,0 +1,359 @@
+~ hello_1
+{{ten}}: Chỉ huy ghé à? Đứng đâu cũng được, đừng đứng lên đồ của {{toi}}.
+=> END
+
+~ hello_2
+{{ten}}: [[Trời đất|Ôi chao]], chỉ huy thiệt kìa. Cái tai còn to hơn {{toi}} tưởng.
+=> END
+
+~ hello_3
+{{ten}}: {{ten}} đây. Không biết cầm kiếm, chỉ biết lo cho người cầm kiếm có cái ăn, có chỗ ngủ.
+=> END
+
+~ moc_hello_1
+{{ten}}: Chỉ huy né giùm mấy tấm ván. {{Toi}} là {{ten}}, ván cổng với thang tường đều qua tay {{toi}}.
+=> END
+
+~ moc_hello_2
+{{ten}}: Gãy cái gì thì kêu {{toi}}. Gãy xương thì kêu thầy thuốc, đừng lộn.
+=> END
+
+~ bep_hello_1
+{{ten}}: Chỉ huy! Đói chưa? {{ten}} đây, phụ lò bánh.
+=> END
+
+~ bep_hello_2
+{{ten}}: Mẻ [[bánh|cháo]] đầu ngày nè. Chỉ huy được nếm trước lính, đừng nói ai.
+=> END
+
+~ thuoc_hello_1
+{{ten}}: Chỉ huy chìa tay coi... Trầy. Lại trầy. {{Toi}} là {{ten}}, từ giờ đừng giấu vết thương với {{toi}}.
+=> END
+
+~ thuoc_hello_2
+{{ten}}: Chào chỉ huy. Lính trong thành sợ thuốc đắng hơn sợ xương, chỉ huy thì sao?
+=> END
+
+~ nuoc_hello_1
+{{ten}}: Tránh tránh, đầy thùng! ...Ơ, chỉ huy. {{ten}} đây, gánh nước khắp thành, chuyện gì cũng lọt tai.
+=> END
+
+~ nuoc_hello_2
+{{ten}}: Chỉ huy uống miếng nước không? Nước giếng sâu, mát tới chóp đuôi.
+=> END
+
+~ chat_1
+{{ten}}: Giá [[muối|bột|dầu đèn|vải]] lại lên. Đoàn xe phía đông chưa qua được.
+- Đường sắp thông rồi.
+	{{ten}}: Chỉ huy nói vậy thì {{toi}} để dành lại nửa hũ.
+	=> END
+- Ráng dè sẻn ít hôm.
+	{{ten}}: Dè sẻn quen rồi, ông bà {{toi}} dè sẻn từ hồi chưa có cái chuông.
+	=> END
+
+~ chat_2
+{{ten}}: Đêm nào {{toi}} cũng để một ngọn đèn trước cửa, lỡ ai gác về còn thấy đường.
+=> END
+
+~ chat_3
+{{ten}}: Đá trên tường rớt trúng mái nhà {{toi}}. May mà chỗ đó thủng sẵn rồi.
+=> END
+
+~ chat_4
+{{ten}}: Chỉ huy ăn gì chưa?
+- Ăn rồi.
+	{{ten}}: Ăn rồi thì ăn thêm. Đánh nhau tốn sức.
+	=> END
+- Chưa kịp.
+	{{ten}}: Biết ngay. Đứng đó mà nhịn thì lấy ai giữ thành.
+	=> END
+
+~ chat_5
+{{ten}}: Người ta đồn chỉ huy chém một nhát bay cả hàng. {{Toi}} kể lại cho hàng xóm là hai hàng.
+=> END
+
+~ chat_6
+{{ten}}: {{nhoc}} hỏi xương có biết ngứa không. {{Toi}} nghĩ cả buổi chưa trả lời được.
+=> END
+
+~ chat_7
+{{ten}}: Hồi trước chiều nào chuông cũng kêu, chẳng ai để ý.
+{{ten}}: Giờ nghe cái gì keng một tiếng là cả phố nhảy dựng.
+=> END
+
+~ chat_8
+{{ten}}: Nhà {{toi}} đang chứa thêm ba người làng ngoài chạy vô. Chật mà vui. Có người ngáy át cả tiếng trống.
+=> END
+
+~ chat_9
+{{ten}}: {{linh}} trả lại cái nồi mượn hôm trước. Móp. Nó bảo lúc khẩn cấp đem đội đầu.
+=> END
+
+~ chat_10
+{{ten}}: Đàn quạ đậu trên mái từ sáng tới giờ. Chắc tụi nó cũng đang coi chừng.
+=> END
+
+~ moc_chat_1
+{{ten}}: Đo hai lần, cưa một lần. Hôm nay đo ba lần vẫn cưa hụt. Tại nghe tiếng chuông trong đầu.
+=> END
+
+~ moc_chat_2
+{{ten}}: {{Toi}} đóng thêm hai thanh ngang cho cổng. Con gì muốn vô phải gõ cửa đàng hoàng.
+=> END
+
+~ moc_chat_3
+{{ten}}: Hết gỗ tốt, {{toi}} gỡ cái bàn ăn nhà mình ra làm ván.
+- Xong trận tôi đền bàn mới.
+	{{ten}}: Chỉ huy hứa đó nha. Cả nhà đang bưng chén ăn trên đùi.
+	=> END
+- Cảm ơn nhiều.
+	{{ten}}: Ơn gì. Cái bàn cũng được đi đánh trận một lần cho biết.
+	=> END
+
+~ moc_chat_4
+{{ten}}: Cái máy bắn đá nhìn vậy chứ khung gỗ mới quý. Hết đá còn đi kiếm, gãy khung là chịu.
+=> END
+
+~ moc_chat_5
+{{ten}}: {{nhoc}} xin {{toi}} cái khiên nhỏ. Làm cho rồi. Giờ đứa nào cũng tới đòi.
+=> END
+
+~ moc_chat_6
+{{ten}}: Gõ tường nghe tiếng là biết chỗ nào sắp hư. Kêu "cốc" thì yên, kêu "bộp" thì chạy đi kêu {{toi}}.
+=> END
+
+~ bep_chat_1
+{{ten}}: Lính ăn như tằm ăn rỗi. Nấu một nồi, chưa kịp nêm lại đã thấy đáy.
+=> END
+
+~ bep_chat_2
+{{ten}}: {{linh}} chui vô bếp "kiểm tra an ninh" ba lần một buổi. An ninh gì mà mép toàn vụn bánh.
+=> END
+
+~ bep_chat_3
+{{ten}}: Hôm nay ăn [[bí đỏ|khoai|đậu|củ cải]]. Mai cũng vậy. Mốt {{toi}} đổi món: vẫn vậy mà cắt khác.
+=> END
+
+~ bep_chat_4
+{{ten}}: Đánh xong còn ngửi được mùi bánh là người ta biết còn nhà để về. Nên bếp không được tắt.
+- Nói hay đấy.
+	{{ten}}: Hay thì chỉ huy vác giùm bao bột.
+	=> END
+- Để tôi giữ cho bếp còn cháy.
+	{{ten}}: Vậy {{toi}} giữ cho nồi còn đầy. Chia việc vậy nha.
+	=> END
+
+~ bep_chat_5
+{{ten}}: Có đứa lính trẻ vô bếp khóc. {{Toi}} dúi cho củ hành bảo cắt đi, khỏi ai hỏi.
+=> END
+
+~ bep_chat_6
+{{ten}}: Cái vá múc cháo này từng gõ trúng đầu một con xương. Từ đó nó được phong làm vũ khí dự bị.
+=> END
+
+~ thuoc_chat_1
+{{ten}}: Lính trong thành có tật giấu vết thương, sợ bị bắt nghỉ gác. Chỉ huy đừng học theo.
+- Tôi khỏe mà.
+	{{ten}}: Người trước cũng nói vậy, rồi xỉu ngay trước cửa nhà {{toi}}.
+	=> END
+- Có gì tôi sẽ ghé.
+	{{ten}}: Ghé trước khi nó sưng, đừng ghé sau nha.
+	=> END
+
+~ thuoc_chat_2
+{{ten}}: Thuốc đắng nhất thành là của {{toi}}. {{linh}} làm chứng, mặt còn đang nhăn từ hôm qua.
+=> END
+
+~ thuoc_chat_3
+{{ten}}: Lá cầm máu sau sân sắp hết. Ngoài rừng thì đầy, mà giờ ra đó đâu phải để hái lá.
+=> END
+
+~ thuoc_chat_4
+{{ten}}: Ngủ đủ là thuốc tốt nhất. Đúng cái thứ {{toi}} không phát được cho ai.
+=> END
+
+~ thuoc_chat_5
+{{ten}}: Bị thứ chết rồi cắn thì rửa bằng rượu. Đừng đắp bùn theo lời bà hàng xóm.
+=> END
+
+~ thuoc_chat_6
+{{ten}}: {{nhoc}} giả đau bụng để được uống nước đường. {{Toi}} đưa thuốc đắng. Khỏi liền.
+=> END
+
+~ nuoc_chat_1
+{{ten}}: Gánh ngang cổng nghe {{gac}} ngáp sái quai hàm. Nói nhỏ thôi nha, người ta mắc cỡ.
+=> END
+
+~ nuoc_chat_2
+{{ten}}: Múc giếng nghe tiếng vọng lạ lắm. Kéo lên chỉ có nước. Mà nước lạnh hơn mọi bữa.
+=> END
+
+~ nuoc_chat_3
+{{ten}}: Chuyện gì trong thành {{toi}} cũng biết: ai nợ tiền, ai ngáy, ai giấu bánh dưới quầy.
+- Còn tôi thì sao?
+	{{ten}}: Chỉ huy ngủ ít, ăn vội, lúc lo thì đuôi xù. Đang xù kìa.
+	=> END
+- Đừng đi kể lung tung.
+	{{ten}}: Kể có chọn lọc mà. Chỉ kể cho người chịu nghe.
+	=> END
+
+~ nuoc_chat_4
+{{ten}}: Gánh hai thùng đầy băng qua bãi tập không đổ giọt nào. Kỷ lục đời {{toi}}. Không ai thấy.
+=> END
+
+~ nuoc_chat_5
+{{ten}}: Mấy thùng sau cổng là nước chữa cháy. Đừng ai lấy rửa mặt. {{linh}}, là nói bạn đó.
+=> END
+
+~ nuoc_chat_6
+{{ten}}: Đi một vòng gánh nước là biết thành đang thức hay ngủ. Mấy đêm nay thức nhiều quá.
+=> END
+
+~ low_1
+{{ten}}: Tường rạn rồi kìa. {{Toi}} gói đồ xong... mà chưa đi, còn coi chỉ huy đã.
+=> END
+
+~ low_2
+{{ten}}: Cả phố đang lấy ghế chặn cửa. Chỉ huy giữ tường giùm, không là hết ghế ngồi.
+=> END
+
+~ low_3
+{{ten}}: Đá rớt vô sân, con nít lượm chơi. {{Toi}} không dám nói với tụi nó đó là đá tường thành.
+=> END
+
+~ hurt_1
+{{ten}}: Tường rung một cái, chén dĩa nhà {{toi}} nhảy múa. Bể hai cái, còn người là được.
+=> END
+
+~ hurt_2
+{{ten}}: Đợt rồi nghe sát quá. Cả phố nín thở.
+=> END
+
+~ hurt_3
+{{ten}}: Cửa nhà {{toi}} nứt vì rung. Chỉ huy lo tường, cửa để {{toi}} lo.
+=> END
+
+~ clean_1
+{{ten}}: Đợt rồi trong này êm ru, tưởng chưa đánh. Đánh vậy mới đã.
+=> END
+
+~ clean_2
+{{ten}}: Không rớt viên đá nào. {{Toi}} phơi đồ được nguyên buổi, công của chỉ huy đó.
+=> END
+
+~ clean_3
+{{ten}}: Cả phố ngủ được một giấc thẳng. Lâu lắm mới có.
+=> END
+
+~ boss_1
+{{ten}}: Cả phố ùa ra reo. Con to vậy mà cũng ngã được.
+=> END
+
+~ boss_2
+{{ten}}: Nghe đầu sỏ ngã, {{toi}} khui luôn hũ rượu để dành bữa giờ.
+=> END
+
+~ boss_3
+{{ten}}: {{nhoc}} chạy khắp phố diễn lại cảnh con bự ngã. Diễn tới lần thứ mười rồi.
+=> END
+
+~ revived_1
+{{ten}}: Thấy chỉ huy đứng đây là mừng rồi. Hồi nãy tưởng tiêu.
+=> END
+
+~ revived_2
+{{ten}}: Nghe đồn chỉ huy gục. Cô chủ quán làm rớt nguyên khay trà.
+=> END
+
+~ revived_3
+{{ten}}: Chỉ huy ngồi xuống uống miếng nước đã. Mặt còn xanh lè.
+=> END
+
+~ fog_1
+{{ten}}: Sương xuống, phơi gì cũng không khô. Lũ kia còn lợi dụng sương mà đi.
+=> END
+
+~ fog_2
+{{ten}}: Trời mù mịt, {{toi}} đi lộn vô nhà hàng xóm hai lần.
+=> END
+
+~ rain_1
+{{ten}}: Mái dột từ đầu giường tới nồi cơm. Được cái có nước rửa chén miễn phí.
+=> END
+
+~ rain_2
+{{ten}}: Mưa vầy đứng ngoài tường lạnh lắm. {{Toi}} đang nấu nước gừng.
+=> END
+
+~ sandstorm_1
+{{ten}}: Cát bay đầy nhà. Quét xong lại đầy, y như lũ xương.
+=> END
+
+~ sandstorm_2
+{{ten}}: Gió cát đóng cửa cả ngày, đâm ra nghe hết chuyện nhà bên.
+=> END
+
+~ blood_1
+{{ten}}: Trăng đỏ là người già trong phố đóng cửa sớm. {{Toi}} cũng đóng.
+=> END
+
+~ blood_2
+{{ten}}: Đêm trăng đỏ tiếng chuông nghe khác lắm. Chỉ huy cẩn thận.
+=> END
+
+~ rare_1
+{{ten}}: Hồi nhỏ bà {{toi}} kể thành này dựng lên để giữ một thứ, không phải để giữ người.
+{{ten}}: Chắc chuyện hù con nít thôi.
+=> END
+
+~ rare_2
+{{ten}}: Sáng nay trước cửa {{toi}} có dấu chân đi một vòng quanh nhà rồi ra cổng. Mà cổng đóng.
+=> END
+
+~ rare_3
+{{ten}}: Xong trận này {{toi}} mở tiệm, treo bảng "Chỉ huy ăn không lấy tiền". Một lần thôi.
+=> END
+
+~ busy_1
+{{ten}}: Đang dở tay, chỉ huy ơi.
+=> END
+
+~ busy_2
+{{ten}}: Chuyện thì còn, mà việc đang gấp.
+=> END
+
+~ busy_3
+{{ten}}: Lát {{toi}} kể tiếp.
+=> END
+
+~ busy_4
+{{ten}}: Ủa, chỉ huy còn đứng đây hả? Đi làm việc đi chứ.
+=> END
+
+~ busy_5
+{{ten}}: Hết chuyện rồi, để {{toi}} đi hóng thêm.
+=> END
+
+~ busy_6
+{{ten}}: Tay đang bận, tai vẫn nghe.
+=> END
+
+~ war_1
+{{ten}}: Vô nhà, vô nhà! Đóng cửa lại!
+=> END
+
+~ war_2
+{{ten}}: Trông cậy hết vô chỉ huy đó!
+=> END
+
+~ war_3
+{{ten}}: Đi đi! Trong này để {{toi}} lo!
+=> END
+
+~ war_4
+{{ten}}: Chuông kêu rồi, {{toi}} đi gom sắp nhỏ!
+=> END
+
+~ war_5
+{{ten}}: Chỉ huy giữ tường, {{toi}} giữ bếp lửa!
+=> END

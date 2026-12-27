@@ -1,0 +1,105 @@
+~ hello_1
+Chị Lá: Chào chỉ huy. Tôi là Lá, trước đi săn trong rừng ngoài kia.
+Chị Lá: Giờ rừng toàn thứ không ăn được, nên tôi ngồi đây vót tên.
+- Chị biết gì về chúng?
+	Chị Lá: Biết đủ để còn sống mà về. Cứ ghé, tôi chỉ cho.
+	=> END
+- Rừng rồi sẽ yên lại.
+	Chị Lá: Tôi mong vậy. Tôi nhớ tiếng chim.
+	=> END
+
+~ chat_1
+Chị Lá: Sát thủ xương ở xa thì không thấy được, tháp cũng không nhắm được.
+Chị Lá: Lại gần là nó lộ. Đòn nổ lan vẫn trúng nó dù đang tàng hình.
+=> END
+
+~ chat_2
+Chị Lá: Cung thủ bắn vào chỗ mình đang đứng lúc nó buông dây.
+Chị Lá: Cứ đổi chỗ là tên cắm xuống đất. Đơn giản vậy mà nhiều người đứng im.
+- Tôi nhớ rồi.
+	Chị Lá: Nhớ bằng chân ấy, đừng nhớ bằng đầu.
+	=> END
+- Tôi thích đứng im.
+	Chị Lá: Vậy để tôi vót sẵn cái bia mộ luôn.
+	=> END
+
+~ chat_3
+Chị Lá: Lực sĩ thì đừng phí công làm choáng hay đẩy, nó không nhúc nhích.
+Chị Lá: Tránh đường nó đi, rồi đánh.
+=> END
+
+~ chat_4
+Chị Lá: Boss mặc giáp, nhớ là tháp lúc nào cũng cắn được giáp.
+Chị Lá: Còn kiếm của chỉ huy mà đúng thứ giáp nó chống thì yếu đi. Đổi thanh khác.
+=> END
+
+~ chat_5
+Chị Lá: Dơi băng trong hang đậu lên tháp mới bắn được. Ba con là tháp tắt.
+Chị Lá: Khiêu khích hay kéo đẩy là lôi được chúng xuống.
+=> END
+
+~ war_1
+Chị Lá: Đang có đợt đấy. Hỏi nhanh đáp nhanh, mà thôi, đi đánh đi.
+=> END
+
+~ war_2
+Chị Lá: Nghe tiếng dây cung không? Đừng đứng một chỗ.
+=> END
+
+~ low_1
+Chị Lá: Tường sắp chịu hết nổi rồi. Đi săn tôi học được, con thú bị dồn mới cắn đau nhất.
+- Giờ mình là con thú đó.
+	Chị Lá: Đúng. Cắn cho chúng nhớ.
+	=> END
+- Chị còn đủ tên không?
+	Chị Lá: Đủ. Thiếu thì tôi cầm dao.
+	=> END
+
+~ boss_1
+Chị Lá: Con đó mà chỉ huy cũng hạ được. Săn cả đời tôi chưa thấy tấm da nào to vậy.
+Chị Lá: Tiếc là nó toàn xương.
+=> END
+
+~ revived_1
+Chị Lá: Thợ săn ngã một lần thì nhớ chỗ mình ngã.
+Chị Lá: Nhớ con nào hạ chỉ huy chưa? Lần này đừng cho nó chạm vào nữa.
+=> END
+
+~ rare_1
+Chị Lá: Hôm trước tôi lần theo dấu chân ngoài bìa rừng.
+Chị Lá: Dấu đi ra từ phía nghĩa địa, không có dấu nào đi vào.
+Chị Lá: Tôi không kể với bé Nấm. Chỉ huy cũng đừng kể.
+=> END
+
+~ chat_6
+Chị Lá: Hồi đi săn, tôi nhìn chim bay là biết trời mưa. Giờ nhìn quạ bay là biết hướng nào sắp có đợt.
+=> END
+
+~ chat_7
+Chị Lá: Ai đó treo giày cũ lên cọc ngoài cổng để hù giặc.
+- Giặc có sợ không?
+	Chị Lá: Không. Nhưng chủ đôi giày thì đang đi chân đất, tức lắm.
+	=> END
+- Gỡ xuống đi.
+	Chị Lá: Để đó. Lính đi ngang thấy là cười, cười được cũng đáng một đôi giày.
+	=> END
+
+~ chat_8
+Chị Lá: Đánh đám đông thì đừng đứng giữa. Kéo cho tụi nó thành hàng rồi chém dọc.
+=> END
+
+~ chat_9
+Chị Lá: Tối qua tôi ngồi vót tên, {{nhoc}} ngồi bên đếm. Đếm tới ba chục thì ngủ, miệng còn lẩm bẩm.
+=> END
+
+~ busy_1
+Chị Lá: Đang gắn lông tên, tay mà rung là lệch.
+=> END
+
+~ busy_2
+Chị Lá: Hỏi nữa tôi vót nhầm đầu tên bây giờ.
+=> END
+
+~ busy_3
+Chị Lá: Để sau. Kho còn trống.
+=> END

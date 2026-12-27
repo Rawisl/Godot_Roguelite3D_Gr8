@@ -4,7 +4,7 @@
 #   .\tests\run_group_bot.ps1 -Godot "C:\path\Godot_console.exe"
 #
 # Groups: c3 (3 C units), b5 (1 B unit and 4 C), x10 (10 units of the block's roster).
-# Blocks 1..6 are the blocks of five waves; block 1 has no B unit, so it has no b5 fight.
+# Blocks 1..6 are the blocks of three waves; block 1 has no B unit, so it has no b5 fight.
 # One JSON line per fight goes to -Out.
 # -FixedFps N runs each fight as fast as the CPU allows (0 runs in real time).
 param(

@@ -36,6 +36,10 @@ func own() -> ChainedDragonData:
 	return mine if mine != null else ChainedDragonData.new()
 
 
+func speaker() -> Node:
+	return _voice if is_instance_valid(_voice) else null
+
+
 ## Its body, null for a dragon built without one.
 func body() -> ChainedDragonModel:
 	if not is_instance_valid(_body):

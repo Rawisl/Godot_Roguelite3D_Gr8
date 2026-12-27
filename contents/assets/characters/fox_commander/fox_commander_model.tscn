@@ -14,6 +14,8 @@
 [ext_resource type="AnimationLibrary" uid="uid://bpateeudxofq" path="res://contents/assets/characters/fox_commander/animations/fox_skill.res" id="11_skill"]
 [ext_resource type="Script" uid="uid://cr2ogv5ebguxt" path="res://art/vfx/fox_commander/fox_hold_shake.gd" id="12_shake"]
 [ext_resource type="AnimationLibrary" path="res://contents/assets/characters/fox_commander/animations/fox_combo.res" id="13_combo"]
+[ext_resource type="Script" path="res://art/vfx/fox_commander/fox_body_sway.gd" id="14_sway"]
+[ext_resource type="Script" path="res://art/vfx/fox_commander/fox_sword_carry.gd" id="15_carry"]
 
 [node name="FoxCommanderModel" type="Node3D" unique_id=1742631941]
 
@@ -25,11 +27,25 @@ material_override = ExtResource("3_swordmat")
 [node name="WeaponMount" type="Node3D" parent="Fox/Fox_Rig/Skeleton3D/hand_R" index="1" unique_id=1846327061 groups=["weapon_mount"]]
 transform = Transform3D(0.1246921, -0.7384193, 0.04109873, 0.7360547, 0.1198546, -0.07974045, 0.07194134, 0.05359188, 0.7446158, 0.00135679, 0.01538529, -0.01628264)
 
+[node name="LeftHand" type="BoneAttachment3D" parent="Fox/Fox_Rig/Skeleton3D"]
+bone_name = "forearm.L"
+
+[node name="WeaponMountLeft" type="Node3D" parent="Fox/Fox_Rig/Skeleton3D/LeftHand"]
+transform = Transform3D(0.124692, 0.738419, -0.041099, -0.736055, 0.119855, -0.07974, -0.071941, 0.053592, 0.744616, -0.001357, 0.225385, -0.016283)
+
+[node name="Turn" type="Node3D" parent="Fox/Fox_Rig/Skeleton3D/LeftHand/WeaponMountLeft" groups=["weapon_mount_left"]]
+
 [node name="model_low_25" parent="Fox/Fox_Rig/Skeleton3D" parent_id_path=PackedInt32Array(586281845, 953012642) index="1" unique_id=680317146]
 material_override = ExtResource("2_foxmat")
 
 [node name="FoxHoldShake" type="SkeletonModifier3D" parent="Fox/Fox_Rig/Skeleton3D" unique_id=495660842]
 script = ExtResource("12_shake")
+
+[node name="FoxBodySway" type="SkeletonModifier3D" parent="Fox/Fox_Rig/Skeleton3D"]
+script = ExtResource("14_sway")
+
+[node name="FoxSwordCarry" type="SkeletonModifier3D" parent="Fox/Fox_Rig/Skeleton3D"]
+script = ExtResource("15_carry")
 
 [node name="FoxAnimationPlayer" type="AnimationPlayer" parent="Fox" unique_id=1927168160]
 unique_name_in_owner = true

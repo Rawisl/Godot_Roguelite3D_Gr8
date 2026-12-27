@@ -91,4 +91,4 @@ func _advance_pull(to: float, radius: float) -> void:
 		var rest := _total_damage() * float(TICK_COUNT - _ticks_done) / float(TICK_COUNT)
 		_ticks_done = TICK_COUNT
 		for enemy in targets_in_circle(global_position, radius):
-			hit(enemy, rest, TimedSkill.flat_dir(global_position, enemy))
+			hit(enemy, rest, TimedSkill.flat_dir(global_position, enemy), true)

@@ -40,6 +40,8 @@ extends Resource
 ## active skill), the only one that can be taken (allow; none for any), how many rerolls it allows and
 ## whether its cards cost nothing (free).
 @export var card_offers: Array[Dictionary] = []
+## The cards lesson comes once the player has this much gold.
+@export var cards_at_gold: int
 ## Seconds the fight stands still while the first card that can be paid rises out of the drawer.
 @export var card_rise_time: float
 
@@ -61,6 +63,8 @@ extends Resource
 ## takes to fly to its place on the HUD, while the fight stands still.
 @export var gift_hold: float
 @export var gift_flight: float
+## Real seconds a hand points at the repair a gift of Mithril pays for.
+@export var hand_time: float
 ## The Mithril comes once the Fortress is at this share of its max HP or under.
 @export var mithril_at: float
 ## Real seconds a HUD bar stays enlarged while its HP changes after a repair or a potion.

@@ -120,9 +120,7 @@ func get_warmup_nodes() -> Array[Node]:
 	pillar.model_scale = LaserPillar.scale_for_orb(HazardPillar.CORE_HEIGHT)
 	pillar.build_for_warmup()
 	_kept_materials = pillar.get_materials()
-	var stars := MeshInstance3D.new()
-	stars.mesh = StunStars.star_mesh()
-	return [pillar, HazardPillar.make_dust(), stars]
+	return [pillar, HazardPillar.make_dust(), StunStars.new()]
 
 
 func get_commander_spawn() -> Marker3D:

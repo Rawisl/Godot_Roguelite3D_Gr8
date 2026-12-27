@@ -274,6 +274,12 @@ func _execute_attack_action() -> void:
 
 
 #region Coming down
+func join_hero_side() -> void:
+	if is_perched():
+		_come_down(_foot_of(_pillar))
+	super()
+
+
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var held := _pillar if is_perched() else null
 	var dealt := super(damage_input, p_damage_type)
@@ -310,11 +316,18 @@ func _come_down(foot: Vector3) -> void:
 	_snap_to_navmesh()
 
 
+func pull_down() -> bool:
+	if is_dead or not is_perched():
+		return false
+	_come_down(_foot_of(_pillar))
+	_climb_rest_left = demon().climb_rest
+	return true
+
+
 ## A stun from a skill takes it off the pillar too.
 func change_state(new_state: Enums.EnemyState) -> void:
-	if is_perched() and new_state == Enums.EnemyState.STAGGER:
-		_come_down(_foot_of(_pillar))
-		_climb_rest_left = demon().climb_rest
+	if new_state == Enums.EnemyState.STAGGER:
+		pull_down()
 	super(new_state)
 	if new_state != Enums.EnemyState.ATTACK:
 		_drop_aim()
@@ -358,6 +371,8 @@ func _send_swing_telegraph(windup: float) -> void:
 
 
 func _lock_on(target: Node3D, seconds: float) -> void:
+	if is_ally:
+		return
 	var reach := LOCK_REACH_TOWER if target is Tower else LOCK_REACH
 	_lock = Mark.lay(self, _lock_spot(target), reach, LOCK, look_of_fx(), seconds) as Mark
 

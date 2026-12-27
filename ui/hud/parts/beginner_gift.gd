@@ -3,7 +3,8 @@ extends Control
 ## What the beginner run hands over (BeginnerRun.gift): its icon grows in the middle of the screen
 ## with its name, and after BeginnerData.gift_hold a line under it asks for any key, button or tap
 ## (what is in GOES_ON goes on by itself). Only then does it fly to its place on the HUD, where a ring goes out from it, so nothing goes by
-## unseen at a higher speed. The fight stands still meanwhile. A weapon that broke comes the same way,
+## unseen at a higher speed. The fight stands still meanwhile, except for what goes into the bag
+## (BeginnerSteps.ITEM_GIFTS), which also leaves the screen as bright as it is. A weapon that broke comes the same way,
 ## grey and cracked, and flies to the weapon cell; the smithy that mends it comes with a line on where
 ## it stands, and fades where it is.
 
@@ -121,6 +122,7 @@ func _play(gift: StringName) -> void:
 	else:
 		_icon.texture = ICONS.get(gift)
 		_name.text = tr("beginner.gift.%s" % gift).format({"count": _run.smithy_mithril})
+	_dim.visible = gift not in BeginnerSteps.ITEM_GIFTS
 	_disc.pivot_offset = _disc.size * 0.5
 	_disc.position = size * 0.5 - _disc.size * 0.5
 	_disc.scale = Vector2.ONE * (1.0 if _reduced_motion else 0.2)

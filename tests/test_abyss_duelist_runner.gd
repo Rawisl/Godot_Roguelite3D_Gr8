@@ -31,6 +31,7 @@ func run() -> void:
 	await test_leap_and_spin()
 	await test_echo()
 	await test_final_duel()
+	await test_scarf()
 
 
 ## A fresh idle boss that many metres from the commander, who stands on the open crossway.
@@ -372,3 +373,45 @@ func test_final_duel() -> void:
 	set_hp_share(boss, 0.14)
 	assert_true(await whiffs(&"final_duel"), "who walks off is not hit")
 	await clean()
+
+
+## The tails of its scarf hang behind it as it stands, stream back as it is carried along, settle again and are never
+## swung through its breast.
+func test_scarf() -> void:
+	await meet(12.0)
+	# It stands where it is put instead of walking up.
+	boss.set_physics_process(false)
+	await frames(120)
+	var model := boss.find_child("AbyssDuelistModel", true, false) as AbyssDuelistModel
+	var hanging := _tail_ends(model)
+	assert_true(hanging.size() == 2 and hanging.all(func(way: Vector3) -> bool: return way.y < -0.8), "both tails hang down as it stands %s" % [hanging])
+	var ahead := boss.global_basis.z.normalized()
+	for i in 40:
+		boss.global_position += ahead * 9.0 / 60.0
+		await get_tree().physics_frame
+	var streaming := _tail_ends(model)
+	assert_true(range(2).all(func(i: int) -> bool: return streaming[i].y > hanging[i].y + 0.2 and streaming[i].dot(ahead) < -0.4),
+			"they stream behind it as it is carried ahead %s" % [streaming])
+	await frames(150)
+	assert_true(_tail_ends(model).all(func(way: Vector3) -> bool: return way.y < -0.8), "and hang down again")
+	for id: StringName in [&"three_cuts", &"sky_cleave", &"spin"]:
+		await clean()
+		await meet(3.5)
+		model = boss.find_child("AbyssDuelistModel", true, false) as AbyssDuelistModel
+		var body := model.find_child("Body", true, false) as Node3D
+		start(id)
+		var through := 0
+		while boss.move != null:
+			await get_tree().process_frame
+			var to_body := body.global_basis.orthonormalized().inverse()
+			through += _tail_ends(model).filter(func(way: Vector3) -> bool: return not way.is_finite() or (to_body * way).z > 0.0).size()
+		assert_true(through == 0, "%s swings no tail through its breast (%d)" % [id, through])
+	await clean()
+
+
+## The way from the top of each tail of the scarf to the middle of its end.
+func _tail_ends(model: AbyssDuelistModel) -> Array:
+	return AbyssDuelistModel.TAILS.map(func(side: String) -> Vector3:
+		var end := model.find_child("ScarfEnd" + side, true, false) as MeshInstance3D
+		var top := model.find_child("ScarfTail" + side, true, false) as Node3D
+		return top.global_position.direction_to(end.global_transform * end.mesh.get_aabb().get_center()))

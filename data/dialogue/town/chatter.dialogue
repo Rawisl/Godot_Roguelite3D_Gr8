@@ -1,0 +1,728 @@
+~ post_chat_1
+A: {{b}}, bên đó yên không?
+B: Yên. Yên tới mức nghe được bụng bên đó đang réo.
+=> END
+
+~ post_chat_2
+A: Đổi chỗ không? Bên này gió quá.
+B: Bên này gió hơn. Đổi xong lại khóc cho coi.
+=> END
+
+~ post_chat_3
+A: Hồi nãy thấy cái bóng ngoài kia.
+B: Bóng lá cờ.
+A: Cờ mà biết đi?
+B: ...Cờ nào?
+=> END
+
+~ post_chat_4
+A: Tan ca làm gì?
+B: Ngủ.
+A: Dậy rồi làm gì?
+B: Ngủ tiếp cho chắc.
+=> END
+
+~ post_chat_5
+A: Có nghe tiếng chuông không?
+B: Chưa. Đừng có hỏi, hỏi là nó kêu.
+=> END
+
+~ post_chat_6
+A: {{b}}, đứng thẳng lên, chỉ huy đi ngang kìa.
+B: Đang thẳng.
+A: Thẳng nữa.
+B: Hết cỡ rồi, còn lại là do cái lưng.
+=> END
+
+~ post_war_1
+A: Tới rồi! Cài then!
+B: Cài rồi! Hai lớp!
+=> END
+
+~ post_war_2
+A: Đứng sát vô, khiên chạm khiên.
+B: Khiên chạm được, đừng đạp chân.
+=> END
+
+~ post_low_1
+A: Cổng kêu răng rắc kìa.
+B: Nghe rồi. Đứng vững, đừng nhìn nó.
+=> END
+
+~ post_clean_1
+A: Không con nào mò tới cổng.
+B: Tiếc ghê, mới mài giáo xong.
+=> END
+
+~ drill_chat_1
+A: Đỡ nè!
+B: Chậm quá, ngáp được một cái rồi.
+=> END
+
+~ drill_chat_2
+A: Tay lỏng quá đó.
+B: Tập từ sáng mỏi chứ.
+A: Từ sáng ngồi ăn mà.
+B: Ăn cũng dùng tay.
+=> END
+
+~ drill_chat_3
+A: Đếm coi ai trúng nhiều hơn.
+B: Tui trúng nhiều.
+A: Trúng mũi tui thì không tính.
+=> END
+
+~ drill_chat_4
+A: Lỡ tụi nó tới thiệt thì sao?
+B: Làm y vậy, mà đừng nhắm mắt.
+=> END
+
+~ drill_chat_5
+A: Nghỉ tay chút đi.
+B: Đội trưởng thấy thì chết.
+A: Đội trưởng ngủ rồi.
+B: Vậy nghỉ.
+=> END
+
+~ drill_chat_6
+A: Thế này là Lính già Tư dạy đó.
+B: Ông còn dạy thế nằm, tui ưng thế đó hơn.
+=> END
+
+~ drill_war_1
+A: Hết tập! Thiệt rồi!
+B: Thiệt hả? Mới khởi động xong.
+=> END
+
+~ patrol_chat_1
+A: Vòng thứ [[ba|tư|sáu]] rồi đó.
+B: Chân đếm được, khỏi nhắc.
+=> END
+
+~ patrol_chat_2
+A: Đi chậm vậy?
+B: Đang nhìn cho kỹ.
+A: Nhìn lò bánh mà kỹ dữ?
+B: Lò bánh cũng là mục tiêu trọng yếu.
+=> END
+
+~ patrol_chat_3
+A: Người ta nói dưới đất có tiếng gõ.
+B: Đừng kể lúc đang đi chỗ tối.
+=> END
+
+~ patrol_chat_4
+A: Xong trận tui xin qua đội bếp.
+B: Bếp không nhận người ăn vụng.
+A: Vậy xin làm đội gác bếp.
+=> END
+
+~ patrol_chat_5
+A: {{gac}} ngủ đứng kìa.
+B: Đi nhẹ thôi. Để đội trưởng thấy thì tội.
+=> END
+
+~ patrol_chat_6
+A: Giáp tui tuột dây hoài.
+B: Mặc ngược từ sáng mà.
+A: Sao không nói?
+B: Đang coi bao lâu thì phát hiện.
+=> END
+
+~ patrol_chat_7
+A: Đêm nay sao nhiều ghê.
+B: Ngó đường đi, ngó sao hoài là vấp.
+=> END
+
+~ patrol_chat_8
+A: Có sợ không?
+B: Đi hai người thì sợ có một nửa.
+=> END
+
+~ patrol_war_1
+A: Báo động, về cổng!
+B: Theo sát!
+=> END
+
+~ patrol_low_1
+A: Tường bên này nứt rồi.
+B: Ghi lại, lát báo chỉ huy.
+=> END
+
+~ ss_chat_1
+A: Cho mượn cục đá mài.
+B: Cục mượn lần trước còn chưa trả.
+A: Thì mượn luôn cho đủ cặp.
+=> END
+
+~ ss_chat_2
+A: Đoán coi chỉ huy ngủ lúc nào?
+B: Chắc ngủ một tai, canh một tai.
+=> END
+
+~ ss_chat_3
+A: Mới viết thư về nhà xong.
+B: Viết gì?
+A: "Con khỏe, má đừng gửi thêm vớ."
+B: Dặn má gửi qua cho tui.
+=> END
+
+~ ss_chat_4
+A: Cá không, đợt sau tụi nó đánh hướng bắc.
+B: Cá một phần bánh, hướng nam.
+A: Lỡ đánh cả ba hướng?
+B: Thì khỏi ai kịp ăn.
+=> END
+
+~ ss_chat_5
+A: Đội áo {{mau}} mạnh nhất thành.
+B: Ai nói?
+A: {{Atoi}} nói.
+B: Nguồn đó đáng tin dữ.
+=> END
+
+~ ss_chat_6
+A: Hồi hôm nói mớ đó.
+B: Nói gì?
+A: "Cho xin thêm cháo, cho xin thêm cháo."
+B: Rồi có ai cho không?
+=> END
+
+~ ss_chat_7
+A: Bữa trước thấy con xương đội cái nồi.
+B: Nồi của bếp đó. Đừng cho bếp biết.
+=> END
+
+~ ss_chat_8
+A: {{gac}} được khen đứng gác lâu nhất.
+B: Nó ngủ mà.
+A: Ngủ thì mới đứng lâu được.
+=> END
+
+~ ss_chat_9
+A: Có sợ chết không?
+B: Sợ. Sợ nhất là chết mà chưa đòi được nợ {{a}}.
+A: Vậy ráng sống lâu mà đòi.
+=> END
+
+~ ss_chat_10
+A: Hồi ở làng làm gì?
+B: Chăn vịt.
+A: Giờ cầm kiếm.
+B: Cũng là lùa, có điều bầy này toàn xương.
+=> END
+
+~ ss_chat_11
+A: Cái đuôi chỉ huy nhìn ấm ghê.
+B: Đừng có đòi ôm, bị phạt đó.
+=> END
+
+~ ss_chat_12
+A: Chiều mai xin đi coi bác Đe sửa giáp.
+B: Giáp đâu có hư.
+A: Tới chiều mai sẽ hư.
+=> END
+
+~ ss_chat_13
+A: Nhớ tên bà bán cá ngoài chợ cũ không?
+B: Nhớ. Bả còn thiếu tui một con cá.
+A: Về được chợ cũ thì đòi.
+B: Ừ. Về được thì đòi.
+=> END
+
+~ ss_chat_14
+A: Tối nay ai gác ca ba?
+B: {{linh}}.
+A: Vậy tui thức luôn cho chắc.
+=> END
+
+~ ss_war_1
+A: Lẹ lên! Khiên đâu?
+B: Đang đội trên đầu nè!
+=> END
+
+~ ss_war_2
+A: Chuông kêu rồi!
+B: Nghe rồi, đừng la, đang cột giày.
+=> END
+
+~ ss_low_1
+A: Tường chịu được mấy đợt nữa?
+B: Đừng đếm. Đếm là nó nghe.
+=> END
+
+~ ss_low_2
+A: Lỡ tường đổ thì sao?
+B: Thì mình đứng vô chỗ cái tường.
+=> END
+
+~ ss_clean_1
+A: Đợt rồi chẳng ai phải rút kiếm.
+B: Có, {{btoi}} rút ra gãi lưng.
+=> END
+
+~ ss_clean_2
+A: Đội mình hôm nay giỏi ghê.
+B: Đội mình đứng sau tường.
+A: Thì đứng giỏi.
+=> END
+
+~ ss_hurt_1
+A: Tường bên trái sứt một miếng to.
+B: Báo bác Đe chưa?
+A: Bác đang chửi kìa, chắc biết rồi.
+=> END
+
+~ ss_hurt_2
+A: Hồi nãy rung ghê.
+B: Tưởng {{a}} run.
+=> END
+
+~ ss_boss_1
+A: Thấy con bự ngã không?
+B: Thấy. Nhắm mắt nên thấy rõ lắm.
+=> END
+
+~ ss_boss_2
+A: Chỉ huy hạ được con đầu sỏ.
+B: Từ nay ai muốn cãi chỉ huy thì tự đi mà cãi.
+=> END
+
+~ ss_revived_1
+A: Hồi nãy chỉ huy gục.
+B: Dậy rồi. Đừng nhắc, tim còn đang đập.
+=> END
+
+~ ss_fog_1
+A: Đâu rồi?
+B: Kế bên nè.
+A: Nói to lên, sương nó nuốt tiếng.
+=> END
+
+~ ss_rain_1
+A: Nước vô giày rồi.
+B: Giày đó thủng từ mùa trước.
+=> END
+
+~ ss_sandstorm_1
+A: Phù, cát đầy miệng.
+B: Vậy bớt nói lại.
+=> END
+
+~ ss_blood_1
+A: Trăng đỏ kìa.
+B: Đừng nhìn lâu. Má dặn đó.
+=> END
+
+~ sf_chat_1
+A: Còn bánh không?
+B: Còn bánh cho người trả tiền.
+A: Trả bằng lòng dũng cảm được không?
+B: Lòng dũng cảm không mua được bột.
+=> END
+
+~ sf_chat_2
+A: Đứt dây giáp rồi, cột giùm cái.
+B: Lần thứ mấy rồi?
+A: Lần này là lần cuối.
+B: Lần trước cũng là lần cuối.
+=> END
+
+~ sf_chat_3
+B: Tối gác nhớ mặc thêm áo.
+A: Sao giống má {{atoi}} quá vậy?
+B: Tại má {{a}} nhờ.
+=> END
+
+~ sf_chat_4
+A: Có gì cho tụi gác không?
+B: Nồi nước gừng, bưng cẩn thận.
+A: Đổ thì sao?
+B: Thì xuống đất mà uống.
+=> END
+
+~ sf_chat_5
+B: Đánh hoài vậy chừng nào mới xong?
+A: Chỉ huy biết.
+B: Chỉ huy nói sao?
+A: Chỉ huy chạy đi đánh tiếp rồi.
+=> END
+
+~ sf_chat_6
+B: Cái áo {{mau}} phơi sau nhà là của ai?
+A: Của {{atoi}}! Kiếm cả buổi.
+=> END
+
+~ sf_chat_7
+B: Lính ăn gì mà đứng được suốt đêm?
+A: Ăn cháo với nỗi sợ.
+=> END
+
+~ sf_chat_8
+A: Nhà ai có con nít khóc vậy?
+B: Đứa hàng xóm, nghe tường rung là khóc.
+A: Để qua đứng trước cửa cho nó thấy có lính.
+=> END
+
+~ sf_low_1
+B: Tường nứt rồi phải không?
+A: Nứt chút.
+B: Nói thiệt đi.
+A: ...Gói đồ sẵn đi. Mà đừng đi.
+=> END
+
+~ sf_clean_1
+B: Đợt rồi êm ghê.
+A: Nhờ lính tụi này đứng nghiêm đó.
+B: Nhờ chỉ huy thì có.
+=> END
+
+~ sf_war_1
+A: Vô nhà đi!
+B: Còn {{a}}?
+A: Đứng đây làm cái cửa.
+=> END
+
+~ sf_boss_1
+B: Nghe nói con to ngã rồi?
+A: Ngã. {{Atoi}} chứng kiến tận mắt. Từ hơi xa.
+=> END
+
+~ ff_chat_1
+A: Hết bột rồi.
+B: Qua mượn cô chủ quán.
+A: Cổ đòi trả bằng chuyện.
+B: Thì kể chuyện hết bột.
+=> END
+
+~ ff_chat_2
+A: Đêm qua ngủ được không?
+B: Ngủ, để cái búa dưới gối.
+A: Cấn đầu không?
+B: Cấn mà yên bụng.
+=> END
+
+~ ff_chat_3
+A: {{nhoc}} lại lấy bánh.
+B: Nó có xin đàng hoàng.
+A: Xin sau khi ăn.
+=> END
+
+~ ff_chat_4
+A: Phố mình còn mấy nhà?
+B: Đủ để cãi nhau coi tới lượt ai quét ngõ.
+=> END
+
+~ ff_chat_5
+A: Nghe nói chỉ huy là cáo thiệt.
+B: Cáo thì sao? Cáo giữ thành thì tui cho cáo ăn.
+=> END
+
+~ ff_chat_6
+A: Hết đánh nhau là tui cưới.
+B: Cưới ai?
+A: Chưa biết. Miễn là hết đánh nhau.
+=> END
+
+~ ff_chat_7
+A: Cái chuông bữa nay kêu rè rè.
+B: Đừng chê. Nó nghe được là nó kêu to cho coi.
+=> END
+
+~ ff_chat_8
+A: Gà nhà bên đó đẻ chưa?
+B: Nghe trống hoài nó nín đẻ luôn.
+=> END
+
+~ ff_low_1
+A: Hay mình chạy?
+B: Chạy đi đâu? Ngoài tường toàn thứ không biết đếm tiền.
+A: ...Vậy ở lại bán tiếp.
+=> END
+
+~ ff_clean_1
+A: Bữa nay yên ghê.
+B: Yên quá tui lại thấy lo.
+=> END
+
+~ ff_war_1
+A: Gom sắp nhỏ vô!
+B: Gom rồi, thiếu một đứa!
+A: Nó đứng sau lưng kìa.
+=> END
+
+~ sc_chat_1
+B: Cho cầm kiếm thử đi.
+A: Kiếm nặng lắm.
+B: {{Btoi}} mạnh mà.
+A: ...Cầm cái vỏ thôi đó.
+=> END
+
+~ sc_chat_2
+B: {{a}} ơi, đánh xương có đau tay không?
+A: Đau. Xương cứng lắm.
+B: Vậy đánh chỗ mềm.
+A: Xương làm gì có chỗ mềm.
+=> END
+
+~ sc_chat_3
+A: Ra đây làm gì? Về nhà đi.
+B: {{Btoi}} canh cho {{a}} ngủ.
+A: Ai ngủ đâu.
+B: Hồi nãy ngáy mà.
+=> END
+
+~ sc_chat_4
+B: Lớn lên {{btoi}} làm lính được không?
+A: Được. Trước hết ăn hết chén cháo.
+B: Khó quá vậy.
+=> END
+
+~ sc_chat_5
+A: Đứng sau cái vạch này, bước qua là về nhà.
+B: Vạch nào?
+A: Cái vừa gạch bằng mũi giày đó.
+B: Gió bay mất rồi.
+=> END
+
+~ sc_chat_6
+B: Cho đội thử cái mũ.
+A: Đội đi.
+B: Ai tắt đèn rồi?
+A: Cái mũ tắt đó.
+=> END
+
+~ sc_war_1
+A: Chạy vô nhà, lẹ!
+B: Dạ! Đánh lẹ nha!
+=> END
+
+~ fc_chat_1
+A: Ăn cơm chưa?
+B: Ăn rồi.
+A: Ăn gì?
+B: ...Bánh.
+=> END
+
+~ fc_chat_2
+B: Cho {{btoi}} phụ nhào bột.
+A: Rửa tay chưa?
+B: Chùi vô áo rồi.
+A: Ra giếng.
+=> END
+
+~ fc_chat_3
+A: Sao cứ ngó lên tường hoài?
+B: Đợi chỉ huy về.
+A: Chỉ huy về rồi kìa.
+B: Vậy đợi lần sau.
+=> END
+
+~ fc_chat_4
+B: {{a}} ơi, xương ăn gì mà sống?
+A: Xương đâu có sống.
+B: Không sống sao đi được?
+A: ...Đi hỏi Cụ Sao.
+=> END
+
+~ fc_chat_5
+A: Đứa nào lấy than vẽ lên tường vậy?
+B: Bản đồ tác chiến đó.
+A: Tác chiến trên tường nhà {{atoi}} hả?
+=> END
+
+~ fc_chat_6
+B: Trong bụng có tiếng trống.
+A: Đói đó.
+B: Vậy đánh trống xong được ăn ha.
+=> END
+
+~ fc_war_1
+A: Vô nhà, không được ló đầu!
+B: Ló một con mắt thôi!
+=> END
+
+~ cc_chat_1
+A: Chơi giữ thành không?
+B: {{Btoi}} làm chỉ huy!
+A: Hồi nãy làm rồi.
+B: Chỉ huy làm hoài mà.
+=> END
+
+~ cc_chat_2
+A: Má kêu kìa.
+B: Má kêu lần thứ ba mới là kêu thiệt.
+=> END
+
+~ cc_chat_3
+A: Thấy chỉ huy ngủ rồi đó.
+B: Xạo.
+A: Thiệt, ngủ mà tai dựng đứng.
+B: Vậy là đâu có ngủ.
+=> END
+
+~ cc_chat_4
+A: Đuôi chỉ huy mềm không ta?
+B: Đi mà hỏi.
+A: Hỏi trước đi.
+B: Hỏi chung.
+=> END
+
+~ cc_chat_5
+A: Lỡ xương vô thành thì làm gì?
+B: La.
+A: La xong rồi sao?
+B: La tiếp.
+=> END
+
+~ cc_chat_6
+A: Đố cái gì đi hoài không mỏi?
+B: {{tuan}}.
+A: Sai! Lũ xương.
+B: {{tuan}} đi còn nhiều hơn, mà toàn đi ngang lò bánh.
+=> END
+
+~ cc_chat_7
+A: {{Atoi}} có bí mật.
+B: Kể đi.
+A: Kể thì hết bí mật.
+B: Vậy đừng có khoe.
+=> END
+
+~ cc_chat_8
+A: Mai đi coi cổng không?
+B: Má cấm.
+A: Đứng cách mười bước.
+B: Chín bước.
+=> END
+
+~ cc_war_1
+A: Chuông! Chạy!
+B: Đợi với!
+=> END
+
+~ de_tu_chat_1
+A: Ông Tư, than đâu?
+B: Đang khuân.
+A: Ông đang ngồi.
+B: Khuân trong đầu trước đã.
+=> END
+
+~ de_tu_chat_2
+B: Đe, rèn cho lão cây giáo mới.
+A: Cây cũ đâu?
+B: Gửi trong bụng một con xương rồi.
+A: Đi lấy về. Tôi không rèn cho xương xài.
+=> END
+
+~ de_tu_chat_3
+A: Hồi đó ông chạy trước hay chạy sau?
+B: Chạy đúng lúc.
+A: Tức là trước.
+=> END
+
+~ de_nam_chat_1
+B: Bác Đe ơi, cái búa bác nặng mấy cân?
+A: Đủ để đứa chạy việc không vác đi được.
+B: Sao bác biết?
+A: Hôm qua ai làm rớt nó vô thùng nước?
+=> END
+
+~ de_nam_chat_2
+A: Nhắn ông Tư đem than qua.
+B: Nhắn thêm gì không bác?
+A: Nhắn đem trước rồi hẵng kể chuyện.
+=> END
+
+~ tu_ti_chat_1
+B: Ông Tư dạy con đâm giáo đi.
+A: Lại đây. Cầm vầy nè... rồi ngồi xuống... rồi nghỉ.
+B: Thế gì vậy ông?
+A: Thế dưỡng sức.
+=> END
+
+~ tu_ti_chat_2
+B: Con muốn làm lính như ông.
+A: Làm lính thì tập chạy trước.
+B: Chạy tới chỗ giặc hả?
+A: Chạy về cũng là chạy.
+=> END
+
+~ sao_nam_chat_1
+B: Cụ ơi, sao trời tối?
+A: Vì mặt trời đi nghỉ.
+B: Mặt trời không gác ca đêm hả cụ?
+A: ...Câu đó lão phải tra sách.
+=> END
+
+~ sao_nam_chat_2
+A: Nấm, đem thư này cho chỉ huy.
+B: Chỉ huy đứng ngay kia kìa.
+A: Thì đi cho lẹ. Lão viết cả buổi đấy.
+=> END
+
+~ sao_dau_chat_1
+B: Cụ ơi, con đếm được hai mươi mốt ngôi sao.
+A: Giỏi. Hôm qua mới hai mươi.
+B: Tại có một ngôi mới mọc.
+=> END
+
+~ dau_ti_chat_1
+A: Tí nhón chân kìa.
+B: Đâu có, đất chỗ này cao.
+=> END
+
+~ dau_ti_chat_2
+A: Hạt đậu của tui mọc rồi!
+B: Đâu?
+A: Ở dưới đất á. Phải tin mới thấy.
+=> END
+
+~ dau_ti_chat_3
+B: Đậu làm tường, tui làm chỉ huy.
+A: Tường muốn làm chỉ huy.
+B: Tường đâu biết nói.
+A: Tường này biết.
+=> END
+
+~ nam_ti_chat_1
+B: Nấm chạy đua không?
+A: Thắng sẵn rồi, chạy chi.
+B: Chưa chạy mà thắng?
+A: Tại tui chui qua chân người lớn được.
+=> END
+
+~ nam_ti_chat_2
+A: Tui mới nghe được một bí mật.
+B: Gì?
+A: Cô chủ quán giấu bánh dưới quầy.
+B: Đi!
+=> END
+
+~ de_sao_chat_1
+A: Cụ đọc sách, có chỗ nào dạy đóng cổng cho chắc không?
+B: Có chương nói về lòng người.
+A: Tôi hỏi đinh.
+B: Chương đó không có đinh.
+=> END
+
+~ sao_la_chat_1
+B: Cụ ơi, dấu chân ngoài rừng đi ra từ nghĩa địa.
+A: Lão biết.
+B: Cụ biết sao không nói?
+A: Nói rồi thì ai ngủ?
+=> END
+
+~ la_ti_chat_1
+B: Chị Lá dạy con bắn cung.
+A: Cây cung cao hơn em.
+B: Con đứng lên ghế.
+A: Vậy bắn trúng cái ghế trước đi.
+=> END
+
+~ de_la_chat_1
+B: Bác Đe, đầu tên này cùn quá.
+A: Tên cùn là do bắn vô đá.
+B: Tôi bắn vô xương.
+A: Xương cứng như đá.
+=> END

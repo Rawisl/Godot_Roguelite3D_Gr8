@@ -9,6 +9,7 @@ extends Node3D
 ## - the commander switching to Commander mode: units attacking it drop it and pick again
 ## The wave manager runs without a level; units have physics off and are stepped by hand.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const UNDEAD_SCENE: PackedScene = preload("res://entities/enemy/undead.tscn")
 const SQUAD_SCENE: PackedScene = preload("res://entities/enemy/suicide_squad.tscn")
@@ -23,6 +24,7 @@ var _states: Array[StringName] = []
 
 
 func _ready() -> void:
+	MemorySave.use()
 	print("\n=======================================================")
 	print("              ENEMY EDGE CASES RUNNER TEST             ")
 	print("=======================================================")

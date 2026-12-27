@@ -3,7 +3,8 @@ extends RefCounted
 ## Everything the Credits screen lists, in order: the team, then every outside asset with its
 ## author and licence. CREDITS.md at the repo root says the same in text; keep the two together.
 ## Kevin MacLeod's music is CC BY 4.0, so its lines must keep the exact attribution below.
-## CC0 entries need no credit but are listed as thanks.
+## CC0 entries need no credit but are listed as thanks. The references section thanks the authors of
+## videos the sword effects were modelled on; nothing of theirs is in the game.
 ##
 ## Each section: title (locale key) and entries. Each entry: name, by, licence, url (all
 ## optional except name). The team section has team = true: its entries are cards, role (by) over
@@ -63,6 +64,15 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Flying Saucer fly-by_CCW3505", "by": "CCW3505 (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "sfx_thunder blast", "by": "bajko (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "Stingers and Stabs 004", "by": "OverlookHotelRecords (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
+			{"name": "Ice breaking/shattering", "by": "IgnasD (opengameart.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Ice cracking", "by": "timbreknight (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Break something (ice/glass/...)", "by": "Aurelon (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Ice break", "by": "humanoide9000 (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "ice grinding cracking freezing designed.wav", "by": "kyles (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "campfire in the open field 3", "by": "Selector (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Fire - Chimney / Stove", "by": "Vrymaa (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Jacobs Ladder Climbing Arc", "by": "Qvantor (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
+			{"name": "Welding_Electric Sparks.wav", "by": "weaveofkev (freesound.org)", "licence": CC0, "source": ["audio/sfx/combat"]},
 			{"name": "spray.mp3", "by": "BernzSed (freesound.org/s/53413/)", "licence": CC0, "source": ["audio/sfx"]},
 		],
 	},
@@ -77,6 +87,12 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "KayKit: Medieval Hexagon Pack", "by": "Kay Lousberg (www.kaylousberg.com)", "licence": CC0, "source": ["contents/assets/environment/kaykit_cave/hexagon"]},
 			{"name": "Quaternius: egg, tentacle, cobweb, crystal and mushroom models", "by": "Quaternius (quaternius.com)", "licence": CC0, "source": ["contents/assets/environment/cave_quaternius"]},
 			{"name": "Winter Monsters Pack", "by": "jakebassmaster (itch.io)", "licence": "Winter Monsters Pack licence", "source": ["contents/assets/characters/rime_monsters"]},
+			{"name": "Toon Mutant Wolf", "by": "Fubbi", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
+			{"name": "Fire Golem anim", "by": "blam", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
+			{"name": "Rock Golem", "by": "RaySunandar", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
+			{"name": "Spider. Low Poly", "by": "cattleya", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
+			{"name": "Rock Dragon", "by": "drawsgood", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
+			{"name": "Kenney: Castle Kit, Graveyard Kit", "by": "Kenney (www.kenney.nl)", "licence": CC0, "source": ["art/journey_film"]},
 			{"name": "Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08", "by": "Poly Haven (polyhaven.com)", "licence": CC0, "url": "https://polyhaven.com", "source": ["levels/arena_blockout/textures"]},
 			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/house", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
@@ -85,7 +101,20 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "credits.item.rubble", "by": "credits.by.team"},
 			{"name": "credits.item.menu_room", "by": "credits.by.team"},
 			{"name": "credits.item.arena", "by": "credits.by.team"},
+			{"name": "credits.item.boss_swords", "by": "credits.by.team"},
 			{"name": "credits.item.hud_art", "by": "credits.by.team_hud_art"},
+		],
+	},
+	{
+		"title": &"credits.section.references",
+		"entries": [
+			{"name": "MF Jones", "by": "Fire Sword After effects (youtube.com/@mfjones3082)"},
+			{"name": "Sauce Kim", "by": "Game Effect - Fire Sword 2, Game Effect - Ice Sword (youtube.com/@saucekim2557)"},
+			{"name": "Ugur VFX Studios", "by": "UE | Ice Element - Ice Weapons VFX (youtube.com/@UgurVFXstudios)"},
+			{"name": "Alexandra Shevchuk", "by": "Unity VFX: Ice Slash (youtube.com/@alexandrashevchuk645)"},
+			{"name": "YIJI JEON", "by": "Lightning Sword Combo VFX | Unreal Engine 5 Niagara (youtube.com/@YIJI_VFXARTIST)"},
+			{"name": "DoubleCats", "by": "unity vfx pack stylized tornado (youtube.com/@doublecats495)"},
+			{"name": "pauthedev", "by": "Ghost Sword Attack Enhanced | Niagara VFX UE5 (youtube.com/@pauthedev)"},
 		],
 	},
 	{
@@ -99,6 +128,7 @@ const SECTIONS: Array[Dictionary] = [
 		"title": &"credits.section.tools",
 		"entries": [
 			{"name": "Godot Engine", "by": "Juan Linietsky, Ariel Manzur and contributors", "licence": "MIT", "url": "https://godotengine.org/license"},
+			{"name": "Dialogue Manager 4.2.0", "by": "Nathan Hoad and contributors", "licence": "MIT", "url": "https://github.com/nathanhoad/godot_dialogue_manager", "source": ["addons/dialogue_manager"]},
 			{"name": "Blender", "by": "Blender Foundation"},
 		],
 	},

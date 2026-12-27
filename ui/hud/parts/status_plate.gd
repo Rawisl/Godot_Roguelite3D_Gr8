@@ -15,6 +15,7 @@ func _draw() -> void:
 	var cut := corner_cut
 	var points := PackedVector2Array([a, Vector2(b.x - cut, a.y), Vector2(b.x, a.y + cut),
 		Vector2(b.x, b.y - cut), Vector2(b.x - cut, b.y), Vector2(a.x, b.y)])
-	draw_colored_polygon(points, fill_color)
-	points.append(points[0])
-	draw_polyline(points, rim_color, rim_width, true)
+	var mesh := WoodMesh.new(get_canvas_item())
+	mesh.fill(points, fill_color)
+	mesh.path(points, rim_width, rim_color, true)
+	mesh.flush()

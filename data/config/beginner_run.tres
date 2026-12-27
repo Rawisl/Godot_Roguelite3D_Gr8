@@ -33,6 +33,7 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 0
 }])
+cards_at_gold = 100
 card_rise_time = 3.5
 keep_skill = 2.0
 siege_enemy = &"grunt"
@@ -42,6 +43,7 @@ siege_hp_left = 0.7
 siege_time = 3.0
 gift_hold = 0.7
 gift_flight = 0.75
+hand_time = 3.0
 mithril_at = 0.8
 bar_zoom_time = 2.2
 card_foes = 7
@@ -55,10 +57,10 @@ move_from = 13.5
 smithy_near = 4.0
 scroll_roam = 12.0
 leave_distance = 8.0
-full_repair_gold = 800
+full_repair_gold = 1500
 first_pick_time = 6.0
 first_pick_slow = 0.5
-weapon_durability = 20
+weapon_durability = 10
 swap_back_time = 5.0
 wave1_glide = 4.0
 wave2_glide = 2.0

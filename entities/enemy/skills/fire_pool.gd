@@ -16,6 +16,8 @@ var radius := 0.0
 var seconds := 0.0
 var tick_interval := 0.5
 var damage := 0
+## Left by a unit that fights for the commander: it burns the wild units.
+var for_ally := false
 
 var _source: Node = null
 var _age := 0.0
@@ -26,6 +28,7 @@ var _material: ShaderMaterial
 ## Call before the pool is added to the tree.
 func setup(source: Node, p_radius: float, p_seconds: float, p_tick_interval: float, p_damage: int) -> void:
 	_source = source
+	for_ally = BattleSide.is_ally(source)
 	radius = p_radius
 	seconds = p_seconds
 	tick_interval = maxf(p_tick_interval, 0.05)
@@ -67,12 +70,9 @@ func tick(delta: float) -> void:
 
 
 func _burn() -> void:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null or hero.get(&"is_dodging") == true:
-		return
-	var away := hero.global_position - global_position
-	away.y = 0.0
-	if away.length() > radius:
-		return
 	var from: Node = _source if is_instance_valid(_source) else null
-	SkillEnemy.hurt_commander(hero, damage, Enums.DamageType.MAGIC, from, 0.0, away, true)
+	for foe in BattleSide.foes(get_tree(), for_ally):
+		var away := foe.global_position - global_position
+		away.y = 0.0
+		if away.length() <= radius and foe.get(&"is_dodging") != true:
+			SkillEnemy.hurt_commander(foe, damage, Enums.DamageType.MAGIC, from, 0.0, away, true)

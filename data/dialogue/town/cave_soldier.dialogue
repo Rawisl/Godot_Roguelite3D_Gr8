@@ -1,0 +1,318 @@
+~ hello_1
+{{ten}}: Chỉ huy! Đội áo {{mau}} còn đủ... gần đủ. Đếm lại lần nữa cho chắc rồi em báo.
+=> END
+
+~ hello_2
+{{ten}}: [[Chào chỉ huy!|Chỉ huy!|A, chỉ huy!]] Dưới này ai còn đứng được là còn gác được.
+=> END
+
+~ hello_3
+{{ten}}: {{ten}}, đội áo {{mau}}, theo chỉ huy xuống tới đây. Đường về sập rồi nên {{toi}} không đi đâu hết.
+=> END
+
+~ chat_1
+{{ten}}: Đứng gác dưới này khỏi cần biết ngày đêm. Đói là trưa, cóng là khuya.
+- Giờ cậu thấy là gì?
+	{{ten}}: Vừa đói vừa cóng. Chắc là giao ca.
+	=> END
+- Cố giữ giờ cho đều.
+	{{ten}}: Dạ. {{Toi}} canh theo nồi cháo, nó chưa sai bữa nào.
+	=> END
+
+~ chat_2
+{{ten}}: Dây thang máy sáng nay kêu cọt kẹt. {{Toi}} đứng dưới, ngửa cổ nhìn muốn trật khớp.
+- Trên đó thả gì xuống?
+	{{ten}}: Một bao bột, hai bó tên, một đôi vớ. Ai gửi đôi vớ thì {{toi}} thương người đó.
+	=> END
+- Đừng đứng dưới dây.
+	{{ten}}: Đứng cạnh thôi. Bao bột rơi trúng đầu thì cũng là chết vì hậu cần.
+	=> END
+
+~ chat_3
+{{ten}}: Cọc đóng ngay trên đường ray. Đêm nằm cứ sợ có xe goòng chạy tới.
+- Ray này bỏ lâu rồi.
+	{{ten}}: Ray bỏ lâu rồi. Thợ mỏ cũng bỏ lâu rồi. Vậy mà có người đứng dậy đó thôi.
+	=> END
+- Nghe tiếng bánh thì gọi tôi.
+	{{ten}}: Dạ. {{Toi}} gọi từ xa, vừa chạy vừa gọi.
+	=> END
+
+~ chat_4
+{{ten}}: Lửa bếp ở đây quý hơn lương. Ai ngồi che lửa là bị cả trại chửi.
+=> END
+
+~ chat_5
+{{ten}}: Chỉ huy có nghe tiếng nước nhỏ không? {{linh}} đếm được tới bảy trăm thì ngủ gục.
+- Đó là băng tan.
+	{{ten}}: Băng tan thì trần mỏng đi, đúng không? ...Chỉ huy đừng trả lời.
+	=> END
+- Đếm cừu dễ hơn.
+	{{ten}}: Dưới này không có cừu. Có nhện. {{Toi}} không đếm nhện trước khi ngủ.
+	=> END
+
+~ chat_6
+{{ten}}: Mấy tấm phù điêu ngoài kia khắc tai cáo. Nhìn lâu thấy như có người nhìn lại.
+- Tổ tiên ta đó.
+	{{ten}}: Vậy các cụ phù hộ cho cái cổng gỗ này nha. Nó cần lắm.
+	=> END
+- Đừng nhìn lâu quá.
+	{{ten}}: Dạ. {{Toi}} liếc thôi, liếc cho lễ phép.
+	=> END
+
+~ chat_7
+{{ten}}: Hơi thở ra khói, giọng nói ra khói. {{linh2}} bảo nói nhiều cho ấm.
+=> END
+
+~ chat_8
+{{ten}}: Ở trên, lính hay than gió. Xuống đây không có gió, giờ lại thấy nhớ.
+- Xong việc ta lên.
+	{{ten}}: Lên bằng cái thang máy đó hả? ...{{Toi}} sẽ nhịn ăn ba bữa trước cho nhẹ.
+	=> END
+- Nhớ gì nữa?
+	{{ten}}: Nắng. Mùi bánh ở lò. Cái giường không có đá chọc lưng.
+	=> END
+
+~ chat_9
+{{ten}}: Gỗ đóng cọc là tháo từ đường hầm ra. Cột chống hầm giờ chống giặc, cũng là thăng chức.
+=> END
+
+~ chat_10
+{{ten}}: Đá ở đây đẹp thiệt, xanh lè. {{Toi}} nhặt một cục tính mang về làm quà.
+- Để lại chỗ cũ đi.
+	{{ten}}: Cục đó tối qua tự sáng. {{Toi}} trả liền, còn xin lỗi nó.
+	=> END
+- Nhớ cân xem nặng không.
+	{{ten}}: Không nặng. Mà ấm. Đá dưới băng sao lại ấm được, chỉ huy?
+	=> END
+
+~ chat_11
+{{ten}}: Trại nhỏ vậy mà hay. Ai ho một tiếng là cả trại biết ai.
+=> END
+
+~ chat_12
+{{ten}}: {{Toi}} viết thư về nhà rồi, gửi theo thang máy. Viết là ở đây mát mẻ, yên tĩnh.
+- Không nói thật à?
+	{{ten}}: Mát mẻ là thật. Yên tĩnh thì thỉnh thoảng cũng có.
+	=> END
+- Viết vậy là phải.
+	{{ten}}: Dạ. Má {{toi}} mà biết có nhện to bằng con bò thì bả đu dây xuống đón.
+	=> END
+
+~ busy_1
+{{ten}}: Để {{toi}} hơ cho cái tay sống lại đã.
+=> END
+
+~ busy_2
+{{ten}}: Chỉ huy thông cảm, tới lượt {{toi}} canh nồi.
+=> END
+
+~ busy_3
+{{ten}}: Răng đang đánh bò cạp, nói không ra chữ.
+=> END
+
+~ busy_4
+{{ten}}: Suỵt. {{Toi}} đang nghe coi đất có cựa không.
+=> END
+
+~ busy_5
+{{ten}}: Lát nữa nha chỉ huy, {{toi}} đang đếm tên.
+=> END
+
+~ busy_6
+{{ten}}: Vớ ướt. Đang xử lý chuyện hệ trọng.
+=> END
+
+~ war_1
+{{ten}}: Cổng bên kia mở rồi! Đứng sát cọc, đừng để chúng chen!
+=> END
+
+~ war_2
+{{ten}}: Đường lui không có đâu. Giữ được cái cổng này thì còn bữa tối.
+=> END
+
+~ war_3
+{{ten}}: Nghe tiếng bò chưa? Dậy hết! Nhện tới!
+=> END
+
+~ war_4
+{{ten}}: Chỉ huy cứ lo ngoài kia, trong trại để tụi {{toi}}.
+=> END
+
+~ low_1
+{{ten}}: Cọc gãy nhiều rồi, chỉ huy. Phía sau tụi {{toi}} chỉ còn vách đá thôi.
+=> END
+
+~ low_2
+{{ten}}: {{linh}} đang tháo ván giường ra chèn cổng. Tối nay ngủ đất, miễn còn có tối nay.
+=> END
+
+~ boss_1
+{{ten}}: Con to đó ngã rồi! Cả hang dội lại ba lần, nghe đã lỗ tai.
+=> END
+
+~ boss_2
+{{ten}}: Hạ được nó rồi hả? Vậy mà {{toi}} đã viết sẵn thư từ biệt. Giữ lại xài sau.
+=> END
+
+~ revived_1
+{{ten}}: Chỉ huy đứng dậy bên vòng nến, {{toi}} thấy tận mắt. Nổi da gà hơn cả lạnh.
+=> END
+
+~ revived_2
+{{ten}}: Chỉ huy ngã một lần rồi đó. Lần sau kêu tụi {{toi}} một tiếng.
+=> END
+
+~ hurt_1
+{{ten}}: Đợt vừa rồi chúng cào được vào cổng. {{tuan}} đang đóng thêm ván.
+=> END
+
+~ hurt_2
+{{ten}}: Cổng có vết mới. Gỗ thì thay được, {{toi}} chỉ mong nó đừng quen đường.
+=> END
+
+~ clean_1
+{{ten}}: Đợt rồi không con nào chạm được cọc. Đãi cả trại một nồi cháo đặc đi chỉ huy.
+=> END
+
+~ clean_2
+{{ten}}: Sạch trơn! {{Toi}} đứng cầm giáo mà chỉ có việc vỗ tay.
+=> END
+
+~ rare_1
+{{ten}}: Đêm qua {{toi}} nghe tiếng gõ trong vách. Ba tiếng, nghỉ, ba tiếng. {{Toi}} gõ lại hai tiếng.
+- Rồi sao?
+	{{ten}}: Bên kia im một lúc lâu. Rồi gõ lại... hai tiếng.
+	=> END
+- Đừng gõ lại nữa.
+	{{ten}}: Dạ. Lỡ lịch sự quá.
+	=> END
+
+~ rare_2
+{{ten}}: Có lúc {{toi}} thấy bóng áo {{mau}} đi dọc ray, đúng cái dáng đứa đã nằm lại ở cổng thành. Chắc tại thiếu ngủ.
+=> END
+
+~ tre_hello_1
+{{ten}}: Chỉ huy! Em là lính mới. Mới xuống được nửa đường thì đường sập, nên giờ em cũng cũ luôn.
+=> END
+
+~ tre_hello_2
+{{ten}}: Dạ chào chỉ huy! Em tưởng đi xuống hầm là đi canh kho.
+=> END
+
+~ tre_chat_1
+{{ten}}: Em liếm thử cái cán giáo sắt coi có lạnh thiệt không. Lạnh thiệt.
+- Gỡ ra chưa?
+	{{ten}}: Dạ rồi, nhờ Cô Cúc chế nước ấm. Cổ chửi em suốt lúc chế.
+	=> END
+- Đừng thử gì nữa.
+	{{ten}}: Dạ. Còn cục đá phát sáng em chưa thử, giờ thôi luôn.
+	=> END
+
+~ tre_chat_2
+{{ten}}: Em tập trèo cọc để dòm ra ngoài. Trèo lên thì được, xuống thì đang tính.
+=> END
+
+~ tre_chat_3
+{{ten}}: Mấy anh bảo nhện sợ lửa. Em ôm đuốc ngủ, tỉnh dậy cháy mất một bên mền.
+=> END
+
+~ tre_chat_4
+{{ten}}: Em vẫn chưa quen cái tiếng vọng. Em hắt xì một cái, cả hang hắt xì theo bốn cái.
+=> END
+
+~ tre_chat_5
+{{ten}}: Hôm trước em được giao giữ lửa. Em giữ kỹ quá, trùm mền cho nó.
+- Lửa sao rồi?
+	{{ten}}: Đi rồi chỉ huy. Em nhóm lại từ đầu, nhóm ba tiếng.
+	=> END
+- Lần sau hỏi trước.
+	{{ten}}: Dạ. Giờ em hỏi trước cả khi hỏi.
+	=> END
+
+~ tre_chat_6
+{{ten}}: Chỉ huy, hết đợt này em được gọi là lính cũ chưa?
+- Gần rồi.
+	{{ten}}: Gần là còn mấy con nữa? Em đếm cho.
+	=> END
+- Sống qua đã.
+	{{ten}}: Dạ. Cái đó em đang tập rất chăm.
+	=> END
+
+~ gia_hello_1
+{{ten}}: Chỉ huy. Tôi tưởng đời mình thấy đủ thứ cổng rồi, giờ lại thấy thêm cái cổng trong lòng núi.
+=> END
+
+~ gia_hello_2
+{{ten}}: Ngồi chung bếp đi chỉ huy. Dưới này không chia trên dưới, chia người ngồi gần lửa với người ngồi xa.
+=> END
+
+~ gia_chat_1
+{{ten}}: Đóng cọc phải vát đầu, chôn sâu một phần ba. Lũ nhỏ cứ thích đóng nông cho lẹ.
+=> END
+
+~ gia_chat_2
+{{ten}}: Đầu gối tôi đau từ lúc xuống hầm. Nó báo lạnh chính xác lắm, mà ở đây thì lúc nào chẳng lạnh.
+=> END
+
+~ gia_chat_3
+{{ten}}: Hồi trẻ tôi nghe các cụ kể dưới núi có thứ bị xích. Tôi tưởng kể cho con nít khỏi đi lạc.
+- Các cụ còn kể gì?
+	{{ten}}: Bảo xích lâu ngày thì gỉ. Kể tới đó là đuổi tụi tôi đi ngủ.
+	=> END
+- Chuyện kể thôi.
+	{{ten}}: Ừ, chuyện kể. Mà sợi xích tôi thấy ngoài kia thì không phải chuyện kể.
+	=> END
+
+~ gia_chat_4
+{{ten}}: Lính mới hỏi tôi có sợ không. Tôi bảo không, rồi đi ra chỗ khuất run một lúc cho xong.
+=> END
+
+~ gia_chat_5
+{{ten}}: Giữ chân cho khô. Người ta chết vì quái ít hơn chết vì đôi vớ ướt đó chỉ huy.
+=> END
+
+~ gia_chat_6
+{{ten}}: Trại này mà có con nít chắc tôi không ngủ được. May là chỉ có toàn mấy đứa lớn xác.
+=> END
+
+~ lo_hello_1
+{{ten}}: Chỉ huy... cái trần kia chắc không sập nữa đâu ha?
+=> END
+
+~ lo_hello_2
+{{ten}}: Em chào chỉ huy. Chỉ huy đi nhẹ thôi, em nghi sàn chỗ này rỗng.
+=> END
+
+~ lo_chat_1
+{{ten}}: Em buộc dây vô cột rồi buộc vô lưng. Lỡ đất nứt thì em còn đó.
+- Địch tới thì sao?
+	{{ten}}: Em... chưa tính tới. Để em thắt nút dễ gỡ hơn.
+	=> END
+- Tính xa đó.
+	{{ten}}: Dạ. Chỉ huy có cần một sợi không? Em còn dư.
+	=> END
+
+~ lo_chat_2
+{{ten}}: Em đếm người trước khi ngủ, đếm lại khi dậy. Sáng nay dư một, em không dám đếm lần ba.
+=> END
+
+~ lo_chat_3
+{{ten}}: Kén ngoài kia nhiều hơn hôm qua, hay em nhớ lộn?
+- Cứ báo mỗi khi thấy.
+	{{ten}}: Dạ. Vậy em báo luôn: nhiều, và nhiều hơn.
+	=> END
+- Đừng nhìn ra đó mãi.
+	{{ten}}: Không nhìn thì em tưởng tượng. Tưởng tượng còn đông hơn.
+	=> END
+
+~ lo_chat_4
+{{ten}}: Lỡ người trên quên thả đồ xuống thì sao? Em tính rồi, cháo loãng được mười hai ngày.
+=> END
+
+~ lo_chat_5
+{{ten}}: Đêm em nghe tiếng ai gọi tên mình dưới vực. May là gọi sai dấu.
+=> END
+
+~ lo_chat_6
+{{ten}}: Em xin Cô Cúc thuốc an thần. Cổ đưa ly nước ấm, bảo uống chậm. Công nhận có đỡ.
+=> END

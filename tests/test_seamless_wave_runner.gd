@@ -3,6 +3,8 @@ extends Node
 ## Wave flow without a summary step: a cleared wave goes straight to PREP, waves are cleared in
 ## order, and the next wave starts from next_wave_requested.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const KILL_GOLD := 10.0
 
@@ -97,6 +99,7 @@ func _setup(wave: int = 1) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	# These cases drive every wave by request; the clock has its own runner.
 	_wm.wave_clock_enabled = false
 	add_child(_wm)
@@ -303,12 +306,12 @@ func _boss() -> Enemy:
 func test_boss_wave() -> void:
 	print("\n[CASE] test_boss_wave")
 	await _setup(5)
+	_rs.run_bosses_defeated = _rs.mode.first_sword_boss - 1
 	_start_boss_wave()
 	_spawn_all()
 	var boss := _boss()
 	assert_true(boss != null, "The boss spawned")
 	var start := _gold.gold
-	var weapons: int = _rs.owned_weapons.size()
 	var before: int = _rs.prestige_pending
 	_events.clear()
 	_kill(_spawned.filter(func(e): return e != boss))
@@ -317,11 +320,11 @@ func test_boss_wave() -> void:
 	boss._on_died()
 	# The boss reward settles at the end of the frame, right before the clear it ends.
 	await get_tree().process_frame
-	var boss_gold: int = WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
+	var boss_gold: int = WaveRewardTable.floor_gold(BossWaves.boss_gold(5))
 	assert_true(_gold.gold - before_boss_gold == boss_gold, "Boss gold paid the frame the boss dies; the clear pays no more gold")
 	assert_true(_rs.prestige_pending - before_boss_prestige == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(5) and before_boss_prestige >= before, "Boss prestige and the PREP prestige only")
 	assert_true(_of("cleared") == [["cleared", 5]], "wave_cleared(5)")
-	assert_true(_rs.owned_weapons.size() == weapons + 1, "Boss weapon granted")
+	assert_true(_rs.boss_weapon_by_wave.has(5), "The boss leaves its sword")
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _of("available").back() == ["available", true], "PREP with the button")
 	await _teardown()
 
@@ -334,9 +337,9 @@ func test_victory_wave() -> void:
 	# The victory flow without the hidden boss after it (that one has test_hidden_wave_runner).
 	_wm.hidden_boss_id = &""
 	_start_boss_wave()
-	# The escorts are all out with the boss; a unit of the next wave called early waits in the queue.
+	# The first group is out with the boss, the rest of the wave waits in the queue.
 	var boss := _boss()
-	assert_true(_wm.spawn_queue.is_empty(), "Every escort is out with the boss")
+	assert_true(not _wm.spawn_queue.is_empty(), "The other groups are still to come")
 	_wm.spawn_queue.append(GRUNT_SCENE)
 	_wm._spawn_waves.append(6)
 	_wm._spawn_delays.append(0.0)

@@ -123,3 +123,13 @@ func _topple() -> void:
 func _puff(amount: int, size: float, height: float) -> void:
 	CentipedeFlair.burst(get_parent(), global_position + Vector3.UP * height, amount, CentipedeFlair.DUST, size,
 			Vector2(1.0, 3.2), Vector3(0, -2, 0), 80.0, 0.4)
+
+
+## It does not walk or fight, so no blade turns it.
+func can_change_sides() -> bool:
+	return false
+
+
+## Built, not alive: it falls where it stands.
+func _flies_off() -> bool:
+	return false

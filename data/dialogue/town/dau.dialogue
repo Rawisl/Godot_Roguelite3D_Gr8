@@ -1,0 +1,104 @@
+~ hello_1
+Bé Đậu: ...
+Bé Đậu: Chỉ huy có cái đuôi thiệt hả?
+- Thiệt. Nhưng không được giật.
+	Bé Đậu: Con chỉ nhìn thôi. Nhìn bằng mắt thôi.
+	=> END
+- Bí mật quân sự.
+	Bé Đậu: Vậy con giữ bí mật luôn. Con là Đậu, con giữ giỏi lắm.
+	=> END
+
+~ chat_1
+Bé Đậu: Con đang trồng một hạt đậu sau lò bánh.
+Bé Đậu: Ngày nào con cũng đào lên coi nó mọc chưa.
+- Đừng đào nữa, để yên nó mới mọc.
+	Bé Đậu: Ủa... vậy hả? Hèn chi nó buồn.
+	=> END
+- Mọc rồi cho tôi một quả.
+	Bé Đậu: Hai quả! Chỉ huy bự hơn con nên được hai.
+	=> END
+
+~ chat_2
+Bé Đậu: Cụ Sao dạy con đếm sao.
+Bé Đậu: Con đếm tới hai chục là ngủ. Cụ bảo vậy là giỏi.
+=> END
+
+~ chat_3
+Bé Đậu: Bác Đe làm cho con cây kiếm gỗ.
+Bé Đậu: Mà bác dặn chỉ được chém cỏ. Cỏ trong thành hết trơn rồi.
+- Vậy tập đỡ đòn đi.
+	Bé Đậu: Đỡ đòn của ai? Cu Tí đánh ăn gian lắm.
+	=> END
+- Để tôi xin bác thêm cỏ.
+	Bé Đậu: Chỉ huy xin được cỏ luôn hả? Chỉ huy giỏi thiệt.
+	=> END
+
+~ chat_4
+Bé Đậu: Con ngửi thấy bánh. Con không có xin đâu.
+Bé Đậu: Con chỉ đứng gần cho bánh biết là con đói.
+=> END
+
+~ chat_5
+Bé Đậu: Cu Tí nói nó cao hơn con.
+Bé Đậu: Tại nó nhón chân. Chỉ huy coi giùm ai cao hơn đi.
+- Đậu cao hơn.
+	Bé Đậu: Con biết mà! Con ăn hết cháo đó.
+	=> END
+- Cả hai còn phải ăn nhiều.
+	Bé Đậu: Chỉ huy huề vốn quá à.
+	=> END
+
+~ war_1
+Bé Đậu: Chuông... con đếm sao, con đếm sao. Một, hai, ba...
+=> END
+
+~ war_2
+Bé Đậu: Con vô nhà đây. Chỉ huy đừng để đuôi bị ai cắn nha!
+=> END
+
+~ low_1
+Bé Đậu: Má nói tường chắc lắm. Mà nãy má nói nhỏ xíu à.
+- Tường còn đứng là còn tôi.
+	Bé Đậu: Vậy chỉ huy đứng lâu lâu nha.
+	=> END
+- Ở sát bên má nhé.
+	Bé Đậu: Dạ. Để con nắm tay má cho má đỡ sợ.
+	=> END
+
+~ boss_1
+Bé Đậu: Cái con bự té, đất rung, bánh trên kệ rớt xuống.
+Bé Đậu: Bánh rớt rồi là được ăn. Con cảm ơn chỉ huy.
+=> END
+
+~ revived_1
+Bé Đậu: Người ta nói chỉ huy ngã rồi.
+Bé Đậu: Con không tin nên con ngồi đây đợi.
+- Cảm ơn vì đã đợi.
+	Bé Đậu: Con đợi giỏi mà. Con đợi hạt đậu cũng được lâu vậy.
+	=> END
+- Ngã thì đứng dậy thôi.
+	Bé Đậu: Con té cũng đứng dậy. Có khóc một chút.
+	=> END
+
+~ rare_1
+Bé Đậu: Đêm qua con nằm mơ thấy cục đá sáng trong tháp.
+Bé Đậu: Nó lạnh lắm, mà nó hỏi con tên gì.
+Bé Đậu: Con không nói. Má dặn không nói chuyện với người lạ.
+=> END
+
+~ chat_6
+Bé Đậu: Con xếp đá thành cái thành nhỏ. Có cổng, có tháp, có chỉ huy bằng hạt dẻ.
+Bé Đậu: Hạt dẻ lăn xuống rồi. Chỉ huy đừng lăn như vậy nha.
+=> END
+
+~ chat_7
+Bé Đậu: Má vá áo cho lính tới khuya. Con xỏ kim giùm, được ba cây thì con ngủ.
+=> END
+
+~ busy_1
+Bé Đậu: Suỵt, con đang coi hạt đậu mọc.
+=> END
+
+~ busy_2
+Bé Đậu: Con buồn ngủ quá, chỉ huy đứng canh giùm con.
+=> END

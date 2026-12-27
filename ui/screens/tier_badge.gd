@@ -9,6 +9,7 @@ extends Control
 
 const LETTERS: Array[String] = ["C", "B", "A", "S"]
 const GRADIENT: ShaderMaterial = preload("res://art/materials/tier_letter.tres")
+const SQRT2 := sqrt(2.0)
 
 ## Inside of the rhombus, and the white sheen over it: strongest at the top, gone at the bottom.
 @export var face_color := Color("1c1f26")
@@ -149,21 +150,28 @@ func _draw() -> void:
 	var halo := glow()
 	var colour := TierRing.color(tier)
 	var layers := maxi(glow_layers, 1)
+	# All of it is one draw call.
+	var mesh := WoodMesh.new(get_canvas_item())
 	for i in layers:
 		# Outermost layer first; each one adds a little, so the halo is strongest at the edge.
 		var reach := size.x * halo.x * (1.0 - float(i) / layers)
 		colour.a = halo.y / layers
-		draw_colored_polygon(_corners(-reach), colour)
-	var points := _corners(0.0)
-	var sheen := func(amount: float) -> Color:
-		return face_color.blend(Color(face_sheen.r, face_sheen.g, face_sheen.b, face_sheen.a * amount))
-	draw_polygon(points, PackedColorArray([sheen.call(1.0), sheen.call(0.5), sheen.call(0.0), sheen.call(0.5)]))
+		mesh.fill(_corners(-reach), colour)
+	mesh.shaded(_corners(0.0), face_color.blend(face_sheen), face_color)
+	mesh.flush()
 
 func _draw_edge() -> void:
 	var line := size.x * edge_ratio
-	var points := _corners(line * 0.5)
-	points.append(points[0])
-	_edge.draw_polyline(points, Color.WHITE, line, true)
+	var mesh := WoodMesh.new(_edge.get_canvas_item())
+	# From the middle of the line to its rim along the axes, as its sides are slanted, and to the end of its soft edge.
+	var middle := line * 0.5
+	var rim := (line - WoodMesh.FEATHER) * SQRT2 * 0.5
+	var soft := (line + WoodMesh.FEATHER) * SQRT2 * 0.5
+	var clear := Color(1.0, 1.0, 1.0, 0.0)
+	mesh.band(_corners(middle - soft), _corners(middle - rim), clear, Color.WHITE)
+	mesh.band(_corners(middle - rim), _corners(middle + rim), Color.WHITE, Color.WHITE)
+	mesh.band(_corners(middle + rim), _corners(middle + soft), Color.WHITE, clear)
+	mesh.flush()
 
 ## Leans the letter right about the centre: the top moves right, the bottom left.
 func _lean(part: Control) -> void:
@@ -188,8 +196,10 @@ func _draw_sweep() -> void:
 		return
 	var colour := sweep_color
 	colour.a /= 3.0
+	var mesh := WoodMesh.new(_sweep.get_canvas_item())
 	for piece in sweep_pieces(phase):
-		_sweep.draw_colored_polygon(piece, colour)
+		mesh.fill(piece, colour)
+	mesh.flush()
 
 ## What shows of the streak at a phase of its way across (0 to 1). As it touches or leaves a corner the cut
 ## can be a sliver too thin to be made into triangles; drawing one is an error, and nobody would see it.

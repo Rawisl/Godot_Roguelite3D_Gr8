@@ -183,6 +183,7 @@ strength = 0.6
 script = ExtResource("1_data")
 stages = Array[float]([0.5, 0.2])
 moves = Array[ExtResource("2_move")]([SubResource("Move_claw"), SubResource("Move_tail_lash"), SubResource("Move_mother_breath"), SubResource("Move_lay_eggs"), SubResource("Move_brood_call"), SubResource("Move_shelter"), SubResource("Move_nest_fire"), SubResource("Move_feeding"), SubResource("Move_menace_flight"), SubResource("Move_emergency_clutch")])
+ally_moves = Array[StringName]([&"claw", &"tail_lash", &"mother_breath"])
 blow_material = ExtResource("4_blow")
 pool_material = ExtResource("5_pool")
 fx_look = ExtResource("6_look")

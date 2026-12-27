@@ -28,7 +28,7 @@ var _clock := 0.0
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if is_dead or spawn_grace:
+	if is_dead or spawn_grace or ward_off_left > 0.0:
 		return
 	_clock += delta * TimeManager.arena_scale_for(self)
 	if _clock < RENEW_INTERVAL:
@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 
 
 func ward_around() -> void:
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
 		if unit != null and _flat_distance_to(unit) <= demon().aura_radius:
 			unit.hold_effect_ward(HOLD)

@@ -46,6 +46,7 @@ func _ready() -> void:
 		if i >= 5 and _is_map_ready(map):
 			break
 	test_layout()
+	test_tower_card_effects()
 	test_ground()
 	test_paths()
 	test_crossways()
@@ -200,6 +201,18 @@ func test_ground() -> void:
 	GAME.look_into_cracks(false)
 	assert_true(ground.get_shader_parameter(&"parallax") == 0.0 and ground.get_shader_parameter(&"relief") > 0.0, "a phone keeps the light and drops the look into the cracks")
 	GAME.look_into_cracks(true)
+
+
+## The card effects are drawn by a node of the level; without it the damage lands unseen.
+func test_tower_card_effects() -> void:
+	var fx := _level.get_node_or_null(^"TowerSkillFxManager")
+	assert_true(fx is TowerSkillFxManager, "the level draws the tower card effects")
+	var builder := load("res://levels/dark_point/build_dark_point.gd") as GDScript
+	var managers: Dictionary = builder.get_script_constant_map()["MANAGERS"]
+	var missing := managers.keys().filter(func(called: String) -> bool:
+		var node := _level.get_node_or_null(NodePath(called))
+		return node == null or node.get_script() != managers[called])
+	assert_true(missing.is_empty() and managers.has("TowerSkillFxManager"), "the scene has every manager of its builder (missing: %s)" % [missing])
 
 
 func test_layout() -> void:
@@ -374,14 +387,14 @@ func test_clusters() -> void:
 	var boss_lanes: Dictionary[StringName, bool] = {}
 	for run_seed in range(1, 30):
 		_waves.run_seed = run_seed
-		for wave in range(1, 31):
+		for wave in range(1, GameConfig.victory_wave + 1):
 			var zones := _waves.get_wave_zones(wave)
 			sizes[zones.size()] = true
 			var block := _waves._block_lanes(wave)
 			for zone in zones:
 				straight = straight and block.has(String(zone.name))
 			var before := _waves._block_lanes(maxi(1, wave - 1))
-			if wave % 5 == 1 and wave > 1:
+			if wave % 3 == 1 and wave > 1:
 				moved = moved and before != block
 			else:
 				kept = kept and before == block
@@ -395,8 +408,8 @@ func test_clusters() -> void:
 				boss_right = boss_right and zones.has(boss_zone)
 	assert_true(neighbours, "a wave only uses lanes next to each other")
 	assert_true(sizes.size() == 2 and sizes.has(1) and sizes.has(2), "one or two of them")
-	assert_true(kept and straight, "five waves in a row keep to the same two lanes")
-	assert_true(moved, "and the next five come from another side")
+	assert_true(kept and straight, "three waves in a row keep to the same two lanes")
+	assert_true(moved, "and the next three come from another side")
 	assert_true(boss_right, "the boss comes through a lane of its wave")
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
@@ -473,16 +486,35 @@ func _walk(degrees: float, outward: bool, frames: int = 100) -> void:
 
 func test_gate() -> void:
 	for degrees: float in [-75.0, 0.0, 78.0, 180.0]:
-		EventBus.state_changed.emit(&"PREP", &"COMBAT")
+		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		_commander.town_state.reopen_left = 0.0
 		await _put_commander(_at(HOME + 1.5, degrees))
 		await _walk(degrees, false)
-		assert_true(_commander.is_in_town(), "between waves the commander walks in at %d degrees" % degrees)
-		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		assert_true(_commander.is_in_town(), "in a wave the commander walks in at %d degrees" % degrees)
 		await _walk(degrees, true)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME, "and out again in a wave at %d" % degrees)
 		await _walk(degrees, false, 60)
-		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in while it runs at %d" % degrees)
+		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in right after at %d" % degrees)
+		await _check_curtain()
+	_commander.town_state.reopen_left = 0.0
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+
+
+## The curtain is red while the barrier keeps the commander out, and both changes take their time.
+func _check_curtain() -> void:
+	var gate := TownArea.find(get_tree()).gate as RingGate
+	var look := RingGate.CURTAIN
+	assert_true(gate.shut_spread == 1.0 and gate.open_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 1.0, "the curtain is red all round while shut")
+	_commander.town_state.reopen_left = 0.0
+	await _frames(12)
+	var from: Vector2 = look.get_shader_parameter(&"change_from")
+	var at := Vector2(_commander.global_position.x, _commander.global_position.z).normalized()
+	assert_true(gate.open_spread > 0.0 and gate.open_spread < 1.0 and from.dot(at) > 0.99, "the blue comes back from beside the commander (%.2f)" % gate.open_spread)
+	await _frames(ceili(gate.open_seconds * 60.0))
+	assert_true(gate.shut_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 0.0, "and takes the whole ring")
+	_commander.town_state.reopen_left = GameConfig.town_gate_cooldown
+	await _frames(12)
+	assert_true(gate.shut_spread > 0.0 and gate.shut_spread < 1.0, "the red spreads too (%.2f)" % gate.shut_spread)
 #endregion
 
 
@@ -568,7 +600,7 @@ func test_aim() -> void:
 	await _frames(4)
 	var aim := SkillAim.new()
 	aim.reach = 30.0
-	var reached := aim._in_reach(_commander)
+	var reached := aim.in_reach(_commander)
 	assert_true(reached.has(lit) and not reached.has(dark), "auto-aim only picks what is seen")
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)

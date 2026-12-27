@@ -6,9 +6,6 @@ const PhoneControls := preload("res://ui/mobile/phone_controls.gd")
 func _ready() -> void:
 	# F1 must still work while the run is paused, for screenshots.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var cast_bar := preload("res://ui/hud/parts/cast_bar.gd").new() as Control
-	cast_bar.name = "CastBar"
-	$Root.add_child(cast_bar)
 	# First under Root, so the bars stay behind the rest of the HUD.
 	var tower_bars := TowerBarLayer.new()
 	tower_bars.name = "TowerBarLayer"
@@ -22,24 +19,11 @@ func _ready() -> void:
 	$Root.add_child(weather_chip)
 	weather_chip.offset_left = 222.0
 	weather_chip.offset_top = 62.0
-	EventBus.survival_started.connect(_set_wave_widgets.bind(false))
-	EventBus.survival_finished.connect(_set_wave_widgets.bind(true).unbind(1))
-	var survival_bar := SurvivalBar.new()
-	survival_bar.name = "SurvivalBar"
-	$Root.add_child(survival_bar)
 	if PhoneInput.enabled:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"
 		$Root.add_child(controls)
 		$Root.move_child(controls, %BattleCryCell.get_index() + 1)
-
-## The wave counter, the wave deck with its clock and the start wave button: hidden while the survival
-## challenge runs, because the waves are over.
-func _set_wave_widgets(shown: bool) -> void:
-	for widget_name: String in ["WaveCounter", "WaveDeckSlot", "StartWaveButton"]:
-		var widget := get_node_or_null("Root/" + widget_name) as CanvasItem
-		if widget != null:
-			widget.visible = shown
 
 
 func _unhandled_input(event: InputEvent) -> void:

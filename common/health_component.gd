@@ -4,6 +4,8 @@ extends Node
 signal hp_changed(hp: int, max_hp: int)
 signal damaged(amount: int, info: DamageInfo)
 signal died
+## A heal that heal_taken_mult kept from doing anything while HP was missing.
+signal heal_blocked
 
 @export var max_hp: int = 100
 ## Integer combat view. A living target with less than one HP still takes a hit.
@@ -23,6 +25,8 @@ var max_hit: int = 0
 var max_hit_spares_skills: bool = false
 ## Fractional DoT damage carried between ticks.
 var dot_remainder: float = 0.0
+## Multiplies every heal. An enemy lowers its own while a cannon card cuts its healing.
+var heal_taken_mult: float = 1.0
 var _precise_hp: float = 0.0
 
 
@@ -92,8 +96,12 @@ func heal(amount: int) -> int:
 func heal_fractional(amount: float) -> float:
 	if _precise_hp <= 0.0 or amount <= 0.0:
 		return 0.0
+	if heal_taken_mult <= 0.0:
+		if _precise_hp < max_hp:
+			heal_blocked.emit()
+		return 0.0
 	var previous_hp := _precise_hp
-	var next_hp := minf(max_hp, _precise_hp + amount)
+	var next_hp := minf(max_hp, _precise_hp + amount * heal_taken_mult)
 	var whole_hp := ceilf(next_hp)
 	_precise_hp = whole_hp if whole_hp - next_hp <= 0.000001 else next_hp
 	var healed_amount := _precise_hp - previous_hp

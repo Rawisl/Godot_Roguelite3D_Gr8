@@ -114,6 +114,24 @@ func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> S
 		left.assign(fresh)
 	return left[rng.randi_range(0, left.size() - 1)] if not left.is_empty() else null
 
+## The active slot a card won in the run goes into without pushing another skill out: its own when the skill is held at a
+## lower tier, else a free one. -1 when there is none.
+func open_slot_for(card_id: StringName) -> int:
+	var skill := SkillCard.skill_of(card_id)
+	var own := state.active.find(skill)
+	if own != -1:
+		return own if state.get_tier(skill) < SkillCard.tier_of(card_id) else -1
+	return state.free_slot_index(SkillData.Kind.ACTIVE)
+
+## Puts a card won in the run into this active slot, free and counted as no pick; another skill held there leaves. The
+## set on the table stays, unless it offers the same skill.
+func take_won(card_id: StringName, slot_index: int) -> void:
+	var data := find_card_data(SkillCard.skill_of(card_id))
+	if _put(data, slot_index, 1, SkillCard.tier_of(card_id)).is_empty():
+		return
+	if not _find_card(data.id).is_empty():
+		refresh_offer()
+
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
 ## seed give the same cards, so a reload shows the set the player had.
 func refresh_offer() -> Array[Dictionary]:
@@ -227,6 +245,12 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 ## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
 ## the card's own.
 func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:
+	var result := _put(data, slot_index, level, tier)
+	if not result.is_empty():
+		refresh_offer()
+	return result
+
+func _put(data: SkillData, slot_index: int, level: int, tier: int) -> Dictionary:
 	if data == null:
 		return {}
 	var kind := StringName(SkillData.Kind.keys()[data.kind])
@@ -256,7 +280,6 @@ func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictiona
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)
 	_emit_slots()
-	refresh_offer()
 	return {"slot_kind": kind, "slot_index": slot_index, "new_level": new_level}
 
 ## Looks in the reward pool first, then in the skills the runner knows that the pool does not hold.

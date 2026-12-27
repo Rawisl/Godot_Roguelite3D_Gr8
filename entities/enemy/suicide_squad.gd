@@ -65,6 +65,11 @@ func _counts_as_caster() -> bool:
 	return _leaps_at_hero
 
 
+## Only the leap at the commander is left to chance, not the one at a tower or the Fortress.
+func _rolls_for_skill() -> bool:
+	return super() and _is_hero(current_target)
+
+
 func is_steady() -> bool:
 	return skill == &"leap" and _airborne
 
@@ -158,3 +163,6 @@ func _on_skill_cancelled() -> void:
 	_airborne = false
 	set_model_height(0.0)
 	_set_model_flag(&"set_fuse", false)
+
+func is_lunging() -> bool:
+	return is_steady() or super()

@@ -51,7 +51,7 @@ script = ExtResource("2_badge")
 
 [node name="Name" type="Label" parent="Box" groups=["keep_case"]]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(212, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.93, 0.8, 1)
 theme_override_constants/line_spacing = -2

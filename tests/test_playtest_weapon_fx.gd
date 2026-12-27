@@ -40,8 +40,8 @@ func _process(_delta: float) -> void:
 		grunt.health.hp = grunt.health.max_hp
 	if _status != null:
 		var health: HealthComponent = _commander.health
-		_status.text = "Equipped: %s\nCommander HP: %d / %d\nChain cooldown: %.1f s" % [
-			_run_state.equipped_weapon, health.hp, health.max_hp, _run_state.chain_cd]
+		_status.text = "Equipped: %s\nCommander HP: %d / %d" % [
+			_run_state.equipped_weapon, health.hp, health.max_hp]
 
 
 ## Runs after the enemies' own physics step, so walking and knockback never move them.

@@ -34,6 +34,8 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 }
 const HIDDEN_BOSS := &"demon_lord"
 const BOSS_DATA := "res://data/bosses/demon/%s.tres"
+## The end of the campaign: the whole way there and home again.
+const WIN_FILM := preload("res://ui/screens/journey_outro.tscn")
 ## The ground whose cracks can be looked into.
 const CRACKED: Array[ShaderMaterial] = [
 	preload("res://art/materials/dark_point_floor.tres"),
@@ -68,6 +70,10 @@ static func lay_level(main: Node) -> void:
 	holder.remove_child(arena)
 	arena.free()
 	look_into_cracks(not PhoneInput.enabled)
+	DemonScene.read_all()
+	# Named here, so they are read with the map and not as the run ends.
+	main.set_meta(GameState.DEFEAT_FILM, DarkFall)
+	main.set_meta(GameState.WIN_FILM, WIN_FILM)
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
 	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
@@ -111,6 +117,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
-	# Behind the win of wave 30, as the Necromancer is on the arena.
+	# Behind the win of the last wave, as the Necromancer is on the arena.
 	waves.hidden_boss_id = HIDDEN_BOSS
 	waves.hidden_boss_scene = BOSSES[HIDDEN_BOSS]

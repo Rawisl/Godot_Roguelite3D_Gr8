@@ -1,6 +1,7 @@
 class_name VictoryScreen
 extends Control
-## Shown once when the boss of the victory wave dies. The game keeps running behind it: the panel
+## Shown once a run, when the boss of the victory wave dies: with a hidden boss to come it is the fake victory
+## before it, and the fall of that one brings no second panel. The game keeps running behind it: the panel
 ## closes by itself after victory_panel_time (real seconds, held while the game is paused) or on
 ## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 ## It opens like the run end screen: the panel and its boxes drop in, then the words fall into place
@@ -35,6 +36,8 @@ var _intro_id := 0
 var _intro_running := false
 var _intro_rests: Dictionary[Control, Vector2] = {}
 var _intro_tweens: Array[Tween] = []
+## Counts the fake victories and the runs, so one that waits for the skill wheel is dropped with its run.
+var _fake_id := 0
 ## Shown but not opened yet: the HUD was hidden when the victory came.
 var _open_pending := false
 
@@ -43,6 +46,8 @@ var _open_pending := false
 @onready var _stats_bar: Control = %StatsBar
 ## True while the panel shows the fake victory before the hidden boss.
 var _fake: bool = false
+## The fake victory was shown in this run.
+var _was_fake := false
 
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
@@ -75,7 +80,9 @@ func _ready() -> void:
 
 
 func _on_run_started() -> void:
+	_fake_id += 1
 	_open_pending = false
+	_was_fake = false
 	_finish_intro()
 	_release_cursor()
 	hide()
@@ -93,14 +100,29 @@ func _notification(what: int) -> void:
 
 
 func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
+	if _was_fake:
+		return
 	_fake = false
 	show_stats(stats)
 
 
-## The wave 30 victory before the hidden boss: it looks the same, but closing it starts the glitch.
+## The last wave's victory before the hidden boss: it looks the same, but closing it starts the glitch.
+## The skill wheel of the last boss comes first.
 func _on_hidden_victory_shown(stats: Dictionary) -> void:
+	_fake_id += 1
+	var id := _fake_id
+	while _is_wheel_ahead():
+		await get_tree().process_frame
+		if not is_inside_tree() or id != _fake_id:
+			return
 	_fake = true
+	_was_fake = true
 	show_stats(stats)
+
+
+func _is_wheel_ahead() -> bool:
+	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
+	return wheel != null and (wheel.is_waiting() or wheel.is_open())
 
 
 ## Kept apart from the signal so the test scene can draw it without a run.

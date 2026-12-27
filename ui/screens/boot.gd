@@ -42,7 +42,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place_logo)
 	_bar.value = _start_value()
 	_fill_target = _bar.value
-	if ScreenManager.warms_in_steps:
+	if (OS.has_feature("web") or OS.has_feature("switch")):
 		await _warm_up_web()
 	else:
 		await _warm_up_desktop()

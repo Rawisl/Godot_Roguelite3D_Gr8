@@ -5,7 +5,7 @@ extends SceneTree
 ## near: the part the top-down camera sees, far: all of it, coarser. SwitchLightMap puts them on.
 
 const ARENA := "res://levels/arena_blockout/arena_blockout.tscn"
-const OUT := "res://levels/switch/arena_ground_%s.webp"
+const OUT := "res://switch/ground/arena_ground_%s.webp"
 const TILE := 1024
 ## Metres: x, z, width, depth.
 const NEAR := Rect2(-80.0, -37.0, 148.0, 74.0)

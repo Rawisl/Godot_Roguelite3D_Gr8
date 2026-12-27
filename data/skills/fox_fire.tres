@@ -14,6 +14,7 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 damage_type = 3
 single_tier = true
+instant = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"burn": PackedFloat32Array(39),
 &"burn_time": PackedFloat32Array(3),

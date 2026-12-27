@@ -24,10 +24,10 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"range_high": PackedFloat32Array(6),
 &"start_angle": PackedFloat32Array(0),
 &"wave_damage": PackedFloat32Array(190),
-&"wave_damage_high": PackedFloat32Array(135),
+&"wave_damage_high": PackedFloat32Array(110),
 &"wave_interval": PackedFloat32Array(0.12),
 &"whirl_damage": PackedFloat32Array(200),
-&"whirl_damage_high": PackedFloat32Array(140),
+&"whirl_damage_high": PackedFloat32Array(110),
 &"width": PackedFloat32Array(4.5),
 &"width_high": PackedFloat32Array(5)
 })

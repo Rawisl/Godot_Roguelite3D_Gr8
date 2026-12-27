@@ -5,6 +5,9 @@ extends Node3D
 ## Divide large sections into smaller culling bounds, in metres. Zero uses the section as-is.
 @export var cell_size := 0.0
 
+## Meshes made for the batches, by the mesh, overrides and material they stand for.
+var _meshes: Dictionary[Array, Mesh] = {}
+
 
 func _ready() -> void:
 	for section_path in sections:
@@ -34,23 +37,19 @@ func _batch_section(section: Node3D) -> void:
 		batches[key].append(source)
 
 	for sources: Array in batches.values():
-		if sources.size() < 2:
-			continue
 		_create_batch(section, section_inverse, sources)
 
 
 func _create_batch(section: Node3D, section_inverse: Transform3D, sources: Array) -> void:
 	var first := sources[0] as MeshInstance3D
-	var mesh := first.mesh
-	# MultiMesh has a whole-mesh override. Store any per-surface overrides on its mesh instead.
-	if first.material_override == null:
-		for surface in mesh.get_surface_count():
-			var material := first.get_surface_override_material(surface)
-			if material == null:
-				continue
-			if mesh == first.mesh:
-				mesh = first.mesh.duplicate()
-			mesh.surface_set_material(surface, material)
+	var mesh := _batched_mesh(first)
+	if sources.size() < 2:
+		# On its own it stays a node, with the joined surfaces.
+		if mesh.get_surface_count() < first.mesh.get_surface_count():
+			for surface in first.mesh.get_surface_count():
+				first.set_surface_override_material(surface, null)
+			first.mesh = mesh
+		return
 
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
@@ -75,3 +74,22 @@ func _create_batch(section: Node3D, section_inverse: Transform3D, sources: Array
 	batch.gi_mode = first.gi_mode
 	batch.lod_bias = first.lod_bias
 	section.add_child(batch)
+
+
+## The mesh of source to draw without its per-surface overrides (a MultiMesh only has one for the whole mesh), its
+## surfaces of one look joined. Shared by every batch and node that shows the same.
+func _batched_mesh(source: MeshInstance3D) -> Mesh:
+	var overrides: Array[Material] = []
+	for surface in source.mesh.get_surface_count():
+		overrides.append(null if source.material_override != null else source.get_surface_override_material(surface))
+	var key := [source.mesh, overrides, source.material_override]
+	if not _meshes.has(key):
+		var mesh := source.mesh
+		for surface in overrides.size():
+			if overrides[surface] == null:
+				continue
+			if mesh == source.mesh:
+				mesh = source.mesh.duplicate()
+			mesh.surface_set_material(surface, overrides[surface])
+		_meshes[key] = StaticMeshMerger.join_surfaces(mesh, source.material_override)
+	return _meshes[key]

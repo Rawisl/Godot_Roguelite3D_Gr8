@@ -57,7 +57,7 @@ class CheckTargetsTests(unittest.TestCase):
 
     def test_hits_to_kill(self):
         self.edit_array("data/waves/wave_script.tres", "hp_mult", -1, lambda v: str(round(float(v) * 1.5, 4)))
-        self.assert_error("wave 30", "hits")
+        self.assert_error("wave 18", "hits")
 
     def test_reroll_cap(self):
         self.edit_array("data/config/reward_config.tres", "reroll_prices", 3, lambda v: "250")
@@ -82,14 +82,14 @@ class CheckTargetsTests(unittest.TestCase):
         self.assert_error("gold_wave_points")
 
     def test_boss_time(self):
-        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[)([\d.]+)",
+        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){2})([\d.]+)",
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
-        self.assert_error("wave 5", "boss")
+        self.assert_error("wave 3", "boss")
 
     def test_boss_hit_cap(self):
-        self.edit("autoload/game_config.gd", r"^(@export var boss_dmg_scale: Array\[float\] = \[)([\d.]+)",
+        self.edit("autoload/game_config.gd", r"^(@export var boss_dmg_scale: Array\[float\] = \[(?:[\d.]+, ){2})([\d.]+)",
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
-        self.assert_error("wave 5", "strongest hit")
+        self.assert_error("wave 3", "strongest boss hit")
 
     def test_skill_rank_cooldown(self):
         self.edit_array("data/config/reward_config.tres", "tier_cooldowns", 0, lambda v: "5")
@@ -108,12 +108,39 @@ class CheckTargetsTests(unittest.TestCase):
         self.assert_error("wave 10", "structure")
 
     def test_level_path(self):
-        self.edit_array("data/waves/wave_rewards.tres", "xp_mult", 4, lambda v: str(round(float(v) * 0.5, 4)))
-        self.assert_error("wave 5", "level")
+        self.edit_array("data/waves/wave_rewards.tres", "xp_mult", 4, lambda v: str(round(float(v) * 0.2, 4)))
+        self.assert_error("wave 5: average player ends at level 17, target 19")
 
     def test_gold_band(self):
         self.edit_array("data/waves/wave_rewards.tres", "gold_mult", 11, lambda v: str(round(float(v) * 0.5, 4)))
         self.assert_error("wave 12", "gold")
+
+    def test_xp_swing(self):
+        # Within a level of the path, but a fall of more than a tenth.
+        self.edit_array("data/waves/wave_rewards.tres", "xp_mult", 14, lambda v: str(round(float(v) * 0.9, 4)))
+        self.assert_error("wave 15: XP", "below the wave before")
+
+    def test_boss_gold_share(self):
+        self.edit("autoload/game_config.gd", r"^(@export var boss_gold_share: float = )[\d.]+", r"\g<1>1.3")
+        self.assert_error("boss_gold_share 1.3 leaves the next wave's gold more than 10% below")
+
+    def test_difficulty_of_a_boss_wave(self):
+        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){8})[\d.]+", r"\g<1>2.0")
+        self.assert_error("wave 9: with a boss the difficulty")
+
+    def test_gold_of_the_last_wave_counts_its_boss(self):
+        # Within a tenth of wave 17 by itself, but the last wave always has a boss and pays its share.
+        self.edit_array("data/waves/wave_rewards.tres", "gold_mult", 17, lambda v: str(round(float(v) * 0.96, 4)))
+        self.assert_error("wave 18: boss_gold_share 0.95 pays more than 10% below the wave before")
+
+    def test_boss_list_too_short(self):
+        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){13}[\d.]+)[^\]]*", r"\g<1>")
+        self.assert_error("boss_hp_scale and boss_dmg_scale have 14 and 18 waves")
+
+    def test_difficulty_of_a_thin_wave(self):
+        # The grunts of wave 3.
+        self.edit_array("data/waves/wave_script.tres", "counts", 4, lambda v: "1")
+        self.assert_error("wave 3: difficulty", "below the wave before")
 
 
 if __name__ == "__main__":

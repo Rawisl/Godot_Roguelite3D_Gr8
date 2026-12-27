@@ -12,7 +12,7 @@ extends Node3D
 ## hidden or not emitting, and a node with get_warmup_nodes() hands over samples of effects it only
 ## builds later. The list's UI scenes are built and drawn under the fade too, and a UI part in the
 ## run's tree that joins UI_GROUP shows what it only shows later (warm_up() at the start,
-## end_warm_up() once drawn), so a boss's weapon drop does not build its card and guide page cold.
+## end_warm_up() once drawn), so a wave's cards or a guide page are not built cold.
 ## A scene copy with get_warmup_nodes() hands over samples too, scripts that build their meshes in
 ## code are built once out of the tree, and every scene mesh is drawn once more half faded, since
 ## the see-through fade and fading effects draw meshes in the transparent pass.

@@ -75,6 +75,7 @@ func _run_checks() -> void:
 	await _check_towers()
 	_check_removed()
 	_check_hover()
+	_check_bars()
 
 func _check_commander() -> void:
 	_alerts.clear()
@@ -106,6 +107,20 @@ func _check_towers() -> void:
 	EventBus.tower_destroyed.emit(&"W1")
 	await get_tree().process_frame
 	_expect(_alerts.is_empty() and _layer.visible_toast_count() == 0, "tower losses leave the playfield clear")
+
+## The bars of all units are one drawing: it holds those added since begin() and nothing older.
+func _check_bars() -> void:
+	var bars := UnitBars.new()
+	add_child(bars)
+	bars.begin()
+	for share: float in [1.0, 0.5, 0.0]:
+		bars.add(Vector2(100, 100), share)
+	bars.finish()
+	_expect(bars.count() == 3 and bars._drawn_shares[1] == 0.5, "bars: every unit added shows one")
+	bars.begin()
+	bars.finish()
+	_expect(bars.count() == 0, "bars: none is left when no unit has one")
+	bars.free()
 
 func _check_removed() -> void:
 	_alerts.clear()

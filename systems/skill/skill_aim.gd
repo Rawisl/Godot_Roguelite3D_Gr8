@@ -188,13 +188,13 @@ static func sensitivity() -> float:
 ## auto_target setting: the nearest (in front of the commander first), the one with the least HP,
 ## or the one with the smallest share of its HP left; a tie goes to the nearer one.
 func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
-	return pick_among(_in_reach(caster), caster.global_position, facing)
+	return pick_among(in_reach(caster), caster.global_position, facing)
 
 
 ## pick_target held to the enemies within radius of point on the ground (the PC cursor): the nearest
 ## to point, or the weakest there, by the auto_target setting; null when none stands that close.
 func pick_target_near(caster: Node3D, point: Vector3, radius: float) -> Node3D:
-	var near := _in_reach(caster).filter(func(enemy: Node3D) -> bool:
+	var near := in_reach(caster).filter(func(enemy: Node3D) -> bool:
 		var at := hit_point(enemy, point)
 		return Vector2(at.x - point.x, at.z - point.z).length() <= radius)
 	return pick_among(near, point, Vector3.ZERO)
@@ -264,7 +264,7 @@ static func _pick_weakest(enemies: Array, from: Vector3, by_share: bool) -> Node
 
 
 ## Enemies that can be hit and stand within reach of the caster, on the ground plane.
-func _in_reach(caster: Node3D) -> Array[Node3D]:
+func in_reach(caster: Node3D) -> Array[Node3D]:
 	var from := caster.global_position
 	var found: Array[Node3D] = []
 	for node in caster.get_tree().get_nodes_in_group(&"enemy"):

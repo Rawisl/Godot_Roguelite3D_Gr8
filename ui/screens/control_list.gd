@@ -43,6 +43,8 @@ func _ready() -> void:
 		list.add_child(heading)
 		list.add_child(HSeparator.new())
 		for entry: Array in GROUPS[group]:
+			if entry.has("use_scroll") and not GameConfig.recall_scroll_enabled:
+				continue
 			var row := HBoxContainer.new()
 			list.add_child(row)
 			var label := Label.new()
