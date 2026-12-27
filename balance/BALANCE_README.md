@@ -29,7 +29,7 @@ Khóa chính trong `targets`:
 | `structure_dmg_linear/quadratic` | 0.0768 / 0.00437 | Đường damage quân đánh Fortress và tower, riêng với đường đánh chỉ huy |
 | `swing_max` | 0.10 | XP, gold và độ khó được nhấp nhô, nhưng không wave nào thấp hơn wave trước quá 10%, và ba wave nào cũng hơn ba wave trước đó |
 | `boss_swing_max` | 0.30 | Như trên cho độ khó của wave có boss, nới hơn vì mỗi boss một kiểu và model chỉ ước lượng thô; số đo của bot mới quyết định |
-| `gold_tolerance`, `gold_total_max` | 0.02 / 21600 | Sai số gold mỗi wave và trần gold cả map |
+| `gold_tolerance`, `gold_total_max` | 0.02 / 18000 | Sai số gold mỗi wave và trần gold cả map |
 | `difficulty_second/health/fortress` | 1.5 / 100 / 300 | Điểm độ khó của một wave: mỗi giây 1.5, mỗi thanh máu chỉ huy mất 100, mỗi thanh máu thành mất 300 |
 | `wave_seconds`, `wave_seconds_hit` | 20 / 0.184 | Ước lượng số giây một wave thường: 20 giây cộng 0.184 giây mỗi nhát kiếm cần |
 | `boss_blows_second`, `boss_siege` | 0.05 / 0.03 | Boss đánh trúng 0.05 đòn mỗi giây và lấy 3% máu thành |
