@@ -42,6 +42,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_range(1, 30) var lane_block_waves: int = 1
 ## Chance of a wave to use only one lane of its cluster.
 @export_range(0.0, 1.0) var single_lane_chance: float = 0.0
+## Up to this wave a wave has one lane, the same for its whole block of waves.
+@export var single_lane_last_wave: int = 0
 
 @export_group("Rewards")
 ## Gold of kills, bosses and early clear bonuses.

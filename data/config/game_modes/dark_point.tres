@@ -16,5 +16,6 @@ has_hazard_trial = false
 lane_clusters = Array[PackedStringArray]([PackedStringArray("Lane1", "Lane2"), PackedStringArray("Lane2", "Lane3"), PackedStringArray("Lane3", "Lane4"), PackedStringArray("Lane4", "Lane1")])
 lane_block_waves = 3
 single_lane_chance = 0.4
+single_lane_last_wave = 6
 cycle_call_left = 3
 boss_hp_scale = Array[float]([1.2399, 1.2399, 0.8431, 0.8679, 0.9919, 1.5251, 1.5251, 1.5066, 1.406, 1.5065, 1.6404, 3.278, 3.1494, 4.9814, 3.9851, 4.0172, 5.142, 7.3274, 3.8079])
