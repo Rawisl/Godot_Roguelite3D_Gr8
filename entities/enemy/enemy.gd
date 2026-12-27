@@ -3938,6 +3938,17 @@ func apply_stun(duration: float) -> bool:
 	return true
 
 
+## A stun that may last longer than enemy_stun_max_time. Refused when a stun is.
+func apply_long_stun(duration: float) -> bool:
+	if not apply_stun(duration):
+		return false
+	if duration > stagger_timer:
+		stagger_timer = duration
+		_show_stun_halo(duration)
+		stun_immunity_timer = duration + GameConfig.enemy_stun_immunity_time
+	return true
+
+
 ## Throws the unit back: a stun (apply_stun, with its cap and cool-down) that also slides it by offset.
 ## A unit that ignores knockback is only stunned. Refused when the stun is.
 func apply_stun_push(offset: Vector3, duration: float) -> bool:

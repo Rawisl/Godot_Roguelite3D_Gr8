@@ -1304,3 +1304,20 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 - Thiên thạch quỷ và Quỷ bẻ vũ khí có `structure_damage_mult` 1.4 và 1.1 để damage lên trụ giữ như cũ sau khi hạ `base_damage`.
 - Máu boss không đổi: `boss_hp_scale` wave 1-8 chia 0.9 để bù.
 - Lý do: bot (24 run, HP boss cũ và mới) mất thành chủ yếu vì quân thường; Thiên thạch quỷ chiếm 29-38% damage vào thành.
+
+## 2026-12-27: hồn đăng mạnh hơn, trụ sống lại bằng linh hồn, trụ bắn vào bóng tối (Điểm hắc ám)
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giây cháy mỗi linh hồn / đèn đầy | `common/darkness_data.gd`, `spot_burn`, `lamp_most` | 4 / 32 | 8 / 64 |
+| Lửa tối thiểu để bùng, lửa Kẻ hút năng lượng uống | như trên, `burst_least`, `leech_drink` | 12 / 6 | 24 / 12 (vẫn 3 và 1.5 linh hồn) |
+| Ánh đèn đang cháy làm chậm quái, trừ boss | như trên, `lamp_slow` (mới) | không có | 15% |
+| Bùng sáng, choáng | như trên, `burst_stun` | 2 giây | 4 giây (vượt trần 3 giây của choáng thường) |
+| Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_share`, `burst_burn_share` (mới) | 21% ngay + 14% cháy | 21% ngay + 30% cháy |
+| Bùng sáng phá khiên | `systems/darkness/soul_lamp.gd` | không | có, trừ boss |
+| Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 100 linh hồn |
+| Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | theo cấp trụ (Cung 25-40 m, Pháo 15-20 m), bắn cả vào bóng tối |
+| Số đường wave 1-6 | `data/config/game_modes/dark_point.tres`, `single_lane_last_wave` (mới) | 1-2 | 1 |
+
+- Damage của bùng sáng giảm theo lửa còn lại trong đèn, như trước. Boss vẫn mất 3%.
+- Chưa đo bằng bot và chưa chơi thử.

@@ -8,7 +8,9 @@ extends Node
 ## - a shell a lamp burns off is seen to tear, and the demon stops short
 ## - the commander can burst a lamp with enough fire: damage and a stun for all in its light, and the fire is gone
 ## - a Mana Leech drinks from a lamp once
-## - towers reach no farther by a lamp, and all lights of the map fit the shader
+## - the light of a burning lamp slows enemies, but no boss
+## - souls given to the rubble of a tower bring it back as it fell
+## - all lights of the map fit the shader
 ## - in WAVE ??? lamps and shells are gone
 
 const OFFERLING := preload("res://entities/enemy/demon/offerling.tscn")
@@ -56,7 +58,9 @@ func _ready() -> void:
 	await test_waves_and_runs()
 	await test_tear()
 	await test_burst()
+	await test_slow()
 	await test_leech()
+	await test_revival()
 	await test_tower_reach()
 	await test_lit_map()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -206,14 +210,14 @@ func test_lamp_light() -> void:
 	var there := await _stand(OFFERLING, inside)
 	var outside := await _stand(OFFERLING, lamp.global_position + lamp.global_position.normalized() * (_data.lamp_light + 3.0))
 	assert_true(there.in_dark and there.health.shell > 0, "a lamp without fire lights nothing")
-	lamp.add_fire(10.0)
+	lamp.add_fire(20.0)
 	await _seconds(0.9)
 	assert_true(not there.in_dark and there.health.shell == 0, "a lamp that catches takes the shell off those already round it")
 	assert_true(outside.in_dark and outside.health.shell > 0, "and not off one beyond its light")
 	outside.global_position = inside + Vector3(1, 0, 0)
 	await _frames(5)
 	assert_true(outside.health.shell == 0, "one that walks in loses it")
-	lamp.take_fire(10.0)
+	lamp.take_fire(20.0)
 	await _seconds(_data.lamp_fade * 0.25)
 	var zone := lamp.get_node(^"LightZone") as LightZone
 	assert_true(zone.radius > _data.lamp_rest and zone.radius < 14.0, "out of fire, its light draws in")
@@ -366,17 +370,19 @@ func test_burst() -> void:
 	await _put_commander(lamp.global_position + Vector3(2.0, 0, 0))
 	await get_tree().process_frame
 	var boss_hp := boss.health.hp
+	near.has_ward = true
+	near.effect_ward_left = 5.0
 	var press := InputEventAction.new()
 	press.action = SoulLamp.ACTION
 	press.pressed = true
 	Input.parse_input_event(press)
 	await _frames(2)
 	assert_true(not lamp.is_burning(), "the interact key bursts it, and all its fire is gone")
-	var at_once := 1.0 - _data.burst_burn_part
-	var wanted := roundi(near.health.max_hp * _data.burst_share * at_once)
+	var wanted := roundi(near.health.max_hp * _data.burst_share)
 	assert_true(absi(near.health.max_hp - near.health.hp - wanted) <= 1, "the burst of a full lamp takes its share of max HP at once (%d of %d)" % [near.health.max_hp - near.health.hp, wanted])
-	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.burst_stun - 0.2, "and stuns for two seconds")
-	assert_true(near.burn_timer > 0.0 and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * _data.burst_share * _data.burst_burn_part) < 1.0, "the rest burns off")
+	assert_true(near.current_state == Enums.EnemyState.STAGGER and near.stagger_timer > _data.burst_stun - 0.2 and is_equal_approx(_data.burst_stun, 4.0), "and stuns for four seconds, past the longest any other stun lasts")
+	assert_true(near.burn_timer > 0.0 and absf(near.burn_per_tick * _data.burst_burn_seconds - near.health.max_hp * 0.3) < 1.0, "and 30% of max HP burns off")
+	assert_true(not near.has_ward and not near.is_effect_warded(), "its shields are gone at once")
 	await _seconds(0.5)
 	var fire := near.get_node_or_null(^"SoulBurn") as SoulBurn
 	assert_true(fire != null and fire.visible, "in blue fire, seen on the demon")
@@ -384,15 +390,72 @@ func test_burst() -> void:
 	assert_true(far.health.hp == far.health.max_hp and far.health.shell > 0, "nothing beyond the light is touched")
 	var boss_lost := boss_hp - boss.health.hp
 	assert_true(boss_lost > 0 and boss_lost <= ceili(boss.health.max_hp * _data.burst_boss_share), "a boss loses a small share (%d of %d)" % [boss_lost, boss.health.max_hp])
-	assert_true(boss.current_state != Enums.EnemyState.STAGGER, "and is not stunned")
+	assert_true(boss.current_state != Enums.EnemyState.STAGGER and boss.burn_timer <= 0.0, "and is neither stunned nor set on fire")
 	lamp.add_fire(_data.burst_least - 1.0)
 	await _seconds(0.8)
 	assert_true(not lamp.can_burst(), "a lamp with little fire does not burst")
 	var before := near.health.hp
 	lamp.add_fire(_data.lamp_most * 0.5 - lamp.fuel)
-	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * at_once * 0.5)) <= 1, "half the fire, half the damage")
+	assert_true(lamp.burst() and absi(before - near.health.hp - roundi(near.health.max_hp * _data.burst_share * 0.5)) <= 1, "half the fire, half the damage")
 	await _remove([near, far, boss])
 	_put_out()
+
+
+func test_slow() -> void:
+	var lamp := _lamp(1)
+	var out := lamp.global_position.normalized()
+	await _put_commander(Vector3(0, 0, -9))
+	var unit := await _stand(OFFERLING, lamp.global_position + out * 2.0)
+	var boss := await _stand(BOSS, lamp.global_position + out * 6.0)
+	await _seconds(0.6)
+	assert_true(is_equal_approx(unit.get_slow_factor(), 1.0), "the little flame of a lamp without fire slows nobody")
+	lamp.add_fire(_data.lamp_most)
+	await _seconds(1.2)
+	assert_true(is_equal_approx(unit.get_slow_factor(), 0.85), "the light of its fire slows an enemy by 15%% (%.2f)" % unit.get_slow_factor())
+	assert_true(is_equal_approx(boss.get_slow_factor(), 1.0), "but no boss")
+	await _remove([unit, boss])
+	_put_out()
+
+
+func test_revival() -> void:
+	var slot := (_level.get_node(^"Slots") as SlotManager).get_all_slots()[2] as Slot
+	var tower := ARROW.instantiate() as Tower
+	tower.level = 2
+	slot.place_tower(tower)
+	await _frames(3)
+	var whole := tower.health.max_hp
+	slot.ruin()
+	await _frames(3)
+	assert_true(slot.state == Enums.SlotState.RUINED and _lamps._revivals.has(slot.slot_id), "a fallen tower waits for souls")
+	var ground := slot.global_position * Vector3(1, 0, 1)
+	await _put_commander(ground + Vector3(_data.revive_reach + 1.0, 0, 0))
+	_lamps.carried = 5
+	await _seconds(0.5)
+	assert_true(_lamps.carried == 5, "from afar it gets none")
+	await _put_commander(ground + Vector3(_data.revive_reach - 1.0, 0, 0))
+	await _seconds(_data.feed_interval * 5 + 0.5)
+	var revival: TowerRevival = _lamps._revivals[slot.slot_id]
+	assert_true(_lamps.carried == 0 and revival.souls == 5, "the commander beside it gives what it carries, by itself")
+	await _put_commander(Vector3(0, 0, -9))
+	EventBus.wave_cleared.emit(1)
+	await _frames(3)
+	assert_true(revival.souls == 5, "and the rubble keeps it")
+	revival.souls = _data.revive_souls - 2
+	_lamps.carried = 5
+	await _put_commander(ground + Vector3(_data.revive_reach - 1.0, 0, 0))
+	await _seconds(_data.feed_interval * 5 + 0.5)
+	assert_true(_data.revive_souls == 100 and slot.state == Enums.SlotState.OCCUPIED and _lamps.carried == 3, "with 100 souls it stands again and takes no more")
+	assert_true(slot.tower != null and slot.tower.level == 2 and slot.tower.health.hp == whole and slot.tower.data.id == &"arrow",
+			"the same tower, at its level and with all its HP")
+	assert_true(_lamps._revivals.is_empty(), "nothing is left to feed")
+	_lamps.carried = 0
+	slot.ruin()
+	await _frames(3)
+	assert_true(_lamps._revivals.has(slot.slot_id) and _lamps._revivals[slot.slot_id].souls == 0, "it can fall and come back again")
+	EventBus.run_started.emit()
+	assert_true(_lamps._revivals.is_empty(), "a new run forgets it")
+	slot.set_state(Enums.SlotState.EMPTY)
+	await _frames(3)
 
 
 func test_leech() -> void:
@@ -417,7 +480,7 @@ func test_tower_reach() -> void:
 	for lamp in _lamps.lamps():
 		lamp.add_fire(20.0)
 	await _frames(4)
-	assert_true(is_equal_approx((towers[0] as Tower).get_attack_range(), reach) and reach <= _data.tower_light, "a tower reaches no farther by a lamp")
+	assert_true(is_equal_approx((towers[0] as Tower).get_attack_range(), reach) and reach > _data.tower_light, "a tower reaches as far as its level says, past its own light")
 	assert_true(_rule._zones.size() == 15 and _rule._zones.size() <= DarknessRule.MAX_LIGHTS, "with every tower and lamp the %d lights fit the shader" % _rule._zones.size())
 	var camera := Camera3D.new()
 	add_child(camera)

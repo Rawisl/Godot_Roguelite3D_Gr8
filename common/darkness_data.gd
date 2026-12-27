@@ -4,8 +4,7 @@ extends Resource
 
 ## Metres the commander lights around itself.
 @export var commander_light: float = 10.0
-## Metres a tower lights around itself. It is also the farthest any tower shoots on a dark map,
-## whatever its level or its bonuses.
+## Metres a tower lights around itself. It shoots as far as its level says, into the dark too.
 @export var tower_light: float = 8.0
 ## Game seconds a boss stays in the dark before even its silhouette is lost.
 @export var boss_lost_after: float = 3.0
@@ -27,10 +26,12 @@ extends Resource
 @export var lamp_growth: float = 0.5
 ## Soul flames of dead demons the commander can carry, and the game seconds a lamp burns on one.
 @export var carry_most: int = 15
-@export var spot_burn: float = 4.0
+@export var spot_burn: float = 8.0
 ## Game seconds of fire a lamp holds, and those left from which on its flame falters.
-@export var lamp_most: float = 32.0
-@export var lamp_low: float = 5.0
+@export var lamp_most: float = 64.0
+@export var lamp_low: float = 10.0
+## Share of its speed an enemy loses in the light of a burning lamp; bosses do not.
+@export_range(0.0, 0.95) var lamp_slow: float = 0.15
 ## Game seconds the light of a full lamp takes to draw in when its fire goes all at once. It burns no shells meanwhile.
 @export var lamp_fade: float = 1.5
 ## Metres from the commander to a spot it picks up and to a lamp it feeds, and the game seconds between two spots fed.
@@ -39,17 +40,23 @@ extends Resource
 @export var feed_interval: float = 0.12
 ## Metres from which a Mana Leech drinks from a burning lamp, once, and the game seconds of fire that costs.
 @export var leech_reach: float = 3.0
-@export var leech_drink: float = 6.0
+@export var leech_drink: float = 12.0
+
+@export_group("Tower revival")
+## Souls that bring a fallen tower back, and the metres from the commander to the middle of its rubble they are given
+## from: the islands of rock keep the commander 3.5 m off.
+@export var revive_souls: int = 100
+@export var revive_reach: float = 5.0
 
 @export_group("Lamp burst")
 ## Game seconds of fire a lamp needs before the commander can burst it.
-@export var burst_least: float = 12.0
-## What the burst of a full lamp takes off everything in its light, as a share of max HP, and the same for a boss. A
-## lamp with less fire does less, in step with the fire.
-@export var burst_share: float = 0.35
+@export var burst_least: float = 24.0
+## What the burst of a full lamp takes off everything in its light at once, as a share of max HP, and the same for a
+## boss. A lamp with less fire does less, in step with the fire.
+@export var burst_share: float = 0.21
 @export var burst_boss_share: float = 0.03
-## Part of that which burns off over burst_burn_seconds instead of at once.
-@export_range(0.0, 1.0) var burst_burn_part: float = 0.4
+## Share of max HP that burns off over burst_burn_seconds on top of that, in step with the fire too. Not on a boss.
+@export_range(0.0, 1.0) var burst_burn_share: float = 0.3
 @export var burst_burn_seconds: float = 3.0
 ## Game seconds any burst stuns; bosses are not stunned.
-@export var burst_stun: float = 2.0
+@export var burst_stun: float = 4.0

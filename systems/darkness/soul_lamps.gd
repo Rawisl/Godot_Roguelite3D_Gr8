@@ -3,7 +3,8 @@ extends Node3D
 ## The soul lamps of the dark point and what feeds them. The commander picks up the black spots of dead demons
 ## (DemonRules) by walking over them and gives them to a lamp by standing at it. A lamp burns down only while a unit of
 ## one of its lanes is on the map; what it holds and what the commander carries last from wave to wave. In WAVE ???,
-## with the whole map lit, the lamps rest. The numbers are in DarknessData.
+## with the whole map lit, the lamps rest. The rubble of a fallen tower takes them the same way (TowerRevival) and keeps
+## what it got until the tower stands again. The numbers are in DarknessData.
 
 const GROUP := &"soul_lamps"
 ## Game seconds between two looks at which lanes have units.
@@ -19,6 +20,8 @@ var _busy_lanes: Dictionary[StringName, bool] = {}
 var _look_left := 0.0
 var _feed_left := 0.0
 var _flame: CarriedFlame
+## The fallen towers, by the id of their slot.
+var _revivals: Dictionary[StringName, TowerRevival] = {}
 
 
 func _enter_tree() -> void:
@@ -34,6 +37,7 @@ func _ready() -> void:
 	_flame = CARRIED_FLAME.instantiate() as CarriedFlame
 	add_child(_flame)
 	EventBus.run_started.connect(_reset)
+	EventBus.slot_state_changed.connect(_on_slot_state_changed)
 
 
 static func find(tree: SceneTree) -> SoulLamps:
@@ -50,6 +54,8 @@ func _process(delta: float) -> void:
 		_put_all_out()
 		for lamp in _lamps:
 			lamp.resting = true
+		for revival: TowerRevival in _revivals.values():
+			revival.hide()
 		_flame.trail(null, delta)
 		return
 	delta *= TimeManager.arena_scale_for(self)
@@ -62,10 +68,14 @@ func _process(delta: float) -> void:
 		lamp.resting = false
 		lamp.hero_carries = hero != null and carried > 0
 		lamp.hero_near = hero != null and _flat_gap(lamp.global_position, hero.global_position) <= data.feed_reach
+	for revival: TowerRevival in _revivals.values():
+		revival.hero_near = hero != null and _flat_gap(revival.global_position, hero.global_position) <= data.revive_reach
 	_look_left -= delta
 	if _look_left <= 0.0:
 		_look_left = LOOK_INTERVAL
 		_look_at_units()
+		for lamp in _lamps:
+			lamp.slow_lit(LOOK_INTERVAL * 2.0)
 	for lamp in _lamps:
 		if lamp.lanes.any(func(lane: StringName) -> bool: return _busy_lanes.has(lane)):
 			lamp.take_fire(delta)
@@ -114,6 +124,30 @@ func _feed(from: Vector3, delta: float) -> void:
 			_carry(carried - 1)
 			lamp.add_fire(data.spot_burn)
 			return
+	for revival: TowerRevival in _revivals.values():
+		if _flat_gap(revival.global_position, from) <= data.revive_reach:
+			_feed_left = data.feed_interval
+			_carry(carried - 1)
+			if revival.add_soul():
+				revival.slot.revive()
+			return
+
+
+func _on_slot_state_changed(slot_id: StringName, state: StringName) -> void:
+	var old: TowerRevival = _revivals.get(slot_id)
+	if old != null:
+		_revivals.erase(slot_id)
+		old.queue_free()
+	if state != &"RUINED":
+		return
+	for node in get_tree().get_nodes_in_group(&"slot"):
+		var slot := node as Slot
+		if slot != null and slot.slot_id == slot_id:
+			var revival := TowerRevival.on(slot, data.revive_souls)
+			_revivals[slot_id] = revival
+			add_child(revival)
+			revival.global_position = slot.anchor.global_position
+			return
 
 
 ## Which lanes have a unit of theirs on the map, and the leeches that have come up to a lamp.
@@ -157,3 +191,6 @@ func _put_all_out() -> void:
 func _reset() -> void:
 	_put_all_out()
 	_carry(0)
+	for revival: TowerRevival in _revivals.values():
+		revival.queue_free()
+	_revivals.clear()

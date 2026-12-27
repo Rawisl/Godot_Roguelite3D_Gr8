@@ -4,8 +4,8 @@ extends Node3D
 ## lights grow with the fire it holds and shrink as that burns down, and its light burns the dark shells off
 ## (LightZone.burns_shells). SoulLamps feeds it and burns it down.
 ## Without fire a ring on the ground calls for it, louder while the commander has spots to give.
-## The commander beside it can burst it: all its fire goes at once, and whatever stands in its light is hurt,
-## stunned and set on blue fire.
+## Its light slows them too. The commander beside it can burst it: all its fire goes at once, and whatever stands in its
+## light loses its shields and is hurt, stunned and set on blue fire.
 
 ## Metres a second its light spreads at when it is fed.
 const SPREAD_SPEED := 30.0
@@ -14,6 +14,8 @@ const LIGHT_STEP := 0.1
 ## How fast the flame follows the fire.
 const FLAME_SPEED := 5.0
 const ACTION := &"interact"
+## Name of its slow on an enemy.
+const SLOW := &"soul_lamp"
 const PROMPT_HEIGHT := 4.8
 ## Pixels round the lamp a tap on a phone counts in.
 const TAP_RADIUS := 110.0
@@ -117,6 +119,14 @@ func take_fire(seconds: float) -> void:
 		_zone.burns_shells = false
 
 
+## Slows what stands in the light of its fire for some game seconds. Renewed by SoulLamps.
+func slow_lit(seconds: float) -> void:
+	if not is_burning() or not is_instance_valid(_zone):
+		return
+	for enemy in _zone.enemies():
+		enemy.apply_slow(_data.lamp_slow, seconds, -1, SLOW)
+
+
 func _catch_fire() -> void:
 	if is_instance_valid(_zone):
 		_zone.start_burning()
@@ -199,14 +209,19 @@ func _show_burst(strength: float) -> void:
 
 ## The lamp is the source, so the demons do not all turn on the commander; the kill still counts as the commander's.
 func _strike(enemy: Enemy, strength: float) -> void:
-	var share := _data.burst_boss_share if enemy.is_boss() else _data.burst_share
-	var whole := enemy.health.max_hp * share * strength
-	var burnt := whole * _data.burst_burn_part
-	var info := DamageInfo.new(maxi(1, roundi(whole - burnt)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
+	var share := _data.burst_boss_share
+	if not enemy.is_boss():
+		share = _data.burst_share
+		enemy.health.break_shell()
+		enemy.break_guard(_data.burst_stun)
+	var info := DamageInfo.new(maxi(1, roundi(enemy.health.max_hp * share * strength)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
 	info.typeless = true
 	info.is_area = true
 	enemy.take_damage(info)
-	enemy.apply_stun(_data.burst_stun)
+	if enemy.is_boss():
+		return
+	enemy.apply_long_stun(_data.burst_stun)
+	var burnt := enemy.health.max_hp * _data.burst_burn_share * strength
 	var hero := get_tree().get_first_node_in_group(&"commander")
 	if enemy.apply_burn(burnt, _data.burst_burn_seconds, Enums.DamageType.MAGIC, hero):
 		var gap := (enemy.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
@@ -247,7 +262,7 @@ func _is_tapped(at: Vector2) -> bool:
 func _prompt_text() -> String:
 	var strength := fuel / _data.lamp_most
 	var line := tr(&"hud.soul_lamp.burst").format({
-		"percent": roundi(_data.burst_share * strength * 100.0),
+		"percent": roundi((_data.burst_share + _data.burst_burn_share) * strength * 100.0),
 		"seconds": String.num(_data.burst_stun, 1),
 	})
 	return line if PhoneInput.enabled else "[%s]  %s" % [TownStallPanel.key_text(ACTION), line]
