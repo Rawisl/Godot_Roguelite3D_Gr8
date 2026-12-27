@@ -4,7 +4,7 @@ Cây mã của nhánh Switch luôn là: main + thư mục switch/ và tools/swit
 Mỗi lần chạy, cây được dựng lại từ main nên không bao giờ có xung đột khi ghép. Vì vậy phần riêng cho Switch chỉ
 được viết trong switch/, tools/switch/ hoặc PATCHES; sửa tay ở file khác của nhánh này sẽ không được mang theo.
 """
-import argparse, datetime, hashlib, json, os, re, shutil, string, subprocess, sys, time
+import argparse, datetime, hashlib, json, msvcrt, os, re, shutil, string, subprocess, sys, time
 from pathlib import Path
 
 TREE = Path(__file__).resolve().parents[2]
@@ -145,8 +145,9 @@ def check_tree():
     edited = []
     for line in git("status", "--porcelain", "--untracked-files=no").splitlines():
         path = line.strip().split(" ", 1)[1].split(" -> ")[-1].strip().strip('"')
-        # Godot viết lại các file này mỗi lần mở dự án.
-        if not path.startswith(tuple(p + "/" for p in PARTS)) and not path.endswith((".import", ".uid")):
+        # Godot tự viết lại các file này mỗi lần mở dự án.
+        rewritten = path.endswith((".import", ".uid")) or path in ("project.godot", "export_presets.cfg")
+        if not path.startswith(tuple(p + "/" for p in PARTS)) and not rewritten:
             edited.append(path)
     if edited:
         say("   Có file đang sửa dở trong %s:" % TREE)
@@ -224,6 +225,8 @@ def lay_tree(old):
         return text
     edit("project.godot", project)
     edit("export_presets.cfg", switch_preset)
+    # Ghi nhận ngay, trước khi Godot mở dự án và viết thêm vào chúng.
+    git("add", "--", *PATCHED)
 
 
 def put_parts_back():
@@ -245,7 +248,8 @@ def restore(old):
 
 
 def commit(old, main):
-    git("add", "--", *PATCHED, *PARTS)
+    git("add", "--", *PARTS)
+    git("checkout-index", "-f", "--", *PATCHED)
     tree = git("write-tree")
     if tree == git("rev-parse", old + "^{tree}"):
         return
@@ -399,6 +403,13 @@ def main():
     options = options.parse_args()
     ASK = not options.khong_hoi
     OUT.mkdir(parents=True, exist_ok=True)
+
+    WORK.mkdir(parents=True, exist_ok=True)
+    lock = open(WORK / "dang_chay", "w")
+    try:
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        raise Stop("Đang có một cửa sổ khác chạy việc này rồi.")
 
     say("1. Lấy main mới nhất")
     check_tree()

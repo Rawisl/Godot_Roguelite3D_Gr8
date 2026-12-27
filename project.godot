@@ -10,13 +10,13 @@ config_version=5
 
 [application]
 
+run/flush_stdout_on_print.switch=true
 config/name="Unyielding Twilight"
 run/main_scene="uid://255psr2byxet"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="EndlessWar"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://c5ip7lypnec8c"
-run/flush_stdout_on_print.switch=true
 run/main_scene.phone_hud_preview="res://tools/phone_hud_preview/preview.tscn"
 
 [audio]
@@ -37,10 +37,6 @@ AuthService="*uid://wtr1kvds2etp"
 SyncService="*uid://b5ker3kfn3wq4"
 BookDiscovery="*res://autoload/book_discovery.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
-
-[debug]
-
-file_logging/enable_file_logging.switch=true
 
 [display]
 
@@ -212,7 +208,6 @@ pat={
 [internationalization]
 
 locale/translations=PackedStringArray("res://data/locale/strings.vi.translation")
-locale/translations_pot_files=PackedStringArray("res://data/dialogue/town/cave_chatter.dialogue", "res://data/dialogue/town/cave_cuc.dialogue", "res://data/dialogue/town/cave_cuoc.dialogue", "res://data/dialogue/town/cave_han.dialogue", "res://data/dialogue/town/cave_keeper.dialogue", "res://data/dialogue/town/cave_soldier.dialogue", "res://data/dialogue/town/chatter.dialogue", "res://data/dialogue/town/child.dialogue", "res://data/dialogue/town/dau.dialogue", "res://data/dialogue/town/de.dialogue", "res://data/dialogue/town/folk.dialogue", "res://data/dialogue/town/keeper.dialogue", "res://data/dialogue/town/la.dialogue", "res://data/dialogue/town/nam.dialogue", "res://data/dialogue/town/sao.dialogue", "res://data/dialogue/town/soldier.dialogue", "res://data/dialogue/town/stranger.dialogue", "res://data/dialogue/town/ti.dialogue", "res://data/dialogue/town/tu.dialogue", "res://tools/dialogue_preview/town_chat.dialogue")
 locale/fallback="vi"
 
 [layer_names]
@@ -230,9 +225,9 @@ locale/fallback="vi"
 
 [physics]
 
+3d/physics_engine.switch="GodotPhysics3D"
 common/max_physics_steps_per_frame=3
 3d/physics_engine="Jolt Physics"
-3d/physics_engine.switch="GodotPhysics3D"
 
 [rendering]
 
@@ -248,3 +243,7 @@ fortress_wear={
 "type": "float",
 "value": 0.0
 }
+
+[debug]
+
+file_logging/enable_file_logging.switch=true
