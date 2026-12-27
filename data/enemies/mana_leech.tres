@@ -23,6 +23,7 @@ move_speed = 4.6
 attack_windup = 0.35
 poise = 2
 sword_nudge = 1.0
+fortress_damage_mult = 0.6
 agent_radius = 0.63
 spawn_cost = 3
 aggro_range = 12.0

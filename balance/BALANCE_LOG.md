@@ -1277,3 +1277,30 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 | Nguyên Tố Cộng Hưởng, nổ lan | `data/skills/elemental_resonance.tres`, `echo_gap` (mới) | không có | mỗi quân dính nổ lại nổ tại chỗ, 3 giây một lần; mỗi nhát chỉ gây sát thương một lần lên mỗi quân |
 
 Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).
+
+## 2026-12-27: máu boss Điểm hắc ám bằng 1.4 lần boss map 1
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss theo wave | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 0.44-1.48 | 0.76-7.33 |
+| Máu Demon Lord ở WAVE ???, mỗi thanh | như trên, hệ số cuối | 5890 | 12368 |
+
+- Mốc là Bulwark (1600 máu gốc) cùng wave, nhân 1.4. Boss 1300 máu gốc đúng 1.4 lần; boss 1200 và 1400 thấp và cao hơn 8%. Demon Lord lấy mốc Necromancer, cả hai đều hồi đầy một lần.
+- Đây là bản chép: khi `GameConfig.boss_hp_scale` đổi thì phải tính lại, hệ số = `GameConfig.boss_hp_scale` x 1.4 x 1600 / 1300, chia thêm 0.9 ở wave 1-8 (xem mục dưới).
+- Trước khi đổi, bot (6 run, thành và chỉ huy được giữ sống) hạ boss trong 24-29 giây ở mọi wave.
+
+## 2026-12-27: quái Điểm hắc ám nhẹ tay hơn
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage lên thành của Thiên thạch quỷ, Kẻ hút năng lượng, Lò lửa sống, Quỷ bẻ vũ khí | `data/enemies/*.tres`, `fortress_damage_mult` (mới) | 1 | 0.6 |
+| Damage lên chỉ huy của Thiên thạch quỷ | `base_damage` | 14 | 10 (x0.7) |
+| Damage lên chỉ huy của Quỷ bẻ vũ khí | `base_damage` | 11 | 10 (x0.9) |
+| Damage lên trụ và thành của Quỷ bắn tỉa đỉnh cột | `structure_damage_mult` | 1 | 0.7 |
+| Máu mọi quân wave 1-8 | `tools/dark_point/gen_waves.py`, `EARLY_HP` (mới) | 1 | 0.9 |
+| Máu gốc Lò lửa sống | `base_hp` | 260 | 195 (x0.75) |
+| Máu gốc Quỷ xác khổng lồ | `base_hp` | 340 | 306 (x0.9) |
+
+- Thiên thạch quỷ và Quỷ bẻ vũ khí có `structure_damage_mult` 1.4 và 1.1 để damage lên trụ giữ như cũ sau khi hạ `base_damage`.
+- Máu boss không đổi: `boss_hp_scale` wave 1-8 chia 0.9 để bù.
+- Lý do: bot (24 run, HP boss cũ và mới) mất thành chủ yếu vì quân thường; Thiên thạch quỷ chiếm 29-38% damage vào thành.
