@@ -168,9 +168,12 @@ func flat_hit_info(amount: float, type: Enums.DamageType, direction: Vector3) ->
 	return _mark(DamageInfo.outgoing(amount, 1.0, type, caster(), 0.0, direction))
 
 
-## Deals info to every enemy round centre, in hit order. Each gets its own copy. Returns the enemies hit.
-func hit_circle(centre: Vector3, radius: float, info: DamageInfo) -> Array[Node3D]:
+## Deals info to every enemy round centre, in hit order. Each gets its own copy. Those whose instance id is in spared are
+## left out. Returns the enemies hit.
+func hit_circle(centre: Vector3, radius: float, info: DamageInfo, spared: Dictionary[int, bool] = {}) -> Array[Node3D]:
 	var hit := PassiveFx.enemies_round(caster(), centre, radius)
+	if not spared.is_empty():
+		hit = hit.filter(func(enemy: Node3D) -> bool: return not spared.has(enemy.get_instance_id()))
 	for enemy in hit:
 		var each := _copy(info)
 		var away := enemy.global_position - centre

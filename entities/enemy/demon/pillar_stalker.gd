@@ -383,12 +383,19 @@ func _show_leap_down() -> void:
 		rig.slide_from(to_local(_left_from), LEAP_DOWN)
 
 
+## Pulled off with no stun of its own: it lands on its feet, as after a leap down.
+func pull_down() -> bool:
+	if is_dead or not is_perched():
+		return false
+	_come_down(_foot_of(_pillar))
+	_climb_rest_left = demon().climb_rest
+	_show_leap_down()
+	return true
+
+
 ## A stun from a skill takes it off the pillar too.
 func change_state(new_state: Enums.EnemyState) -> void:
-	var thrown := is_perched() and new_state == Enums.EnemyState.STAGGER
-	if thrown:
-		_come_down(_foot_of(_pillar))
-		_climb_rest_left = demon().climb_rest
+	var thrown := new_state == Enums.EnemyState.STAGGER and pull_down()
 	super(new_state)
 	if thrown:
 		_show_fall()
