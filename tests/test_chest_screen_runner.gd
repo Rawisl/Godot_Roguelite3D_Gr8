@@ -188,6 +188,8 @@ func test_panels() -> void:
 		elif seen_unowned:
 			owned_first = false
 	assert_true(grey_ok and owned_first, "cards not owned are grey and come after the owned ones")
+	var have := cards.filter(func(card: StringName) -> bool: return SkillCollection.is_owned(meta, card)).size()
+	assert_true(screen._owned.text.contains("%d/%d" % [have, cards.size()]), "the count of owned cards shows (%s)" % screen._owned.text)
 	assert_true(screen._hud.visible, "the panels show while choosing")
 	screen.open_chests(&"dusk", 1)
 	assert_true(not screen._hud.visible, "the panels are gone while the cards show")

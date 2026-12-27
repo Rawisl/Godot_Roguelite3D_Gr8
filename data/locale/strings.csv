@@ -2117,7 +2117,7 @@ chest.done,Xong
 chest.sum,Đã mở {n} rương
 chest.sum_new,{n} thẻ mới
 chest.unlocked,Đã mở khóa
-chest.owned,Đã sở hữu
+chest.already_owned,Đã sở hữu
 chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
