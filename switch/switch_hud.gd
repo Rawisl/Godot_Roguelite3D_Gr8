@@ -8,7 +8,7 @@ const EVERY := 2
 ## Under Hud/Root, drawn straight to the screen: they follow the map.
 const FOLLOWING: Array[NodePath] = [^"Root/TowerBarLayer", ^"Root/EnemyBarLayer", ^"Root/OffscreenIndicators"]
 ## While one of these shows, the HUD is drawn the usual way: it reads the picture of the map behind it.
-const READS_SCREEN: Array[NodePath] = [^"Root/WeaponOverlay"]
+const READS_SCREEN: Array[NodePath] = [^"Root/WeaponOverlay", ^"Root/RevivePick"]
 
 var on := true
 var _hud: CanvasLayer
@@ -48,13 +48,13 @@ func _on_scene_changed() -> void:
 	_view.gui_disable_input = true
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_view)
-	_sheet = CanvasLayer.new()
-	_sheet.layer = _hud.layer
-	add_child(_sheet)
 	_under = CanvasLayer.new()
 	_under.layer = _hud.layer
 	add_child(_under)
-	_sheet.move_to_front()
+	# After it, so the HUD lies over the bars.
+	_sheet = CanvasLayer.new()
+	_sheet.layer = _hud.layer
+	add_child(_sheet)
 	_picture = TextureRect.new()
 	_picture.texture = _view.get_texture()
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
