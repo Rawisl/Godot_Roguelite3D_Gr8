@@ -37,6 +37,7 @@ func _ready() -> void:
 	_test_moments()
 	_test_lines()
 	_test_the_games_own_film()
+	await _test_opened_early()
 	await _test_skip()
 	await _test_won_dark_point()
 	DirAccess.remove_absolute(SAVE_PATH)
@@ -62,8 +63,10 @@ func _test_moments() -> void:
 	_check(get_tree().paused and not _hud.visible and not _commander.visible, "the battle stands still, HUD and commander hidden")
 	outro.show_at(2.0)
 	_check(not outro._way.visible and not outro._dark.visible, "it opens on the battlefield")
+	_check(not get_viewport().disable_3d, "which is drawn")
 	outro.show_at(5.8)
 	_check(outro._way.visible and outro._way.modulate.a == 1.0 and Road.land_at(5.8) == 1, "then the road, in the first land")
+	_check(get_viewport().disable_3d, "and the battle under it is not drawn any more")
 	for clash in Road.CLASHES:
 		outro.show_at(float(clash[0]) + 0.6)
 		var stood := road.seen(clash[1]) and not road.beaten(clash[1])
@@ -96,6 +99,7 @@ func _test_moments() -> void:
 	_check(outro._way.visible and outro._dark.visible and on_the_road.distance_to(home._camera.unproject_position(home.hero_place())) < 6.0, "the home comes up with the fox in the same place of the picture")
 	outro.show_at(Outro.HOME_AT + Outro.HOME_SECONDS + 0.1)
 	_check(outro._dark.modulate.a == 1.0 and not outro._way.visible, "and it is home")
+	_check(get_viewport().disable_3d, "with the battle still not drawn")
 	_check(home._environment.background_color.get_luminance() < 0.06, "in the dark as well")
 	outro.show_at(64.0)
 	_check(PEOPLE.all(func(group: StringName) -> bool: return home.seen(group)) and home.seen(&"freed"), "everyone is there, the six and the freed as well")
@@ -125,6 +129,7 @@ func _test_moments() -> void:
 	for index in range(0, crowded.size(), maxi(1, crowded.size() / 25)):
 		print("    ", crowded[index])
 	outro.free()
+	_check(not get_viewport().disable_3d, "the battle is drawn again when the film is taken away in the middle")
 	_end_field()
 
 
@@ -148,6 +153,25 @@ func _test_the_games_own_film() -> void:
 	own.free()
 
 
+## The film is opened while its stages are still being built, a little a frame.
+func _test_opened_early() -> void:
+	_start_field()
+	var outro := SCENE.instantiate() as Outro
+	_field.add_child(outro)
+	var road := outro._road
+	road.build(true)
+	await get_tree().process_frame
+	_check(not road.built and not road._left.is_empty(), "a stage built slowly is not called built before it is")
+	outro.open(_fortress)
+	var bodies := road._bodies.size()
+	_check(road.built and outro._home_stage.built and road.eye_open() == 0.0, "opened early, the film finishes its stages first")
+	for frame in 3:
+		await get_tree().process_frame
+	_check(road._bodies.size() == bodies and road._left.is_empty(), "and nothing is built twice")
+	outro.free()
+	_end_field()
+
+
 func _test_skip() -> void:
 	_start_field()
 	var outro := _open()
@@ -165,7 +189,7 @@ func _test_skip() -> void:
 		await get_tree().process_frame
 	_check(ended[0] == 1 and Time.get_ticks_msec() - started < 5000, "a held key skips the film")
 	await get_tree().process_frame
-	_check(not get_tree().paused and _hud.visible and _commander.visible and get_viewport().get_camera_3d() == _camera, "the battle is given back as it was")
+	_check(not get_tree().paused and _hud.visible and _commander.visible and get_viewport().get_camera_3d() == _camera and not get_viewport().disable_3d, "the battle is given back as it was")
 	press = press.duplicate()
 	press.pressed = false
 	Input.parse_input_event(press)

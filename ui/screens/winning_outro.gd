@@ -70,6 +70,8 @@ var time := 0.0
 var playing := false
 ## Runs played before the one just won.
 var runs := 0
+## Seconds later than here that the way home and all after it come, in a film that has more before them.
+var shift := 0.0
 var skip_held := 0.0
 var skip_hint_left := 0.0
 var _held: Dictionary[String, bool] = {}
@@ -80,6 +82,8 @@ var _busy := false
 ## The track of the battle, to go back to.
 var _battle_music: AudioStream
 var _still := false
+## The dark hides the whole battle, which is not drawn meanwhile.
+var _covers := false
 var _ink: Color
 
 var _fortress: Node3D
@@ -165,7 +169,7 @@ func _process(delta: float) -> void:
 			_end()
 		return
 	show_at(time + delta)
-	if time >= END:
+	if time >= END + shift:
 		_end()
 
 
@@ -220,17 +224,40 @@ func show_at(moment: float) -> void:
 		_sound(hit + Homecoming.ARRIVE, moment, &"film_flame")
 	_sound(Homecoming.FIGHTS[-1] + Homecoming.HIT + 0.6, moment, &"table_collapse")
 	time = moment
+	_show_battle()
+	_show_home()
+	_cover_battle(_dark.modulate.a >= 1.0)
+
+
+func _show_battle() -> void:
 	_place_camera()
 	_hero.show_at(time)
 	_dawn.modulate.a = smoothstep(DAWN_FROM, DAWN_TO, time)
+
+
+## The way home and all that follows it, in the seconds of this film.
+func _show_home() -> void:
+	var moment := time
+	time = moment - shift
 	_show_dark()
 	_show_number()
 	_show_bubbles()
-	_words.time = time
 	_words.written = int(maxf(0.0, time - WORDS_FROM) * WRITING)
 	_words.alpha = smoothstep(WORDS_FROM, WORDS_FROM + 0.2, time)
-	_show_hint()
 	_black.color.a = smoothstep(BLACK_FROM, END, time)
+	time = moment
+	_words.time = time
+	_show_hint()
+
+
+func _cover_battle(covers: bool) -> void:
+	if covers == _covers:
+		return
+	_covers = covers
+	if covers:
+		WorldCover.cover(get_viewport())
+	else:
+		WorldCover.uncover(get_viewport())
 
 
 ## Asks for a sound when the film passes its moment.
@@ -291,7 +318,7 @@ func _watch_skip(delta: float) -> void:
 	var pressing := not _held.is_empty()
 	skip_hint_left = SKIP_HINT if pressing else maxf(0.0, skip_hint_left - delta)
 	skip_held = minf(skip_held + delta / SKIP_HOLD, 1.0) if pressing else 0.0
-	if skip_held >= 1.0 and _leaving <= 0.0 and time < BLACK_FROM:
+	if skip_held >= 1.0 and _leaving <= 0.0 and time < BLACK_FROM + shift:
 		_leaving = SKIP_FADE
 
 
@@ -328,6 +355,7 @@ func _clear_the_view() -> void:
 
 
 func _restore() -> void:
+	_cover_battle(false)
 	for canvas in _hidden_layers:
 		if is_instance_valid(canvas):
 			canvas.show()

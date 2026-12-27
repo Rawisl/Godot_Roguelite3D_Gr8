@@ -19,11 +19,15 @@ const FIRE := 23.4
 const DARK := 34.8
 ## Seconds into a fight when the blows land.
 const BLOW := 1.1
+const GOLEMS := 26.2
+## The dwarves' engines: [across, up the road, seconds after the first that its stone lands]. A stone flies for FLIGHT seconds.
+const ENGINES: Array[Vector3] = [Vector3(-4.7, 39.6, 0.0), Vector3(-6.4, 37.6, 0.25)]
+const FLIGHT := 0.55
 ## [moment, land, across: -1 left of the road, 1 right of it].
 const CLASHES: Array[Array] = [
 	[5.6, &"undead", -1.0], [8.0, &"riders", 1.0], [10.4, &"necromancer", -1.0],
 	[14.6, &"spiders", 1.0], [17.0, &"miners", -1.0], [19.3, &"abyss", 1.0],
-	[23.9, &"wolves", -1.0], [26.2, &"golems", 1.0], [28.4, &"dragon", -1.0],
+	[23.9, &"wolves", -1.0], [GOLEMS, &"golems", 1.0], [28.4, &"dragon", -1.0],
 	[35.2, &"demons", 1.0], [36.9, &"brutes", -1.0],
 ]
 ## The fallen soldiers go ahead, from the gate to the cave.
@@ -165,16 +169,16 @@ func _set_gate() -> void:
 	var stone: Material = land["scenery"]
 	for side: float in [-1.0, 1.0]:
 		# The gate they came out of: a tower on each side and the wall going off from it.
-		_prop(land, "fortress/fbx/full/tower_4_full.fbx", side * 5.2, -1.4, 0.36, 0.0, stone)
+		_then(_prop.bind(land, "fortress/fbx/full/tower_4_full.fbx", side * 5.2, -1.4, 0.36, 0.0, stone))
 		for part in range(3):
-			_prop(land, "fortress/fbx/full/_wall_2.fbx", side * (8.3 + part * 3.2) - 1.6, -1.2, 0.58, 0.0, stone)
-		_prop(land, "environment/kaykit_cave/halloween/fence.gltf", side * 6.6, 8.4, 0.7, side * 0.5, stone)
-		_prop(land, "environment/kaykit_cave/halloween/fence_broken.gltf", side * 6.8, 15.6, 0.7, side * -0.4, stone)
-	_prop(land, "towers/fbx/Full/_Ballista_tower_LVL_1.fbx", 7.4, 5.6, 0.30, PI, stone)
-	_prop(land, "towers/fbx/Full/_archer_tower_LVL_2.fbx", -7.6, 10.8, 0.30, PI, stone)
-	_prop(land, "towers/fbx/Full/_Cannon_tower_LVL_1.fbx", 7.6, 13.8, 0.30, PI, stone)
+			_then(_prop.bind(land, "fortress/fbx/full/_wall_2.fbx", side * (8.3 + part * 3.2) - 1.6, -1.2, 0.58, 0.0, stone))
+		_then(_prop.bind(land, "environment/kaykit_cave/halloween/fence.gltf", side * 6.6, 8.4, 0.7, side * 0.5, stone))
+		_then(_prop.bind(land, "environment/kaykit_cave/halloween/fence_broken.gltf", side * 6.8, 15.6, 0.7, side * -0.4, stone))
+	_then(_prop.bind(land, "towers/fbx/Full/_Ballista_tower_LVL_1.fbx", 7.4, 5.6, 0.30, PI, stone))
+	_then(_prop.bind(land, "towers/fbx/Full/_archer_tower_LVL_2.fbx", -7.6, 10.8, 0.30, PI, stone))
+	_then(_prop.bind(land, "towers/fbx/Full/_Cannon_tower_LVL_1.fbx", 7.6, 13.8, 0.30, PI, stone))
 	for spot: Vector3 in [Vector3(-5.4, 14.0, 0.8), Vector3(5.8, 17.4, 0.9), Vector3(-9.4, 6.4, 1.1), Vector3(9.8, 10.2, 1.0)]:
-		_prop(land, "environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx", spot.x, spot.y, spot.z, spot.x, stone)
+		_then(_prop.bind(land, "environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx", spot.x, spot.y, spot.z, spot.x, stone))
 
 
 func _set_cave() -> void:
@@ -184,10 +188,10 @@ func _set_cave() -> void:
 	for index in range(12):
 		var side := -1.0 if index % 2 == 0 else 1.0
 		var far := 15.6 + index * 1.5
-		_prop(land, crystals[index % 3], side * (6.4 + 1.3 * sin(index * 2.3)), far, 1.5 + 0.8 * absf(sin(index * 1.7)), index * 1.1, ice)
+		_then(_prop.bind(land, crystals[index % 3], side * (6.4 + 1.3 * sin(index * 2.3)), far, 1.5 + 0.8 * absf(sin(index * 1.7)), index * 1.1, ice))
 	for spot: Vector3 in [Vector3(-5.2, 17.6, 1.7), Vector3(5.4, 21.4, 1.3), Vector3(-8.0, 23.5, 2.6), Vector3(8.6, 17.4, 2.2)]:
-		_prop(land, "environment/cave_quaternius/mushroom.glb", spot.x, spot.y, spot.z, spot.x, ice)
-	_prop(land, "environment/kaykit_cave/halloween/tree_dead_large.gltf", -8.4, 27.6, 0.8, 0.4, ice)
+		_then(_prop.bind(land, "environment/cave_quaternius/mushroom.glb", spot.x, spot.y, spot.z, spot.x, ice))
+	_then(_prop.bind(land, "environment/kaykit_cave/halloween/tree_dead_large.gltf", -8.4, 27.6, 0.8, 0.4, ice))
 	# The rails of the mine, under the feet of all of them.
 	var iron := _material(land, Color(0.30, 0.46, 0.58))
 	var rail := BoxMesh.new()
@@ -215,23 +219,27 @@ func _set_fire() -> void:
 	for index in range(10):
 		var side := -1.0 if index % 2 == 0 else 1.0
 		var piece: String = ["ENV_18_Rock_Decoration_C", "ENV_18_Rock_Decoration_F", "ENV_18_Rock_Decoration_A"][index % 3]
-		_prop(land, piece, side * (7.0 + 1.6 * sin(index * 1.9)), 33.0 + index * 1.7, 1.2, index * 0.9, burnt)
-	_prop(land, "environment/kaykit_cave/halloween/tree_dead_medium.gltf", 6.4, 35.6, 0.8, 0.3, burnt)
-	_prop(land, "environment/kaykit_cave/halloween/tree_dead_large.gltf", -6.8, 42.4, 0.7, 2.0, burnt)
-	_prop(land, "environment/kaykit_cave/halloween/fence_broken.gltf", -5.8, 34.0, 0.6, 0.4, burnt)
+		_then(_prop.bind(land, piece, side * (7.0 + 1.6 * sin(index * 1.9)), 33.0 + index * 1.7, 1.2, index * 0.9, burnt))
+	_then(_prop.bind(land, "environment/kaykit_cave/halloween/tree_dead_medium.gltf", 6.4, 35.6, 0.8, 0.3, burnt))
+	_then(_prop.bind(land, "environment/kaykit_cave/halloween/tree_dead_large.gltf", -6.8, 42.4, 0.7, 2.0, burnt))
+	_then(_prop.bind(land, "environment/kaykit_cave/halloween/fence_broken.gltf", -5.8, 34.0, 0.6, 0.4, burnt))
 	for spot: Vector2 in [Vector2(2.3, 33.2), Vector2(-2.6, 38.4), Vector2(3.0, 43.6), Vector2(-3.1, 46.4), Vector2(3.4, 48.4)]:
-		_prop(land, Beast.BAKED + "fire_basket.res", spot.x, spot.y, 0.42, 0.0, burnt)
+		_then(_prop.bind(land, Beast.BAKED + "fire_basket.res", spot.x, spot.y, 0.42, 0.0, burnt))
 		_flames.append({"node": _halo(at(spot.x, spot.y) + Vector3.UP * 0.75, 1.9, FLAME_ORANGE), "from": FIRE + 0.3, "to": DARK + 0.4, "strength": 1.7, "seed": spot.x})
 	# The dwarves' engines still throw.
 	var engines := _add_group(&"engines", FIRE + 1.2, DARK + 0.4, at(-4.8, 38.8), false)
 	var wood := _material(engines, FRIEND_CREAM.darkened(0.35))
-	for spot: Vector2 in [Vector2(-4.7, 39.6), Vector2(-6.4, 37.6)]:
-		var engine := _prop(engines, Beast.BAKED + "catapult.res", spot.x, spot.y, 0.95, PI * 0.02, wood)
-		var arm := _still(load(Beast.BAKED + "catapult_arm.res"))
-		arm.material_override = wood
-		arm.position = Vector3(0.51, 0.36, 0.0)
-		engine.add_child(arm)
-		_arms.append({"node": arm, "throws": 26.2 + BLOW - 0.55 + (0.25 if spot.x < -5.0 else 0.0)})
+	for engine in ENGINES:
+		_then(_set_engine.bind(engines, wood, engine))
+
+
+func _set_engine(engines: Dictionary, wood: Material, spot: Vector3) -> void:
+	var engine := _prop(engines, Beast.BAKED + "catapult.res", spot.x, spot.y, 0.95, PI * 0.02, wood)
+	var arm := _still(load(Beast.BAKED + "catapult_arm.res"))
+	arm.material_override = wood
+	arm.position = Vector3(0.51, 0.36, 0.0)
+	engine.add_child(arm)
+	_arms.append({"node": arm, "throws": GOLEMS + BLOW + spot.z - FLIGHT})
 
 
 func _set_dark_point() -> void:
@@ -240,12 +248,12 @@ func _set_dark_point() -> void:
 	var pillars := ["ENV_11_Stone_Pillar_A", "ENV_11_Stone_Pillar_B", "ENV_11_Stone_Pillar_C"]
 	for index in range(12):
 		var side := -1.0 if index % 2 == 0 else 1.0
-		_prop(land, pillars[index % 3], side * (9.4 + 2.2 * absf(sin(index * 1.3))), 49.0 + index * 2.7, 0.9 + 0.5 * absf(cos(index * 1.9)), index * 1.3, night)
+		_then(_prop.bind(land, pillars[index % 3], side * (9.4 + 2.2 * absf(sin(index * 1.3))), 49.0 + index * 2.7, 0.9 + 0.5 * absf(cos(index * 1.9)), index * 1.3, night))
 	for index in range(8):
 		var side := 1.0 if index % 2 == 0 else -1.0
-		_prop(land, "ENV_18_Rock_Decoration_C" if index % 3 else "ENV_12_Wall_Broken", side * (6.6 + 1.2 * sin(index * 2.0)), 48.6 + index * 2.6, 0.9, index * 0.8, night)
+		_then(_prop.bind(land, "ENV_18_Rock_Decoration_C" if index % 3 else "ENV_12_Wall_Broken", side * (6.6 + 1.2 * sin(index * 2.0)), 48.6 + index * 2.6, 0.9, index * 0.8, night))
 	for index in range(5):
-		_prop(land, "ENV_22_Root_A" if index % 2 else "ENV_22_Root_C", [-5.4, 5.0, -7.2, 6.6, -4.6][index], [49.0, 51.6, 55.0, 60.2, 62.4][index], 0.8, index * 1.4, night)
+		_then(_prop.bind(land, "ENV_22_Root_A" if index % 2 else "ENV_22_Root_C", [-5.4, 5.0, -7.2, 6.6, -4.6][index], [49.0, 51.6, 55.0, 60.2, 62.4][index], 0.8, index * 1.4, night))
 
 
 # The cast.
@@ -366,12 +374,12 @@ func _cast_clash(from: float, kind: StringName, side: float) -> void:
 				wolf.leap(hit - 0.6 + 0.06 * index, hit + 0.15 + 0.06 * index, 1.1)
 		&"golems":
 			_finish(fox, side, far, hit + 0.2)
-			var one := at(side * 3.9, far + 1.5)
-			var other := at(side * 6.1, far - 1.1)
-			_beast(group, red, "fire_golem", 1.0, Vector2(side * 3.9, far + 1.5), home, from, hit, 1.0, 1.2)
-			_beast(group, red, "fire_golem", 1.15, Vector2(side * 6.1, far - 1.1), home, from, hit + 0.25, 1.0, 1.2)
-			_ball_throw(at(-4.7, 39.6), one, hit - 0.55, hit)
-			_ball_throw(at(-6.4, 37.6), other, hit - 0.30, hit + 0.25)
+			for index in range(ENGINES.size()):
+				var engine := ENGINES[index]
+				var where := [Vector2(side * 3.9, far + 1.5), Vector2(side * 6.1, far - 1.1)][index] as Vector2
+				var lands := hit + engine.z
+				_beast(group, red, "fire_golem", 1.0 + 0.15 * index, where, home, from, lands, 1.0, 1.2)
+				_ball_throw(at(engine.x, engine.y), at(where.x, where.y), lands - FLIGHT, lands)
 		&"dragon":
 			_cut(fox, side, far, hit)
 			var dragon := _beast(group, red, "fire_dragon", 1.05, Vector2(side * 5.2, far + 0.6), home, from, hit, 0.9, 2.2)
@@ -380,13 +388,13 @@ func _cast_clash(from: float, kind: StringName, side: float) -> void:
 				_blade(at(side * (4.0 + index * 0.55), far + 0.6 + 0.8 * sin(index * 2.1)), hit - 0.05 + index * 0.05, FOX_COLORS[index % FOX_COLORS.size()].lightened(0.15), hit + 2.2)
 		&"demons":
 			_dash(fox, side, far, hit)
-			_demon(group, red, "offerling", 1.0, Vector2(side * 4.1, far + 0.5), home, from, hit)
-			_demon(group, red, "pillar_stalker", 1.0, Vector2(side * 5.5, far - 0.5), home, from, hit + 0.08)
-			_demon(group, red, "life_trader", 0.9, Vector2(side * 4.5, far + 2.9), home, from, hit + 0.16)
+			_then(_demon.bind(group, red, "offerling", 1.0, Vector2(side * 4.1, far + 0.5), home, from, hit))
+			_then(_demon.bind(group, red, "pillar_stalker", 1.0, Vector2(side * 5.5, far - 0.5), home, from, hit + 0.08))
+			_then(_demon.bind(group, red, "life_trader", 0.9, Vector2(side * 4.5, far + 2.9), home, from, hit + 0.16))
 		&"brutes":
 			_finish(fox, side, far, hit)
-			_demon(group, red, "blade_breaker", 1.1, Vector2(side * 4.4, far + 0.7), home, from, hit)
-			_demon(group, red, "ward_bearer", 0.9, Vector2(side * 6.0, far - 0.6), home, from, hit + 0.12)
+			_then(_demon.bind(group, red, "blade_breaker", 1.1, Vector2(side * 4.4, far + 0.7), home, from, hit))
+			_then(_demon.bind(group, red, "ward_bearer", 0.9, Vector2(side * 6.0, far - 0.6), home, from, hit + 0.12))
 
 
 # The fox's four ways of ending a fight.
@@ -578,23 +586,31 @@ func _cast_host() -> void:
 	group["beaten_at"] = RAIN + 0.9
 	var red := _material(group, ENEMY_RED)
 	for side: float in [-1.0, 1.0]:
-		var dragon: Beast = Beast.built(DEMONS + "bosses/" + ("black_dragon" if side > 0.0 else "shadow_dragon") + ".glb", 0.72, red)
-		dragon.swing("WingL", Vector3.BACK, 4.0, 26.0, 0.8, 0.1 * side)
-		dragon.swing("WingR", Vector3.BACK, -4.0, -26.0, 0.8, 0.1 * side)
-		dragon.hover(5.0)
-		_add(group, dragon, 3.0)
-		dragon.stand(at(side * 10.5, LORD_AT - 1.0)).face(0.0, at(side * 3.0, 50.0))
-		dragon.fall(RAIN + 0.35 + 0.1 * side)
-	var kinds := ["ward_bearer", "blade_breaker", "offerling", "pile_giant", "meteor_caller", "life_trader"]
+		_then(_host_dragon.bind(group, red, side))
 	for index in range(12):
-		var across := (index - 5.5) * 1.75
-		var far := LORD_AT - 6.5 + 1.8 * absf(sin(index * 2.1))
-		var demon: Beast = Beast.built(DEMONS + kinds[index % kinds.size()] + ".glb", 0.85, red)
-		demon.swing("ArmL", Vector3.RIGHT, -25.0, 14.0, 0.7, index * 0.23)
-		demon.swing("ArmR", Vector3.RIGHT, -25.0, 14.0, 0.7, index * 0.23 + 0.5)
-		_add(group, demon, 0.8)
-		demon.stand(at(across, far)).face(0.0, at(across * 0.6, 50.0))
-		demon.fall(RAIN + 0.12 + 0.05 * (index % 5))
+		_then(_host_demon.bind(group, red, index))
+
+
+func _host_dragon(group: Dictionary, red: Material, side: float) -> void:
+	var dragon: Beast = Beast.built(DEMONS + "bosses/" + ("black_dragon" if side > 0.0 else "shadow_dragon") + ".glb", 0.72, red)
+	dragon.swing("WingL", Vector3.BACK, 4.0, 26.0, 0.8, 0.1 * side)
+	dragon.swing("WingR", Vector3.BACK, -4.0, -26.0, 0.8, 0.1 * side)
+	dragon.hover(5.0)
+	_add(group, dragon, 3.0)
+	dragon.stand(at(side * 10.5, LORD_AT - 1.0)).face(0.0, at(side * 3.0, 50.0))
+	dragon.fall(RAIN + 0.35 + 0.1 * side)
+
+
+func _host_demon(group: Dictionary, red: Material, index: int) -> void:
+	var kinds := ["ward_bearer", "blade_breaker", "offerling", "pile_giant", "meteor_caller", "life_trader"]
+	var across := (index - 5.5) * 1.75
+	var far := LORD_AT - 6.5 + 1.8 * absf(sin(index * 2.1))
+	var demon: Beast = Beast.built(DEMONS + kinds[index % kinds.size()] + ".glb", 0.85, red)
+	demon.swing("ArmL", Vector3.RIGHT, -25.0, 14.0, 0.7, index * 0.23)
+	demon.swing("ArmR", Vector3.RIGHT, -25.0, 14.0, 0.7, index * 0.23 + 0.5)
+	_add(group, demon, 0.8)
+	demon.stand(at(across, far)).face(0.0, at(across * 0.6, 50.0))
+	demon.fall(RAIN + 0.12 + 0.05 * (index % 5))
 
 
 ## Everyone's swords come down: the fox's, those of the six and those of the freed.

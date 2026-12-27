@@ -11,7 +11,17 @@ const FRIENDS: Array[Array] = [
 const FRIEND_CREAM := Color(1.0, 0.84, 0.60)
 const SOUL_ICE := Color(0.36, 0.80, 1.0)
 
+## Microseconds of a frame after which a slow build waits for the next.
+const SLICE := 4000
+## Steps of the film that _keep_apart goes through at a time.
+const APART_AT_ONCE := 10
+
+## All of it is there.
 var built := false
+var _begun := false
+## What is still to build, the next one last, and what the part being built adds.
+var _left: Array[Callable] = []
+var _added: Array[Callable] = []
 var _environment: Environment
 var _kit_pieces: Dictionary[String, Mesh] = {}
 
@@ -27,15 +37,35 @@ func _parts() -> Array[Callable]:
 	return []
 
 
-## Builds the stage; a part a frame when it is done slowly, so that what goes on meanwhile does not stop for it.
+## Builds the stage; slowly, only as much a frame as SLICE allows, so that what goes on meanwhile does not stop for it.
+## Asked for at once while it is being built slowly, it is finished at once.
 func build(slowly := false) -> void:
-	if built:
-		return
-	built = true
-	for part in _parts():
-		part.call()
-		if slowly:
+	if not _begun:
+		_begun = true
+		_left = _parts()
+		_left.reverse()
+	var began := Time.get_ticks_usec()
+	while not _left.is_empty():
+		(_left.pop_back() as Callable).call()
+		_added.reverse()
+		_left.append_array(_added)
+		_added.clear()
+		if slowly and Time.get_ticks_usec() - began >= SLICE:
 			await get_tree().process_frame
+			began = Time.get_ticks_usec()
+	built = true
+
+
+## Called while a part is built: more of it, built after it and before the next part.
+func _then(part: Callable) -> void:
+	_added.append(part)
+
+
+## Homecoming's _keep_apart, a few steps at a time.
+func _keep_apart() -> void:
+	_begin_apart()
+	for step in range(0, _apart_steps(), APART_AT_ONCE):
+		_then(_step_apart.bind(step, mini(step + APART_AT_ONCE, _apart_steps())))
 
 
 func _sort_rings() -> void:
@@ -104,39 +134,3 @@ func _soul_material(group: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter(&"glow_body", SOUL_ICE)
 	material.set_shader_parameter(&"glow_rim", Color(0.80, 0.96, 1.0))
 	return material
-
-
-## Shots as in Homecoming.SHOTS: [from, seconds to come in, across, up the road, height, distance, yaw, pitch, up the road counted from the fox].
-func _follow_shots(shots: Array[Array], view: Array[float], way: Array[Array]) -> void:
-	for shot in shots:
-		var from: float = shot[0]
-		var blend: float = shot[1]
-		var weight := smoothstep(from, from + blend, time) if blend > 0.0 and not still else (1.0 if time >= from else 0.0)
-		if weight <= 0.0:
-			continue
-		var far: float = shot[3]
-		if shot[8]:
-			# A camera that does not travel waits where the fox was when the shot began.
-			far += _along(way, from if still else time)
-		var goal: Array[float] = [shot[2], far, shot[4], shot[5], shot[6], shot[7]]
-		for index in range(view.size()):
-			view[index] = lerpf(view[index], goal[index], weight)
-	var target := at(view[0], view[1]) + Vector3.UP * view[2]
-	var side := Vector3(sin(view[4]) * cos(view[5]), sin(view[5]), cos(view[4]) * cos(view[5]))
-	_camera.look_at_from_position(target + side * view[3], target)
-	var shake := 0.0
-	if not still and not calm:
-		for moment in _shakes:
-			if time >= moment:
-				shake = maxf(shake, 1.0 - smoothstep(moment, moment + 0.4, time))
-	_camera.h_offset = sin(time * 83.0) * 0.12 * shake
-	_camera.v_offset = cos(time * 71.0) * 0.12 * shake
-
-
-## Where a road of [moment, metres up the road] is at a moment.
-static func _along(road: Array[Array], moment: float) -> float:
-	var far: float = road[0][1]
-	for index in range(road.size() - 1):
-		var from: float = road[index][0]
-		far = lerpf(far, road[index + 1][1], clampf((moment - from) / (float(road[index + 1][0]) - from), 0.0, 1.0))
-	return far

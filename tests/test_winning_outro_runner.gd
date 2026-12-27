@@ -75,6 +75,7 @@ func _test_moments() -> void:
 	_check(is_equal_approx(outro._hero.global_basis.z.normalized().dot(Vector3.BACK), 1.0), "which still faces the way the commander did")
 	outro.show_at(5.8)
 	_check(outro._dark.visible and outro._dark.modulate.a == 1.0, "then the picture is in the dark of the intro")
+	_check(get_viewport().disable_3d, "and the battle under it is not drawn any more")
 	_check(outro._home.seen(&"fox_1") and outro._home.seen(&"fight_1") and _none_seen(outro, PEOPLE), "a fox of an earlier loop lies before the first monsters")
 	_check(outro._home.lights_carried() == 0, "with no light in the sword yet")
 	outro.show_at(7.6)

@@ -28,6 +28,10 @@ const STAGE_START := Homecoming.STAGE_FROM
 @onready var _way: TextureRect = %Way
 
 
+func _init() -> void:
+	shift = SHIFT
+
+
 func _ready() -> void:
 	super()
 	_way.texture = _road.get_texture()
@@ -58,23 +62,6 @@ func open(fortress: Node3D) -> void:
 	_road.opening_yaw = _home.opening_yaw
 
 
-func _process(delta: float) -> void:
-	if not playing or _away:
-		return
-	delta = minf(delta, MAX_STEP)
-	_watch_skip(delta)
-	if _leaving > 0.0:
-		_leaving -= delta
-		_black.color.a = maxf(_black.color.a, 1.0 - maxf(_leaving, 0.0) / SKIP_FADE)
-		_show_hint()
-		if _leaving <= 0.0:
-			_end()
-		return
-	show_at(time + delta)
-	if time >= LAST:
-		_end()
-
-
 func show_at(moment: float) -> void:
 	for cue in ROAD_CUES:
 		_sound(cue[0], moment, cue[1])
@@ -85,21 +72,10 @@ func show_at(moment: float) -> void:
 		if float(cue[0]) >= Homecoming.FAMILY:
 			_sound(float(cue[0]) + SHIFT, moment, cue[1])
 	time = moment
-	_place_camera()
-	_hero.show_at(time)
-	_dawn.modulate.a = smoothstep(DAWN_FROM, DAWN_TO, time)
+	_show_battle()
 	_show_road()
-	# From the home on it is the end of the winning outro, later by SHIFT.
-	time = moment - SHIFT
-	_show_dark()
-	_show_number()
-	_show_bubbles()
-	time = moment
-	_words.time = time
-	_words.written = int(maxf(0.0, time - WORDS_FROM - SHIFT) * WRITING)
-	_words.alpha = smoothstep(WORDS_FROM + SHIFT, WORDS_FROM + SHIFT + 0.2, time)
-	_show_hint()
-	_black.color.a = smoothstep(BLACK_FROM + SHIFT, LAST, time)
+	_show_home()
+	_cover_battle(_way.modulate.a >= 1.0 or _dark.modulate.a >= 1.0)
 
 
 ## Each stage is drawn only while it shows.
@@ -119,14 +95,6 @@ func _show_dark() -> void:
 	_home.render_target_update_mode = SubViewport.UPDATE_ALWAYS if shown > 0.0 else SubViewport.UPDATE_DISABLED
 	if shown > 0.0:
 		_home.show_at(time)
-
-
-func _watch_skip(delta: float) -> void:
-	var pressing := not _held.is_empty()
-	skip_hint_left = SKIP_HINT if pressing else maxf(0.0, skip_hint_left - delta)
-	skip_held = minf(skip_held + delta / SKIP_HOLD, 1.0) if pressing else 0.0
-	if skip_held >= 1.0 and _leaving <= 0.0 and time < BLACK_FROM + SHIFT:
-		_leaving = SKIP_FADE
 
 
 func _end() -> void:
