@@ -30,11 +30,6 @@ var pool: Array[StringName] = []
 func pool_allows(skill_id: StringName, tier: int) -> bool:
 	return pool.is_empty() or pool.has(SkillCard.make_id(skill_id, tier))
 
-## A card gained during the run may come from now on. An empty pool already offers every card.
-func add_to_pool(card_id: StringName) -> void:
-	if not pool.is_empty() and not pool.has(card_id):
-		pool.append(card_id)
-
 func _init() -> void:
 	reset()
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BossFeel" format=3 uid="uid://d27lwio7nfxpu"]
+
+[ext_resource type="Script" uid="uid://b1l164745panb" path="res://common/boss_feel.gd" id="1_feel"]
+[ext_resource type="Script" uid="uid://fq11aaevoceh" path="res://common/boss_feel_cue.gd" id="2_cue"]
+
+[sub_resource type="Resource" id="Cue_parry"]
+script = ExtResource("2_cue")
+stop_hit = 0.1
+shakes = PackedFloat32Array(0.48, 0.2)
+shake_times = PackedFloat32Array(0.0, 0.12)
+push = 0.2
+
+[resource]
+script = ExtResource("1_feel")
+cues = Dictionary[StringName, ExtResource("2_cue")]({
+&"parry": SubResource("Cue_parry")
+})

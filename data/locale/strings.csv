@@ -322,7 +322,7 @@ weapon.burn.name,Xích Tiêu Kiếm
 weapon.rampage.name,Ma Kiếm
 weapon.swift.name,Song Đao Phong Ba
 weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng."
-weapon.frost.desc,"Trọng kiếm: chém chậm, rộng và xa. Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Sau {combo_swings} nhát, đòn cuối nhảy lên né đòn rồi cắm kiếm: đóng băng mọi kẻ địch trong {freeze_radius} m {freeze_duration} s, trừ boss, và để lại sàn băng {floor_duration} s làm chậm."
+weapon.frost.desc,"Trọng kiếm: chém chậm, rộng và xa. Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Sau {combo_swings} nhát, đòn cuối nhảy lên né đòn rồi cắm kiếm: đóng băng mọi kẻ địch trong {freeze_radius} m {freeze_duration} s, trừ boss, kể cả kẻ vừa bị hiệu ứng khác đóng băng, và để lại sàn băng {floor_duration} s làm chậm."
 weapon.chain_lightning.desc,"Mỗi nhát trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% Tấn công. Đòn cuối thả rồng sét tự đuổi kẻ địch trong {dragon_time} s: chạm con nào thì giáng cột sét xuống con đó, gây {bolt_damage_pct_x100}% Tấn công quanh {bolt_radius} m. Cứ {shock_every} s rồng phóng một sóng điện rộng {shock_radius} m, gây {shock_damage_pct_x100}% Tấn công và lan sét. Rồng đi rồi hồi {dragon_cooldown} s, mỗi lần gọi tốn {dragon_wear} độ bền."
 weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% Tấn công trong {burn_duration} s. Đòn cuối chém ra ba vệt lửa cháy {ground_duration} s, gây tổng {ground_total_pct_x100}%.
 weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal_x100}% thành máu, có {turn_chance_x100}% biến quái thường thành phe mình. Chém hoặc dùng kỹ năng trúng đủ {rage_max} quái thì nhát kế tiếp gọi {ally_count} quái từng hạ đánh giúp {ally_time} s rồi tự nổ; đã hạ boss thì có {boss_chance_x100}% gọi một boss từng hạ và {boss_units} quái. Độ bền hao nhanh gấp {wear_mult}."
@@ -2120,6 +2120,7 @@ chest.done,Xong
 chest.sum,Đã mở {n} rương
 chest.sum_new,{n} thẻ mới
 chest.unlocked,Đã mở khóa
+chest.already_owned,Đã sở hữu
 chest.shards,+{n} mảnh
 chest.new,MỚI
 chest.prestige,+{n} Danh vọng
@@ -2130,7 +2131,6 @@ wheel.free_slot,Kỹ năng vào ngay ô còn trống
 wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
 wheel.held,Bạn đang dùng kỹ năng này rồi
 wheel.deck_joined,Đã thêm vào bộ thẻ của bạn
-wheel.deck_full,"Bộ thẻ đã đầy {max}/{max}, hết trận kỹ năng này sẽ rời bộ"
 wheel.go_on,Tiếp tục
 collection.title,Bộ sưu tập kỹ năng
 collection.level,Cấp {level}/{max}
@@ -2143,14 +2143,7 @@ collection.pool_remove,Bỏ khỏi bộ bài
 collection.pool_count,Bộ bài: {n}/{max} (tối thiểu {min})
 run_end.chests,Rương nhận được: {list}
 hud.chests.tip,Rương nhặt được trong trận. Mở ở menu chính.
-survival.banner.title,Thử thách sinh tồn
-survival.banner.line1,"Hạ quái để lấy điểm: quái càng mạnh điểm càng cao, đủ điểm thì hệ số thưởng lên."
-survival.banner.line2,Bước vào vòng ma pháp trận quanh thành để dừng và giữ hệ số.
-survival.banner.line3,Chỉ có một mạng. Ngã xuống thì hệ số rơi về mốc nguyên.
-survival.multiplier,Phần thưởng x{mult}
-survival.ended,Kết thúc ở {mult}x
-debug.cheat.campaign_survival,Bắt đầu thử thách sinh tồn
-debug.cheat.campaign_leave,Vào thành (kết thúc)
+debug.cheat.campaign_win,Thắng campaign ngay
 debug.cheat.campaign_add_chests,+5 rương Tro Tàn
 debug.cheat.campaign_drop_chests,Thả 5 rương cạnh chỉ huy
 debug.cheat.campaign_chests,Rương của run
@@ -2324,7 +2317,7 @@ skill.chain_bolt.desc,"Phóng tia sét vào kẻ địch gần điểm ngắm, r
 bestiary.skill.chain_bolt.notes,"Chỉ huy phóng tia sét vào kẻ địch gần điểm ngắm nhất, trong **{radius}** quanh điểm ngắm và **{range}** quanh Chỉ huy. Không có ai ở đó thì tia tìm kẻ địch phía trước trong **{range}**; vẫn không có thì đánh xuống đất, không gây sát thương.\n\nLần đánh đầu gây **{damage}** sát thương Phép, rồi tia nhảy sang kẻ địch gần nhất chưa trúng trong **{jump_range}**, tối đa **{strikes:num} lần đánh**, mỗi lần mạnh hơn lần trước **25%**. Kẻ trúng sét bị choáng **{stun}**.\n\nHết mục tiêu mới trong tầm nhảy, các lần đánh còn lại dồn hết vào kẻ cuối với đủ sát thương; kẻ đó gục thì chuỗi dừng. Kẻ đang kháng choáng không bị choáng lại."
 skill.star_shower.name,Tinh Vũ
 skill.star_shower.desc,"Gọi mưa sao xuống vùng tại điểm ngắm. Mỗi ngôi sao rơi gây sát thương Phép lên mọi kẻ địch trong vùng."
-bestiary.skill.star_shower.notes,"Chỉ huy niệm phép **0.5 s**. Vùng sao rơi bán kính **{radius}** hiện ở điểm ngắm, trong tầm **{cast_range}**, rồi ba mươi ngôi sao lần lượt rơi vào những chỗ ngẫu nhiên trong vùng.\n\nMỗi ngôi sao chạm đất gây **{damage}** sát thương Phép cho mọi kẻ địch còn đứng trong vùng."
+bestiary.skill.star_shower.notes,"Chỉ huy niệm phép **0.5 s**. Vùng sao rơi bán kính **{radius}** hiện ở điểm ngắm, trong tầm **{cast_range}**, rồi ba mươi ngôi sao lần lượt rơi vào những chỗ ngẫu nhiên trong vùng. Lướt khi đang niệm phép không làm sao ngừng rơi.\n\nMỗi ngôi sao chạm đất gây **{damage}** sát thương Phép cho mọi kẻ địch còn đứng trong vùng."
 skill.after_image.name,Tàn Ảnh
 skill.after_image.desc,"Lướt nhanh về trước, để lại phân thân ở chỗ xuất phát. Phân thân vỡ tung ngay sau đó, gây sát thương Phép quanh nó. Tích trữ được nhiều lần dùng."
 bestiary.skill.after_image.notes,"Kích hoạt để lướt ngay theo hướng ngắm.\n\nPhân thân xuất hiện ở chỗ bắt đầu lướt; sau **0.5 s** nó vỡ tan, gây **{damage}** sát thương Phép cho kẻ địch trong bán kính **{radius}**.\n\nTích tối đa **3 lần dùng**, mỗi lượt hồi lại dần theo hồi chiêu."
@@ -2370,13 +2363,13 @@ hud.living_altar.offer,Hiến {hp}% máu: +{percent}% sát thương
 hud.dark_seals.tip,"Hắc ấn: mỗi con quỷ hiến tế ở bệ cộng một. Đủ {per} ấn thì cả wave mạnh lên; số ấn lúc vào wave boss làm boss mạnh hơn."
 skill.fourth_edge.name,Phá Giáp Trảm
 skill.fourth_edge.desc,"Cứ nhát kiếm thứ **ba** thì phóng một vầng kiếm khí khổng lồ xuyên mọi quân. Khắc **khiên, giáp và bất tử**."
-bestiary.skill.fourth_edge.notes,"Kiếm khí bay **12 m**, rộng **5 m**, gây **140%** sát thương kiếm. Nó bỏ qua khiên trước mặt, kết thúc trạng thái bất tử, đập vỡ lớp khiên chặn đòn và tắt kết giới trong **4 giây**. Chém trúng khiên hoặc quân đang bất tử thì nhát kế tiếp phóng ngay."
+bestiary.skill.fourth_edge.notes,"Kiếm khí bay **12 m**, rộng **6 m**, gây **140%** sát thương kiếm và đẩy lùi **0.5 m**. Nó bỏ qua khiên trước mặt, kết thúc trạng thái bất tử, đập vỡ lớp khiên chặn đòn và tắt kết giới trong **4 giây**. Chém trúng khiên hoặc quân đang bất tử thì nhát kế tiếp phóng ngay."
 skill.aftershock.name,Dư Chấn
 skill.aftershock.desc,"Cứ nhát kiếm trúng thứ **ba** thì đất nổ tung quanh chỗ chém, hất tung quân nhỏ. Khắc **bầy đông**."
 bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **160%** sát thương kiếm lên mọi quân trong bán kính **4 m**. Quân nhỏ bị hất tung và choáng **1 giây**. Trúng một quân cũng tính là một nhát."
 skill.perfect_rhythm.name,Phản Nhịp
 skill.perfect_rhythm.desc,Chém đúng nhịp để ra đòn mạnh. Chém đúng lúc đòn địch sắp chạm để đỡ và trả đòn. Khắc **đòn nặng của tinh anh và boss**.
-bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu và trả lại **400%** sát thương kiếm; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Chỉ đỡ được đòn cận chiến và cú lao, không đỡ được đòn tầm xa.
+bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu, trả lại **400%** sát thương kiếm và miễn mọi đòn thêm **0.2 giây**; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Chỉ đỡ được đòn cận chiến và cú lao, không đỡ được đòn tầm xa.
 skill.frost_edge.name,Vòng Sương
 skill.frost_edge.desc,Hai nhát kiếm trúng cùng một quân thì đóng băng nó. **Ba** mảnh băng quanh người tự chặn quân lao tới. Khắc **quân lao vào**.
 bestiary.skill.frost_edge.notes,"Quân bị đóng băng **1 giây** và nhận thêm **30%** sát thương, mỗi quân **4 giây** một lần. Quân nào húc, vồ, lướt hay nhảy nổ vào trong **3.5 m** thì một mảnh băng bắn ra, đóng băng nó giữa cú lao. Mỗi mảnh mọc lại sau **4 giây**."
@@ -2384,8 +2377,8 @@ skill.corpse_blast.name,Tịnh Hỏa
 skill.corpse_blast.desc,Quân bị Chỉ huy hạ nổ thành hồ hỏa và mất mọi chiêu khi chết. Khắc **quân gây hại sau khi chết**.
 bestiary.skill.corpse_blast.notes,"Vụ nổ gây **15%** máu tối đa của quân vừa chết lên quân trong **3 m**, tối đa **150%** sát thương kiếm. Quân có chiêu khi chết nổ mạnh gấp **2** lần, không hồi sinh, không tách đôi, không để lại gì. Quân chết vì vụ nổ không nổ tiếp."
 skill.kill_streak.name,Hồ Linh Săn Mồi
-skill.kill_streak.desc,"Một hồ linh chạy cạnh Chỉ huy, tự lao vào vồ quân ở xa. Khắc **quân bắn xa và quân ngoài tầm kiếm**."
-bestiary.skill.kill_streak.notes,"Cứ **5 giây** hồ linh vồ một quân trong **14 m**, gây **220%** sát thương kiếm và choáng **1.5 giây**. Nó chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
+skill.kill_streak.desc,"**Ba** hồ linh chạy cạnh Chỉ huy, thay nhau lao vào vồ quân ở xa. Khắc **quân bắn xa và quân ngoài tầm kiếm**."
+bestiary.skill.kill_streak.notes,"Cứ **0.5 giây** một hồ linh vồ một quân trong **14 m**, gây **150%** sát thương kiếm, mỗi con hồi **1.5 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
 skill.soul_harvest.name,Đoạt Hồn
 skill.soul_harvest.desc,"Quân bị hạ cho một hồn, đủ **ba** hồn thì cả ba lao vào địch. Địch ở gần không hồi máu được. Khắc **quân hồi máu và tiếp sức**."
 bestiary.skill.soul_harvest.notes,"Mỗi hồn giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, rồi gây **120%** sát thương kỹ năng dạng Phép khi lao ra. Với tinh anh và boss, cứ **4** nhát trúng cho một hồn. Địch trong **8 m** không hồi máu; mỗi lần chặn cũng cho một hồn, **2 giây** một lần."
@@ -2397,7 +2390,7 @@ skill.spirit_charge.desc,"Mỗi nhát kiếm cắm một linh kiếm vào quân.
 bestiary.skill.spirit_charge.notes,"Ba thanh nổ gây **160%** sát thương kiếm, mỗi thanh thêm **2%** máu tối đa của quân (boss **0.2%**). Linh kiếm giữ **8 giây**. Trúng kỹ năng chủ động thì nổ sớm theo số thanh đang có. Mỗi quân bị phá thế **6 giây** một lần."
 skill.elemental_resonance.name,Nguyên Tố Cộng Hưởng
 skill.elemental_resonance.desc,Chém trúng **ba** nhát và dùng một kỹ năng để vào Cộng Hưởng: mỗi nhát kiếm nổ thêm, kể cả chém trượt, và miễn hiệu ứng xấu. Khắc **hiệu ứng xấu lên Chỉ huy**.
-bestiary.skill.elemental_resonance.notes,"Cộng Hưởng kéo dài **6 giây**, mỗi nhát kiếm nổ **90%** sát thương kỹ năng dạng Phép trong **4.55 m**, chém trượt vẫn nổ ở tầm kiếm. Hiệu ứng xấu bị chặn, dội lại thành vụ nổ và kéo dài thêm **1 giây**, tối đa **10 giây**. Dính hiệu ứng xấu khi chưa đầy thì Cộng Hưởng bật ngay. Hết thì nghỉ **4 giây**."
+bestiary.skill.elemental_resonance.notes,"Cộng Hưởng kéo dài **6 giây**, mỗi nhát kiếm nổ **90%** sát thương kỹ năng dạng Phép trong **4.55 m**, chém trượt vẫn nổ ở tầm kiếm. Mỗi quân dính vụ nổ lại nổ lan tại chỗ nó đứng để với tới quân ở xa hơn, mỗi quân **3 giây** một lần; một nhát kiếm chỉ gây sát thương một lần lên mỗi quân. Hiệu ứng xấu bị chặn, dội lại thành vụ nổ và kéo dài thêm **1 giây**, tối đa **10 giây**. Dính hiệu ứng xấu khi chưa đầy thì Cộng Hưởng bật ngay. Hết thì nghỉ **4 giây**."
 hud.grab_struggle,Bấm đánh liên tục để vùng ra!
 hud.posture_break,Phá thế
 hud.hunt_still,Đứng yên!

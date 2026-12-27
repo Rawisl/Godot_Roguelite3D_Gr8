@@ -18,9 +18,13 @@ var target: Node3D
 ## It flies past everybody but its target.
 var only_target := false
 var speed := 18.0
+## Game seconds it hangs where it was sent before it flies and can hit.
+var delay := 0.0
 var distance := 8.0
 var radius := 0.6
 var hits := 1
+## What it looks like, null when something else draws it.
+var look: MeshInstance3D
 
 var _flown := 0.0
 var _hit: Dictionary = {}
@@ -37,11 +41,11 @@ static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Ve
 	var flat := Vector3(p_dir.x, 0.0, p_dir.z)
 	bolt.dir = flat.normalized() if not flat.is_zero_approx() else Vector3.FORWARD
 	if mesh != null:
-		var look := MeshInstance3D.new()
-		look.mesh = mesh
-		look.material_override = material
-		look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bolt.add_child(look)
+		bolt.look = MeshInstance3D.new()
+		bolt.look.mesh = mesh
+		bolt.look.material_override = material
+		bolt.look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bolt.add_child(bolt.look)
 	p_caster.get_parent().add_child(bolt)
 	bolt.global_position = Vector3(point.x, point.y + FLY_HEIGHT, point.z)
 	bolt._face()
@@ -69,6 +73,9 @@ func tick(delta: float) -> void:
 		if not to.is_zero_approx():
 			dir = to.normalized()
 			_face()
+	if delay > 0.0:
+		delay -= delta
+		return
 	var step := minf(speed * delta, distance - _flown)
 	global_position += dir * step
 	_flown += step

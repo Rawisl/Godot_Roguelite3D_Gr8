@@ -292,7 +292,7 @@ def read_reward_config(path: Path) -> dict[str, list]:
     """Rarity odds, card prices and reroll prices from reward_config.tres."""
     text = Path(path).read_text(encoding="utf-8")
     result: dict[str, list] = {}
-    for name in ("rarity_levels", "card_prices", "reroll_levels", "reroll_prices"):
+    for name in ("rarity_levels", "card_prices", "skill_card_prices", "reroll_levels", "reroll_prices"):
         match = re.search(_PACKED_RE.format(name=name), text, re.M)
         if match is None:
             raise ValueError(f"{path}: {name} is missing")
@@ -314,10 +314,10 @@ def _row_at(levels: list, level: int) -> int:
 
 
 def card_price_expected(reward: dict, level: int) -> float:
-    """Average price of an offered card at this level, from the rarity odds."""
+    """Average price of an offered active or passive skill card at this level, from the rarity odds."""
     odds = reward["rarity_weights"][_row_at(reward["rarity_levels"], level)]
     total = sum(odds)
-    return sum(weight / total * price for weight, price in zip(odds, reward["card_prices"]))
+    return sum(weight / total * price for weight, price in zip(odds, reward["skill_card_prices"]))
 
 
 # --------------------------------------------------------------------------- game numbers
@@ -655,7 +655,7 @@ def apply_model(book_path: Path) -> list[str]:
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
             report.append(f"wave {wave:2}: level {level_start(targets, wave)}->{targets.level_end[wave - 1]}, "
                           f"xp {xp} (mult {xp_mult[-1]}), gold {gold} (mult {gold_mult[-1]}, "
-                          f"{gold / card_price_expected(reward, level_start(targets, wave)):.1f} cards), {units}")
+                          f"{gold / card_price_expected(reward, level_start(targets, wave)):.1f} skill cards), {units}")
         _write_column(book["enemies"], "enemy_id", new_stats, ["base_hp", "base_damage", "explode_damage", "impact_damage"])
         _write_rows(book["waves"], rows)
         rewards = {w: {"xp_mult": xp_mult[w - 1], "gold_mult": gold_mult[w - 1]} for w in range(1, len(xp_mult) + 1)}

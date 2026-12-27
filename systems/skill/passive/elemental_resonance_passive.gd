@@ -3,13 +3,19 @@ extends PassiveEffect
 ## Elemental Resonance, the answer to ill effects on the commander. `charge_hits` sword hits fill the physical orb, a
 ## skill cast the magic one; with both full the commander resonates for `duration` seconds, then rests `rest`. While
 ## it lasts every plain swing bursts for `burst_damage` percent of the skill base damage within `radius`: round the first
-## enemy it hits, or, when it hits nobody, at the end of its reach. Meanwhile
+## enemy it hits, or, when it hits nobody, at the end of its reach. Every enemy caught in a burst bursts once more where it
+## stood, at most once every `echo_gap` seconds each; those bursts spread the same way. They only
+## carry the blow further: whoever one swing has already hurt takes nothing more from the bursts it set off. Meanwhile
 ## no slow, stun, cooldown drain or weapon wear takes hold: each one kept off bursts at whoever did it and adds `extend`
 ## seconds, up to `most_time` in all (at most one answer every `block_gap` seconds). An ill effect that comes while the
 ## orbs are not full is kept off and starts the resonance at once, unless it rests.
 ## Looks: two orbs turn round the commander and join into a two-coloured halo behind it.
 
 const AURA_PRIORITY := 45
+## Seconds from a burst to those of the enemies it caught.
+const ECHO_WAIT := 0.14
+## Most of those set off in one tick, so a caught horde goes off as a run of bursts and not in one frame.
+const ECHOES_PER_TICK := 4
 
 var hits := 0
 var magic_ready := false
@@ -21,6 +27,10 @@ var _gap_left := 0.0
 ## Metres the swing being played reaches, and whether it has hit somebody.
 var _reach := 2.0
 var _swing_hit := false
+## Seconds before an enemy (instance id) may burst again.
+var _echo_rest: Dictionary[int, float] = {}
+## Bursts still to come: {at, left, struck (instance ids the same swing has hurt, shared by all its bursts)}.
+var _echoes: Array[Dictionary] = []
 
 
 func is_active() -> bool:
@@ -118,19 +128,55 @@ func _answer(from: Node3D) -> void:
 
 ## A burst at centre. Returns the enemies hit.
 func burst_at(centre: Vector3, direction: Vector3) -> Array[Node3D]:
-	if caster() == null:
-		return []
-	var info := skill_hit_info(value(&"burst_damage"), Enums.DamageType.MAGIC, direction)
-	info.is_area = true
-	var radius := value(&"radius")
-	var hit := hit_circle(centre, radius, info)
+	var hit := _strike(centre, direction, {})
 	if fx() != null:
-		fx().resonance_burst(centre, radius, hit)
+		fx().resonance_burst(centre, value(&"radius"), hit)
 	EventBus.sfx_requested.emit(&"enemy_explode", centre, -1)
 	return hit
 
 
+## The hit of a burst, without its look, on those not in struck yet; each enemy caught that may burst again will.
+func _strike(centre: Vector3, direction: Vector3, struck: Dictionary[int, bool]) -> Array[Node3D]:
+	if caster() == null:
+		return []
+	var info := skill_hit_info(value(&"burst_damage"), Enums.DamageType.MAGIC, direction)
+	info.is_area = true
+	var hit := hit_circle(centre, value(&"radius"), info, struck)
+	for enemy in hit:
+		if is_instance_valid(enemy):
+			struck[enemy.get_instance_id()] = true
+	for enemy in hit:
+		if not is_instance_valid(enemy) or _echo_rest.has(enemy.get_instance_id()):
+			continue
+		_echo_rest[enemy.get_instance_id()] = value(&"echo_gap")
+		_echoes.append({"at": enemy.global_position, "left": ECHO_WAIT, "struck": struck})
+	return hit
+
+
+## Sets off the bursts whose time has come. Those they bring on wait for their own.
+func _tick_echoes(delta: float) -> void:
+	for key in _echo_rest.keys():
+		_echo_rest[key] -= delta
+		if _echo_rest[key] <= 0.0:
+			_echo_rest.erase(key)
+	var due: Array[Dictionary] = []
+	for echo in _echoes:
+		echo.left = float(echo.left) - delta
+	# The oldest stand first.
+	while due.size() < ECHOES_PER_TICK and not _echoes.is_empty() and float(_echoes[0].left) <= 0.0:
+		due.append(_echoes.pop_front())
+	for echo in due:
+		var at: Vector3 = echo.at
+		_strike(at, Vector3.ZERO, echo.struck)
+		if fx() != null:
+			fx().resonance_echo(at, value(&"radius"))
+	# Many at once are one sound.
+	if not due.is_empty():
+		EventBus.sfx_requested.emit(&"enemy_explode", due[0].at, -1)
+
+
 func on_commander_died() -> void:
+	_echoes.clear()
 	left = 0.0
 	hits = 0
 	magic_ready = false
@@ -139,6 +185,7 @@ func on_commander_died() -> void:
 
 func on_removed() -> void:
 	super()
+	_echoes.clear()
 	left = 0.0
 
 
@@ -158,6 +205,7 @@ func _show() -> void:
 
 func _physics_process(delta: float) -> void:
 	_gap_left = maxf(0.0, _gap_left - delta)
+	_tick_echoes(delta)
 	if is_active():
 		left -= delta
 		_gone += delta

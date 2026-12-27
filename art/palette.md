@@ -436,8 +436,8 @@ Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passi
 | frost_color | `#8CD9FF` | Ánh lạnh trên kiếm, vệt chém, tinh thể băng và vụ vỡ băng của Vòng Sương | `passive_card_fx.gd` |
 | corpse_color | `#2673FF` | Hồ hỏa trên kiếm, vệt chém, vòng nổ và khói của Tịnh Hỏa | `passive_card_fx.gd` |
 | corpse_hot_color | `#8CE0FF` | Tia chạy lên lưỡi kiếm, dấu ấn, năng lượng tụ lại và tâm nổ của Tịnh Hỏa | `passive_card_fx.gd` |
-| streak_color | `#66CCFF` | Cú cắn và nấc trên HUD của Hồ Linh Săn Mồi | `passive_card_fx.gd` |
-| counter_color | `#FFEB99` | Dấu vỡ trên đầu quân bị khắc chế, chung cho cả 10 thẻ | `passive_card_fx.gd` |
+| streak_color | `#66CCFF` | Cú cắn của Hồ Linh Săn Mồi | `passive_card_fx.gd` |
+| counter_color | `#FFEB99` | Dấu vỡ trên đầu quân bị khắc chế, chung cho các thẻ trừ Phản Nhịp | `passive_card_fx.gd` |
 | soul_color | `#4DF2D1` | Vệt bay và vòng thu của Đoạt Hồn | `passive_card_fx.gd` |
 | soul_core_color | `#D9FFFA` | Chớp khi thu linh hồn | `passive_card_fx.gd` |
 | spell_color | `#B880FF` | Ánh kiếm, dấu lượt quanh chuôi, lõi lưỡi phép và chớp trúng của Đoạt Chú | `passive_card_fx.gd` |
@@ -464,13 +464,15 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_halo` | `#FF9A38` / `#D060FF` / `#FFEBF2` | Hào quang hai màu lúc Cộng Hưởng | `passive_halo.gdshader` |
 | `passive_frost_ring` | `#E4F8FF` / `#4FB4F2` | Vòng tầm trên đất của Vòng Sương | `passive_ring.gdshader` |
 | `passive_soul_ring` | `#C9FFEF` / `#1FC79E` | Vòng tầm trên đất của Đoạt Hồn | `passive_ring.gdshader` |
-| `passive_parry_ring` | `#FFF6D0` / `#FFB52E` | Vòng rune co lại trước đòn sắp chạm của Phản Nhịp | `passive_ring.gdshader` |
+| `passive_parry_ring` | `#FFF6D0` / `#FFB52E` | Vòng sáng co lại trước đòn sắp chạm của Phản Nhịp | `passive_ring.gdshader` |
 | `passive_shock` | Màu của từng thẻ | Sóng xung kích trên đất, chung cho mọi thẻ | `passive_ring.gdshader` |
 | `passive_petal` | `#0D2FC4` / `#2F97FF` / `#DDF8FF` | Hoa lửa của Tịnh Hỏa | `passive_petal.gdshader` |
 | `passive_parry_cut` | `#FFFDF0` / `#FFC23D` / `#B24A06` | Vết chém trả đòn của Phản Nhịp | `passive_cut.gdshader` |
 | `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
+| `passive_parry_spark` | `#FFF7D1` / `#FFB833` / `#FF4208` | Tia lửa kim loại khi đỡ đòn của Phản Nhịp | `passive_parry_spark.gdshader` |
+| `passive_spirit_cut` | `#EAF6FF` / `#5AA8FF` / `#11408F` | Vết chém chéo khi linh kiếm nổ của Linh Kiếm Ấn | `passive_cut.gdshader` |
 | `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
-| `passive_trail_*` | Theo thẻ | Vệt sau hồ linh, hồn và kiếm phép | `passive_trail.gdshader` |
+| `passive_trail_*` | Theo thẻ | Vệt sau hồ linh và hồn | `passive_trail.gdshader` |
 
 ## Số nổi (FBK-01)
 
@@ -1192,18 +1194,14 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | pool_slide | bước cuộn 140 px, tăng 12% mỗi nhịp (tối đa 3,5 lần), co dãn ở hai đầu | Kho trượt ngang: kéo, ném, cuộn chuột có gia tốc | `ui/screens/slide_rail.gd` (`wheel_step`, `wheel_boost_step`, `wheel_boost_max`, `wheel_edge_give`, `drag_edge_give`, `ease_rate`, `rebound_rate`, `friction`) |
 | detail_panel | giá trị `#FFD478`, mức kế `#7BD48A`, thanh mảnh `#F0A43A`; sắt góc là `#867E76` pha 55% màu bậc rồi tối đi 20%, viền các ô `#867E76` | Bảng chi tiết của thẻ: số liệu, số của cấp kế tiếp và thanh mảnh nâng cấp, nút Nâng cấp ngay trên số mảnh | `ui/screens/skill_detail_panel.gd` (`rim_color`, `corner_tint`, `value_color`, `gain_color`, `bar_color`, `panel_size`, `phone_size`, `clip_size`, `phone_clip_size`) |
 
-## Rương trong trận và Thử thách sinh tồn
+## Rương trong trận
 
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | chest_pickup_beam | màu của rương (`chest_ash`, `chest_dusk`) | Cột sáng neon cao 2 m trên mỗi rương nằm trên đất (dùng shader của `slot_beam`) | `data/config/chests/*.tres` (`color`), `systems/reward/chest_pickup.gd` (`beam_height`, `beam_radius`, `beam_strength`) |
 | chest_pickup_wood | thân `#6B421F`, viền `#D9A83F` | Thân và viền hòm rương dựng bằng code | `systems/reward/chest_pickup.gd` (`wood_color`, `trim_color`) |
 | chest_counter | thân `#6B421F`, nắp `#85572B`, viền `#E8C25A` | Icon rương phía trên thanh máu, góc phải khung nhân vật trên HUD | `ui/hud/parts/chest_counter.gd` (`wood_color`, `lid_color`, `trim_color`) |
-| survival_dome | viền `#8CD9FF`, nền `#408CE6` | Kết giới quanh thành trong Thử thách sinh tồn: rõ ở đỉnh, mờ dần xuống giữa và chân (`art/shaders/survival_dome.gdshader`) | `data/config/survival_challenge.tres` (`dome_rim_color`, `dome_fill_color`, `dome_fade_bottom`, `dome_fade_top`, `dome_fade_curve`, `dome_margin`) |
-| survival_circle | `#8CE6FF` | Vòng tròn ma pháp trận dưới đất của kết giới; bước vào là kết thúc thử thách (`art/shaders/survival_circle.gdshader`) | `data/config/survival_challenge.tres` (`circle_color`, `circle_spin_speed`) |
-| survival_arrival | `#8CE6FF` | Cột sáng và vòng chữ ma pháp lúc chỉ huy tan đi và hiện ra (dùng `slot_beam` và `travel_circle`) | `data/config/survival_challenge.tres` (`arrival_color`) |
-| survival_bar | thanh `#8CD9FF`, số `#FFD166` | Thanh hệ số 1x, 2x... và biểu ngữ luật của thử thách | `ui/hud/parts/survival_bar.gd` (`fill_color`, `title_color`, `text_color`) |
-| run_end_chests | `#FFD166` | Dòng rương và hệ số trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
+| run_end_chests | `#FFD166` | Dòng rương trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
 
 ## Map Điểm hắc ám
 

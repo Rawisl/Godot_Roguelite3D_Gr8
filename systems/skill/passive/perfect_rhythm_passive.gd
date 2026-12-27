@@ -3,12 +3,13 @@ extends PassiveEffect
 ## Riposte, the answer to the heavy blows of elites and bosses. A swing pressed within `window` game seconds after the
 ## last one ended deals `perfect_mult` more sword damage; one pressed too early (a press the buffer dropped) breaks the
 ## rhythm for the next. A blow that reaches the commander within `parry_window` seconds after a swing began is parried:
-## it does nothing, and its dealer takes `parry_damage` percent of a sword hit and loses its poise. Dodging through a
+## it does nothing, and its dealer takes `parry_damage` percent of a sword hit and loses its poise, and
+## nothing hurts the commander for `parry_iframe` seconds. Dodging through a
 ## blow answers it too, for `dodge_damage` percent. Then it rests `parry_rest` seconds. Only a blow struck from close by can
 ## be answered: nothing that was shot, thrown or called down from afar (DamageInfo.is_ranged), no blow whose dealer stands
 ## further than `area_reach` metres off, and no burning.
 ## Looks: a gold ring closes on the commander as a blow is about to land on it; the riposte is a gold cut across the
-## attacker with one short hit stop.
+## attacker, a burst of sparks where the blades met, and the game stands still for a moment.
 
 const BLADE_RUN := 0.06
 const BLADE_AFTER := 0.15
@@ -80,6 +81,8 @@ func on_blow(info: DamageInfo) -> bool:
 		return false
 	parry_count += 1
 	_parry_left = 0.0
+	if caster().has_method(&"grant_iframe"):
+		caster().call(&"grant_iframe", value(&"parry_iframe"))
 	riposte(info.source as Enemy, value(&"parry_damage"))
 	return true
 
@@ -115,8 +118,7 @@ func riposte(dealer: Enemy, percent: float) -> void:
 	var look := fx()
 	if look != null:
 		look.riposte(who.global_position, at, way)
-		look.counter(dealer)
-	EventBus.sfx_requested.emit(&"result_clash_left", at, -1)
+	EventBus.sfx_requested.emit(&"parry_clash", at, -1)
 
 
 func _on_melee_telegraph(_kind: StringName, origin: Vector3, _forward: Vector3, reach: float, _arc: float, _width: float,

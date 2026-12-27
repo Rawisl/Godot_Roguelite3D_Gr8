@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner for the reward card numbers (RewardConfig: rarity odds by level, card price
-## by tier, reroll price by level) and the offer generator (two active cards drawn rarity first, one
+## by kind and tier, reroll price by level) and the offer generator (two active cards drawn rarity first, one
 ## passive card drawn evenly, prices, swap flag, tower and flag filters).
 
 const WHIRLWIND: SkillData = preload("res://data/skills/whirlwind.tres")
@@ -96,9 +96,9 @@ func test_odds_rows_hold_between_levels() -> void:
 	assert_true(CONFIG.odds_at(14) == PackedFloat32Array([85, 15, 0, 0]), "level 14 keeps the level 10 row, no blend")
 	assert_true(CONFIG.odds_at(15) == PackedFloat32Array([75, 25, 0, 0]), "level 15 row")
 	assert_true(CONFIG.odds_at(39)[3] == 0.0, "no S before level 40")
-	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([30, 45, 20, 5]), "level 40 row")
-	assert_true(CONFIG.odds_at(60) == PackedFloat32Array([5, 25, 40, 30]), "level 60 row")
-	assert_true(CONFIG.odds_at(99) == PackedFloat32Array([5, 25, 40, 30]), "past level 60 the odds stay")
+	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([25, 45, 20, 10]), "level 40 row")
+	assert_true(CONFIG.odds_at(60) == PackedFloat32Array([0, 20, 40, 40]), "level 60 row")
+	assert_true(CONFIG.odds_at(99) == PackedFloat32Array([0, 20, 40, 40]), "past level 60 the odds stay")
 	assert_true(CONFIG.odds_at(0) == PackedFloat32Array([100, 0, 0, 0]), "level 0 reads the first row")
 
 func test_reroll_price_by_level() -> void:
@@ -109,8 +109,14 @@ func test_reroll_price_by_level() -> void:
 
 func test_card_price_and_tiers() -> void:
 	print("\n--- Card price and tiers ---")
-	assert_true(CONFIG.card_price(0) == 100 and CONFIG.card_price(1) == 250, "C 100, B 250")
-	assert_true(CONFIG.card_price(2) == 500 and CONFIG.card_price(3) == 1000, "A 500, S 1000")
+	var prices := {
+		SkillData.Kind.ACTIVE: [200, 500, 1000, 2000],
+		SkillData.Kind.PASSIVE: [200, 500, 1000, 2000],
+		SkillData.Kind.STAT: [100, 250, 500, 1000],
+	}
+	for kind: SkillData.Kind in prices:
+		var by_tier := range(RewardConfig.Tier.size()).map(func(tier: int) -> int: return CONFIG.card_price(tier, kind))
+		assert_true(by_tier == prices[kind], "%s cards cost %s at C, B, A, S" % [SkillData.Kind.keys()[kind], prices[kind]])
 	assert_true(CONFIG.tier_of(&"vitality") == 0 and CONFIG.tier_of(&"tower_upgrade_arrow") == 0, "passive C cards")
 	assert_true(CONFIG.tier_of(&"mastery") == 1 and CONFIG.tier_of(&"tower_frost") == 1, "passive B cards")
 	assert_true(CONFIG.tier_of(&"sharpness") == 2 and CONFIG.tier_of(&"tower_wound") == 2, "passive A cards")
@@ -135,16 +141,20 @@ func test_card_prices() -> void:
 	print("\n--- Prices, the first pick too ---")
 	var pool: RewardPool = load(POOL_PATH)
 	var ok := true
+	var kinds := {}
 	for s in 50:
 		for picks in [0, 1]:
 			var state := RunSkillState.new()
 			state.picks_used = picks
 			for card in RewardOfferGenerator.generate(state, pool.skills, _rng(s), 40, CONFIG):
-				if int(card["price"]) != CONFIG.card_price(int(card["tier"])):
+				var kind := (card["data"] as SkillData).kind
+				kinds[kind] = true
+				if int(card["price"]) != CONFIG.card_price(int(card["tier"]), kind):
 					ok = false
 				if card["kind"] != &"ACTIVE" and int(card["tier"]) != CONFIG.tier_of(card["id"]):
 					ok = false
-	assert_true(ok, "each card costs the price of its tier; a passive card keeps its fixed tier")
+	assert_true(ok, "each card costs the price of its kind and tier; a passive card keeps its fixed tier")
+	assert_true(kinds.size() == SkillData.Kind.size(), "active, passive and stat cards were all priced")
 
 func test_seed_reproducible() -> void:
 	print("\n--- Seed ---")
