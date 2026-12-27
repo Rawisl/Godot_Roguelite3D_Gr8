@@ -1,4 +1,4 @@
-extends RefCounted
+extends Node
 ## The inferno's run: main.tscn with the level swapped for the lost field and the spawner given the
 ## inferno's waves (tools/inferno/gen_waves.py) and monsters. Everything else is the run's own.
 ##
@@ -35,6 +35,17 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"tan_ky": preload("res://levels/inferno/bosses/units/tan_ky.tscn"),
 	&"viem_long": preload("res://levels/inferno/bosses/dragon_boss.tscn"),
 }
+
+
+func _enter_tree() -> void:
+	# Opened with F6 there is no run waiting: this scene is always the inferno mode's.
+	if not RunLoader.has_pending():
+		var config := RunLoader.build_config(RunLoader.saved_meta_levels())
+		RunLoader.snapshot_skill_collection(config)
+		config.mode = GameModeData.load_mode(GameModeData.INFERNO)
+		RunLoader.mode_id = GameModeData.INFERNO
+		RunLoader.hand_over(config)
+	dress_run(self)
 
 
 ## Turns a run scene built on main.tscn into the inferno's: the level in place of the arena, the

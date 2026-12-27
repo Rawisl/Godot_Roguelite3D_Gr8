@@ -457,8 +457,8 @@ func test_mode_page() -> void:
 	RunLoader.mode_id = GameModeData.ENDLESS
 	menu._campaign.pressed.emit()
 	assert_true(menu._map_page.visible and not menu._mode_page.visible and menu._citadel_map.has_focus(), "The campaign opens the list of its maps")
-	assert_true(menu._map_rows == [menu._citadel_map, menu._cave, menu._dark_point_map, menu._map_back], "The maps stand in story order")
-	assert_true(not menu._citadel_map._dimmed and menu._cave._dimmed and menu._dark_point_map._dimmed, "The later maps are dim until the first one is won")
+	assert_true(menu._map_rows == [menu._citadel_map, menu._cave, menu._inferno_map, menu._dark_point_map, menu._map_back], "The maps stand in story order")
+	assert_true(not menu._citadel_map._dimmed and menu._cave._dimmed and menu._inferno_map._dimmed and menu._dark_point_map._dimmed, "The later maps are dim until the first one is won")
 	menu._dark_point_map.pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -472,6 +472,10 @@ func test_mode_page() -> void:
 	menu._refresh_mode_locks()
 	menu._cave.pressed.emit()
 	assert_true(not menu._cave._dimmed and RunLoader.mode_id == GameModeData.CAVE and RunLoader.scene_path() == RunLoader.CAVE_SCENE, "The first map won, the ice map starts on its own scene")
+	menu._inferno_map.pressed.emit()
+	assert_true(not menu._inferno_map._dimmed and RunLoader.mode_id == GameModeData.INFERNO and RunLoader.scene_path() == RunLoader.INFERNO_SCENE
+			and RunLoader.is_run_scene(RunLoader.INFERNO_SCENE), "The first map won, the inferno starts on its own scene")
+	assert_true(menu._opening_path(RunLoader.scene_path()) == "res://levels/inferno/comic/inferno_intro.tscn", "behind its comic")
 	menu._dark_point_map.pressed.emit()
 	assert_true(not menu._dark_point_map._dimmed and RunLoader.mode_id == GameModeData.DARK_POINT, "The first map won, the dark point starts")
 	assert_true(RunLoader.scene_path() == RunLoader.DARK_POINT_SCENE, "on its own scene, Play again too")

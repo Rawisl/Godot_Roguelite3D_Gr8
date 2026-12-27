@@ -13,6 +13,8 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 ## The cave mode's run: the same run on the underground map.
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
+## The inferno mode's run: the same run on the ash plain.
+const INFERNO_SCENE := "res://levels/inferno/inferno_game.tscn"
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
@@ -64,6 +66,8 @@ static func scene_path() -> String:
 	match mode:
 		GameModeData.CAVE:
 			return CAVE_SCENE
+		GameModeData.INFERNO:
+			return INFERNO_SCENE
 		GameModeData.DARK_POINT:
 			return DARK_POINT_SCENE
 	return RUN_SCENE
@@ -74,13 +78,15 @@ static func map_of(path: String) -> StringName:
 	match path:
 		CAVE_SCENE:
 			return &"cave"
+		INFERNO_SCENE:
+			return &"inferno"
 		DARK_POINT_SCENE:
 			return &"dark_point"
 	return &"arena"
 
 
 static func is_run_scene(path: String) -> bool:
-	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
+	return path in [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
 
 
 ## The training room opens once the account has played a real run to its end.
