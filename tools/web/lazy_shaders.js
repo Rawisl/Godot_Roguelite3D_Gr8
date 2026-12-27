@@ -20,7 +20,8 @@
 // In a run godotShadersBackground is 3. What no loading screen drew still compiles while the fight goes on: a see-through
 // effect or a shadow whose program is new is left out for the few frames that takes, instead of holding the page for a
 // tenth of a second or more. Solid things are always drawn, waiting for their program: the ground takes another one
-// when a lamp comes near, and must not blink.
+// when a lamp comes near, and must not blink. That goes for their depth too, which Godot draws ahead of their colour:
+// the colour writes none, so without it the sky and the ground would be painted over them.
 //
 // patch_web_build.py puts this file at the top of index.js and calls gr8LazyShaders on Godot's context.
 // ?lazy_shaders=0 in the address turns it off, to compare or to rule it out when something looks wrong.
@@ -62,10 +63,18 @@ globalThis.gr8LazyShaders = function (gl) {
 
 	// Godot's shaders are told apart by names in their source: what is drawn anew every frame (3D objects, the 2D
 	// canvas) and the particle step. The rest, the sky's light among it, may be drawn a single time and never left out.
-	const has = (program, ...names) => program.gr8.shaders.some((shader) => names.some((name) => (shader.gr8Source || '').includes(name)));
-	const isRedrawn = (program) => has(program, 'mat4 world_transform;', 'canvas_data');
-	const movesParticles = (program) => has(program, 'emission_transform');
-	const isInterface = (program) => has(program, 'canvas_data');
+	// Every shader of a 3D object names RENDER_SHADOWS; the ones that draw a shadow map define it.
+	// Worked out the first time it is asked, which is before the program starts to compile and its source is let go.
+	const kindOf = (program) => {
+		const state = program.gr8;
+		if (!state.kind) {
+			const has = (name) => state.shaders.some((shader) => (shader.gr8Source || '').includes(name));
+			const isInterface = has('canvas_data');
+			state.kind = {isInterface, isRedrawn: isInterface || has('mat4 world_transform;'),
+				movesParticles: has('emission_transform'), castsShadow: has('#define RENDER_SHADOWS')};
+		}
+		return state.kind;
+	};
 
 	const compile = (shader) => {
 		if (shader.gr8Source === undefined || shader.gr8Source === null) {
@@ -183,12 +192,12 @@ globalThis.gr8LazyShaders = function (gl) {
 	const leftOut = (program, unseen, isEffect = false) => {
 		const asked = globalThis.godotShadersBackground;
 		if (!background || !(asked === true || ((asked === 2 || asked === 3) && unseen)
-				|| (asked === 3 && isEffect && !isInterface(program)))) {
+				|| (asked === 3 && isEffect && !kindOf(program).isInterface))) {
 			return false;
 		}
 		const state = program.gr8;
 		if (!state.started && !queued.has(program)) {
-			if (!isRedrawn(program) && !movesParticles(program)) {
+			if (!kindOf(program).isRedrawn && !kindOf(program).movesParticles) {
 				return false;
 			}
 			queued.add(program);
@@ -361,9 +370,9 @@ globalThis.gr8LazyShaders = function (gl) {
 				if (name === 'beginTransformFeedback') {
 					// Particles go on from where they were, behind a loading screen only: until their first step they are
 					// drawn from an empty buffer. A skinned mesh is only posed when it moves, so its step is never left out.
-					skipsStep = movesParticles(current) && leftOut(current, false);
+					skipsStep = kindOf(current).movesParticles && leftOut(current, false);
 				}
-				if (skipsStep || (name.startsWith('draw') && leftOut(current, hiddenView || depthOnly, blends && !hides))) {
+				if (skipsStep || (name.startsWith('draw') && leftOut(current, hiddenView || (depthOnly && kindOf(current).castsShadow), blends && !hides))) {
 					return;
 				}
 				build(current);
