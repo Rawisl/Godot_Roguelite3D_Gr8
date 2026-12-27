@@ -10,6 +10,7 @@ campaign_map = true
 needs_campaign = true
 locked_key = &"mode.dark_point_locked"
 ends_at_victory = true
+has_win_film = true
 final_boss = &""
 boss_pool = Array[StringName]([&"black_dragon", &"brood_queen", &"abyss_duelist", &"shadow_dragon", &"sacrifice_hierophant", &"chained_dragon"])
 has_hazard_trial = false

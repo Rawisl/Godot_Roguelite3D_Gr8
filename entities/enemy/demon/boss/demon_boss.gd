@@ -703,7 +703,7 @@ func break_progress() -> float:
 
 ## Whether there is somebody to film it, and something of its own to be filmed.
 func is_turn_filmed() -> bool:
-	return is_inside_tree() and not TimeManager.is_paused and GameState.get_setting(&"reduced_motion", false) != true \
+	return is_inside_tree() and not TimeManager.is_paused \
 			and get_tree().get_first_node_in_group(BREAK_STAGE) != null and DemonScene.has(break_style())
 
 
