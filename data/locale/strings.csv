@@ -213,6 +213,8 @@ settings.acc.shake_normal,Bình thường
 settings.acc.shake_half,Giảm 50%
 settings.acc.shake_off,Tắt
 settings.acc.reduce_flash,Giảm hiệu ứng
+settings.acc.reduce_motion,Giảm chuyển động
+settings.acc.reduce_motion_tip,"Bật: bỏ cảnh boss xuất hiện, cảnh rút kiếm và các cú lướt của máy quay."
 settings.audio.master,Âm lượng chung
 settings.audio.music,Nhạc nền
 settings.audio.sfx,Hiệu ứng
