@@ -66,7 +66,7 @@ func _ready() -> void:
 	await test_h8_empty_id_keeps_old_flow()
 	await test_h9_no_weapon_drop()
 	await test_h10_boss_bar_stage_two()
-	await test_h11_boss_intro_knows_necromancer()
+	test_h11_entrance_names_necromancer()
 	await test_h12_boss_bar_calm_after_hiding()
 	await test_h13_glitch_waits_for_a_pause()
 	await test_h14_endless_boss_wave()
@@ -225,14 +225,9 @@ func test_h10_boss_bar_stage_two() -> void:
 	await get_tree().process_frame
 
 
-func test_h11_boss_intro_knows_necromancer() -> void:
-	var intro := load("res://ui/screens/boss_intro.gd")
-	var art: Array = intro.splash_art(&"necromancer") if intro != null else []
-	assert_true(art.size() == 2 and ResourceLoader.exists(art[0]) and ResourceLoader.exists(art[1]), "H11 the boss intro has the Necromancer's portrait and title")
-	var scene := (load("res://ui/screens/boss_intro.tscn") as PackedScene).instantiate()
-	var data := BossInfo.find(scene.bosses, &"necromancer")
-	assert_true(data != null and data.id == &"necromancer" and data.display_name_key == "enemy.necromancer", "H11 and its name")
-	scene.free()
+func test_h11_entrance_names_necromancer() -> void:
+	var entrance := preload("res://entities/enemy/cutscene/boss_entrance.gd")
+	assert_true(ResourceLoader.exists(entrance.title_art(&"necromancer")), "H11 the Necromancer's entrance has his name lettered")
 
 
 func test_h12_boss_bar_calm_after_hiding() -> void:

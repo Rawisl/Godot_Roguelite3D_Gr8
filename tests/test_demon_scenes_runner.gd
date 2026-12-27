@@ -109,7 +109,7 @@ func _test_table() -> void:
 		var enter := DemonScene.shot(id, &"ENTER_SHOT")
 		var turn := DemonScene.shot(id, &"TURN_SHOT")
 		_check(DemonScene.has(id) and enter.has_all(ENTER_WORDS) and turn.has_all(TURN_WORDS), "%s: has a scene and both its shots" % id)
-		_check(ResourceLoader.exists(Entrance.BossIntro.title_art(id)), "%s: has its name lettered" % id)
+		_check(ResourceLoader.exists(Entrance.title_art(id)), "%s: has its name lettered" % id)
 	_check(is_equal_approx(DemonScene.LAND, Entrance.LAND), "the scenes land when the stage does")
 
 

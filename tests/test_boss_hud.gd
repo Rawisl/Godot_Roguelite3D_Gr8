@@ -72,9 +72,8 @@ func _run_timer() -> void:
 ## Signals are handled on the spot, so every check reads the HUD right after the emit.
 func _run_checks() -> void:
 	var bar := get_tree().root.find_child("BossBar", true, false) as Control
-	var intro := get_tree().root.find_child("BossIntro", true, false) as Control
-	_check(bar != null and intro != null, "boss bar and intro card are in the HUD")
-	if bar == null or intro == null:
+	_check(bar != null, "boss bar is in the HUD")
+	if bar == null:
 		return
 	var armor := bar.get_node("%ArmorBar") as ProgressBar
 	var core := bar.get_node("%CoreBar") as ProgressBar
@@ -84,9 +83,6 @@ func _run_checks() -> void:
 	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	EventBus.boss_intro_started.emit(&"bulwark", 10)
 	EventBus.boss_timer_changed.emit(90.0)
-	_check(intro.visible, "intro card shows in BOSS_INTRO")
-	_check((intro.get_node("%BossName") as Label).text == tr(BossLooks.look_name_key(BossLooks.of(&"bulwark", 10))), "intro card names the boss of the wave")
-	_check((intro.get_node("%Immune") as Label).text != "", "intro card lists the armor phase immunities")
 	_check(bar.visible and not bar.has_node("%Timer"), "compact boss bar omits the countdown")
 	_check((bar.get_node("%Bars") as Control).visible and armor.value == armor.max_value and core.value == core.max_value,
 		"the bar is full as soon as it shows")
@@ -94,7 +90,6 @@ func _run_checks() -> void:
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_spawned.emit()
 	EventBus.boss_hp_changed.emit(1200, 900, &"ARMORED")
-	_check(not intro.visible, "intro card hides in BOSS_COMBAT")
 	_check(armor.max_value == 1200 and core.max_value == 900, "armor and core segments take their full values")
 	EventBus.boss_hp_changed.emit(500, 900, &"ARMORED")
 	_check(armor.value == 500 and core.value == 900, "a hit on the armor lowers only the armor segment")

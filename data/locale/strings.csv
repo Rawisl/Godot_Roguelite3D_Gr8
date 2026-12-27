@@ -313,7 +313,6 @@ panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
 panel.fortress.repair_overheal,"Hồi thừa: thành chỉ thiếu {hp} máu"
 panel.fortress.need_mithril,"Cần Mithril, thắng Hazard Trial để nhận"
-hud.boss.resist,Kháng: {types}
 damage.physical,Vật lý
 damage.magic,Phép
 weapon.sword_base.name,Kiếm thường
