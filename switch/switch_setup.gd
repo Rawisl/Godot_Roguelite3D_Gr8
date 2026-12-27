@@ -3,7 +3,8 @@ extends Node
 ## never clashes with it. tools/switch/dua_vao_switch.py puts this first in the autoload list, ahead of the scripts it
 ## sets up; the few edits that need the game's own files are listed there. Does nothing without the "switch" feature.
 
-const PARTS: Array[String] = ["res://switch/switch_log.gd", "res://switch/switch_bench.gd", "res://switch/switch_light_map.gd"]
+const PARTS: Array[String] = ["res://switch/switch_log.gd", "res://switch/switch_bench.gd", "res://switch/switch_light_map.gd",
+	"res://switch/switch_cuts.gd"]
 const MENU_ROOM := "res://levels/menu_room/menu_room.tscn"
 
 ## The console's buttons beside each action's keys: a button, or an axis with its direction.

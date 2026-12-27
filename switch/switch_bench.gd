@@ -1,10 +1,12 @@
 extends Node
-## Switch test builds only: a while after a screen opens it turns one thing off at a time and writes what each costs to
-## the log, once per screen and launch. Frame times are in milliseconds, with the wait for the screen left out.
-## It takes about a minute, so it only runs when a file named ASKED lies in the game's data folder.
+## Switch test builds only: in the middle of a fight on the first map it holds the game still, turns one thing off at a
+## time and writes what each costs to the log. Frame times are in milliseconds, without the wait for the screen.
+## It takes about a minute, so it only runs when a file named ASKED lies in the game's data folder, and takes that away.
 
 const LightMap := preload("res://switch/switch_light_map.gd")
-const SCREENS := {"main.tscn": 4.0}
+const SCREENS := {"main.tscn": 1.0}
+## Enemies up from which on it is a fight worth measuring.
+const CROWD := 12
 const ASKED := "user://do_toc_do"
 const SETTLE := 0.35
 const SECONDS := 1.6
@@ -26,7 +28,8 @@ func _process(delta: float) -> void:
 	if id != _open:
 		_open = id
 		_since = 0.0
-	if _busy or not SCREENS.has(id) or _seen.has(id) or ScreenManager.is_fading() or get_tree().paused:
+	if _busy or not SCREENS.has(id) or _seen.has(id) or ScreenManager.is_fading() or get_tree().paused \
+			or get_tree().get_node_count_in_group(&"enemy") < CROWD:
 		return
 	_since += delta / maxf(Engine.time_scale, 0.001)
 	if _since >= SCREENS[id]:
@@ -36,6 +39,8 @@ func _process(delta: float) -> void:
 
 func _run(id: String, scene: Node) -> void:
 	_busy = true
+	DirAccess.remove_absolute(ASKED)
+	set_process(false)
 	var note := CanvasLayer.new()
 	note.layer = 120
 	var label := Label.new()
@@ -58,6 +63,8 @@ func _run(id: String, scene: Node) -> void:
 	for v in views:
 		if v is SubViewport:
 			print("BENCH view %s %s mode=%d msaa=%d own3d=%s" % [v.get_path(), (v as SubViewport).size, (v as SubViewport).render_target_update_mode, v.msaa_3d, v.own_world_3d])
+	_say(id, "fight going on, %d enemies" % get_tree().get_node_count_in_group(&"enemy"), await _measure(), 0.0)
+	TimeManager.request_pause(TimeManager.REASON_OPENING)
 	var base := await _measure()
 	_say(id, "everything", base, base)
 	var scale := root.scaling_3d_scale
@@ -112,6 +119,8 @@ func _run(id: String, scene: Node) -> void:
 			LightMap.show_part(scene, part, true)
 			_say(id, "with the %s" % part, await _measure(), base)
 			LightMap.show_part(scene, part, false)
+	TimeManager.release_pause(TimeManager.REASON_OPENING)
+	base = await _measure()
 	var mode := scene.process_mode
 	scene.process_mode = PROCESS_MODE_DISABLED
 	_say(id, "scripts off", await _measure(), base)

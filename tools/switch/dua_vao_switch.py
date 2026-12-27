@@ -390,6 +390,10 @@ def put_on_card(card):
             say("   %s trên thẻ đã đúng bản này." % name)
         else:
             copy_checked(ours, theirs)
+            if name.endswith(".pck"):
+                # Gói mới thì đo tốc độ một lần ở trận map 1 đầu tiên (switch/switch_bench.gd).
+                (there / "data").mkdir(exist_ok=True)
+                (there / "data" / "do_toc_do").write_text("1")
 
 
 # --- Chạy ---
