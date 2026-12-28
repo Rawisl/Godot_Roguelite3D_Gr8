@@ -9,6 +9,16 @@ extends SkillEnemy
 static var _elite_uses: Dictionary[StringName, float] = {}
 
 
+## A cave monster's numbers are in its own data, not in data.skill: every area of an elite's is the bigger one.
+func skill_size_mult() -> float:
+	return elite_size_of(self)
+
+
+## The same for a unit of another base.
+static func elite_size_of(unit: Enemy) -> float:
+	return GameConfig.enemy_elite_skill_size if unit.has_elite_skill() else 1.0
+
+
 ## True when an elite skill may start: no swing under way, a free place among the casters, and gap game seconds
 ## since any unit last used it. With every unit an elite they still take turns.
 func may_use_elite_skill(id: StringName, gap: float) -> bool:

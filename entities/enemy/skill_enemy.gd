@@ -125,14 +125,6 @@ func has_skill() -> bool:
 	return has_elite_skill()
 
 
-## True for an elite outside the tutorial: it has the elite part of its skill.
-func has_elite_skill() -> bool:
-	if not is_elite:
-		return false
-	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
-	return run_state == null or not run_state.is_tutorial
-
-
 func skill_size_mult() -> float:
 	return GameConfig.enemy_elite_skill_size if data != null and data.skill != null and has_elite_skill() else 1.0
 
@@ -430,6 +422,16 @@ func turn_warning(kind: StringName, forward: Vector3) -> void:
 	for warning in _warnings:
 		if warning[0] == kind:
 			EventBus.telegraph_turned.emit(kind, warning[1], forward)
+
+
+## Carries the running skill's strip along with the unit, for one that moves as it aims. elapsed: the seconds the
+## strip has filled.
+func move_warning(kind: StringName, elapsed: float) -> void:
+	_blow_from = global_position
+	for warning in _warnings:
+		if warning[0] == kind:
+			EventBus.telegraph_updated.emit(kind, warning[1], global_position, elapsed)
+			warning[1] = global_position
 
 
 ## The commander when it is on the field and within range metres, else null.

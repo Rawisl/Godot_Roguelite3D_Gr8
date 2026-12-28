@@ -11,6 +11,7 @@ const FROST := Color(0.45, 0.85, 1.0)
 static var _spike: ArrayMesh
 static var _ice: Dictionary = {}
 static var _puff: StandardMaterial3D
+static var _orbs: Dictionary[float, SphereMesh] = {}
 
 
 ## A six-sided crystal one metre tall and one wide, standing on the origin.
@@ -172,6 +173,18 @@ static func arc(holder: Node, at: Vector3, yaw: float, radius: float, color: Col
 	tween.tween_property(node, "rotation:y", -0.35, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(material, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
 	_free_after(root, seconds + 0.05)
+
+
+## A faceted ball of light, made once for each radius: what a caster swells as it draws.
+static func orb_mesh(radius: float) -> SphereMesh:
+	if not _orbs.has(radius):
+		var ball := SphereMesh.new()
+		ball.radius = radius
+		ball.height = radius * 2.0
+		ball.radial_segments = 8
+		ball.rings = 4
+		_orbs[radius] = ball
+	return _orbs[radius]
 
 
 ## A soft ball of light that swells and goes out.

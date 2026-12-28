@@ -27,6 +27,10 @@ func _archer_data() -> FrostArcherData:
 	return _archer_data_defaults
 
 
+func skill_size_mult() -> float:
+	return CaveEnemy.elite_size_of(self)
+
+
 func _may_use_skill() -> bool:
 	return is_after_hero() and CaveEnemy.may_cast(self, FAN, _archer_data().fan_gap)
 
@@ -42,7 +46,7 @@ func _try_skill() -> void:
 	for i in STRIPS.size():
 		var way := _facing().rotated(Vector3.UP, deg_to_rad(_archer_data().fan_angle_deg) * (1 - i))
 		_ways.append(way)
-		warn_line(STRIPS[i], way, _archer_data().fan_reach, _archer_data().fan_width, _archer_data().fan_warning)
+		warn_line(STRIPS[i], way, _archer_data().fan_reach, sized(_archer_data().fan_width), _archer_data().fan_warning)
 	_sound_attack(&"archer_draw")
 	act(AIM_CLIP, AIMED_AT, _archer_data().fan_warning)
 
@@ -54,9 +58,9 @@ func _tick_skill(_delta: float) -> void:
 		_play_shoot_anim()
 		_sound_attack(&"archer_loose")
 		var volley := Volley.new()
-		volley.setup(self, _archer_data(), _ways.duplicate(), maxi(1, roundi(hit_damage() * _archer_data().fan_damage)))
+		volley.setup(self, _archer_data(), _blow_from, _ways, maxi(1, roundi(hit_damage() * _archer_data().fan_damage)),
+				skill_size_mult())
 		get_parent().add_child(volley)
-		volley.global_position = _blow_from
 	if skill_time >= _archer_data().fan_warning + RECOVER:
 		end_skill(_archer_data().fan_cooldown)
 
