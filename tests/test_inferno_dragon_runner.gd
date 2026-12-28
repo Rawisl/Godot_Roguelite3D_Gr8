@@ -142,6 +142,10 @@ func test_air() -> void:
 	check(boss.mind.stones == 0, "A stone on the ground under it does not reach it")
 	check(await _until(func() -> bool: return boss.global_position.y > 8.0, 20.0)
 			and boss.mind.is_sight_target() and boss.mind.hit_spheres().size() == 3, "It rings high, to be aimed at by hand")
+	# It circles up there: only within the thrower's reach is there anything to lock on.
+	await _until(func() -> bool:
+		var far: float = ((boss.global_position - engines[0].global_position) * Vector3(1, 0, 1)).length()
+		return far > Catapult.MIN_RANGE + 1.0 and far < Catapult.MAX_RANGE - 1.0, 20.0)
 	PhoneInput.enabled = true
 	engines[0].aim = engines[0].global_position
 	check(boss.mind._points_at_it(engines[0]), "A phone's thrower locks on it, wherever the pack has its aim")

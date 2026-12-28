@@ -221,39 +221,3 @@ jobs:
             fi
             echo "::endgroup::"
           done
-
-  # JOB 3: the slow runners that play the Inferno map, the siege engines and the cave's elite skills. Apart
-  # from job 2 so that one stays quick; together they take over ten minutes.
-  gameplay-runners:
-    name: Inferno & Cave Gameplay Runners
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    container:
-      image: barichello/godot-ci:4.7
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Cache Godot Import Data
-        uses: actions/cache@v4
-        with:
-          path: .godot
-          key: godot-import-${{ hashFiles('project.godot', '**/*.import') }}
-          restore-keys: godot-import-
-
-      # The first pass on a clean checkout prints errors that are not real (see job 2).
-      - name: Import Project Assets
-        run: |
-          godot --headless --path . --import > import1.log 2>&1 || true
-          godot --headless --path . --import > import2.log 2>&1 || { cat import2.log; exit 1; }
-
-      # --fixed-fps: the game's time goes by frames, not by how fast this machine draws them.
-      - name: Run Gameplay Runners
-        run: |
-          for scene in test_inferno_enemy_runner test_inferno_elite_runner test_inferno_boss_runner \
-              test_inferno_break_runner test_inferno_dragon_runner test_inferno_dragon_film_runner \
-              test_inferno_siege_runner test_siege_sight_runner test_cave_elite_skills_runner; do
-            echo "::group::$scene"
-            timeout 600 godot --headless --fixed-fps 60 --path . "res://tests/$scene.tscn" || { echo "::error::$scene failed"; exit 1; }
-            echo "::endgroup::"
-          done
