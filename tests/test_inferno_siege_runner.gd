@@ -367,7 +367,7 @@ func test_cheat() -> void:
 	check(called.size() == 3, "Three called in stand by the commander (%d)" % called.size())
 	cheat._mend_engines()
 	check(director._engines.all(func(e: Catapult) -> bool:
-		return e.stage == Catapult.Stage.READY and e.stones == Catapult.OUR_STONES), "Both throwers are mended")
+		return e.stage == Catapult.Stage.READY and e.stones == e.load_size), "Both throwers are mended")
 	cheat._break_engines()
 	check(director._engines.all(func(e: Catapult) -> bool: return e.stage == Catapult.Stage.BROKEN), "And broken")
 	var rolling: int = director._wagons.size()
@@ -619,6 +619,8 @@ func test_engine_taken() -> void:
 	director._wagons.clear()
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		node.queue_free()
+	# A blow from the wave may have thrown the commander back through the gate, and the quarter holds what is inside it.
+	(hero.get(&"town_state") as TownState).reset()
 	hero.global_position = engine.global_position + Vector3(3.0, 0.1, 0.0)
 	await _seconds(4.0)
 	check(engine.stage == Catapult.Stage.READY and not engine.manned and engine.can_interact(),
@@ -630,7 +632,7 @@ func test_engine_taken() -> void:
 			input = child
 	check(not input.attack_override.is_valid(), "Before that the attack key is still the commander's")
 	await _interact()
-	check(engine.stage == Catapult.Stage.OURS and engine.manned and engine.stones == Catapult.OUR_STONES
+	check(engine.stage == Catapult.Stage.OURS and engine.manned and engine.stones == engine.load_size
 			and input.attack_override.is_valid(), "The interact key takes the arm, and the attack key with it")
 	await _interact()
 	check(engine.stage == Catapult.Stage.READY and not engine.manned and not input.attack_override.is_valid(),
@@ -650,7 +652,7 @@ func test_engine_taken() -> void:
 	check(engine._dots.visible and engine._mark.visible and engine._mark.global_position.distance_to(engine.aim) < 0.3,
 			"The arc and the mark show where the stone will land")
 	await _seconds(4.0)
-	check(engine.stones == Catapult.OUR_STONES, "It never fires by itself")
+	check(engine.stones == engine.load_size, "It never fires by itself")
 	var foe := (load("res://entities/enemy/enemy.tscn") as PackedScene).instantiate() as Enemy
 	foe.data = (load("res://levels/inferno/siege_wagon_data.tres") as EnemyData).duplicate()
 	foe.data.base_hp = 100000
@@ -662,7 +664,7 @@ func test_engine_taken() -> void:
 	await _frames(2)
 	input.register_press(&"attack")
 	input.register_press(&"attack")
-	check(engine.stones == Catapult.OUR_STONES - 1, "One press looses one stone and it reloads before the next")
+	check(engine.stones == engine.load_size - 1, "One press looses one stone and it reloads before the next")
 	await _seconds(Catapult.SWING + 1.6 + 0.3)
 	check(foe.health.hp < foe.health.max_hp, "The stone comes down on the mark")
 	var full := foe.health.max_hp
@@ -678,12 +680,14 @@ func test_engine_taken() -> void:
 	check(is_equal_approx(get_viewport().get_camera_3d().size, usual) and not engine._reach.visible,
 			"And the camera comes back to the commander")
 	input.register_press(&"attack")
-	check(engine.stones == Catapult.OUR_STONES - 1, "And it fires no more from afar")
+	check(engine.stones == engine.load_size - 1, "And it fires no more from afar")
 	hero.global_position = engine.global_position + Vector3(3.0, 0.1, 0.0)
 	await _seconds(Catapult.RELOAD)
 	check(not engine.manned, "Walking back takes nothing by itself")
 	await _interact()
-	check(engine.manned and engine.stones == Catapult.OUR_STONES - 1, "The stones left are still in it")
+	check(engine.manned and engine.stones == engine.load_size - 1, "The stones left are still in it")
+	# An early load has two: one more, or the shot below is its last.
+	engine.stones += 1
 	engine.fire()
 	engine._let_go()
 	await _seconds(Catapult.SWING + 0.1)

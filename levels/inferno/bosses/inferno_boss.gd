@@ -10,6 +10,8 @@ const STRIDE := 1.7
 const OPEN_MULT := 1.3
 ## A move it has just made is this much less likely to come again.
 const AGAIN := 0.2
+## The wait between two of its moves, as a share of its data's attack interval.
+const GAP_SHARE := 0.7
 
 ## Its moves: a boss_moves.gd script.
 @export var moves_script: GDScript
@@ -41,6 +43,10 @@ func _physics_process(delta: float) -> void:
 		_walked = 0.0
 		EventBus.sfx_requested.emit(&"inf_step_heavy", global_position, -1)
 		InfernoFx.dust(get_parent(), global_position, 1.0, 5)
+
+
+func _get_attack_interval() -> float:
+	return super() * GAP_SHARE
 
 
 func _tick_cooldowns(delta: float) -> void:

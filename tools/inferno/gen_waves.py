@@ -46,14 +46,16 @@ WAVES = {
     6: {"ember_wasp": 2, "ash_wolf": 3, "cinder_spider": 7, "fire_slime": 8},
     7: {"ember_wasp": 4, "cinder_beetle": 3, "cinder_spider": 7, "fire_slime": 6},
     # Claws and spores: the spore fiend (8), the crab (9).
-    8: {"spore_fiend": 3, "ash_wolf": 4, "cinder_spider": 6, "fire_slime": 7},
-    9: {"magma_crab": 3, "spore_fiend": 3, "cinder_spider": 7, "fire_slime": 7},
+    # The middle waves lean on the heavier monsters, with flyers over the line, so the run does not sag before
+    # the champions. A wave is already as many bodies as it may send, so weight is what there is to add.
+    8: {"spore_fiend": 4, "ember_wasp": 3, "ash_wolf": 5, "cinder_spider": 4, "fire_slime": 4},
+    9: {"magma_crab": 4, "spore_fiend": 3, "ash_wolf": 4, "cinder_spider": 5, "fire_slime": 4},
     # The furnace: the fire that feeds its own (10), the golem's fists (12).
-    10: {"flame_elemental": 1, "magma_crab": 3, "ash_wolf": 4, "fire_slime": 9},
-    11: {"flame_elemental": 2, "magma_crab": 2, "cinder_beetle": 3, "cinder_spider": 9},
-    12: {"ember_golem": 3, "spore_fiend": 3, "cinder_spider": 7, "fire_slime": 7},
+    10: {"flame_elemental": 1, "magma_crab": 3, "ember_wasp": 3, "ash_wolf": 5, "fire_slime": 8},
+    11: {"flame_elemental": 2, "magma_crab": 2, "cinder_beetle": 3, "ash_wolf": 5, "cinder_spider": 8},
+    12: {"ember_golem": 4, "spore_fiend": 3, "ember_wasp": 4, "cinder_spider": 5, "fire_slime": 4},
     # The champions: the one that swells on the dead (13), the one that splits the ground (14).
-    13: {"crimson_elemental": 1, "ember_golem": 3, "ash_wolf": 5, "fire_slime": 9},
+    13: {"crimson_elemental": 1, "ember_golem": 4, "ember_wasp": 3, "ash_wolf": 5, "fire_slime": 7},
     14: {"fire_golem": 2, "crimson_elemental": 2, "cinder_spider": 8, "fire_slime": 8},
     15: {"fire_golem": 2, "flame_elemental": 2, "magma_crab": 2, "ash_wolf": 5, "cinder_spider": 6},
     # The field they lost: the duel in the ring of fire (16), the stone only the throwers split (17).

@@ -34,7 +34,10 @@ const KEEP_FROM := 0.25
 ## How near the commander must be to take the arm, and to keep it.
 const USE_RADIUS := 4.5
 const INTERACT := &"interact"
+## Stones one of our throwers is mended with: a full load only for the last waves, so the earlier ones are spent with care.
 const OUR_STONES := 3
+const EARLY_STONES := 2
+const FULL_LOAD_FROM := 13
 ## Game seconds between two stones of ours.
 const RELOAD := 1.6
 ## Seconds between two looks for the thickest knot of the enemy, a phone's aim: the search weighs
@@ -86,6 +89,8 @@ var wave := 1
 ## The sappers' work, 0 to 1.
 var progress := 0.0
 var stones := 0
+## Stones it was last mended with.
+var load_size := OUR_STONES
 ## Stones loosed by hand that have not come down yet.
 var _in_air := 0
 ## The commander has the arm and is aiming.
@@ -189,7 +194,8 @@ func give_up() -> void:
 func _mend() -> void:
 	_sound(&"siege_mended")
 	stage = Stage.READY
-	stones = OUR_STONES
+	load_size = OUR_STONES if wave >= FULL_LOAD_FROM else EARLY_STONES
+	stones = load_size
 	_mend_left = 0.0
 	_loaded.visible = true
 	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color(0.55, 0.8, 1.0), 30, 5.0, 0.16)
@@ -266,7 +272,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if manned:
 		_let_go()
 		return
-	var first := stones == OUR_STONES
+	var first := stones == load_size
 	stage = Stage.OURS
 	_sound(&"siege_take")
 	_man(_hero_at_it())

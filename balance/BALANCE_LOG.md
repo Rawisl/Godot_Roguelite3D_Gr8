@@ -1333,3 +1333,58 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 - Chờ trước boss giữ 5 giây (`cycle_boss_warning`).
 - Màn 4 thêm một phần thử thách nữa nên có thể khó hơn mức đã cân. Chưa chơi thử.
+
+## 2026-12-29: chỉnh sau lượt chơi thử map 2 và 3
+
+### Lý do
+- Boss map 2 quá trâu; boss hang còn có giáp ẩn.
+- Quái nhỏ Inferno đánh giống nhau và đi bộ là né được; golem và boss chưa nguy hiểm.
+- Giữa game Inferno chưa kịch tính; trận rồng hơi đông; máy bắn đá còn dư dả lúc đầu.
+- Cổng thành khoá 5 giây không báo gì nên trông như lỗi.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hệ số máu boss map 2 từ wave 6 | `data/config/game_modes/cave.tres`, `boss_hp_scale` | 0.733 … 3.912 | 0.69 … 1.667 |
+| Khoá cổng sau khi ra | `autoload/game_config.gd`, `town_gate_cooldown` | 5 giây | 1 giây |
+| Slime lửa bắt đầu hợp | `levels/inferno/enemies/slime.gd`, `SHY` | 9 giây | 7,5 giây |
+| Đạn máy bắn đá tới wave 12 | `levels/inferno/siege_catapult.gd` | 3 | 2 (wave 13 trở đi vẫn 3) |
+| Slime đánh thường | `data/enemies/fire_slime.tres` | hình quạt, tầm 1,4 | vòng tròn tầm 1,4, để lại vũng cháy nhỏ |
+| Nhện đánh thường | `data/enemies/cinder_spider.tres` | sát thương 6 | 7, phóng 1,6 m theo cung 50° |
+| Bọ đánh thường | `data/enemies/cinder_beetle.tres` | sát thương 8 | 10, bước 0,8 m, quét 180°, hất lùi 5 |
+| Nấm đánh thường | `data/enemies/spore_fiend.tres` | hình quạt, tầm 1,5 | vòng tròn tầm 1,5, để lại đám bào tử làm chậm |
+| Đòn golem | `levels/inferno/enemies/*golem.gd` | đi bộ né được | khoá muộn, đón đầu, rộng hơn: phải dash |
+| Nhịp 5 boss mặt đất | `levels/inferno/bosses/boss_moves.gd`, `PACE` | 1,0 | 1,2, xoay đón đầu 0,3 giây |
+| Nghỉ giữa hai chiêu boss | `levels/inferno/bosses/inferno_boss.gd`, `GAP_SHARE` | 1,0 | 0,7 |
+| Máu quái wave 8–13 | `tools/inferno/gen_waves.py` | | tăng 15–33% (cùng số con) |
+| Quái phụ trận rồng | `dragon_fight_moves.gd` | tối đa 5, mỗi 7 giây | tối đa 4, mỗi 9 giây |
+
+- Chưa chơi thử bằng tay. Các số né đòn tính theo tốc độ đi 6 m/s, dash 4 m.
+
+## 2026-12-29: Cửu Vĩ, giữa game map 2 và chiêu gọi của hai boss hang
+
+### Lý do
+- Cửu Vĩ gây sát thương một mục tiêu khoảng 2,3 lần các chiêu S tự đánh khác.
+- Map 2 còn dễ ở giữa game, tới khoảng 2/3 map mới bắt đầu ép.
+- Kén của Chủ Tế và tinh thể của Tinh Thạch quay lại quá nhanh, trong khi hai boss vốn nhiều máu.
+
+### Số đo (`tests/dps_bench.tscn`, chỉ huy cấp 20, phần sát thương ngoài đòn kiếm)
+| Chiêu S | 1 mục tiêu | 5 quân chụm lại |
+| --- | --- | --- |
+| Cửu Vĩ (trước khi sửa) | 44,6 | 135 |
+| Nhật Thực / Thiên Liệt / Đèn Hồn / Tinh Đồ | 19 / 26 / 15 / 18 | 107 / 136 / 79 / 90 |
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Cửu Vĩ, sát thương mỗi quả cầu | `balance.xlsx` (`skills`), `TARGET_SHARE` 2,0 thành 1,3 | 52 | 34 |
+| Quân map 2, wave 6, 7, 9-12 | `tools/cave/gen_waves.py` | | đổi bớt thợ mỏ lấy quân nặng |
+| Máu quái thường map 2, wave 6-12 | `cave.tres`, `unit_hp_by_wave` (mới) | 1,0 | 1,1 (boss và gold không đổi) |
+| Hồi chiêu gọi kén (tính từ lúc hết kén) | `cave_priest_boss_data.gd`, `call_cooldown` | 18 giây | 26 giây |
+| Hồi chiêu cắm tinh thể (tính từ lúc hết tinh thể) | `cave_crystal_boss_data.gd`, `plant_cooldown` | 16 giây | 24 giây |
+| Đòn thường slime, nhện, bọ, nấm (map 3) | `levels/inferno/enemies/` | cộng cả tầm đón đầu, tới khoảng 6 m | bỏ đón đầu; slime và nấm vòng tròn khoảng 2,3 m, nhện 3,6 m, bọ 2,8 m |
+
+- `gen_waves.py` của map 2 giờ giữ hệ số máu và sát thương riêng của nó; trước đây chạy lại sẽ chép hệ số campaign đã làm mềm.
+- Danh vọng thắng map 2 (4 boss) lên khoảng 251; `tests/cheat_profile.gd` cập nhật theo.
+- Chưa chơi thử.
+

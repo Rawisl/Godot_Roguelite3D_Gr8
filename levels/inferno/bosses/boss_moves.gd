@@ -5,6 +5,11 @@ extends "res://levels/inferno/bosses/boss_stage.gd"
 ## Harm is written as there, in percent of the commander's health as a share of FULL_BLOW; what it costs
 ## in a run goes by the boss's base_damage and the wave.
 
+## How much faster than written these bosses fight: their warnings are that much shorter.
+const PACE := 1.2
+## Seconds of the commander's run a move turns ahead by, and the fastest run it allows for.
+const LEAD := 0.3
+const LEAD_SPEED := 7.0
 ## A blow of this many percent deals the boss's plain damage (EnemyData.base_damage).
 const FULL_BLOW := 30.0
 ## Seconds the effects of a move burn on after it.
@@ -23,7 +28,7 @@ var running := false
 ## Spent after a big move: blows on it cost it more (inferno_boss.gd).
 var open := false
 ## Everything of its fight goes this much faster.
-var tempo := 1.0
+var tempo := PACE
 
 var _fires: Array[Dictionary] = []
 var _burn_left := 0.0
@@ -190,6 +195,10 @@ func _aim_until(till: float, rate := 5.0) -> bool:
 		var at := target if target != null and is_instance_valid(target) and not boss._is_hero(target) else _hero
 		if at != null and is_instance_valid(at):
 			var way := (at.global_position - _here()) * Vector3(1, 0, 1)
+			# It turns to where the commander is running to, so running on does not carry them out of the blow.
+			var runner := at as CharacterBody3D
+			if at == _hero and runner != null:
+				way += Vector3(runner.velocity.x, 0.0, runner.velocity.z).limit_length(LEAD_SPEED) * LEAD
 			if way.length() > 0.3:
 				boss.rotation.y = rotate_toward(boss.rotation.y, atan2(way.x, way.z), rate * _step)
 		if not await _next():

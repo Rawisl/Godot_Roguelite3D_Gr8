@@ -7,7 +7,7 @@ const KNIGHTS: Array[PackedScene] = [
 	preload("res://levels/inferno/bosses/units/hon_khien.tscn"),
 	preload("res://levels/inferno/bosses/units/hon_kiem.tscn"),
 ]
-const RAGE_TEMPO := 1.25
+const RAGE_TEMPO := 1.15
 const WIND := 1.1
 
 var called := false
@@ -182,7 +182,7 @@ func _co_tan() -> void:
 
 
 func _look_raging() -> void:
-	tempo = RAGE_TEMPO
+	tempo = PACE * RAGE_TEMPO
 	if _worn.is_empty():
 		_light_head()
 	_bareheaded = true

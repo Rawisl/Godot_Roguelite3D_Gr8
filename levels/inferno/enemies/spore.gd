@@ -5,6 +5,10 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## An elite's gob bounces: it bursts again further along the way it flew.
 
 const Goo := preload("res://levels/inferno/enemies/spore_goo.gd")
+const Cloud := preload("res://levels/inferno/enemies/spore_cloud.gd")
+## Its plain blow: it bursts all round and the spores hang there.
+const CLOUD := 1.7
+const CLOUD_HANGS := 3.0
 const SPIT := 1.3
 ## Seconds into the spit at which the gob leaves.
 const RELEASE := 0.8
@@ -26,6 +30,13 @@ const SAP := Color(1.0, 0.9, 0.48)
 
 var _target := Vector3.ZERO
 var _spat := false
+
+
+func _execute_melee_strike() -> void:
+	var at_hero := _is_hero(current_target)
+	super()
+	if at_hero:
+		Cloud.hang(holder(), global_position, CLOUD, CLOUD_HANGS, self)
 
 
 func _try_skill() -> void:

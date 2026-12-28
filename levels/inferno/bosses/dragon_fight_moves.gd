@@ -33,8 +33,8 @@ const HELPERS: Array[PackedScene] = [
 	preload("res://levels/inferno/enemies/units/ash_wolf.tscn"),
 	preload("res://levels/inferno/enemies/units/fire_slime.tscn"),
 ]
-const HELPERS_MOST := 5
-const HELPERS_EVERY := 7.0
+const HELPERS_MOST := 4
+const HELPERS_EVERY := 9.0
 ## The field it may dive over, as (x, z).
 const FIELD := Rect2(-14.0, -23.0, 56.0, 46.0)
 ## With nobody to fight for this long it goes for the gate: where it stands to burn it, what of the wall

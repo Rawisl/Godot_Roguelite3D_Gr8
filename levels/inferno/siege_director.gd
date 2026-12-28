@@ -260,7 +260,6 @@ func _drop_circle(entry: Dictionary) -> void:
 func _set_off(wagon: WagonScript) -> void:
 	_park(wagon, false)
 	EventBus.enemy_spawned.emit(wagon)
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.wagon", {})
 
 
 func _on_docked(wagon: WagonScript) -> void:

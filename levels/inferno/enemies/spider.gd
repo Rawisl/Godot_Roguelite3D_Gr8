@@ -12,6 +12,8 @@ const FLANK := 2.6
 ## Seconds held on one side, then seconds left to bite as any unit.
 const HOLD := 2.6
 const FREE := 1.8
+## Its plain blow: it darts this far along a narrow line.
+const POUNCE := 1.6
 
 var mate: Node
 var side := 1.0
@@ -19,6 +21,15 @@ var _clock := 0.0
 var _check := 0.0
 ## The web under a lone elite.
 var _mat: Node3D
+
+
+func _ready() -> void:
+	super()
+	leads = true
+
+
+func _attack_lunge() -> float:
+	return POUNCE if super() > 0.0 else 0.0
 
 
 func _update_state(delta: float) -> void:

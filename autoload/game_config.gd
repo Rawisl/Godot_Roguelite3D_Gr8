@@ -413,7 +413,7 @@ extends Node
 
 @export_group("Town Gate")
 ## Game seconds the gate stays shut each time the commander has gone out of the quarter.
-@export var town_gate_cooldown: float = 5.0
+@export var town_gate_cooldown: float = 1.0
 
 @export_group("Town Shop")
 @export var potion_price: int = 200

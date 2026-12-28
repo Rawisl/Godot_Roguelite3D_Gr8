@@ -15,7 +15,7 @@ const Web := preload("res://levels/inferno/enemies/spider_web.gd")
 const TESTS: Array[String] = ["slime", "spider", "beetle", "wall", "wasp", "wolf", "spore", "crab", "ember_golem",
 		"crimson", "flame", "fire_golem", "lava", "basalt", "blows", "elite_spider", "elite_wasp", "elite_wolf",
 		"elite_slime", "elite_beetle", "elite_spore", "elite_crab", "elite_ember", "elite_crimson", "elite_flame",
-		"elite_furnace", "elite_lava", "elite_basalt",
+		"elite_furnace", "elite_lava", "elite_basalt", "golem_reach", "plain_blows",
 		"bench", "elite_bench"]
 
 var passes := 0
@@ -748,6 +748,46 @@ func test_elite_basalt() -> void:
 	await _hold_at(golem.global_position + Vector3(sin(golem.rotation.y), 0, cos(golem.rotation.y)) * golem.SHARDS_AT, 0.6)
 	check(_with_script(Pool).size() == golem.SHARDS, "Split, its hide lands burning all round (%d)" % _with_script(Pool).size())
 	check(hero.health.hp < hero.health.max_hp, "And hits whoever is under it")
+
+
+## Every golem's aimed blow still lands on a commander that answers the warning by walking: only a dash gets out.
+func test_golem_reach() -> void:
+	for row: Array in [["ember_golem", 2.0, &"wind"], ["fire_golem", 4.0, &"slam"], ["basalt_golem", 2.0, &"leap"],
+			["basalt_golem", 2.5, &"curl"]]:
+		for side: float in [1.0, -1.0]:
+			await _field()
+			var golem := _put(row[0], Vector3(row[1], 0, 0))
+			var skill: StringName = row[2]
+			var warned: bool = await _until(func() -> bool: return golem.skill == skill and not golem._warnings.is_empty(), 20.0)
+			hero.health.max_hp = 100000
+			hero.health.hp = 100000
+			var to := golem.global_position - hero.global_position
+			var across := Vector3(-to.z, 0.0, to.x).normalized() * side
+			await _seconds(golem.REACTION)
+			var at := hero.global_position
+			var hurt := false
+			for i in Engine.physics_ticks_per_second:
+				at += across * 6.0 / Engine.physics_ticks_per_second
+				hero.global_position = Vector3(at.x, hero.global_position.y, at.z)
+				await _frames(1)
+				hurt = hurt or hero.health.hp < 100000
+			check(warned and hurt, "%s's %s catches a commander walking %s" % [row[0], skill, "left" if side > 0.0 else "right"])
+
+
+## The four small demons each strike their own way, and each of those ways reaches the commander from where it walks up.
+func test_plain_blows() -> void:
+	var leaves := {"fire_slime": "lava_pool.gd", "cinder_spider": "", "cinder_beetle": "", "spore_fiend": "spore_cloud.gd"}
+	for id: String in leaves:
+		await _field()
+		var unit := _put(id, Vector3(2, 0, 0))
+		unit.skill_cooldown = 60.0
+		unit.apply_commander_taunt(hero, 60.0)
+		hero.health.max_hp = 100000
+		hero.health.hp = 100000
+		check(await _until(func() -> bool: return hero.health.hp < 100000, 12.0), "%s's plain blow lands" % id)
+		if leaves[id] != "":
+			var left := load("res://levels/inferno/enemies/%s" % leaves[id]) as Script
+			check(_with_script(left).size() >= 1, "%s's blow leaves the ground dangerous" % id)
 
 
 func _hold_at(at: Vector3, seconds: float) -> void:

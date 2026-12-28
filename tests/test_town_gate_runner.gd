@@ -26,6 +26,9 @@ func _ready() -> void:
 	_area = TownArea.find(get_tree())
 	_gate = _area.gate
 	await _frames(5)
+	assert_true(is_equal_approx(GameConfig.town_gate_cooldown, 1.0), "the cooldown is 1 second")
+	# A longer wait for the cases below, so the shut gate can be seen after the walk out.
+	GameConfig.town_gate_cooldown = 5.0
 	await test_walk_in_and_out()
 	await test_held_keys()
 	await test_cooldown()
@@ -184,7 +187,6 @@ func test_cooldown() -> void:
 		assert_true(not _gate.is_barred() and town.gate_refusal() == TownState.REASON_NONE, "then it opens")
 		await _walk_to(INSIDE)
 		assert_true(town.in_town, "and lets the commander in again")
-	assert_true(is_equal_approx(GameConfig.town_gate_cooldown, 5.0), "the cooldown is 5 seconds")
 	await _walk_to(OUTSIDE)
 	var frames := 0
 	while town.reopen_left > 0.0 and frames < 600:

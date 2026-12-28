@@ -11,11 +11,15 @@ const MAX_LEVEL := 4
 const SIZES: Array[float] = [1.0, 1.35, 1.65, 1.95]
 ## Seconds a new one marches, counted from when it has left the spawn, before it looks for company:
 ## long enough to be fought on its own.
-const SHY := 9.0
+const SHY := 7.5
 ## Seconds after swallowing one before it looks again, so four never pile up in one go.
 const DIGEST := 7.0
 ## Seconds it goes after one partner before giving up: something stands between them.
 const PATIENCE := 4.0
+## Its plain blow: a slap all round it that leaves a small patch of floor burning.
+const PUDDLE := 0.9
+const PUDDLE_BURNS := 1.2
+const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 
 var level := 1
 ## The slime diving into this one, if any.
@@ -32,6 +36,14 @@ func _update_state(delta: float) -> void:
 		_age += delta
 		_full = maxf(0.0, _full - delta)
 	super(delta)
+
+
+func _execute_melee_strike() -> void:
+	var at_hero := _is_hero(current_target)
+	super()
+	if at_hero:
+		Fx.ring(holder(), global_position, data.attack_range + 0.4)
+		Pool.pour(holder(), global_position, PUDDLE * SIZES[level - 1], PUDDLE_BURNS, self)
 
 
 ## Old enough, and not busy with the last one, to merge: neither diving nor being dived into before.

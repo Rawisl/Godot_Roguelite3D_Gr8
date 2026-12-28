@@ -21,11 +21,15 @@ const STRIDE := 1.5
 ## until then Battle Cry does not take it back.
 const CALLED_NEAR := 2.5
 const CALL_LASTS := 4.0
+## Seconds a player takes to answer a warning.
+const REACTION := 0.25
 
 var _walked := 0.0
 var _called_to := Vector3.ZERO
 var _called_left := 0.0
 var _answering := false
+## Its plain blow is aimed where a running commander is about to be. The blow reaches no further for it.
+var leads := false
 
 
 func _ready() -> void:
@@ -80,6 +84,12 @@ func answer_howl(spot: Vector3) -> bool:
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	if _called_left <= 0.0:
 		super(commander_node, duration)
+
+
+func _send_swing_telegraph(windup: float) -> void:
+	if leads and _is_hero(current_target):
+		face(lead_hero())
+	super(windup)
 
 
 func _execute_melee_strike() -> void:
@@ -147,6 +157,16 @@ func ahead(metres: float, height := 0.0) -> Vector3:
 
 func hero() -> Node3D:
 	return _get_valid_commander()
+
+
+## Where the commander will have walked to before a warning given now can be answered. A blow locked there, wider than
+## they can walk in the time it leaves, is escaped only by a dash.
+func lead_hero() -> Vector3:
+	var prey := hero() as CharacterBody3D
+	if prey == null:
+		return ahead(4.0)
+	var walk: float = prey.call(&"get_move_speed") if prey.has_method(&"get_move_speed") else 6.0
+	return prey.global_position + Vector3(prey.velocity.x, 0.0, prey.velocity.z).limit_length(walk) * REACTION
 
 
 func fortress() -> Node3D:

@@ -2506,7 +2506,6 @@ hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
 enemy.inferno_wagon,Xe chở quân
 enemy.inferno_catapult,Máy bắn đá
-inferno.event.wagon,Xe chở quân đang tới! Phá trước khi nó chạm cổng.
 inferno.event.wagon_gate,Xe đã tới cổng! Nó húc liên tục đến khi bị phá.
 inferno.wagon.ramming,HÚC CỔNG sau %d giây
 inferno.event.catapult,Quỷ cử công binh tới máy bắn đá!

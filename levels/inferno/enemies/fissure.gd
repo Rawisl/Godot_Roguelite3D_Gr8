@@ -22,14 +22,20 @@ var _opened := 0
 var _age := 0.0
 var _tick := 0.0
 var _wall_blow := 0
+## Metres to each side it hurts, and seconds it burns.
+var _half := HALF
+var _burns := BURNS
 ## Shared by the branches of one crack, so ground where two meet hurts once: struck, and the frame of the
 ## last burn.
 var _kin := {"struck": false, "burned": -1}
 
 
 ## wall_blow hurts the fortress once if the crack reaches it.
-static func open(holder: Node, from: Vector3, way: Vector3, length: float, thrower: Enemy, wall_blow: int) -> Node3D:
+static func open(holder: Node, from: Vector3, way: Vector3, length: float, thrower: Enemy, wall_blow: int,
+		half := HALF, burns := BURNS) -> Node3D:
 	var crack: Node3D = new()
+	crack._half = half
+	crack._burns = burns
 	crack._thrower = thrower
 	crack._damage = thrower.hit_damage()
 	crack._type = thrower.data.damage_type
@@ -58,17 +64,21 @@ func _ready() -> void:
 		var a := _points[i]
 		var b := _points[i + 1]
 		var narrow := 1.0 - 0.6 * float(i) / float(_points.size())
+		# A wide crack is drawn wide, with a sheet of fire along each side as well as the middle.
+		var wide := _half / HALF
 		for layer: Array in [[lips, 0.62, 0.05], [melt, 0.34, 0.07], [heart, 0.13, 0.09]]:
-			Fx.Cave._mesh(piece, _strip(a, b, layer[1] * narrow, layer[2]), layer[0])
+			Fx.Cave._mesh(piece, _strip(a, b, layer[1] * narrow * wide, layer[2]), layer[0])
 		var flame := ShaderMaterial.new()
 		flame.shader = Fx.FLAMES
 		flame.set_shader_parameter(&"tongues", 4.0)
 		flame.set_shader_parameter(&"fade", 1.0)
 		var sheet := QuadMesh.new()
 		sheet.size = Vector2(a.distance_to(b) * 1.25, 1.0 * narrow + 0.2)
-		var fire := Fx.Cave._mesh(piece, sheet, flame)
-		fire.global_position = (a + b) * 0.5 + Vector3.UP * sheet.size.y * 0.5
-		fire.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
+		var across := (b - a).cross(Vector3.UP).normalized() * _half * 0.6
+		for lane: float in ([-1.0, 0.0, 1.0] if wide > 1.5 else [0.0]):
+			var fire := Fx.Cave._mesh(piece, sheet, flame)
+			fire.global_position = (a + b) * 0.5 + across * lane + Vector3.UP * sheet.size.y * 0.5
+			fire.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 		_flames.append(flame)
 		piece.visible = false
 		_pieces.append(piece)
@@ -100,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		if _kin.burned != Engine.get_physics_frames() and _on_it(0, _opened):
 			_kin.burned = Engine.get_physics_frames()
 			_hurt(BURN_MULT, 0.0)
-	var left := RUN + BURNS - _age
+	var left := RUN + _burns - _age
 	if left < 0.8:
 		for flame in _flames:
 			flame.set_shader_parameter(&"fade", clampf(left / 0.8, 0.0, 1.0))
@@ -136,7 +146,7 @@ func _on_it(first: int, last: int) -> bool:
 	for i in range(first, last):
 		var a := Vector2(_points[i].x, _points[i].z)
 		var b := Vector2(_points[i + 1].x, _points[i + 1].z)
-		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) <= HALF:
+		if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) <= _half:
 			return true
 	return false
 

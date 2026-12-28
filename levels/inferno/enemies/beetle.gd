@@ -16,10 +16,21 @@ const BLOW_ON_WALL := 3.0
 const TRAIL_EVERY := 1.3
 const TRAIL_WIDE := 0.8
 const TRAIL_BURNS := 3.0
+## Its plain blow: a step in and a wide toss of the horn that flings the commander off.
+const GORE_STEP := 0.8
 
 var ball: Node
 var _rolled := 0.0
 var _last_pool := Vector3.INF
+
+
+func _ready() -> void:
+	super()
+	leads = true
+
+
+func _attack_lunge() -> float:
+	return GORE_STEP if super() > 0.0 else 0.0
 
 
 ## Never picked to work a stone thrower (siege_director): its ball would take it away.

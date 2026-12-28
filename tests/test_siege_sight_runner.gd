@@ -149,7 +149,7 @@ func test_winch() -> void:
 	check(sight._hud.says() == &"inferno.sight.hold" and not sight._arc.visible,
 			"The sight first says to hold the button")
 	await _tap(&"attack")
-	check(engine.stones == Catapult.OUR_STONES, "A click too short spends no stone")
+	check(engine.stones == engine.load_size, "A click too short spends no stone")
 	_press(&"attack", true)
 	await _frames(int(sight.settings.draw_seconds * 60.0) + 10)
 	check(is_equal_approx(sight.drawn, 1.0), "Held, the winch draws full")
@@ -159,7 +159,7 @@ func test_winch() -> void:
 	mark.global_position = Ballistics.point(sight.muzzle(), sight.velocity(1.0), sight.settings.gravity, 0.4)
 	_press(&"attack", false)
 	await _frames(2)
-	check(engine.stones == Catapult.OUR_STONES - 1 and get_tree().get_nodes_in_group(Bolt.GROUP).size() == 1,
+	check(engine.stones == engine.load_size - 1 and get_tree().get_nodes_in_group(Bolt.GROUP).size() == 1,
 			"Let go, a stone leaves")
 	await _until(func() -> bool: return get_tree().get_nodes_in_group(Bolt.GROUP).is_empty(), 4.0)
 	check(mark.taken == 1, "It meets what is in its way, once")
@@ -170,7 +170,7 @@ func test_winch() -> void:
 	_press(&"attack", false)
 	await _frames(2)
 	await _until(func() -> bool: return get_tree().get_nodes_in_group(Bolt.GROUP).is_empty(), 5.0)
-	check(mark.taken == 1 and engine.stones == Catapult.OUR_STONES - 2, "Loosed wide, it comes down on the ground")
+	check(mark.taken == 1 and engine.stones == engine.load_size - 2, "Loosed wide, it comes down on the ground")
 
 
 func _check_given_back(what: String) -> void:

@@ -7,6 +7,8 @@ const SLIME := preload("res://levels/inferno/enemies/units/fire_slime.tscn")
 const FULL := 3
 ## How near a coal the commander has to be to put it out.
 const SNUFF := 1.3
+## Metres round the spot its two fists come down on.
+const NEN_RADIUS := 2.6
 const LAYERS := 3
 const LAYER_SLOW := 0.15
 const LAYER_LASTS := 5.0
@@ -78,12 +80,12 @@ func _nen() -> void:
 	_boss_play("nen")
 	if not await _aim_until(0.45, 6.0):
 		return
-	var at := _spot(0, 1.9)
-	_warn_ring(at, 1.9, 0.61)
+	var at := _spot(0, 2.2)
+	_warn_ring(at, NEN_RADIUS, 0.61)
 	if not await _until(1.06):
 		return
-	_crash(at, 1.9)
-	_strike_ring(at, 1.9, 22, 4.0)
+	_crash(at, NEN_RADIUS)
+	_strike_ring(at, NEN_RADIUS, 22, 4.0)
 	await _until(1.9)
 
 
@@ -200,12 +202,12 @@ func _nung_dat() -> void:
 	push = Vector3.ZERO
 	from = _time
 	_boss_play("nen")
-	var at := _spot(0, 1.9)
-	_warn_ring(at, 1.9, 1.06)
+	var at := _spot(0, 2.2)
+	_warn_ring(at, NEN_RADIUS, 1.06)
 	if not await _until(from + 1.06):
 		return
-	_crash(at, 1.9)
-	_strike_ring(at, 1.9, 35, 5.0)
+	_crash(at, NEN_RADIUS)
+	_strike_ring(at, NEN_RADIUS, 35, 5.0)
 	await _until(from + 1.9)
 
 

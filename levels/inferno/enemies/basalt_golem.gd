@@ -20,8 +20,10 @@ const SLAM_RADIUS := 1.8
 
 const CURL := 0.9
 ## Seconds into the curl at which the line of the roll is set.
-const AIMED := 0.4
-const ROLL_SPEED := 11.0
+const AIMED := 0.6
+const ROLL_SPEED := 14.0
+## Metres round the rolling boulder it runs the commander over.
+const ROLL_HIT := 2.4
 const ROLL_PAST := 3.0
 const ROLL_MULT := 1.3
 const UNCURL := 0.9
@@ -30,7 +32,9 @@ const LEAP := 1.6
 const TAKE_OFF := 0.45
 const LAND := 0.88
 const LEAP_HEIGHT := 2.4
-const LEAP_RADIUS := 2.8
+const LEAP_RADIUS := 3.0
+## Seconds into the leap at which the landing spot is locked.
+const LEAP_LOCK := 0.3
 const LEAP_MULT := 1.5
 
 const STORM := 3.0
@@ -41,6 +45,9 @@ const STORM_TICK := 0.45
 const STORM_MULT := 0.45
 const FLIGHT := 0.8
 const SPLASH := 1.3
+## The stones flung at the commander as a storm ends land wider and sooner than the plates it sheds.
+const FLING_SPLASH := 2.0
+const FLING_FLIGHT := 0.65
 ## The plates an elite sheds as it splits, and how far off they land.
 const SHARDS := 6
 const SHARDS_AT := 3.8
@@ -179,13 +186,17 @@ func _start_roll(prey: Node3D) -> void:
 func _start_leap(prey: Node3D) -> void:
 	start_skill(&"leap")
 	face(prey.global_position)
-	var away := prey.global_position - global_position
-	away.y = 0.0
-	_spot = global_position + away - away.limit_length(0.8)
+	_aim_leap(prey.global_position)
 	_hit = false
 	play_timed(&"leap", LEAP)
 	sfx(&"inf_golem_wind")
-	warn_circle(&"inf_leap", _spot, LEAP_RADIUS, LAND)
+
+
+## It comes down just short of at, so that its arms land on it.
+func _aim_leap(at: Vector3) -> void:
+	var away := at - global_position
+	away.y = 0.0
+	_spot = global_position + away - away.limit_length(0.8)
 
 
 func _start_storm() -> void:
@@ -220,10 +231,12 @@ func _tick_curl() -> void:
 	if skill_time < AIMED and prey != null:
 		face(prey.global_position)
 	elif _warnings.is_empty():
+		if prey != null:
+			face(lead_hero())
 		_way = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 		var far := (flat_distance(prey.global_position) if prey != null else 5.0) + ROLL_PAST
 		_length = clear_run(_way, far)[0]
-		warn_line(&"inf_roll", _way, _length, 2.6, CURL - AIMED)
+		warn_line(&"inf_roll", _way, _length, ROLL_HIT * 2.0, CURL - AIMED)
 	if skill_time >= CURL:
 		_warnings.clear()
 		_rolled = 0.0
@@ -245,7 +258,7 @@ func _tick_roll(delta: float) -> void:
 		Fx.dust(holder(), global_position, 1.2, 5)
 		Fx.rocks(holder(), global_position + Vector3.UP * 0.3, 2, 1.4, 0.2, global_position.y, 0.45)
 	if not _hit:
-		_hit = strike_hero(global_position + _way * 0.8, 1.7, ROLL_MULT, 3.5)
+		_hit = strike_hero(global_position + _way * 0.8, ROLL_HIT, ROLL_MULT, 3.5)
 	var bumped := false
 	for i in get_slide_collision_count():
 		var bump := get_slide_collision(i)
@@ -264,6 +277,11 @@ func _tick_roll(delta: float) -> void:
 
 
 func _tick_leap(delta: float) -> void:
+	if skill_time >= LEAP_LOCK and skill_time < LAND and _warnings.is_empty():
+		if hero() != null:
+			_aim_leap(lead_hero())
+			face(_spot)
+		warn_circle(&"inf_leap", _spot, LEAP_RADIUS, LAND - LEAP_LOCK)
 	if skill_time >= TAKE_OFF and skill_time < LAND:
 		glide_to(_spot, LAND - skill_time, delta)
 		set_model_height(LEAP_HEIGHT * sin(PI * (skill_time - TAKE_OFF) / (LAND - TAKE_OFF)))
@@ -323,21 +341,20 @@ func _stones() -> Node3D:
 
 ## The storm ends with its stones thrown round the commander.
 func _fling() -> void:
-	var prey := hero()
-	var centre := prey.global_position if prey != null else ahead(4.0)
+	var centre := lead_hero()
 	centre.y = global_position.y
 	sfx(&"inf_golem_fling")
 	var first := randf() * TAU
 	for i in 4:
 		var turn := first + TAU * i / 3.0
 		var spot := centre + (Vector3.ZERO if i == 3 else Vector3(cos(turn), 0.0, sin(turn)) * 3.0)
-		warn_circle(&"inf_fling", spot, SPLASH, FLIGHT)
-		_throw_stone(spot)
+		warn_circle(&"inf_fling", spot, FLING_SPLASH, FLING_FLIGHT)
+		_throw_stone(spot, FLING_SPLASH, FLING_FLIGHT)
 	# They fly on their own now: nothing for a stun to call back.
 	_warnings.clear()
 
 
-func _throw_stone(spot: Vector3) -> void:
+func _throw_stone(spot: Vector3, splash := SPLASH, flight := FLIGHT) -> void:
 	var from := global_position + Vector3.UP * 2.6
 	var stone := Fx.Cave._root(holder(), from)
 	var rock := Fx.Cave._mesh(stone, Fx.rock_mesh(), Fx.stone_material())
@@ -351,14 +368,14 @@ func _throw_stone(spot: Vector3) -> void:
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(u: float) -> void:
 		stone.global_position = from.lerp(spot, u) + Vector3.UP * 3.0 * 4.0 * u * (1.0 - u)
-		rock.rotation = Vector3(u * 9.0, u * 4.0, 0.0), 0.0, 1.0, FLIGHT)
+		rock.rotation = Vector3(u * 9.0, u * 4.0, 0.0), 0.0, 1.0, flight)
 	tween.tween_callback(func() -> void:
-		Fx.blast(parent, spot, SPLASH)
+		Fx.blast(parent, spot, splash)
 		if is_instance_valid(thrower):
 			thrower.sfx(&"inf_golem_land", spot)
 			if not thrower.is_dead:
-				thrower.strike_hero(spot, SPLASH, 0.8, 1.0)
-				Pool.pour(parent, spot, SPLASH * 0.85, 2.5, thrower)
+				thrower.strike_hero(spot, splash, 0.8, 1.0)
+				Pool.pour(parent, spot, splash * 0.85, 2.5, thrower)
 		stone.queue_free())
 
 
