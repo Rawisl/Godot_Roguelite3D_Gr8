@@ -62,14 +62,14 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["frost_archer", Vector3(7, 0, -2.5)], ["frost_archer", Vector3(7, 0, 2.5)]],
 		"elite": "Bắn 3 mũi tên xòe quạt (3 vạch đỏ), gai băng mọc dọc đường bay, trúng thì chậm. Đứng vào khe giữa hai vạch.",
 		"elite_units": [["frost_archer", Vector3(7, 0, 0)]]},
-	{"title": "Xương vác thuốc nổ", "text": "Như Suicide Squad: áp sát, ngòi cháy 1 giây (vòng đỏ) rồi nổ. Hạ trước khi tới hoặc né ra.",
+	{"title": "Xương vác thuốc nổ", "text": "Như Suicide Squad ở map 1: nhảy bổ vào mục tiêu từ xa (vòng đỏ chỗ đáp) rồi nổ. Hạ lúc đang nhảy thì không nổ.",
 		"units": [["bomber", Vector3(8, 0, -2)], ["bomber", Vector3(11, 0, 2)]], "home": WALL_HOME, "towers": true,
-		"elite": "Nhảy bổ vào mục tiêu từ xa (vòng đỏ chỗ đáp) rồi nổ, để lại vùng cháy. Hạ lúc đang nhảy thì không nổ.",
+		"elite": "Nổ xong còn để lại vùng cháy.",
 		"elite_units": [["bomber", Vector3(8, 0, 0)]]},
 	{"title": "Vệ binh xanh ngọc", "text": "Như Knight: còn nửa máu thì không thể bị thương trong 5 giây (sáng vàng, hiện khiên).",
 		"units": [["jade_guard", Vector3(7, 0, 0)]],
 		"elite": "Còn 1/4 máu (hoặc trúng đòn đáng lẽ chết) thì hóa thành cục băng 4 giây: đứng im, không gì làm bị thương.\nRồi cục băng phát nổ (vòng đỏ), gây sát thương xung quanh, nó chui ra đầy máu. Một lần duy nhất. (Ở đây nó vào trận với 30% máu để thấy ngay.)", "elite_hp": 0.3},
-	{"title": "Pháp sư băng", "text": "Đứng xa gọi gai băng trồi lên chỗ cáo đứng (vòng đỏ), trúng thì chậm. Bị áp sát thì chớp ra xa.",
+	{"title": "Pháp sư băng", "text": "Đứng xa dựng 3 vòng gai băng nối nhau (vòng đỏ), vòng sau đón đầu hướng cáo chạy. Giữa hai lượt thì búng mảnh băng làm chậm. Bị áp sát thì chớp ra xa.",
 		"units": [["frost_mage", Vector3(7, 0, -1.5)], ["frost_mage", Vector3(9, 0, 2)]], "chase": true,
 		"elite": "Gọi bão tuyết: cáo ở xa thì bão trùm chỗ cáo đứng; cáo áp sát thì bão nổ ngay trên đầu nó, rộng và đau hơn.",
 		"elite_units": [["frost_mage", Vector3(7, 0, 0)]]},
@@ -83,18 +83,17 @@ const ROSTER: Array[Dictionary] = [
 		"elite_units": [["spider", Vector3(8, 0, 0)]]},
 	{"title": "Dơi băng", "text": "Bay vào có quầng tím: trụ không bắn được (kiếm vẫn chém). Bám lên trụ thì hết quầng, trụ bắn chậm, ba con là tắt; Tháp cung bắn tới (dựng thêm sau 9 giây).\nKhiêu khích (Q) kéo dơi xuống đánh cáo. Bám lâu thì mỏi, tự sà xuống nghỉ.",
 		"units": [["bat", Vector3(5, 0, 1)], ["bat", Vector3(7, 0, 4)]], "home": WALL_HOME, "towers": true,
-		"elite": "Bám lên trụ thì hít hơi 2 giây (vòng tím co giãn) rồi thét: mọi trụ quanh đó tê liệt 3 giây.\nKhiêu khích (Q) kéo nó xuống trước khi thét là hụt.",
+		"elite": "Tới chân trụ thì hít hơi 1 giây (vòng tím) rồi thét thẳng lên: trụ quanh đó tê liệt 3 giây, xong nó mới leo.\nKhiêu khích (Q) hoặc đánh choáng trước khi thét là hụt.",
 		"elite_units": [["bat", Vector3(5, 0, 1)]]},
 	{"title": "Khổng lồ hai đầu", "text": "Áp sát thì nó giậm đất (vòng đỏ), giữ xa thì một đầu phun băng theo vạch, làm chậm. Đánh thường không cắt được chiêu (choáng thì được). Còn nửa máu thì vỡ một đầu: hết phun, đi và đánh nhanh hơn.\nĐứng gần kén thì kén chỉ ăn 40% sát thương. Cáo đi xa hơn 10 m thì nó quay về canh kén.",
 		"units": [["ice_giant", Vector3(9, 0, 1.5)]], "brood": Vector3(8, 0, -3),
 		"elite": "Hai đầu cùng ra chiêu: vừa giậm đất (vòng đỏ) vừa quét hơi băng hình quạt. Còn nửa máu thì một đầu rơi xuống thành bom băng, 3 giây sau nổ: chém 2 nhát cho vỡ hoặc chạy xa.\n(Ở đây nó vào trận với 52% máu để thấy ngay.)", "elite_hp": 0.52,
 		"elite_units": [["ice_giant", Vector3(6.5, 0, 1)]]},
 	{"title": "Giáp ma", "text": "Khiên đỡ gần hết sát thương từ phía trước (tia lửa), xoay người chậm: phải vòng ra sau lưng mà đánh.",
-		"units": [["haunted_armour", Vector3(6, 0, 0)]], "flank": true,
-		"elite": "Cứ vài giây lại giơ khiên, cho 2 đồng minh gần nhất một lớp khiên chặn trọn một đòn.",
-		"elite_units": [["haunted_armour", Vector3(7, 0, 0)], ["ice_bones", Vector3(6, 0, -2)], ["ice_bones", Vector3(6, 0, 2)],
-			["miner", Vector3(10, 0, 3)]]},
-	{"title": "Dũng sĩ sa ngã", "text": "Lại gần thì gồng (vòng đỏ), xoay rìu quanh mình rồi bổ nứt đất.",
+		"units": [["haunted_armour", Vector3(6, 0, 0)]], "flank": true, "chase": true,
+		"elite": "Mỗi đòn khiên chặn được thành một đốm hồn lực. Đủ 4 đốm thì quăng tường lửa hồn (dải đỏ), rồi khiên rơi 3 giây:\nlúc đó đánh đâu cũng ăn. (Ở đây cáo đánh thẳng vào khiên để thấy nó tích.)",
+		"elite_units": [["haunted_armour", Vector3(7, 0, 0)]]},
+	{"title": "Dũng sĩ sa ngã", "text": "Lại gần thì gồng (vòng đỏ), vừa xoay rìu vừa lao vào, rồi bổ cho đất nứt chạy tiếp ra xa (dải đỏ).",
 		"units": [["fallen_barbarian", Vector3(7, 0, -2)], ["fallen_barbarian", Vector3(9, 0, 2)]],
 		"elite": "Dưới nửa máu thì nổi điên: xoay rìu đuổi theo cáo 4 giây, rồi chóng mặt đứng im 2 giây, lúc đó mà đánh.\n(Ở đây nó vào trận với 45% máu để thấy ngay.)", "elite_hp": 0.45,
 		"elite_units": [["fallen_barbarian", Vector3(7, 0, 0)]]},
@@ -102,9 +101,9 @@ const ROSTER: Array[Dictionary] = [
 		"units": [["ice_bones", Vector3(7, 0, -2)], ["ice_bones", Vector3(8, 0, 0)], ["ice_bones", Vector3(7, 0, 2)]],
 		"elite": "Chết lần đầu thì rã thành đống xương, 3 giây sau đứng dậy với nửa máu, trừ khi bị chém 3 nhát vào đống xương.\n(Ở đây nó vào trận với 30% máu để thấy ngay. Cáo tự diễn chừa đống xương ra để thấy nó đứng dậy; bấm T để tự chém.)", "elite_hp": 0.3, "spare_piles": true,
 		"elite_units": [["ice_bones", Vector3(7, 0, 0)]]},
-	{"title": "Cung thủ cưỡi nhện", "text": "Giữ khoảng cách, vừa chạy vừa bắn; bị áp sát thì nhảy lùi. Giết nhện thì cung thủ rơi xuống đánh tiếp.",
+	{"title": "Cung thủ cưỡi nhện", "text": "Giữ khoảng cách, vừa đi lùi vừa bắn. Giết nhện thì cung thủ rơi xuống đánh tiếp.",
 		"units": [["spider_rider", Vector3(8, 0, -2)], ["spider_rider", Vector3(9, 0, 2)]], "chase": true,
-		"elite": "Tất sát tiễn: dải đỏ ngắm theo cáo, khóa hướng rồi bắn, trúng mất 15% máu tối đa. Nhảy né nhiều hơn.",
+		"elite": "Tất sát tiễn: dải đỏ ngắm theo cáo, khóa hướng rồi bắn, trúng mất 15% máu tối đa. Vừa ngắm vừa lùi.",
 		"elite_units": [["spider_rider", Vector3(8, 0, 0)]]},
 	{"title": "Troll tuyết", "text": "Chuỳ bổ xuống và quét ngang xen kẽ. Lại gần thì gầm, nhảy đập 2 nhịp đuổi theo rồi nện một cú lớn (vòng đỏ).\nĐể yên 3 giây thì tự hồi máu (vòng xanh lá): phải đánh liên tục.",
 		"units": [["snow_troll", Vector3(7, 0, 0)]],
@@ -462,7 +461,7 @@ func _drive(living: Array, delta: float) -> void:
 		input.register_press(&"attack")
 	var spot := _home
 	var row: Dictionary = ROSTER[index]
-	if nearest != null and row.get("flank", false):
+	if nearest != null and row.get("flank", false) and not nearest.is_elite:
 		# Always a step further round it than the fox is now: it cannot turn that fast.
 		var out := _commander.global_position - nearest.global_position
 		out.y = 0.0

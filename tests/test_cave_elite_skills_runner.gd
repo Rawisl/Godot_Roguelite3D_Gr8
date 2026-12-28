@@ -1,19 +1,22 @@
 extends Node3D
 ## Runner for what the elites of the cave can do (levels/cave/enemies):
 ## - the ice spider's web holds the commander until two swings, lets go in the end, and a dash passes over it
-## - the frost mage's blizzard comes down on the commander from afar, on the mage, wider and harder, up close
-## - the spider rider's red arrow takes the same share of full HP whatever the wave and the armour, and misses one
-##   that steps aside or dashes; an elite leaps more often
-## - the haunted armour wards the two allies nearest to it
+## - the frost mage lays circles of ice ahead of a running commander and flicks shards between two spells; an elite's
+##   blizzard comes down on the commander from afar, on the mage, wider and harder, up close
+## - the spider rider backs away as it shoots; the elite's red arrow takes the same share of full HP whatever the wave and the armour, and misses one
+##   that steps aside or dashes
+## - the elite armour's shield drinks the blows it blocks and throws them back, then hangs open
 ## - the jade guard turns to ice once instead of dying, blows up around it and comes out with full HP
 ## - the troll's snowball grows as it rolls and breaks on the sword while small
 ## - the giant sweeps breath and slam at once, and the head it loses blows up unless broken
-## - the bat's scream puts the towers near it out, unless it is brought down first
-## - the barbarian whirls after the commander, then stands dizzy
+## - the bat screams up at its tower before it climbs and puts those near it out, unless it is called away first
+## - the barbarian bores in as it whirls and sends a split on from its chop; the elite whirls after the commander,
+##   then stands dizzy
 ## - the slime swallows an ally and lets it out when killed
 ## - the ice bones stand up once, unless their pile is scattered
 ## - the archer's fan spares whoever stands between two strips
 ## - the miner is out of reach under the floor and comes up past the commander
+## - an elite's areas are the bigger ones, and a cut leaves a gap in the web without taking half of it
 ## - normal units have none of it, and a field of elites takes turns
 ## Every test_ function is in TESTS.
 ## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
@@ -37,20 +40,25 @@ const TESTS: Array[StringName] = [
 	&"test_web_holds",
 	&"test_web_edges",
 	&"test_spider_spits",
+	&"test_ice_chain",
 	&"test_blizzard",
 	&"test_deadly_arrow",
-	&"test_rider_leaps",
-	&"test_armour_wards",
+	&"test_rider_backs_off",
+	&"test_soul_shield",
 	&"test_guard_ice",
 	&"test_snowball",
 	&"test_giant_sweep",
 	&"test_giant_head",
+	&"test_giant_post_freed",
 	&"test_bat_scream",
+	&"test_whirl_and_split",
 	&"test_berserk",
 	&"test_slime_swallows",
 	&"test_bones_rise",
 	&"test_archer_fan",
 	&"test_miner_burrows",
+	&"test_elite_sizes",
+	&"test_web_slash",
 	&"test_normal_units",
 	&"test_turns",
 ]
@@ -323,56 +331,47 @@ func test_deadly_arrow() -> void:
 	rider = _spawn("spider_rider", Vector3(8.0, 0.0, 0.0))
 	rider.set(&"_deadly_left", 0.0)
 	rider.set(&"_shot_left", 100.0)
-	assert_true(await _until(func() -> bool: return rider.get(&"skill") == &"deadly_arrow", 60), "The rider stops and aims")
+	assert_true(await _until(func() -> bool: return rider.get(&"skill") == &"deadly_arrow", 60), "The rider aims")
+	var aimed_from := rider.global_position.x
+	await _frames(40)
+	assert_true(rider.global_position.x > aimed_from + 0.8 and absf((rider.get(&"_blow_from") as Vector3).x
+			- rider.global_position.x) < 0.1, "Backing off as it does, its strip with it")
 	assert_true(await _until(func() -> bool: return _hero.health.hp == full - share, 120), "And hits a commander that stands still")
 
 
-func test_rider_leaps() -> void:
-	print("\n[GROUP 6] The elite rider leaps more")
-	var leaps := {}
-	for elite: bool in [false, true]:
-		await _reset()
-		var rider := _spawn("spider_rider", Vector3(2.5, 0.0, 0.0), elite)
-		rider.set(&"_deadly_left", 1000.0)
-		var count := 0
-		var leaping := false
-		for i in 900:
-			await get_tree().physics_frame
-			_hero.health.hp = _hero.health.max_hp
-			var now: bool = rider.get(&"skill") == &"leap"
-			if now and not leaping:
-				count += 1
-			if not now:
-				# Always at its heels, on the outer side, so it leaps back towards the middle of the floor.
-				var side := 1.0 if rider.global_position.x >= 0.0 else -1.0
-				_hero.global_position = Vector3(rider.global_position.x + 2.5 * side, 0.05, rider.global_position.z)
-			leaping = now
-		leaps[elite] = count
-	assert_true(leaps[true] > leaps[false], "%d leaps against %d" % [leaps[true], leaps[false]])
-
-
-func test_armour_wards() -> void:
-	print("\n[GROUP 7] The elite armour")
+func test_soul_shield() -> void:
+	print("\n[GROUP 7] The elite armour's shield")
 	await _reset()
-	_hero.global_position = Vector3(-30.0, 0.05, 0.0)
+	_hero.global_position = AWAY
 	var armour := _spawn("haunted_armour", Vector3.ZERO)
-	# It stays by them.
 	armour.speed_multiplier = 0.0
-	var near: Array[Enemy] = [_spawn("ice_bones", Vector3(1.5, 0.0, 1.0), false), _spawn("ice_bones", Vector3(1.5, 0.0, -1.0), false)]
-	var third := _spawn("ice_bones", Vector3(5.0, 0.0, 0.0), false)
-	var other := _spawn("haunted_armour", Vector3(0.0, 0.0, 1.5), false)
-	for unit in near + [third, other]:
-		unit.set_physics_process(false)
-	assert_true(await _until(func() -> bool: return near.all(func(unit: Enemy) -> bool: return unit.has_ward), 240),
-			"The two allies nearest to it get a ward")
-	assert_true(not third.has_ward and not other.has_ward, "The third and another armour do not")
-	assert_true(armour.get(&"skill_cooldown") > 0.0 or armour.get(&"skill") != &"", "Then it rests")
-	var hp := near[0].health.hp
-	near[0].take_damage(20)
-	assert_true(near[0].health.hp == hp and not near[0].has_ward, "The ward takes one hit whole")
-	near[0].take_damage(20)
-	assert_true(near[0].health.hp < hp, "The next one hurts")
-	assert_true(await _until(func() -> bool: return near[0].has_ward, 600), "Later it is warded again")
+	armour.rotation.y = -PI / 2.0
+	var numbers := armour.data as HauntedArmourData
+	var blow := func() -> void: armour.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, _hero))
+	for i in numbers.soul_charges:
+		blow.call()
+		blow.call()
+		await _frames(30)
+	assert_true(armour.call(&"soul_charges") == numbers.soul_charges, "Each blow it blocks lights a soul, a flurry one")
+	await _frames(60)
+	assert_true(armour.get(&"skill") != &"soul_wave", "With nobody near it holds them")
+	_hero.global_position = Vector3(-6.0, 0.05, 0.0)
+	_hero.health.hp = _hero.health.max_hp
+	assert_true(await _until(func() -> bool: return armour.get(&"skill") == &"soul_wave", 90), "Near it, it takes aim")
+	assert_true(await _until(func() -> bool: return _hero.health.hp < _hero.health.max_hp, 120), "And throws them back")
+	assert_true(armour.call(&"soul_charges") == 0, "Its lights are spent")
+	assert_true(await _until(func() -> bool: return armour.call(&"is_open"), 60), "Its shield hangs at its side")
+	_hero.global_position = armour.global_position + Vector3(-2.0, 0.0, 0.0)
+	var open_blow := DamageInfo.new(10, Enums.DamageType.PHYSICAL, _hero)
+	assert_true(not armour.call(&"blocks_hit", open_blow), "A blow from the front goes through")
+	assert_true(await _until(func() -> bool: return not armour.call(&"is_open"), 240), "Then it raises the shield again")
+	assert_true(armour.call(&"blocks_hit", open_blow), "And blocks")
+	await _reset()
+	_hero.global_position = AWAY
+	var plain := _spawn("haunted_armour", Vector3.ZERO, false)
+	plain.rotation.y = -PI / 2.0
+	plain.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, _hero))
+	assert_true(plain.call(&"soul_charges") == 0, "A normal armour keeps nothing")
 
 
 func test_guard_ice() -> void:
@@ -398,7 +397,8 @@ func test_guard_ice() -> void:
 				and guard.anim_player.speed_scale == 0.0, "It stays put, frozen stiff")
 		# One time the commander stands by it as it blows up, the other time just outside.
 		var data := guard.call(&"_guard_data") as JadeGuardData
-		_hero.global_position = at + Vector3(data.blast_radius + (0.6 if lethal else -1.5), 0.0, 0.0)
+		var reach: float = guard.call(&"sized", data.blast_radius)
+		_hero.global_position = at + Vector3(reach + (0.6 if lethal else -1.5), 0.0, 0.0)
 		_hero.velocity = Vector3.ZERO
 		_hero.health.hp = _hero.health.max_hp
 		await _frames(30)
@@ -499,13 +499,28 @@ func test_giant_sweep() -> void:
 	assert_true(_hero.health.hp == _hero.health.max_hp, "Behind it, out of the slam, is safe")
 
 
+func test_giant_post_freed() -> void:
+	print("\n[GROUP 7e2] A cocoon gone from under the giant")
+	await _reset()
+	_hero.global_position = AWAY
+	var brood := (load("res://levels/cave/brood.tscn") as PackedScene).instantiate() as Enemy
+	brood.data = load("res://levels/cave/brood_data.tres").duplicate()
+	brood.position = Vector3(3.0, 0.0, 0.0)
+	_field.add_child(brood)
+	var giant := _spawn("ice_giant", Vector3.ZERO, false)
+	await _frames(5)
+	assert_true(giant.call(&"_post") == brood, "It takes the cocoon as its post")
+	brood.free()
+	assert_true(giant.call(&"_post") == null, "Freed, the cocoon is no post at once")
+
+
 func test_giant_head() -> void:
 	print("\n[GROUP 7e] The head the giant loses")
 	for how: String in ["near", "far", "broken"]:
 		await _reset()
 		_hero.global_position = Vector3(-4.0, 0.05, 6.0)
 		var giant := _spawn("ice_giant", Vector3.ZERO)
-		giant.set(&"_opening", 100.0)
+		giant.skill_cooldown = 100.0
 		await _frames(3)
 		giant.take_damage(ceili(giant.health.max_hp * 0.6))
 		assert_true(await _until(func() -> bool: return not _objects(HeadBomb).is_empty(), 60), "A head falls off (%s)" % how)
@@ -548,13 +563,14 @@ func test_bat_scream() -> void:
 			tower.add_to_group(&"tower")
 		var bat := _spawn("bat", Vector3(0.0, 0.0, 5.0), how != "normal")
 		bat.set(&"prey", near)
-		bat.set(&"flight", Bat.Flight.PERCHED)
-		bat.global_position = near.global_position + Vector3.UP * 2.0
+		bat.set(&"_seek_left", 100.0)
+		bat.global_position = near.global_position + Vector3(0.5, 0.05, 0.0)
 		if how == "normal":
 			await _frames(200)
 			assert_true(not near.status.has(StatusComponent.FIRE_SLOW), "A normal bat does not scream")
 			continue
-		assert_true(await _until(func() -> bool: return bat.call(&"is_drawing_breath"), 120), "On its tower it draws breath")
+		assert_true(await _until(func() -> bool: return bat.call(&"is_drawing_breath"), 30), "Under its tower it draws breath")
+		assert_true(bat.global_position.y < 1.0, "Before it climbs")
 		if how == "pulled":
 			# As near as the taunt reaches.
 			_hero.global_position = Vector3(-2.0, 0.05, 0.0)
@@ -562,19 +578,21 @@ func test_bat_scream() -> void:
 			bat.apply_commander_taunt(_hero, 5.0)
 			await _frames(2)
 			assert_true(not bat.call(&"is_drawing_breath"), "The taunt takes its breath")
-			await _frames(150)
-			assert_true(not near.status.has(StatusComponent.FIRE_SLOW), "Taunted off the tower it does not scream")
+			await _frames(90)
+			assert_true(not near.status.has(StatusComponent.FIRE_SLOW), "Called away it does not scream")
 			continue
-		assert_true(await _until(func() -> bool: return near.status.has(StatusComponent.FIRE_SLOW), 150), "Then the tower is out")
+		assert_true(await _until(func() -> bool: return near.status.has(StatusComponent.FIRE_SLOW), 90), "Then the tower is out")
 		assert_true(not far.status.has(StatusComponent.FIRE_SLOW), "One far off is not")
-		assert_true(await _until(func() -> bool: return not near.status.has(StatusComponent.FIRE_SLOW), 200), "It comes back on")
+		assert_true(await _until(func() -> bool: return bat.call(&"is_perched"), 90), "And up it goes")
+		assert_true(await _until(func() -> bool: return near.status.strength(StatusComponent.FIRE_SLOW) == 0.0, 200),
+				"The tower comes back on")
 
 
 func test_berserk() -> void:
 	print("\n[GROUP 7g] The berserk barbarian")
 	await _reset()
 	var man := _spawn("fallen_barbarian", Vector3(6.0, 0.0, 0.0))
-	man.set(&"_opening", 0.0)
+	man.skill_cooldown = 0.0
 	await _frames(20)
 	assert_true(man.get(&"skill") != &"berserk", "Not with full HP")
 	man.health.hp = roundi(man.health.max_hp * 0.4)
@@ -592,7 +610,7 @@ func test_berserk() -> void:
 	await _frames(90)
 	assert_true(_hero.health.hp == full and man.global_position.distance_to(at) < 0.2, "It stands there and does nothing")
 	assert_true(await _until(func() -> bool: return man.get(&"skill") != &"berserk", 60), "It pulls itself together")
-	assert_true(man.get(&"_rage_ring") == null and is_zero_approx((man.get_node(^"Model") as Node3D).rotation.z), "And stands straight")
+	assert_true(man.get(&"_whirl_look") == null and is_zero_approx((man.get_node(^"Model") as Node3D).rotation.z), "And stands straight")
 
 
 func test_slime_swallows() -> void:
@@ -700,6 +718,110 @@ func test_miner_burrows() -> void:
 		assert_true((miner.get_node(^"Model") as Node3D).visible and miner.can_be_targeted(), "It can be hit again")
 		assert_true(await _until(func() -> bool: return miner.get(&"skill") == &"", 90)
 				and is_zero_approx((miner.get_node(^"Model") as Node3D).position.y), "And stands on the floor")
+
+
+func test_ice_chain() -> void:
+	print("\n[GROUP 3b] The mage's chain of ice")
+	await _reset()
+	var mage := _spawn("frost_mage", Vector3(5.0, 0.0, 0.0), false)
+	mage.speed_multiplier = 0.0
+	assert_true(await _until(func() -> bool: return mage.get(&"skill") == &"spell", 300), "It starts a spell")
+	_walk(Vector2.DOWN)
+	assert_true(await _until(func() -> bool: return (mage.get(&"_marks") as Array).size() == 3, 300), "It lays three circles")
+	var marks: Array = mage.get(&"_marks")
+	assert_true((marks[2] as Vector3).distance_to(marks[0]) > 2.0, "The later ones ahead of a running commander")
+	_walk(Vector2.ZERO)
+	await _until(func() -> bool: return mage.get(&"skill") == &"", 200)
+	_hero.global_position = Vector3(0.0, 0.05, 0.0)
+	_hero.velocity = Vector3.ZERO
+	_hero.health.hp = _hero.health.max_hp
+	assert_true(await _until(func() -> bool: return _hero.health.hp < _hero.health.max_hp, 100), "A shard finds one that stands still")
+	assert_true(_hero.status.has(StatusComponent.SLOW), "And slows")
+
+
+func test_rider_backs_off() -> void:
+	print("\n[GROUP 6b] The rider backs off as it shoots")
+	for elite: bool in [false, true]:
+		await _reset()
+		var rider := _spawn("spider_rider", Vector3(2.5, 0.0, 0.0), elite)
+		rider.set(&"_deadly_left", 1000.0)
+		# It walks on until it has turned on the commander.
+		await _until(func() -> bool: return rider.get(&"holding_ground"), 120)
+		var from := rider.global_position.x
+		await _frames(60)
+		assert_true(rider.global_position.x > from + 1.0, "It gives ground")
+		assert_true(rider.get(&"skill") == &"" and rider.global_position.y < 0.3, "Rushed, it stays on the floor")
+		var facing := Vector3(sin(rider.rotation.y), 0.0, cos(rider.rotation.y))
+		assert_true(facing.x < -0.9, "Facing the commander")
+		assert_true(rider.anim_player.speed_scale < 0.0, "Walking backwards")
+		_hero.global_position = Vector3(-30.0, 0.05, 0.0)
+		await _frames(30)
+		assert_true(rider.anim_player.speed_scale > 0.0, "Left alone, it walks forwards again")
+		# The commander just past its distance: it stands, and does not step to and fro.
+		_hero.global_position = rider.global_position + Vector3(-8.0, 0.0, 0.0)
+		await _until(func() -> bool: return rider.get(&"holding_ground"), 240)
+		_hero.global_position = rider.global_position + Vector3(-9.3, 0.0, 0.0)
+		await _frames(2)
+		var stood := rider.global_position
+		var turns := 0
+		var was := rider.velocity.x
+		for i in 60:
+			await get_tree().physics_frame
+			turns += int(rider.velocity.x * was < 0.0)
+			was = rider.velocity.x
+		assert_true(turns == 0 and rider.global_position.distance_to(stood) < 0.2, "At its distance it stands still")
+
+
+func test_whirl_and_split() -> void:
+	print("\n[GROUP 7f2] The barbarian's whirl and split")
+	await _reset()
+	var man := _spawn("fallen_barbarian", Vector3(4.5, 0.0, 0.0), false)
+	man.speed_multiplier = 0.0
+	await _until(func() -> bool: return man.is_after_hero(), 240)
+	man.speed_multiplier = 1.0
+	man.skill_cooldown = 0.0
+	assert_true(await _until(func() -> bool: return man.get(&"skill") == &"spin", 200), "It winds up at a distance")
+	var from := man.global_position
+	assert_true(await _until(func() -> bool: return man.get(&"_stage") == 2, 200), "And whirls")
+	assert_true(man.global_position.distance_to(from) > 2.0, "Boring in as it does")
+	var numbers := man.data as FallenBarbarianData
+	var way: Vector3 = man.get(&"_split_way")
+	_hero.global_position = man.global_position + way * (numbers.spin_radius + 3.0)
+	_hero.velocity = Vector3.ZERO
+	await _frames(1)
+	_hero.health.hp = _hero.health.max_hp
+	assert_true(await _until(func() -> bool: return _hero.health.hp < _hero.health.max_hp, 90), "The split reaches past the chop")
+
+
+func test_elite_sizes() -> void:
+	print("\n[GROUP 7l] An elite's areas")
+	await _reset()
+	_hero.global_position = AWAY
+	for unit: String in ["spider", "frost_mage", "spider_rider", "haunted_armour", "jade_guard", "miner", "frost_archer",
+			"snow_troll", "ice_giant", "fallen_barbarian", "slime"]:
+		var normal := _spawn(unit, Vector3.ZERO, false)
+		var elite := _spawn(unit, Vector3(3.0, 0.0, 0.0))
+		assert_true(normal.skill_size_mult() == 1.0 and elite.skill_size_mult() == GameConfig.enemy_elite_skill_size,
+				"The elite %s reaches wider" % unit)
+		normal.queue_free()
+		elite.queue_free()
+
+
+func test_web_slash() -> void:
+	print("\n[GROUP 7m] A cut across the web")
+	await _reset()
+	var web := _lay_web(Vector3(4.0, 0.0, 0.0))
+	await _until(func() -> bool: return web.is_laid(), 60)
+	await _frames(20)
+	var sheet: MeshInstance3D = web.get(&"_sheet")
+	var whole := sheet.mesh.get_aabb()
+	_hero.global_position = Vector3(2.0, 0.05, 0.0)
+	await _frames(1)
+	_swing(Vector3.RIGHT)
+	await _frames(20)
+	var cut := sheet.mesh.get_aabb()
+	assert_true(absf(cut.size.x - whole.size.x) < 0.4 and absf(cut.size.z - whole.size.z) < 0.4,
+			"The web keeps its shape on both sides of the cut")
 
 
 func test_normal_units() -> void:
