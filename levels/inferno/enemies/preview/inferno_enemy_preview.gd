@@ -7,6 +7,7 @@ extends Node3D
 ## are healed when they run low.
 
 const LEVEL := "res://levels/inferno/inferno_level.tscn"
+const Stones := preload("res://levels/inferno/siege_stones.gd")
 const COMMANDER := preload("res://levels/cave/enemies/preview/preview_commander.tscn")
 const UNITS := "res://levels/inferno/enemies/units/%s.tscn"
 const ARROW := preload("res://entities/tower/arrow.tscn")
@@ -331,7 +332,7 @@ func _lob_stone() -> void:
 	var at := Vector3(target.global_position.x, 0.0, target.global_position.z)
 	var from: Vector3 = thrower.release_point(at)
 	var flying: Vector2 = thrower.flight_to(at)
-	var rock: Node3D = thrower._make_stone(0.55)
+	var rock: Node3D = Stones.stone(0.55)
 	_units.add_child(rock)
 	rock.global_position = from
 	EventBus.sfx_requested.emit(&"siege_launch", thrower.global_position, -1)

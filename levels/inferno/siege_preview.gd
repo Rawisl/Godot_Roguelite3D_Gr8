@@ -95,7 +95,7 @@ func _crowd() -> void:
 	var map := (engine as Node3D).get_world_3d().navigation_map
 	for i in 12:
 		var at := middle + Vector3(randf_range(-4.0, 4.0), 0.0, randf_range(-4.0, 4.0))
-		_wake(_director._place(_waves, WAVE, BRUTE if i < 2 else GRUNT, NavigationServer3D.map_get_closest_point(map, at)))
+		_wake(_waves.spawn_held_unit(BRUTE if i < 2 else GRUNT, NavigationServer3D.map_get_closest_point(map, at), WAVE))
 
 
 func _send_wagon(near_gate: bool) -> void:
@@ -138,12 +138,12 @@ func _toggle_broken() -> void:
 	var engine := _nearest()
 	match engine.stage:
 		Catapult.Stage.BROKEN:
-			engine._mend()
+			engine.mend()
 		Catapult.Stage.THEIRS:
 			engine.hull.take_damage(DamageInfo.new(999999, Enums.DamageType.PHYSICAL,
 					get_tree().get_first_node_in_group(&"commander")))
 		_:
-			engine._break()
+			engine.wreck()
 
 
 ## An empty field, a whole Fortress, both throwers ready and the commander beside one.
@@ -162,7 +162,7 @@ func _reset() -> void:
 		engine.progress = 0.0
 		engine.wave = WAVE
 		engine.hp_mult = _waves.get_wave_mults(WAVE).x
-		engine._mend()
+		engine.mend()
 	_waves._wave_units.clear()
 	_waves.enemies_alive = 0
 	_waves.total_wave_enemies = _waves.spawn_queue.size()

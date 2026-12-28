@@ -49,69 +49,12 @@ const WALL_FACE := preload("res://levels/inferno/inferno_camp.gd").FACE
 const BLOOMS := 44
 const BLOOM_REACH := 17.5
 ## The burning pit of the preview, grown together out of patches: each its place and how wide it is by now.
-const BLOOM := "shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
-uniform vec3 blooms[44];
-uniform float heat = 0.4;
-uniform float fade = 1.0;
-varying vec2 spot;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 s = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x), s.y);
-}
-void vertex() { spot = VERTEX.xz; }
-void fragment() {
-	float edge = 100.0;
-	for (int i = 0; i < 44; i++) {
-		if (blooms[i].z > 0.01) {
-			float d = length(spot - blooms[i].xy) - blooms[i].z;
-			float h = max(0.9 - abs(edge - d), 0.0) / 0.9;
-			edge = min(edge, d) - h * h * 0.225;
-		}
-	}
-	edge += 0.55 * noise(spot * 1.6) + 0.35 * noise(spot * 4.0);
-	float inside = 1.0 - smoothstep(-0.2, 0.0, edge);
-	float rim = smoothstep(-0.95, -0.15, edge) * 0.8 * inside;
-	float n = noise(spot * 1.5 + vec2(0.0, TIME * 0.25));
-	float fine = noise(spot * 3.6 + vec2(TIME * 0.3, 7.0));
-	float crack = max(1.0 - smoothstep(0.0, 0.075, abs(n - 0.5)), (1.0 - smoothstep(0.0, 0.06, abs(fine - 0.5))) * 0.6);
-	float glow = 0.3 * smoothstep(0.24, 0.0, abs(n - 0.5));
-	float hot = clamp((rim * (0.55 + 0.7 * n) + (crack * 0.85 + glow) * inside) * (0.45 + 0.75 * heat), 0.0, 1.0);
-	vec3 molten = mix(vec3(0.75, 0.07, 0.01), mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.84, 0.48), hot * hot), smoothstep(0.1, 0.6, hot));
-	ALBEDO = mix(vec3(0.028, 0.01, 0.008), molten, smoothstep(0.02, 0.5, hot) * mix(0.3, 1.0, fade));
-	ALPHA = inside * mix(0.93, 1.0, hot) * smoothstep(0.0, 0.4, fade);
-}"
+const BLOOM := preload("res://levels/inferno/bosses/shaders/bloom.gdshader")
 ## Seconds it lies spent after the raking laser, and the share of health touching its burning body takes.
 const SPENT := 2.0
 const TOUCH := 15
 ## The fire of its wings laid close over its body.
-const FIRE_BODY := "shader_type spatial;
-render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
-uniform float fade = 1.0;
-varying vec3 spot;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void vertex() {
-	VERTEX += NORMAL * 0.05 / length(MODEL_MATRIX[0].xyz);
-	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	vec3 rise = spot - vec3(0.0, TIME * 2.6, 0.0);
-	vec3 bent = rise + (noise(spot * 1.4 - vec3(0.0, TIME * 1.5, 0.0)) - 0.5) * 1.2;
-	float n = noise(bent * vec3(2.2, 1.3, 2.2)) * 0.6 + noise(bent * vec3(5.0, 2.8, 5.0)) * 0.4;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	float left = n + 0.12 + rim * 0.4;
-	vec3 fire = mix(vec3(0.6, 0.03, 0.005), vec3(1.0, 0.27, 0.02), smoothstep(0.35, 0.66, left));
-	ALBEDO = mix(fire, vec3(1.0, 0.75, 0.28), smoothstep(0.72, 1.05, left));
-	ALPHA = mix(0.45, 0.95, smoothstep(0.3, 0.62, left)) * fade;
-}"
+const FIRE_BODY := preload("res://levels/inferno/bosses/shaders/fire_body.gdshader")
 const STONE_GOLD := Color(1.0, 0.76, 0.12)
 const WRECK := preload("res://levels/inferno/inferno_scenery.gd").WRECK
 
@@ -1244,7 +1187,7 @@ func _tend_field(delta: float) -> void:
 				engine.hull.go_with_boss()
 				_spent.erase(engine)  # the wreck then waits its own time
 		elif _spent[engine] >= WRECK_WAITS:
-			engine._mend()
+			engine.mend()
 		else:
 			engine.show_mending(WRECK_WAITS - _spent[engine], WRECK_WAITS)
 	if phase != 2 or not body.flying:
@@ -1284,18 +1227,22 @@ func _physics_process(_delta: float) -> void:
 		if phase != 2 or not engine.manned or not body.flying or body.untouchable or not _hangs or not _points_at_it(engine):
 			continue
 		engine.aim = _bone("chest") * Vector3(0, 1, 0) + body.position * Vector3(1, 0, 1) + Vector3.DOWN * 0.4
-		engine._draw_preview()
+		engine.draw_preview()
 		_lock.visible = true
 		_lock.global_position = _bone("head") + Vector3.UP * 1.6
-		_lock.modulate = Catapult.AIM_COLOUR if engine._reload <= 0.0 else Catapult.RELOAD_COLOUR
+		_lock.modulate = Catapult.AIM_COLOUR if not engine.is_loading() else Catapult.RELOAD_COLOUR
 
 
 ## Whether the cursor, or the middle of the screen in the third-person view, is on it or on the ground under it.
+## A phone has nothing to point with, and its thrower aims at the thickest of the pack, which would leave the one
+## thing only its stones can hurt: within reach, the dragon is what it aims at.
 func _points_at_it(engine: Catapult) -> bool:
 	var under := body.position * Vector3(1, 0, 1)
 	var far := under.distance_to(engine.global_position * Vector3(1, 0, 1))
 	if far < Catapult.MIN_RANGE or far > Catapult.MAX_RANGE:
 		return false
+	if PhoneInput.enabled:
+		return true
 	if (engine.aim * Vector3(1, 0, 1)).distance_to(under) < Catapult.OUR_BLAST:
 		return true
 	var view := get_viewport()
@@ -1336,7 +1283,7 @@ func take_stone(engine: Node3D, head: bool) -> void:
 func _mend() -> void:
 	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
 		if engine.stage == Catapult.Stage.BROKEN:
-			engine._mend()
+			engine.mend()
 
 
 func _clear_helpers() -> void:

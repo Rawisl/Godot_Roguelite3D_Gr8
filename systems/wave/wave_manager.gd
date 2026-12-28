@@ -2226,6 +2226,24 @@ func spawn_wave_unit(scene: PackedScene, wave_num: int, spawn_pos: Vector3, extr
 	return enemy
 
 
+## Puts one of the wave's own units, taken off the spawn queue before, on the field as the spawner would: the
+## Inferno's wagons let their riders out this way.
+func spawn_held_unit(scene: PackedScene, at: Vector3, wave_num: int) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	_flag_spawned[wave_num] = _flag_spawned.get(wave_num, 0) + 1
+	enemy.reward_scale = get_reward_scale(wave_num)
+	total_wave_enemies += 1
+	_place_spawned_unit(enemy, at, wave_num, _elite_slots.get(wave_num, []).has(_flag_spawned[wave_num]))
+	return enemy
+
+
+## Picks the wave's elites again among the units still in its queue, for a mode that has taken some of them off it.
+func repick_elite_slots(wave_num: int) -> void:
+	var out: int = _flag_spawned.get(wave_num, 0)
+	_elite_slots[wave_num] = get_elite_slots(wave_num, queued_units(wave_num).size()).map(
+			func(slot: int) -> int: return slot + out)
+
+
 ## The scenes of wave_num still in the queue, front first.
 func queued_units(wave_num: int) -> Array[PackedScene]:
 	_sync_spawn_waves(wave_num)

@@ -162,17 +162,11 @@ func seed_wave(wave: int) -> void:
 	_spot_rng.seed = hash([waves.run_seed, "siege_spots", wave])
 	_seed_engine(waves, wave, rng)
 	_seed_wagons(waves, wave, rng)
-	_repick_elites(waves, wave)
+	# The wave's elites are the last of its units to come out, and those would now be a wagon's riders, gone with it
+	# if it is broken on the way. They are picked again among the units that still walk in.
+	waves.repick_elite_slots(wave)
 	# Units left the queue and wagons joined the wave: the counter on screen has not heard.
 	EventBus.enemy_count_changed.emit(waves.enemies_alive, waves.spawn_queue.size(), waves.total_wave_enemies)
-
-
-## The wave's elites are the last of its units to come out, and those would now be a wagon's riders, gone
-## with it if it is broken on the way. They are picked again among the units that still walk in.
-func _repick_elites(waves: WaveManager, wave: int) -> void:
-	var out: int = waves._flag_spawned.get(wave, 0)
-	waves._elite_slots[wave] = waves.get_elite_slots(wave, waves.queued_units(wave).size()).map(
-			func(slot: int) -> int: return slot + out)
 
 
 func _seed_wagons(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
@@ -275,7 +269,7 @@ func _on_docked(wagon: WagonScript) -> void:
 func _let_out(waves: WaveManager, wagon: WagonScript, scene: PackedScene) -> void:
 	var back := -wagon.heading()
 	var aside := back.cross(Vector3.UP) * _spot_rng.randf_range(-1.5, 1.5)
-	var unit := _place(waves, wagon.spawn_wave, scene, wagon.global_position + back * 3.4 + aside)
+	var unit := waves.spawn_held_unit(scene, wagon.global_position + back * 3.4 + aside, wagon.spawn_wave)
 	unit.lane_path = wagon.lane
 	_hop(unit, wagon.global_position + back * 2.0 + Vector3.UP * 1.4)
 
@@ -290,16 +284,6 @@ func _hop(unit: Enemy, from: Vector3) -> void:
 	body.create_tween().tween_method(func(t: float) -> void:
 		body.position = rest + unit.global_basis.inverse() * (offset * (1.0 - t) + Vector3.UP * sin(t * PI) * 0.9),
 			0.0, 1.0, 0.45)
-
-
-## Puts one of the wave's own units on the field, as the spawner would.
-func _place(waves: WaveManager, wave: int, scene: PackedScene, at: Vector3) -> Enemy:
-	var enemy := scene.instantiate() as Enemy
-	waves._flag_spawned[wave] = waves._flag_spawned.get(wave, 0) + 1
-	enemy.reward_scale = waves.get_reward_scale(wave)
-	waves.total_wave_enemies += 1
-	waves._place_spawned_unit(enemy, at, wave, waves._elite_slots.get(wave, []).has(waves._flag_spawned[wave]))
-	return enemy
 
 
 func _seed_engine(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
@@ -338,7 +322,7 @@ func _send_sappers(waves: WaveManager, wave: int, engine: CatapultScript, sapper
 		_spots[i].global_position = _target.global_position + Vector3(around.x, 0.0, around.y)
 	_crew.clear()
 	for i in sappers.size():
-		_crew.append(_place(waves, wave, sappers[i], from[i]))
+		_crew.append(waves.spawn_held_unit(sappers[i], from[i], wave))
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult", {})
 
 
@@ -363,9 +347,7 @@ func _hand_over(engine: CatapultScript) -> void:
 func _disband() -> void:
 	for sapper: Variant in _crew:
 		if is_instance_valid(sapper) and not sapper.is_dead and sapper.taunt_anchor in _spots:
-			sapper._clear_taunt_flags()
-			sapper.taunt_timer = 0.0
-			sapper._find_best_target()
+			sapper.release_hold()
 	_crew.clear()
 	_target = null
 

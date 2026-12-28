@@ -161,11 +161,8 @@ func _shows_enrage() -> bool:
 
 ## The white flash and the stop of a hit keep the body they first saw: hand them the new one.
 func _renew_hit_reaction() -> void:
-	for reactions in get_tree().root.find_children("*", "HitReactionManager", true, false):
-		var hit: Dictionary = reactions._hits.get(self, {})
-		if not hit.is_empty():
-			hit.merge({"meshes": reactions._flash_meshes(self), "player": anim_player, "speed": 1.0,
-					"before": {}, "flash_on": false, "flash_until": 0.0, "freeze_until": 0.0}, true)
+	for reactions: HitReactionManager in get_tree().root.find_children("*", "HitReactionManager", true, false):
+		reactions.rebind(self, anim_player)
 
 
 func _physics_process(delta: float) -> void:

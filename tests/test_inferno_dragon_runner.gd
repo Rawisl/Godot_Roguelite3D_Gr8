@@ -117,7 +117,7 @@ func test_air() -> void:
 	check(_hit(5000) == 0 and boss.current_core_hp == boss.max_core_hp, "The sword does nothing to it there")
 	var engines := get_tree().get_nodes_in_group(&"siege_catapult")
 	check(engines.all(func(engine: Catapult) -> bool: return engine.stage == Catapult.Stage.READY), "Both throwers are ready")
-	engines[0]._break()
+	engines[0].wreck()
 	await _frames(60 * 5)
 	check(engines[0].stage == Catapult.Stage.BROKEN and absf(engines[0]._mend_left - (boss.mind.WRECK_WAITS - 5.0)) < 1.0,
 			"A wrecked one stays down, its wait counted (%.1f s left)" % engines[0]._mend_left)
@@ -142,6 +142,10 @@ func test_air() -> void:
 	check(boss.mind.stones == 0, "A stone on the ground under it does not reach it")
 	check(await _until(func() -> bool: return boss.global_position.y > 8.0, 20.0)
 			and boss.mind.is_sight_target() and boss.mind.hit_spheres().size() == 3, "It rings high, to be aimed at by hand")
+	PhoneInput.enabled = true
+	engines[0].aim = engines[0].global_position
+	check(boss.mind._points_at_it(engines[0]), "A phone's thrower locks on it, wherever the pack has its aim")
+	PhoneInput.enabled = false
 	# Held in the open: knocked behind the wall the commander is sheltered, and it turns on the gate instead.
 	var charges := await _until(func() -> bool:
 		hero.global_position = Vector3(-8.0, 0.1, 6.0)

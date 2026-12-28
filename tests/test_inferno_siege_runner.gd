@@ -591,7 +591,7 @@ func test_engine_repaired() -> void:
 	var other := director._engines[1 - director._engines.find(engine)] as Catapult
 	other.stage = Catapult.Stage.BROKEN
 	other.ready_wave = engine.wave + Catapult.REPAIR_WAVES + 1
-	engine._break()
+	engine.wreck()
 	check(absi(engine.ready_wave - other.ready_wave) >= Catapult.APART_WAVES, "Two broken together come back apart")
 
 

@@ -13,6 +13,7 @@ enum Stage { READY, OURS, BROKEN, THEIRS }
 
 const InfernoKit := preload("res://levels/inferno/inferno_kit.gd")
 const Fx := preload("res://levels/inferno/siege_fx.gd")
+const Stones := preload("res://levels/inferno/siege_stones.gd")
 const Sight := preload("res://levels/inferno/sight/siege_sight.gd")
 const Bolt := preload("res://levels/inferno/sight/siege_bolt.gd")
 
@@ -158,7 +159,7 @@ func begin_wave(number: int) -> bool:
 	wave = number
 	if stage != Stage.BROKEN or number < ready_wave:
 		return false
-	_mend()
+	mend()
 	return true
 
 
@@ -187,15 +188,17 @@ func give_up() -> void:
 	var done := progress
 	progress = 0.0
 	if stage == Stage.BROKEN and done >= KEEP_FROM:
-		_mend()
+		mend()
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult_ready", {})
 
 
-func _mend() -> void:
+func mend() -> void:
 	_sound(&"siege_mended")
 	stage = Stage.READY
 	load_size = OUR_STONES if wave >= FULL_LOAD_FROM else EARLY_STONES
 	stones = load_size
+	# Work on the wreck is not work towards taking the whole engine.
+	progress = 0.0
 	_mend_left = 0.0
 	_loaded.visible = true
 	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color(0.55, 0.8, 1.0), 30, 5.0, 0.16)
@@ -205,7 +208,7 @@ func _exit_tree() -> void:
 	_leave()
 
 
-func _break() -> void:
+func wreck() -> void:
 	_sound(&"siege_break")
 	_leave()
 	stage = Stage.BROKEN
@@ -231,7 +234,7 @@ func _physics_process(delta: float) -> void:
 	match stage:
 		Stage.THEIRS:
 			if not is_instance_valid(hull) or hull.is_dead:
-				_break()
+				wreck()
 			else:
 				_clock += delta
 				if _clock >= THEIR_INTERVAL:
@@ -313,7 +316,7 @@ func _crew_it(delta: float) -> void:
 	var way := aim - global_position
 	rotation.y = lerp_angle(rotation.y, atan2(-way.z, way.x), minf(1.0, 12.0 * delta))
 	_march += delta
-	_draw_preview()
+	draw_preview()
 	_frame_view()
 
 
@@ -392,7 +395,7 @@ func loose(from: Vector3, velocity: Vector3, shot: Sight.Settings, target: Node)
 	bolt.gravity = shot.gravity
 	bolt.hit_scale = shot.hit_scale
 	bolt.target = target
-	bolt.add_child(_make_flying_stone())
+	bolt.add_child(Stones.flying_stone())
 	bolt.struck.connect(_on_bolt_struck.bind(target))
 	bolt.landed.connect(_on_bolt_landed)
 	get_parent().add_child(bolt)
@@ -492,6 +495,11 @@ func _aim_spot(hero: Node3D) -> Vector3:
 	return spot
 
 
+## Whether the arm is still being wound after our last stone.
+func is_loading() -> bool:
+	return _reload > 0.0
+
+
 ## Looses a stone at the mark; the attack key's, while the commander is at it.
 func fire() -> void:
 	if stage != Stage.OURS or not manned or stones <= 0 or _reload > 0.0:
@@ -575,12 +583,12 @@ func _release(at: Vector3, by: Stage) -> void:
 		var flying := flight_to(at)
 		seconds = flying.x
 		height = flying.y
-		mark = _make_mark(_paint(Color(1.0, 0.45, 0.1)))
+		mark = Stones.mark(Stones.paint(Color(1.0, 0.45, 0.1)), OUR_BLAST)
 		get_parent().add_child(mark)
 		mark.global_position = Vector3(at.x, 0.1, at.z)
 		mark.create_tween().tween_property(mark, "scale", Vector3(0.45, 1.0, 0.45), seconds)
 
-	var rock := _make_flying_stone()
+	var rock := Stones.flying_stone()
 	get_parent().add_child(rock)
 	var from := release_point(at)
 	rock.global_position = from
@@ -600,40 +608,13 @@ func _release(at: Vector3, by: Stage) -> void:
 		get_tree().create_timer(0.9, false).timeout.connect(_spent)
 
 
-## A stone with its trail of fire, not yet in the tree.
-func _make_flying_stone() -> MeshInstance3D:
-	var rock := _make_stone(0.55)
-	var trail := CPUParticles3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.4, 0.4)
-	var flame := StandardMaterial3D.new()
-	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	flame.billboard_keep_scale = true
-	flame.albedo_color = Color(1.0, 0.5, 0.12)
-	flame.albedo_texture = InfernoFx.dot()
-	flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	quad.material = flame
-	trail.mesh = quad
-	trail.amount = 16
-	trail.lifetime = 0.45
-	trail.local_coords = false
-	trail.gravity = Vector3.ZERO
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0.0, 1.0))
-	shrink.add_point(Vector2(1.0, 0.0))
-	trail.scale_amount_curve = shrink
-	rock.add_child(trail)
-	return rock
-
-
 ## A stone coming down at a point on the ground: ours scorches and hurts the demons, theirs the wall.
 func _impact(at: Vector3, ours: bool, grounded_only := false) -> void:
 	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
 	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
 	_sound(&"siege_impact")
 	if ours:
-		_scorch(at)
+		Stones.scorch(get_parent(), at, OUR_BLAST)
 		_strike_enemies(at, grounded_only)
 	else:
 		_strike_wall()
@@ -651,45 +632,9 @@ func _recoil() -> void:
 	Fx.burst(get_parent(), global_position + Vector3.UP * 0.15, Color(0.36, 0.28, 0.24), 14, 3.5, 0.3, 0.8, -0.2)
 
 
-## A ring of dust running out to the blow's width, and the burnt patch it leaves for a while.
-func _scorch(at: Vector3) -> void:
-	var torus := TorusMesh.new()
-	torus.inner_radius = OUR_BLAST - 0.3
-	torus.outer_radius = OUR_BLAST
-	torus.rings = 32
-	torus.ring_segments = 3
-	var ring := MeshInstance3D.new()
-	ring.mesh = torus
-	ring.material_override = _paint(Color(1.0, 0.66, 0.25))
-	ring.scale = Vector3(0.25, 0.15, 0.25)
-	get_parent().add_child(ring)
-	ring.global_position = Vector3(at.x, 0.12, at.z)
-	var out := ring.create_tween()
-	out.tween_property(ring, "scale", Vector3(1.0, 0.05, 1.0), 0.28).set_ease(Tween.EASE_OUT)
-	out.tween_callback(ring.queue_free)
-
-	var disc := CylinderMesh.new()
-	disc.top_radius = OUR_BLAST * 0.55
-	disc.bottom_radius = OUR_BLAST * 0.55
-	disc.height = 0.02
-	disc.radial_segments = 11
-	disc.rings = 0
-	var burnt := _paint(Color(0.06, 0.04, 0.035, 0.75))
-	burnt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var patch := MeshInstance3D.new()
-	patch.mesh = disc
-	patch.material_override = burnt
-	get_parent().add_child(patch)
-	patch.global_position = Vector3(at.x, 0.03, at.z)
-	var fade := patch.create_tween()
-	fade.tween_interval(2.5)
-	fade.tween_property(burnt, "albedo_color:a", 0.0, 2.5)
-	fade.tween_callback(patch.queue_free)
-
-
 func _spent() -> void:
 	if stage == Stage.OURS and stones <= 0:
-		_break()
+		wreck()
 
 
 func _strike_wall() -> void:
@@ -820,7 +765,7 @@ func _make_ring() -> MeshInstance3D:
 	torus.outer_radius = USE_RADIUS
 	torus.rings = 48
 	torus.ring_segments = 3
-	_ring_paint = _paint(Color(0.35, 0.7, 1.0))
+	_ring_paint = Stones.paint(Color(0.35, 0.7, 1.0))
 	var ring := MeshInstance3D.new()
 	ring.mesh = torus
 	ring.material_override = _ring_paint
@@ -830,18 +775,10 @@ func _make_ring() -> MeshInstance3D:
 	return ring
 
 
-func _paint(colour: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = colour
-	return material
-
-
 ## The arc of the flight as a row of stones and the landing mark under it. Both stay put on the
 ## field while the machine turns.
 func _make_preview() -> void:
-	_aim_paint = _paint(AIM_COLOUR)
+	_aim_paint = Stones.paint(AIM_COLOUR)
 	var bead := SphereMesh.new()
 	bead.radius = 0.13
 	bead.height = 0.26
@@ -857,7 +794,7 @@ func _make_preview() -> void:
 	_dots.top_level = true
 	_dots.visible = false
 	add_child(_dots)
-	_mark = _make_mark(_aim_paint)
+	_mark = Stones.mark(_aim_paint, OUR_BLAST)
 	_mark.top_level = true
 	_mark.visible = false
 	add_child(_mark)
@@ -884,45 +821,11 @@ func _make_reach() -> MeshInstance3D:
 			tool.add_vertex(Vector3(corners[k].x, 0.0, corners[k].y))
 	var reach := MeshInstance3D.new()
 	reach.mesh = tool.commit()
-	reach.material_override = _paint(AIM_COLOUR)
+	reach.material_override = Stones.paint(AIM_COLOUR)
 	return reach
 
 
-## The landing mark, flat on the ground: a broken rim as wide as the blow, four arrowheads pointing
-## in and a small cross at the middle. Nothing like the arcane circles of the skills and spawns.
-func _make_mark(paint: StandardMaterial3D) -> MeshInstance3D:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var flat := func(angle: float, out: float) -> Vector3:
-		return Vector3(cos(angle) * out, 0.0, sin(angle) * out)
-	var triangle := func(a: Vector3, b: Vector3, c: Vector3) -> void:
-		for point: Vector3 in [a, b, c]:
-			tool.add_vertex(point)
-	for i in 16:
-		var from := TAU * i / 16.0
-		var to := from + TAU / 16.0 * 0.55
-		var a: Vector3 = flat.call(from, OUR_BLAST - 0.2)
-		var b: Vector3 = flat.call(from, OUR_BLAST)
-		var c: Vector3 = flat.call(to, OUR_BLAST)
-		var d: Vector3 = flat.call(to, OUR_BLAST - 0.2)
-		triangle.call(a, b, c)
-		triangle.call(a, c, d)
-	for i in 4:
-		var angle := TAU * i / 4.0
-		var along: Vector3 = flat.call(angle, 1.0)
-		var across := Vector3(-along.z, 0.0, along.x)
-		triangle.call(along * (OUR_BLAST - 1.2), along * (OUR_BLAST - 0.3) + across * 0.55,
-				along * (OUR_BLAST - 0.3) - across * 0.55)
-		# The cross.
-		triangle.call(along * 0.6 + across * 0.08, along * 0.6 - across * 0.08, -across * 0.08)
-		triangle.call(along * 0.6 + across * 0.08, -across * 0.08, across * 0.08)
-	var mark := MeshInstance3D.new()
-	mark.mesh = tool.commit()
-	mark.material_override = paint
-	return mark
-
-
-func _draw_preview() -> void:
+func draw_preview() -> void:
 	var from := release_point(aim)
 	var height := flight_to(aim).y
 	_reach.visible = true
@@ -970,23 +873,6 @@ func _make_smoke() -> CPUParticles3D:
 	return smoke
 
 
-func _make_stone(radius: float) -> MeshInstance3D:
-	var rock := MeshInstance3D.new()
-	var shape := SphereMesh.new()
-	shape.radius = radius
-	shape.height = radius * 1.8
-	shape.radial_segments = 6
-	shape.rings = 3
-	rock.mesh = shape
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.3, 0.16, 0.12)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.4, 0.06)
-	glow.emission_energy_multiplier = 0.9
-	rock.material_override = glow
-	return rock
-
-
 func _make_body() -> void:
 	var form := CylinderShape3D.new()
 	form.radius = BODY_RADIUS
@@ -1007,7 +893,7 @@ func _make_engine() -> void:
 	_whole = kit.model("castle/siege-catapult", Vector3.ZERO, MODEL_SIZE)
 	_arm = _whole.find_child("catapult", true, false) as Node3D
 	# The stone in the cup, at the far end of the arm.
-	_loaded = _make_stone(0.16)
+	_loaded = Stones.stone(0.16)
 	_loaded.position = Vector3(-1.25, 0.14, 0.0)
 	_arm.add_child(_loaded)
 	_theirs = kit.shine(Color(1.0, 0.18, 0.06), 1.2)

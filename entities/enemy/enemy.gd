@@ -2924,6 +2924,13 @@ func _get_valid_hero() -> Node3D:
 	return null
 
 
+## Lets go of a unit a mode made work at a spot (the Inferno's sappers): the hold ends and it picks a target again.
+func release_hold() -> void:
+	_clear_taunt_flags()
+	taunt_timer = 0.0
+	_find_best_target()
+
+
 ## The nearest one of the other side. The one it already goes for counts as FOE_KEEP_MARGIN nearer, so a unit
 ## between two of them does not turn to and fro.
 func _nearest_foe() -> Node3D:

@@ -10,8 +10,7 @@ var _rising := RISE
 func _ready() -> void:
 	super()
 	var glow := ShaderMaterial.new()
-	glow.shader = Shader.new()
-	glow.shader.code = preload("res://levels/inferno/bosses/boss_stage.gd").GHOST
+	glow.shader = preload("res://levels/inferno/bosses/shaders/ghost.gdshader")
 	for mesh: GeometryInstance3D in find_children("*", "MeshInstance3D", true, false):
 		mesh.material_overlay = glow
 	play_anim(&"rise")

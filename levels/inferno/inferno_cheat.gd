@@ -283,7 +283,7 @@ func _mend_engines() -> void:
 		engine.wave = waves.current_wave
 		engine.hp_mult = waves.get_wave_mults(waves.current_wave).x
 		engine.progress = 0.0
-		engine._mend()
+		engine.mend()
 	_say("Hai máy đã sẵn sàng. Lại gần bấm E.")
 
 
@@ -293,7 +293,7 @@ func _break_engines() -> void:
 			_wreck(engine)
 		elif engine.stage != Catapult.Stage.BROKEN:
 			engine.wave = _waves().current_wave
-			engine._break()
+			engine.wreck()
 	_say("Hai máy đã hỏng.")
 
 
@@ -301,7 +301,7 @@ func _break_engines() -> void:
 func _wreck(engine: Catapult) -> void:
 	if is_instance_valid(engine.hull):
 		engine.hull.take_damage(DamageInfo.new(999999999, Enums.DamageType.PHYSICAL, _hero()))
-	engine._break()
+	engine.wreck()
 
 
 func _go_to_engine() -> void:

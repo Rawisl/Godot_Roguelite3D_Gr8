@@ -112,7 +112,7 @@ func _sight() -> Sight:
 func _man() -> void:
 	if engine.manned:
 		engine._let_go()
-	engine._mend()
+	engine.mend()
 	engine._reload = 0.0
 	hero.global_position = engine.global_position + Vector3(0.0, 0.1, 3.0)
 	await _frames(3)

@@ -9,306 +9,45 @@ const KIND := &"inferno_boss"
 ## The middle of what the talons hold, in the bone of the hand.
 const TALON_GRIP := Vector3(0.08, -0.72, 0.57)
 ## Fire over whoever burns.
-const ABLAZE := "shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
-varying vec3 at;
-void vertex() { at = VERTEX; }
-void fragment() {
-	float lick = 0.5 + 0.5 * sin(at.y * 14.0 - TIME * 16.0 + sin(at.x * 11.0 + TIME * 7.0) * 1.8);
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.5);
-	ALBEDO = mix(vec3(1.0, 0.2, 0.02), vec3(1.0, 0.7, 0.2), lick);
-	ALPHA = 0.2 + 0.35 * lick + 0.4 * rim;
-}"
+const ABLAZE := preload("res://levels/inferno/bosses/shaders/ablaze.gdshader")
 ## Fire turning about its own middle, for the side of a CylinderMesh.
-const TWISTER := "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float spin = 7.0;
-uniform float fade = 1.0;
-uniform vec3 deep = vec3(0.75, 0.07, 0.01);
-uniform vec3 bright = vec3(1.0, 0.72, 0.22);
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void vertex() {
-	float up = 1.0 - UV.y * 2.0;
-	VERTEX.xz += vec2(sin(TIME * 3.1 + up * 4.0), cos(TIME * 2.6 + up * 3.4)) * 0.35 * up;
-}
-void fragment() {
-	float up = 1.0 - UV.y * 2.0;
-	float a = UV.x * 6.28318 + TIME * spin + up * 6.0;
-	float n = noise(vec3(cos(a) * 2.2, sin(a) * 2.2, up * 5.0 - TIME * 2.2));
-	n = n * 0.65 + 0.35 * noise(vec3(cos(a) * 5.0, sin(a) * 5.0, up * 11.0 - TIME * 4.0));
-	float flame = smoothstep(0.42, 0.72, n);
-	ALBEDO = mix(deep, bright, smoothstep(0.5, 0.85, n + 0.15 * (1.0 - up)));
-	ALPHA = flame * fade * smoothstep(1.0, 0.7, up) * smoothstep(0.05, 0.6, abs(dot(NORMAL, VIEW))) * 0.75;
-}"
+const TWISTER := preload("res://levels/inferno/bosses/shaders/twister.gdshader")
 ## Black rock with fire in its cracks, hottest at the foot.
-const FIRE_ROCK := "shader_type spatial;
-varying vec3 at;
-void vertex() { at = VERTEX; }
-void fragment() {
-	float vein = abs(sin(at.x * 11.0 + sin(at.y * 9.0) * 1.7) * cos(at.z * 10.0 + at.y * 7.0));
-	float heat = smoothstep(0.3, 0.0, vein) * (1.0 - at.y * 0.7) + smoothstep(0.35, 0.0, at.y) * 0.8;
-	ALBEDO = vec3(0.13, 0.09, 0.09);
-	ROUGHNESS = 1.0;
-	EMISSION = mix(vec3(0.9, 0.14, 0.02), vec3(1.0, 0.7, 0.2), heat * 0.6) * heat * 1.5;
-}"
+const FIRE_ROCK := preload("res://levels/inferno/bosses/shaders/fire_rock.gdshader")
 ## The middle of the sabre and its point, in the bone of the hand that holds it.
 const SABRE_MID := Vector3(-0.51, -0.011, 0.829)
 const SABRE_TIP := Vector3(-0.992, 0.913, 1.975)
 ## The fallen knights' embers, brightest round the edges of them.
-const GHOST := "shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
-void fragment() {
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = vec3(1.0, 0.36, 0.08);
-	ALPHA = rim * (0.6 + 0.2 * sin(TIME * 5.0));
-}"
+const GHOST := preload("res://levels/inferno/bosses/shaders/ghost.gdshader")
 ## Cloth alight. COLOR carries where each corner hangs at rest, and how far down the cloth it is.
-const BURNING := "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float burn = 0.0;
-uniform float puff = 0.0;
-varying vec4 rest;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-void vertex() {
-	rest = COLOR;
-	VERTEX += NORMAL * (0.03 + puff * COLOR.a * (0.6 + 0.4 * sin(TIME * 13.0 + COLOR.r * 40.0)));
-}
-void fragment() {
-	vec2 p = rest.rg * 34.0;
-	float n = 0.6 * noise(vec2(p.x, p.y + TIME * 6.0)) + 0.4 * noise(vec2(p.x * 2.3, p.y * 2.0 + TIME * 11.0));
-	float lit = smoothstep(1.0 - burn, 1.25 - burn, n * 0.5 + rest.a * 0.75);
-	ALBEDO = mix(vec3(0.85, 0.1, 0.01), vec3(1.0, 0.75, 0.25), smoothstep(0.35, 0.75, n));
-	ALPHA = lit * (0.45 + 0.55 * n) * (puff == 0.0 ? 1.0 : 0.5);
-}"
+const BURNING := preload("res://levels/inferno/bosses/shaders/burning.gdshader")
 ## The pole a little short of the cloth, and its point, in the bone of the standard.
 const POLE_MID := Vector3(0.51, 2.55, 0.0)
 const POLE_TIP := Vector3(0.73, 3.63, 0.0)
 ## A lick of fire: a sheet turned to the camera, torn by rising noise and eaten away as it ages (the
 ## alpha of its colour). Hot where it is whole, red where it is nearly gone.
-const LICK := "shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_disabled, shadows_disabled, depth_draw_never;
-uniform sampler2D noise_map : repeat_enable;
-uniform float heat = 1.0;
-uniform float cover = 0.35;
-varying flat float own;
-void vertex() {
-	own = fract(sin(float(INSTANCE_ID) * 12.9898) * 43758.5453);
-	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), 1.0);
-	vec3 across = INV_VIEW_MATRIX[0].xyz;
-	vec3 up = normalize(mix(INV_VIEW_MATRIX[1].xyz, vec3(0.0, 1.0, 0.0), 0.6));
-	vec3 at = MODEL_MATRIX[3].xyz + across * VERTEX.x * size.x + up * VERTEX.y * size.y;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
-}
-void fragment() {
-	float high = 1.0 - UV.y;
-	vec2 spot = vec2(UV.x * 0.3 + own * 7.0, UV.y * 0.22 + own * 3.0 + TIME * 0.55);
-	float torn = texture(noise_map, spot).r * 0.6 + texture(noise_map, spot * 2.3 + own).r * 0.4;
-	float x = (UV.x * 2.0 - 1.0) + (torn - 0.5) * 1.5 * high + (own - 0.5) * 0.9 * high * high;
-	float wide = 0.85 * pow(high + 0.02, 0.35) * pow(1.0 - high, 0.6) * 1.35;
-	float body = 1.0 - abs(x) / max(wide, 0.02);
-	float left = body * 1.2 - torn * 0.9 - (1.0 - COLOR.a) * 0.75 + 0.22;
-	float seen = smoothstep(0.0, 0.22, left) * smoothstep(0.0, 0.3, high + (torn - 0.5) * 0.3) * smoothstep(0.0, 0.25, COLOR.a);
-	float hot = clamp(left * 1.25 * heat + (COLOR.a - 0.5) * 0.35 - high * 0.25, 0.0, 1.0);
-	vec3 fire = mix(vec3(0.55, 0.03, 0.0), vec3(1.0, 0.27, 0.02), smoothstep(0.0, 0.35, hot));
-	fire = mix(fire, vec3(1.0, 0.66, 0.14), smoothstep(0.35, 0.7, hot));
-	fire = mix(fire, vec3(1.0, 0.95, 0.68), smoothstep(0.75, 1.0, hot));
-	ALBEDO = fire * seen;
-	ALPHA = seen * mix(cover, 0.9, hot);
-}"
+const LICK := preload("res://levels/inferno/bosses/shaders/lick.gdshader")
 ## Its mouth, from the head bone, in the model's own units.
 const MOUTH := Vector3(0, -44, 28)
 ## The beam: a dark red rod with a hot heart, its skin crawling away from the mouth.
-const BEAM := "shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_back, shadows_disabled, depth_draw_always;
-uniform sampler2D noise_map : repeat_enable;
-uniform float fade = 1.0;
-uniform float reach = 10.0;
-uniform float hot = 0.0;
-void fragment() {
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float grain = texture(noise_map, vec2(UV.x * 2.0, UV.y * reach * 0.16 + TIME * 4.0)).r;
-	float core = smoothstep(0.72, 0.98, facing + (grain - 0.5) * 0.25);
-	float body = smoothstep(0.1, 0.55, facing + (grain - 0.5) * 0.5);
-	vec3 red = mix(vec3(0.06, 0.0, 0.004), vec3(0.24, 0.0, 0.006), body);
-	red *= 1.0 + hot * 1.6;
-	vec3 heart = mix(vec3(0.58, 0.03, 0.02), vec3(1.0, 0.1, 0.05), hot);
-	float thread = smoothstep(0.9, 1.0, facing + (grain - 0.5) * 0.12) * hot;
-	ALBEDO = (mix(red, heart, core) + vec3(0.1, 0.42, 0.3) * thread) * body * fade;
-	ALPHA = body * fade * mix(0.7, 0.95, core);
-	if (body < 0.2) {
-		discard;  // it leaves its depth, so what hangs round it shows only in front of it
-	}
-}"
+const BEAM := preload("res://levels/inferno/bosses/shaders/beam.gdshader")
 ## The red air round a beam from the ground, over the same rod grown thicker, torn along its way.
-const BEAM_GLOW := "shader_type spatial;
-render_mode unshaded, blend_add, cull_back, shadows_disabled, depth_draw_never;
-uniform sampler2D noise_map : repeat_enable;
-uniform float fade = 1.0;
-uniform float reach = 10.0;
-uniform float grow = 0.5;
-void vertex() { VERTEX.xz += normalize(NORMAL.xz) * grow; }  // across only: the rod is stretched along its way
-void fragment() {
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float grain = texture(noise_map, vec2(UV.x * 3.0, UV.y * reach * 0.09 + TIME * 5.0)).r;
-	ALBEDO = vec3(0.95, 0.03, 0.02) * facing * facing * (0.25 + grain * 0.7) * fade;
-}"
+const BEAM_GLOW := preload("res://levels/inferno/bosses/shaders/beam_glow.gdshader")
 const BLOOD := Color(0.6, 0.01, 0.02)
 ## The ground burnt open, after the hole the laser cannon burns (tower_laser_hole on week16/tower-skills): a dark
 ## pit with glowing cracks and a molten rim. `spread` opens it from the middle out, `heat` over one makes it flare.
-const PIT := "shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
-uniform float radius = 5.0;
-uniform float spread = 0.0;
-uniform float heat = 0.4;
-uniform float fade = 1.0;
-varying vec2 spot;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 s = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x), s.y);
-}
-void vertex() { spot = VERTEX.xz; }
-void fragment() {
-	float ragged = 0.07 * noise(spot * 2.2) + 0.05 * noise(spot * 5.0);
-	float r = length(spot) / radius + ragged;
-	float open = max(spread, 0.001);
-	float inside = 1.0 - smoothstep(open - 0.03, open, r);
-	float rim = smoothstep(open - 0.2, open - 0.03, r) * inside;
-	float n = noise(spot * 1.5 + vec2(0.0, TIME * 0.25));
-	float fine = noise(spot * 3.6 + vec2(TIME * 0.3, 7.0));
-	float crack = max(1.0 - smoothstep(0.0, 0.075, abs(n - 0.5)), (1.0 - smoothstep(0.0, 0.06, abs(fine - 0.5))) * 0.6);
-	float glow = 0.3 * smoothstep(0.24, 0.0, abs(n - 0.5));
-	float hot = clamp((rim * (0.55 + 0.7 * n) + (crack * 0.85 + glow) * inside) * (0.45 + 0.75 * heat), 0.0, 1.0);
-	vec3 molten = mix(vec3(0.75, 0.07, 0.01), mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.84, 0.48), hot * hot), smoothstep(0.1, 0.6, hot));
-	ALBEDO = mix(vec3(0.028, 0.01, 0.008), molten, smoothstep(0.02, 0.5, hot) * mix(0.3, 1.0, fade));
-	ALPHA = inside * mix(0.93, 1.0, hot) * smoothstep(0.0, 0.4, fade);
-}"
+const PIT := preload("res://levels/inferno/bosses/shaders/pit.gdshader")
 ## The dragon's own fire on the ground: deep red, long slow tongues over charred earth.
-const BURNT_GROUND := "shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
-uniform sampler2D noise_map : repeat_enable;
-uniform float radius = 1.0;
-uniform float fade = 1.0;
-varying vec2 spot;
-varying vec2 place;
-void vertex() {
-	spot = VERTEX.xz;
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;  // patches side by side burn as one
-}
-void fragment() {
-	vec2 q = place * 0.13;
-	float swell = texture(noise_map, q + vec2(TIME * 0.02, 0.0)).r;
-	float a = texture(noise_map, q * 1.9 + swell * 0.3 - vec2(0.0, TIME * 0.07)).r;
-	float b = texture(noise_map, q * 4.3 - swell * 0.4 + vec2(TIME * 0.05, -TIME * 0.12)).r;
-	float body = a * 0.65 + b * 0.35;
-	float tongue = pow(clamp(1.0 - abs(body - 0.5) * 5.0, 0.0, 1.0), 1.6);
-	float inside = 1.0 - smoothstep(0.6, 0.86, length(spot) / radius + (b - 0.5) * 0.55);
-	vec3 fire = mix(vec3(0.07, 0.003, 0.003), vec3(0.5, 0.012, 0.006), smoothstep(0.25, 0.6, body));
-	fire = mix(fire, vec3(0.95, 0.075, 0.012), tongue);
-	fire = mix(fire, vec3(1.0, 0.34, 0.06), smoothstep(0.78, 1.0, tongue) * smoothstep(0.45, 0.8, b));
-	ALBEDO = fire;
-	ALPHA = inside * fade * 0.96;
-}"
+const BURNT_GROUND := preload("res://levels/inferno/bosses/shaders/burnt_ground.gdshader")
 ## A thin torn wave of heat running outward over a disc one metre in radius.
-const SHOCK := "shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_disabled, shadows_disabled, depth_draw_never;
-uniform sampler2D noise_map : repeat_enable;
-uniform float run = 0.0;
-uniform vec3 deep = vec3(1.0, 0.25, 0.03);
-uniform vec3 bright = vec3(1.0, 0.8, 0.45);
-varying vec2 spot;
-void vertex() { spot = VERTEX.xz; }
-void fragment() {
-	float angle = atan(spot.y, spot.x) / 6.2831853;
-	float torn = texture(noise_map, vec2(angle * 4.0, run * 0.4)).r;
-	float back = run - length(spot) - (torn - 0.5) * 0.07;
-	float line = smoothstep(-0.012, 0.0, back) * exp(-max(back, 0.0) * 26.0);
-	float trail = smoothstep(-0.012, 0.0, back) * exp(-max(back, 0.0) * 7.0) * torn * 0.4;
-	float seen = (line + trail) * (1.0 - run * run) * step(length(spot), 1.0);
-	ALBEDO = mix(deep, bright, line) * seen;
-	ALPHA = seen * 0.6;
-}"
+const SHOCK := preload("res://levels/inferno/bosses/shaders/shock.gdshader")
 ## A clear shell of fire, the same as its wings of fire, over a body of rings from the nose (UV.y 0) back (1).
-const COMET := "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float fade = 1.0;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void fragment() {
-	float back = UV.y;
-	float a = UV.x * 6.28318;
-	vec2 round_ = vec2(cos(a), sin(a));
-	float swell = noise(vec3(round_ * 1.5, back * 4.0 - TIME * 4.0)) - 0.5;
-	float n = noise(vec3(round_ * 2.6 + swell * 0.8, back * 6.0 - TIME * 8.0)) * 0.58
-		+ noise(vec3(round_ * 6.0 - swell, back * 12.0 - TIME * 14.0)) * 0.42;
-	float rim = 1.0 - abs(dot(NORMAL, VIEW));
-	// Whole over the point, burning through along the sides, torn into tongues behind.
-	float left = n + mix(0.42, 0.12, smoothstep(0.0, 0.4, back)) - 0.62 * smoothstep(0.5, 1.0, back);
-	float flame = smoothstep(0.4, 0.66, left);
-	vec3 fire = mix(vec3(0.6, 0.03, 0.005), vec3(1.0, 0.24, 0.02), smoothstep(0.42, 0.7, left));
-	ALBEDO = mix(fire, vec3(1.0, 0.7, 0.24), smoothstep(0.74, 1.0, left));
-	ALPHA = flame * fade * mix(0.5, 0.75, rim) * smoothstep(0.0, 0.25, 1.0 - rim) * smoothstep(1.0, 0.88, back);
-}"
+const COMET := preload("res://levels/inferno/bosses/shaders/comet.gdshader")
 ## A wing of nothing but fire. UV.x runs over the fingers, one unit from each to the next and one more to the body;
 ## UV.y from the wrist out past the tips.
-const FIRE_WING := "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float fade = 1.0;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-varying vec3 spot;
-void vertex() { spot = VERTEX; }
-void fragment() {
-	float out_ = UV.y;
-	// One fire burning upward through the whole wing, not a tongue to each finger.
-	vec3 rise = spot - vec3(0.0, TIME * 3.4, 0.0);
-	vec3 bent = rise + (noise(spot * 0.8 - vec3(0.0, TIME * 1.5, 0.0)) - 0.5) * 1.4;
-	float n = noise(bent * vec3(1.3, 0.75, 1.3)) * 0.6 + noise(bent * vec3(3.2, 1.7, 3.2) - vec3(0.0, TIME * 2.0, 0.0)) * 0.4;
-	float finger = abs(UV.x - round(UV.x));
-	float bone = exp(-finger * 9.0) * smoothstep(0.95, 0.4, out_) * step(UV.x, 3.4);
-	float left = n + 0.34 - 0.85 * out_ * out_ + bone * 0.16;
-	float flame = smoothstep(0.36, 0.62, left);
-	vec3 fire = mix(vec3(0.6, 0.03, 0.005), vec3(1.0, 0.27, 0.02), smoothstep(0.4, 0.66, left));
-	ALBEDO = mix(fire, vec3(1.0, 0.75, 0.28), smoothstep(0.72, 1.05, left));
-	ALPHA = flame * fade * 0.7 * smoothstep(1.0, 0.88, out_);
-}"
+const FIRE_WING := preload("res://levels/inferno/bosses/shaders/fire_wing.gdshader")
 ## A red circle hung across the beam's way: a hard rim, a thin one inside it and marks running round between them.
-const HALO := "shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float seen = 0.0;
-uniform float flare = 0.0;
-uniform float turn = 1.0;
-varying vec2 spot;
-void vertex() { spot = VERTEX.xz; }
-void fragment() {
-	float r = length(spot);
-	float angle = atan(spot.y, spot.x) / 6.2831853 + TIME * 0.22 * turn;
-	float rim = exp(-abs(r - 0.93) * 55.0) + 0.45 * exp(-abs(r - 0.93) * 11.0);
-	float inner = exp(-abs(r - 0.7) * 80.0) * step(0.18, fract(angle * 3.0));
-	float marks = smoothstep(0.42, 0.5, abs(fract(angle * 24.0) - 0.5)) * smoothstep(0.73, 0.76, r) * smoothstep(0.88, 0.85, r);
-	float lit = (rim + inner * 0.9 + marks * 0.7) * step(r, 1.0);
-	ALBEDO = mix(vec3(0.8, 0.012, 0.02), vec3(1.0, 0.3, 0.22), clamp(rim * 0.4 + flare * 0.4, 0.0, 1.0));
-	ALPHA = clamp(lit, 0.0, 1.0) * seen;
-}"
+const HALO := preload("res://levels/inferno/bosses/shaders/halo.gdshader")
 ## When each shot goes off in the clips laser_air and laser (dragon_anims.AIR_SHOTS and GROUND_SHOT).
 const AIR_SHOTS := [1.2, 1.85, 2.5]
 const GROUND_SHOT := 2.0
@@ -499,10 +238,10 @@ func _blade_trail(from: float, to: float, linger: float, bone := "hand_R", middl
 	tween.tween_callback(node.queue_free)
 
 
-func _shaded(code: String) -> ShaderMaterial:
+## One material for one effect, whose uniforms are its own; the shader is shared and warmed up with the map.
+func _shaded(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = Shader.new()
-	material.shader.code = code
+	material.shader = shader
 	return material
 
 
