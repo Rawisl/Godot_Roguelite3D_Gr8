@@ -2,15 +2,13 @@ class_name RisenCards
 extends Control
 ## The cards of the set risen out of the shut drawer, for a quick buy: they come up, spin, shine and stand where
 ## one can be clicked, then sink back by themselves or at a click beside them. For the first moment they stand they
-## take no click, so a click meant for the fight buys nothing. The game is slow from the first move until they leave.
-## In the lessons they only show themselves (guided): no slow game, nothing to click.
+## take no click, so a click meant for something else buys nothing. The game goes on at its speed all the while.
+## In the lessons they only show themselves (guided): nothing to click.
 ## The clock is real time that stops with the pause menu; show_at draws any moment of it.
 
 signal chosen(card: Dictionary, index: int)
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
-## Name of the hold on the game speed.
-const SPEED_HOLD := &"RISEN_CARDS"
 const BAND_START := -160.0
 
 @export_group("Coming up")
@@ -26,8 +24,6 @@ const BAND_START := -160.0
 @export var lock_time := 0.5
 ## Seconds they stand in a lesson.
 @export var guided_stay_time := 1.5
-## Most the game speed may be while they are out; 1 is the normal speed.
-@export_range(0.05, 1.0) var game_speed := 0.3
 @export_group("Look")
 ## A card brightens to this as it spins, and is back to its own colours shine_time after, while the band sweeps
 ## across it.
@@ -56,10 +52,6 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _exit_tree() -> void:
-	TimeManager.release_speed(SPEED_HOLD)
-
-
 ## Brings up the cards of the set at indices. places are where their boxes stand on this control (top left
 ## corner), card_size the size of a card and zoom how large it shows. still shows them in place at once (reduced
 ## motion).
@@ -71,18 +63,15 @@ func rise(offer: Array, indices: Array[int], places: Array[Vector2], card_size: 
 	_zoom = zoom
 	for i in indices.size():
 		_outs.append(_make_card(offer[indices[i]], indices[i], places[i]))
-	if not guided:
-		TimeManager.hold_speed(SPEED_HOLD, game_speed)
 	show_at(0.0)
 	set_process(true)
 
 
-## Sends the cards back down; the game takes its speed again at once.
+## Sends the cards back down.
 func sink() -> void:
 	if not is_out():
 		return
 	_sink_from = moment
-	TimeManager.release_speed(SPEED_HOLD)
 	_set_clickable()
 
 
@@ -95,7 +84,6 @@ func clear() -> void:
 	held = false
 	_sink_from = INF
 	set_process(false)
-	TimeManager.release_speed(SPEED_HOLD)
 
 
 ## Hands over the box of a card to whoever moves it from here on (and frees it), and sinks the others.

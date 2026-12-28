@@ -10,9 +10,9 @@ extends "res://ui/screens/reward_drawer.gd"
 ## still has its effect on the field is locked. The run never pauses for the drawer; while it is paused
 ## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
-## least one. When the gold comes to cover the whole set while the drawer is shut, the cards rise out of it
-## for a quick buy in slow time (RisenCards), but not again right after the last ones left. Talks to RewardService through EventBus only; the swap icons
-## read the skill runner to lock a slot.
+## least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
+## for a quick buy (RisenCards), once for each set; they never cut into a fight, where the mark on the tab is all.
+## Talks to RewardService through EventBus only; the swap icons read the skill runner to lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const RISEN_SCENE := preload("res://ui/screens/risen_cards.tscn")
@@ -51,8 +51,8 @@ const CARD_SIZE := Vector2(340, 440)
 ## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
 @export var swap_canvas_layer := 20
 @export_group("Quick buy")
-## Once the gold covers every card of the set, the cards rise together out of the shut drawer for a quick buy
-## (RisenCards, which has their times); once for each set. How high their bottom edge stands over the screen's
+## In a break in which the gold covers every card of the set, the cards rise together out of the shut drawer for a
+## quick buy (RisenCards, which has their times); once for each set. How high their bottom edge stands over the screen's
 ## bottom, in tray pixels.
 @export var show_lift := 60.0
 ## How far right (screen pixels) a risen card sits from its place in the drawer.
@@ -94,6 +94,8 @@ var _covered := false
 ## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
 var _want_rise := false
 var _rose := false
+## The break between two waves runs.
+var _in_break := false
 ## What is left of rise_gap.
 var _rest_left := 0.0
 
@@ -109,6 +111,8 @@ func _ready() -> void:
 	add_child(_risen)
 	_risen.chosen.connect(_on_chosen)
 	roll.pressed.connect(_on_reroll_pressed)
+	_in_break = GameState.wave_state == &"PREP"
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.run_started.connect(_reset)
 	EventBus.run_ended.connect(_reset.unbind(2))
@@ -273,6 +277,14 @@ func _on_gold_changed(gold: int) -> void:
 	_covered = covered
 
 
+## A set that is covered as the break starts has its turn now, also one that was when it came in. A wave that starts
+## sends the cards back; cut short like that, they have not had their turn.
+func _on_wave_state_changed(new_state: StringName) -> void:
+	_in_break = new_state == &"PREP"
+	if _in_break:
+		_want_rise = _want_rise or (_covers_set() and not _rose and not opened)
+
+
 ## The gold covers each card of the set, so any of them can be taken.
 func _covers_set() -> bool:
 	return not _offer.is_empty() and _offer.all(func(card: Dictionary) -> bool: return int(card.get("price", 0)) <= _gold)
@@ -343,14 +355,25 @@ func _tend_risen() -> void:
 	if _risen.is_out() and not is_visible_in_tree():
 		_risen.clear()
 	_risen.held = _swap_index >= 0
-	if not _want_rise or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
-			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()):
+	if not _in_break and is_quick_buy_out() and _swap_index < 0 and _picking < 0:
+		_want_rise = not _risen.can_choose()
+		_rose = not _want_rise
+		_risen.sink()
+	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) or _is_boss_loot_due():
 		return
 	_want_rise = false
 	_rose = true
 	var all: Array[int] = []
 	all.assign(range(mini(CARDS, _offer.size())))
 	_rise(all, false)
+
+
+## The sword and the skill wheel a boss left come first.
+func _is_boss_loot_due() -> bool:
+	var swords := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
+	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
+	return (swords != null and swords.is_busy()) or (wheel != null and (wheel.is_waiting() or wheel.is_open()))
 
 
 ## The cards at indices rise out of the shut drawer over their places. Copies are shown, so the cards in the
@@ -383,6 +406,11 @@ func show_payable() -> void:
 ## Where the risen cards are now, on the screen; their turning does not narrow them.
 func risen_rects() -> Array[Rect2]:
 	return _risen.rects()
+
+
+## Cards for a quick buy are up or on their way.
+func is_quick_buy_out() -> bool:
+	return _risen.is_out() and not _risen.is_guided()
 
 
 ## The risen cards can be bought from, or are about to: the cursor must be free, and nothing may cut in.
