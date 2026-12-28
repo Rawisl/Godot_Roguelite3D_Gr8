@@ -3,6 +3,7 @@ extends Node
 ## hooks they listen to, what each of the ten cards does and which behaviour of the enemies it answers. Sharpness, Armored and Lifesteal are stat cards.
 ## Prints PASS/FAIL then quits.
 
+const LAB := "res://tests/passive_lab.tscn"
 const GRUNT := "res://entities/enemy/grunt.tscn"
 const IDS: Array[StringName] = [&"fourth_edge", &"aftershock", &"perfect_rhythm", &"frost_edge", &"corpse_blast",
 		&"kill_streak", &"soul_harvest", &"spell_echo", &"spirit_charge", &"elemental_resonance"]
@@ -50,6 +51,7 @@ func _ready() -> void:
 	await test_swapped_steps()
 	await test_commander_out_of_the_fight()
 	await test_guard_breaker_on_a_covered_whelp()
+	await test_passive_lab()
 	# Let the blast looks fade and free themselves before quitting.
 	await _frames(40)
 	print("=======================================================")
@@ -1117,3 +1119,31 @@ func test_swapped_steps() -> void:
 		await _frames(2)
 	EventBus.card_steps_changed.disconnect(on_steps)
 	await _clear([commander, grunt])
+
+
+func test_passive_lab() -> void:
+	var lab: Node3D = (load(LAB) as PackedScene).instantiate()
+	add_child(lab)
+	await get_tree().process_frame
+	var runner := lab._commander.passive_runner as PassiveRunner
+	for i in IDS.size():
+		var data := PassiveRunner.PASSIVES[i]
+		if lab._held != [data.id]:
+			(lab._cards.get_child(i) as Button).pressed.emit()
+		assert_true(lab._held == [data.id] and runner.has_card(data.id) and runner._effects.size() == 1,
+				"The passive lab's button takes %s alone" % data.id)
+		assert_true(lab._kinds == data.counters and not lab._crowd.is_empty(), "and all it answers can be dropped")
+	(lab.get_node(^"%Together") as CheckButton).button_pressed = true
+	for i in IDS.size() - 1:
+		(lab._cards.get_child(i) as Button).pressed.emit()
+	assert_true(runner._effects.size() == IDS.size(), "Together all of them can be held")
+	(lab._cards.get_child(IDS.size() - 1) as Button).pressed.emit()
+	assert_true(not runner.has_card(IDS.back()) and runner._effects.size() == IDS.size() - 1, "and one of them put down")
+	var standing: int = lab._crowd.filter(lab._is_standing).size()
+	lab._fell_nearest()
+	assert_true(lab._crowd.filter(lab._is_standing).size() == standing - 1, "K fells one enemy")
+	lab._commander._try_skill(0)
+	assert_true(lab._commander.is_using_skill, "The skill in the slot can be cast")
+	lab._harm_commander()
+	assert_true(lab._commander.status.has(StatusComponent.SLOW), "L slows the commander")
+	lab.free()

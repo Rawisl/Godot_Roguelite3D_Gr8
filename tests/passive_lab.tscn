@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tests/sword_lab.tscn" id="1_lab"]
+[ext_resource type="Script" path="res://tests/passive_lab.gd" id="2_cards"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/plate/commander_plate.tscn" id="3_plate"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/skill_round_bar.tscn" id="4_skills"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/passive_row.tscn" id="5_passives"]
+
+[node name="PassiveLab" instance=ExtResource("1_lab")]
+script = ExtResource("2_cards")
+
+[node name="Title" parent="UI/Panel/Box" index="0"]
+text = "PASSIVE LAB  (WASD đi, chuột ngắm, chuột trái đánh, Space né, lăn chuột zoom, H ẩn bảng)"
+
+[node name="Cards" type="HFlowContainer" parent="UI/Panel/Box/Rows" index="0"]
+unique_name_in_owner = true
+
+[node name="Card1" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card2" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card3" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card4" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card5" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card6" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card7" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card8" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card9" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="Card10" type="Button" parent="UI/Panel/Box/Rows/Cards"]
+toggle_mode = true
+
+[node name="About" type="Label" parent="UI/Panel/Box/Rows" index="1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(600, 0)
+autowrap_mode = 3
+
+[node name="Foes" type="HFlowContainer" parent="UI/Panel/Box/Rows" index="2"]
+
+[node name="Together" type="CheckButton" parent="UI/Panel/Box/Rows/Foes"]
+unique_name_in_owner = true
+text = "Cầm nhiều thẻ cùng lúc"
+
+[node name="KindLabel" type="Label" parent="UI/Panel/Box/Rows/Foes"]
+text = "Quân bị thẻ khắc:"
+
+[node name="Kind" type="OptionButton" parent="UI/Panel/Box/Rows/Foes"]
+unique_name_in_owner = true
+
+[node name="ComeAgain" type="CheckButton" parent="UI/Panel/Box/Rows/Foes"]
+unique_name_in_owner = true
+button_pressed = true
+text = "Chết hết thì tự ra lại"
+
+[node name="Triggers" type="HFlowContainer" parent="UI/Panel/Box/Rows" index="3"]
+
+[node name="CastPick" type="OptionButton" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+
+[node name="Cast" type="Button" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+text = "Dùng kỹ năng (1)"
+
+[node name="NoCooldown" type="CheckButton" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+text = "Không hồi chiêu"
+
+[node name="Fell" type="Button" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+text = "Hạ quân gần nhất (K)"
+
+[node name="Heal" type="Button" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+text = "Quân địch hồi máu (J)"
+
+[node name="Harm" type="Button" parent="UI/Panel/Box/Rows/Triggers"]
+unique_name_in_owner = true
+text = "Dính hiệu ứng xấu (L)"
+
+[node name="Strikes" parent="UI/Panel/Box/Rows"]
+visible = false
+
+[node name="FullRage" parent="UI/Panel/Box/Rows/Play"]
+visible = false
+
+[node name="CrowdLabel" parent="UI/Panel/Box/Rows/Enemies"]
+text = "Số quân:"
+
+[node name="Crowd" parent="UI/Panel/Box/Rows/Enemies"]
+selected = 1
+
+[node name="CrowdAgain" parent="UI/Panel/Box/Rows/Enemies"]
+text = "Thả lại (T)"
+
+[node name="FightBack" parent="UI/Panel/Box/Rows/Enemies"]
+button_pressed = true
+text = "Quân đánh lại"
+
+[node name="BossLabel" parent="UI/Panel/Box/Rows/Enemies"]
+visible = false
+
+[node name="Boss" parent="UI/Panel/Box/Rows/Enemies"]
+visible = false
+
+[node name="CommanderPlate" parent="UI" instance=ExtResource("3_plate")]
+
+[node name="SkillBar" parent="UI" instance=ExtResource("4_skills")]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = -148.0
+offset_right = 38.0
+offset_bottom = -148.0
+
+[node name="PassiveRow" parent="UI" instance=ExtResource("5_passives")]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 430.0
+offset_top = -123.0
+offset_right = 430.0
+offset_bottom = -63.0
