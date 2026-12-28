@@ -86,6 +86,14 @@ swoosh-1 (lesaucisson), Fear Riser (NickSamples) and Flying Saucer fly-by (CCW35
 team's own: `table_collapse`, `bulwark/`, `centipede/`, `combat/`, `defeat/wall_crumble` and the
 `skills/` mixes (ground pound, mirror crack, torrent drip, moon beat, eclipse).
 
+## Inferno boss phase changes (also `audio/sfx/boss_break/`)
+
+Made by the team with `tools/audio/make_inferno_break_sfx.py`: sounds already in the project, slowed,
+reversed, filtered, stacked and given a room (the echo is filtered noise). CC0: the Monster Cry
+(algoto, 565954), `spray.mp3` (BernzSed, 53413), Kenney's `impactPunch_heavy_001` and
+`fortress_heavy_hit`, and the skill effects of `skills/License.txt`. The rest are the team's own, from
+`inferno/`, `black_dragon/`, `enemy/`, `bulwark/`, `centipede/`, `combat/`, `defeat/` and `table_collapse`.
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes

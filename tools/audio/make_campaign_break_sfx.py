@@ -35,12 +35,12 @@ CRAWL, SNAP = 0.52, 0.14
 THROW_TIME = 0.7
 
 
-def timeline(boss):
+def timeline(boss, shots=SHOTS, until=2.5):
     """(clip second -> shot second, the shot second of the burst)."""
-    burst_clip, build, crawl, snap, after, hitstop = SHOTS[boss]
+    burst_clip, build, crawl, snap, after, hitstop = shots[boss]
     clip, real, pace, burst_at = 0.0, 0.0, build, None
     table = [(0.0, 0.0)]
-    while clip < 2.5 and real < 9.0:
+    while clip < until and real < 9.0:
         real += 1.0 / 60
         clip += pace / 60
         if burst_at is None and clip >= burst_clip:
