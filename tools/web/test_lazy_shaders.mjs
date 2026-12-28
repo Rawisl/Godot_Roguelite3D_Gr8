@@ -68,6 +68,9 @@ gl.drawArrays(4, 0, 3);
 const order = calls.map((c) => c[0]);
 check(count('compileShader') === 2 && count('linkProgram') === 1 && order.at(-1) === 'drawArrays', 'the first draw compiles it, then draws');
 check(order.indexOf('deleteShader') > order.indexOf('linkProgram'), 'a shader deleted meanwhile goes after the link');
+const letGo = shaders.map((shader) => calls.filter((c) => c.includes(shader)).map((c) => c[0] + (c[2] === '' ? ' empty' : '')).slice(-3).join());
+check(letGo.every((last) => last === 'detachShader,shaderSource empty,deleteShader') && order.indexOf('detachShader') > order.lastIndexOf('getProgramParameter'),
+	'once it is linked it lets go of both its shaders and their text');
 const four = calls.find((c) => c[0] === 'uniform4fv');
 check([...four[2]].join() === '1,2,3,4', 'a value is the one set then, not what the memory holds now');
 check(calls.filter((c) => c[0] === 'uniform1i').map((c) => c[2]).join() === '3,2', 'the last value of a uniform counts');
@@ -78,6 +81,31 @@ gl.drawArrays(4, 0, 3);
 check(calls.length === 2 && calls[0][1].n === 'there' && calls[0][2] === values, 'after that calls go straight through');
 check(gr8Shaders.made === 2 && gr8Shaders.compiled === 1, 'the program nothing drew with never compiled');
 gl.deleteProgram(other);
+
+// The text of a shader, held in pieces until it compiles.
+const text = (own) => `#define ${own}\n#ifdef A\nfloat a;\n#endif\n#ifdef B\nfloat b; // "\\ é\n#endif // B\nvoid main() {}\n`;
+const before = gr8Shaders.pieces;
+const [first, second] = ['ONE', 'TWO'].map((own) => {
+	const made = gl.createProgram();
+	const shader = gl.createShader(1);
+	gl.shaderSource(shader, text(own));
+	gl.compileShader(shader);
+	gl.attachShader(made, shader);
+	gl.linkProgram(made);
+	return [made, shader];
+});
+check(gr8Shaders.pieces - before === 4, 'what two shaders have in common is held once');
+check(gl.getShaderSource(second[1]) === text('TWO'), 'a waiting shader still tells its text');
+gl.detachShader(...first);
+gl.useProgram(first[0]);
+calls.length = 0;
+gl.drawArrays(4, 0, 3);
+check(calls.find((c) => c[0] === 'shaderSource')[2] === text('ONE'), 'it compiles from the very text it was given');
+check(count('detachShader') === 1 && calls.findIndex((c) => c[0] === 'detachShader') > calls.findIndex((c) => c[0] === 'linkProgram'),
+	'a shader detached before the first draw is still linked with');
+calls.length = 0;
+gl.detachShader(...first);
+check(count('detachShader') === 0, 'and not detached twice');
 
 refuse = true;
 const said = [];
