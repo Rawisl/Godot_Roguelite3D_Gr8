@@ -148,7 +148,7 @@ func test_guided_waves() -> void:
 func test_prestige_factor() -> void:
 	print("\n[CASE] test_prestige_factor")
 	_fresh_save()
-	for row: Array in [[&"campaign", 0.4], [&"endless", 1.0], [&"nightmare", 1.4]]:
+	for row: Array in [[&"campaign", 0.7], [&"cave", 1.05], [&"inferno", 2.1], [&"dark_point", 1.65], [&"endless", 1.0], [&"nightmare", 1.4]]:
 		assert_true(is_equal_approx(_config(row[0]).start_mult, row[1]), "%s turns prestige in at %s" % row)
 	assert_true(RunLoader.build_config({}).mode.id == GameModeData.ENDLESS, "Tools and lessons play by the endless rules")
 

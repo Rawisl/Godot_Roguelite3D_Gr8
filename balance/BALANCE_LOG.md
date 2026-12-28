@@ -1277,3 +1277,59 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 | Nguyên Tố Cộng Hưởng, nổ lan | `data/skills/elemental_resonance.tres`, `echo_gap` (mới) | không có | mỗi quân dính nổ lại nổ tại chỗ, 3 giây một lần; mỗi nhát chỉ gây sát thương một lần lên mỗi quân |
 
 Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).
+
+## 2026-12-28: màn 2 và 3 khó hơn màn 1, danh vọng tăng theo độ khó
+
+### Lý do
+- Màn 2 và 3 dễ hơn màn 1 ở damage lên chỉ huy (khoảng 0.83 và 0.74 lần), boss màn 2 ít máu hơn hẳn ở nửa sau, và cả hai nhiều gold hơn (+14%, +12%).
+- Danh vọng cả màn: 104 / 224 / 136. Màn 1 cần khoảng 170-200, màn khó hơn cho nhiều hơn.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `prestige_mult` màn 1 / 2 / 3 | `campaign.tres`, `cave.tres`, `inferno.tres` | 0.4 / 1 / 1 | 0.7 / 1.05 / 2.1 |
+| `prestige_mult` màn 4 | `dark_point.tres` | 1 | 1.65 (khoảng 200 thành 335 Danh vọng, trên màn 3) |
+| `gold_mult` màn 2 / 3 | `cave.tres`, `inferno.tres` | 0.9 / 1.1 | 0.75 / 0.9 |
+| `damage_to_commander_mult` màn 2 / 3 | | 1 / 1 | 1.25 / 1.3 |
+| `damage_to_fortress_mult` màn 2 / 3 | | 1 / 1 | 1.1 / 1.15 |
+| `boss_hp_scale` màn 2, wave 6-18 | `cave.tres` | 0.55-1.45 | 0.92 lần của campaign (0.72-3.91) |
+| `base_damage` 13 quân Hỏa Ngục | `data/enemies/` | 4-15 | khoảng x1.2 (5-18) |
+
+### Số liệu (tính từ dữ liệu wave, chưa chạy bot, chưa chơi thử)
+| So với màn 1 | Màn 2 | Màn 3 |
+| --- | --- | --- |
+| Damage quân lên chỉ huy | 1.03 | 1.15 |
+| Damage quân lên thành | 1.14 | 1.19 |
+| Máu boss | 1.06 | 1.20 |
+| Gold | 0.95 | 0.91 |
+| Danh vọng khi thắng (4 boss) | khoảng 235 | khoảng 285 |
+
+- Màn 1 khoảng 180-190 Danh vọng. Damage đòn của boss màn 2 và 3 cũng tăng theo hệ số chỉ huy, khoảng 1.4-1.5 lần màn 1 ở wave cuối: cần chơi thử.
+
+## 2026-12-28: quân arena chờ một nhịp ngẫu nhiên rồi mới tung chiêu
+
+### Lý do
+- Góp ý chơi thử: Sát thủ tinh anh lướt ngay khi người chơi vào tầm, không kịp phản ứng và lần nào cũng như nhau.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Nhịp chờ trước khi xét dùng chiêu lên Chỉ huy | `autoload/game_config.gd`, `enemy_skill_hesitation` (mới) | không có | ngẫu nhiên 0.3-1.0 giây |
+
+- Giữ nguyên `enemy_skill_chance` 70%. Áp cho quân arena có chiêu (map 1, endless, nightmare); quái map 2, 3 không đổi.
+- Chưa chơi thử.
+
+## 2026-12-28: nghỉ giữa wave 6 giây, màn 4 có Hazard Trial
+
+### Lý do
+- Giữa hai wave thường chỉ có 3 giây, không kịp thở.
+- Phòng Hazard tím hợp với màn 4; màn 1 có diện mạo phòng riêng.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Chờ trước wave gọi sớm | `autoload/game_config.gd`, `cycle_early_warning` | 3 giây | 6 giây |
+| Hazard Trial ở màn 4 | `data/config/game_modes/dark_point.tres`, `has_hazard_trial` | tắt | bật |
+
+- Chờ trước boss giữ 5 giây (`cycle_boss_warning`).
+- Màn 4 thêm một phần thử thách nữa nên có thể khó hơn mức đã cân. Chưa chơi thử.

@@ -719,7 +719,10 @@ func test_elite_furnace() -> void:
 func test_elite_lava() -> void:
 	await _field()
 	var lava := _put("lava_elemental", Vector3(0, 0, 0), true)
-	check(await _until(func() -> bool: return lava.arena != null, 16.0), "The elite champion raises its ring")
+	# The commander only stands there: kept whole, or a fall during the wait would cut the ring short.
+	check(await _until(func() -> bool:
+		hero.health.hp = hero.health.max_hp
+		return lava.arena != null, 16.0), "The elite champion raises its ring")
 	var arena: Node3D = lava.arena
 	var seen := {}
 	await _until(func() -> bool:

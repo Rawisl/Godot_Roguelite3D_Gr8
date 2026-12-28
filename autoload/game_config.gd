@@ -52,7 +52,7 @@ extends Node
 @export var cycle_call_left: int = 5
 ## Warning before a flag that comes early, and before the boss once the last flag is cleared. As long as the first
 ## units need to reach the fight while the last ones die.
-@export var cycle_early_warning: float = 3.0
+@export var cycle_early_warning: float = 6.0
 @export var cycle_boss_warning: float = 5.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
@@ -273,6 +273,9 @@ extends Node
 ## it and decides again after enemy_skill_scan_interval game seconds.
 @export_range(0.0, 1.0) var enemy_skill_chance: float = 0.7
 @export var enemy_skill_scan_interval: float = 2.0
+## Game seconds, fewest and most, such a unit holds back once it could use its skill on the commander, so a skill does
+## not start the instant they come into reach. Kept short: a unit that dies first never shows its skill.
+@export var enemy_skill_hesitation: Vector2 = Vector2(0.3, 1.0)
 ## An elite's skill reaches this many times as wide as the same skill of a normal unit: radii, widths and
 ## the reach of a swing. How far a dash or a charge travels is not changed.
 @export var enemy_elite_skill_size: float = 1.3

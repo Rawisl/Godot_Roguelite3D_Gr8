@@ -26,6 +26,8 @@ var skill_time := 0.0
 var skill_cooldown := OPENING_DELAY
 ## The unit has decided to use its skill and only waits for it to start.
 var _skill_chosen := false
+## Game seconds still to hold back before that decision (GameConfig.enemy_skill_hesitation); below 0 while none is drawn.
+var _hesitation := -1.0
 ## True while the unit keeps a place of its own near the commander instead of walking its lane.
 var holding_ground := false
 
@@ -56,6 +58,8 @@ func _update_state(delta: float) -> void:
 		_tick_skill(delta)
 		return
 	skill_cooldown = maxf(0.0, skill_cooldown - delta)
+	if _hesitation > 0.0:
+		_hesitation = maxf(0.0, _hesitation - delta)
 	# A skill leaves the unit in ADVANCE; one in frenzy goes back to it.
 	if is_frenzied and current_state == Enums.EnemyState.ADVANCE:
 		change_state(Enums.EnemyState.FRENZY)
@@ -91,13 +95,19 @@ func _may_use_skill() -> bool:
 	return is_after_hero() and (data.skill == null or (has_skill() and has_cast_room()))
 
 
-## Decides whether the unit uses the skill it could use on the commander now (GameConfig.enemy_skill_chance). When
-## it does not, it fights on without it for enemy_skill_scan_interval.
+## Decides whether the unit uses the skill it could use on the commander (GameConfig.enemy_skill_chance), once it has
+## held back a moment. When it does not, it fights on without it for enemy_skill_scan_interval.
 func _chooses_skill() -> bool:
 	if _skill_chosen or not _rolls_for_skill():
 		return true
 	if not _is_hero_in_skill_range():
 		return false
+	if _hesitation < 0.0:
+		var wait := GameConfig.enemy_skill_hesitation
+		_hesitation = hero_rng.randf_range(wait.x, wait.y)
+	if _hesitation > 0.0:
+		return false
+	_hesitation = -1.0
 	_skill_chosen = hero_rng.randf() < GameConfig.enemy_skill_chance
 	if not _skill_chosen:
 		skill_cooldown = GameConfig.enemy_skill_scan_interval

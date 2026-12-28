@@ -37,6 +37,9 @@ class Caster extends SkillEnemy:
 func _ready() -> void:
 	var chance := GameConfig.enemy_skill_chance
 	GameConfig.enemy_skill_chance = 1.0
+	# The cases below are about who casts and what, not when: no holding back but in its own case.
+	var hesitation := GameConfig.enemy_skill_hesitation
+	GameConfig.enemy_skill_hesitation = Vector2.ZERO
 	test_who_may_cast()
 	test_caster_limit()
 	test_shapes()
@@ -52,6 +55,8 @@ func _ready() -> void:
 	test_skill_scan()
 	test_skill_out_of_range_is_not_rolled()
 	test_always_used_skills()
+	GameConfig.enemy_skill_hesitation = hesitation
+	test_skill_hesitation()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -190,6 +195,27 @@ func test_skill_out_of_range_is_not_rolled() -> void:
 	assert_true(unit.skill_cooldown > 0.0, "In between it decides")
 	GameConfig.enemy_skill_chance = chance
 	unit.free()
+	hero.free()
+
+
+## A unit that could use its skill holds back a moment first, and then does.
+func test_skill_hesitation() -> void:
+	var chance := GameConfig.enemy_skill_chance
+	var hesitation := GameConfig.enemy_skill_hesitation
+	assert_true(hesitation.x > 0.0 and hesitation.y <= 1.5, "It holds back, and not for long (%s)" % hesitation)
+	GameConfig.enemy_skill_chance = 1.0
+	var hero := _hero()
+	for i in 5:
+		var unit := _caster(_skill(), false, hero)
+		unit.hero_rng.seed = hash([i, "wait"])
+		var waited := 0.0
+		while unit.skill == &"" and waited < 3.0:
+			unit.set_target(hero)
+			unit._update_state(STEP)
+			waited += STEP
+		assert_true(waited > hesitation.x - STEP and waited < hesitation.y + STEP * 2.0, "Not at once, soon after (%.2f s)" % waited)
+		unit.free()
+	GameConfig.enemy_skill_chance = chance
 	hero.free()
 
 
