@@ -1199,6 +1199,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | chest_pickup_beam | màu của rương (`chest_ash`, `chest_dusk`) | Cột sáng neon cao 2 m trên mỗi rương nằm trên đất (dùng shader của `slot_beam`) | `data/config/chests/*.tres` (`color`), `systems/reward/chest_pickup.gd` (`beam_height`, `beam_radius`, `beam_strength`) |
+| sword_drop_beam | lõi `#FFFAEB`, quầng là màu của kiếm (`skill_palette_<kiếm>`, `band`) | Cột sáng từ trời xuống chỗ kiếm của boss rơi: bật ngay khi kiếm bay ra, mảnh lại khi kiếm đã cắm, tắt khi rút kiếm | `art/materials/sword_drop_beam.tres`, `systems/reward/planted_sword.gd` (`beam_strength`, `beam_rest_strength`, `beam_rest_width`) |
 | chest_pickup_wood | thân `#6B421F`, viền `#D9A83F` | Thân và viền hòm rương dựng bằng code | `systems/reward/chest_pickup.gd` (`wood_color`, `trim_color`) |
 | chest_counter | thân `#6B421F`, nắp `#85572B`, viền `#E8C25A` | Icon rương phía trên thanh máu, góc phải khung nhân vật trên HUD | `ui/hud/parts/chest_counter.gd` (`wood_color`, `lid_color`, `trim_color`) |
 | run_end_chests | `#FFD166` | Dòng rương trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |
