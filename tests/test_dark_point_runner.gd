@@ -413,9 +413,11 @@ func test_clusters() -> void:
 	assert_true(boss_right, "the boss comes through a lane of its wave")
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
-	# The fall itself, with every boss of the map, is in test_dark_point_hazard_runner.
-	var room := get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
-	assert_true(run.mode.has_hazard_trial and room != null and room.theme == null, "the mode has the Hazard Trial, in the violet room")
+	assert_true(not run.mode.has_hazard_trial, "the mode has no Hazard Trial")
+	_waves.run_seed = 4
+	for wave: int in [5, 10, 15, 20]:
+		_waves.hazard_trial.roll_event(wave)
+		assert_true(_waves.hazard_trial.event_wave == 0, "wave %d never pulls the fight into the Hazard room" % wave)
 	var marker := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
 	var follows := true
 	for wave: int in [5, 10, 15, 20, 25]:
@@ -483,6 +485,9 @@ func _walk(degrees: float, outward: bool, frames: int = 100) -> void:
 
 
 func test_gate() -> void:
+	var run := RunState.new()
+	run.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
+	add_child(run)
 	for degrees: float in [-75.0, 0.0, 78.0, 180.0]:
 		EventBus.state_changed.emit(&"COMBAT", &"PREP")
 		_commander.town_state.reopen_left = 0.0
@@ -491,9 +496,11 @@ func test_gate() -> void:
 		assert_true(_commander.is_in_town(), "in a wave the commander walks in at %d degrees" % degrees)
 		await _walk(degrees, true)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME, "and out again in a wave at %d" % degrees)
+		assert_true(_commander.town_state.reopen_left > 4.0, "the gate stays shut for the 5 s of this mode (%.2f)" % _commander.town_state.reopen_left)
 		await _walk(degrees, false, 60)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in right after at %d" % degrees)
 		await _check_curtain()
+	run.free()
 	_commander.town_state.reopen_left = 0.0
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
 

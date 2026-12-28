@@ -40,6 +40,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_range(0, 30) var sure_boss_to: int = 0
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
+## Game seconds the town gate stays shut after the commander walks out; below 0 keeps GameConfig.town_gate_cooldown.
+@export var town_gate_cooldown: float = -1.0
 
 @export_group("Lanes")
 ## Neighbouring spawn zones the waves come out of, by node name and in order round the map. A block of

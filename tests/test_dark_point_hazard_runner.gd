@@ -1,5 +1,6 @@
 extends Node
-## The Hazard Trial on the dark point map, in a real run of that map with every boss of its pool:
+## The Hazard Trial on the dark point map, in a real run of that map with every boss of its pool. The mode has the
+## Trial switched off (no wave rolls it), so the fall is forced here; this keeps the room working for when it is on:
 ## - the room stands off the map, is on the navmesh and is lit whole while the fight is in it
 ## - the boss copied into it moves and uses its moves there, and nothing it puts down leaves the room or is out of the
 ##   commander's reach
