@@ -155,10 +155,8 @@ func setup(model: Node3D, quarter: Node3D = null) -> void:
 	_dust.scale_amount_min = 0.8
 	_dust.scale_amount_max = 1.8
 	_dust.color_ramp = _ramp([0.0, 1.0], DUST_COLORS)
-	var stream := CRACKLE.duplicate() as AudioStreamOggVorbis
-	stream.loop = true
 	_crackle = AudioStreamPlayer.new()
-	_crackle.stream = stream
+	_crackle.stream = WebAudio.looped(CRACKLE)
 	_crackle.bus = &"SFX"
 	add_child(_crackle)
 	_apply_density()
