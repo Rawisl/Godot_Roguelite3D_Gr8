@@ -23,6 +23,10 @@
 // when a lamp comes near, and must not blink. That goes for their depth too, which Godot draws ahead of their colour:
 // the colour writes none, so without it the sky and the ground would be painted over them.
 //
+// Godot keeps every shader for as long as its program. The browser then holds the text of each in the page and what it made
+// of it in the GPU process, over 400 MB once all three maps were opened. So a text is held in pieces all shaders share
+// until it compiles, and a program lets go of its shaders once it is linked: it needs them no more.
+//
 // patch_web_build.py puts this file at the top of index.js and calls gr8LazyShaders on Godot's context.
 // ?lazy_shaders=0 in the address turns it off, to compare or to rule it out when something looks wrong.
 globalThis.gr8LazyShaders = function (gl) {
@@ -34,8 +38,9 @@ globalThis.gr8LazyShaders = function (gl) {
 	const COMPLETION_STATUS = 0x91B1;
 	// Programs the browser compiles at once; the rest wait their turn, so a phone does not hold hundreds of them.
 	const MOST_AT_ONCE = 24;
-	// Programs made, compiled for real, and refused by the browser; for the console and the measurements.
-	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0};
+	// Programs made, compiled for real, and refused by the browser, and pieces of text held; for the console and the
+	// measurements.
+	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0, pieces: 0};
 	gl.gr8Lazy = true;
 	const real = {};
 	const wrap = (name, make) => {
@@ -61,6 +66,29 @@ globalThis.gr8LazyShaders = function (gl) {
 		}
 	}
 
+	// Nearly all of a shader's text is Godot's own code, the same in every other one: it is held as pieces, each once for all
+	// the shaders that have it.
+	const pieces = new Map();
+	const PIECE_END = '\n#endif';
+	const cut = (source) => {
+		const parts = [];
+		for (let at = 0, end; at < source.length; at = end) {
+			end = source.indexOf(PIECE_END, at);
+			end = end < 0 ? source.length : end + PIECE_END.length;
+			const part = source.slice(at, end);
+			let held = pieces.get(part);
+			if (held === undefined) {
+				// A copy, since a slice keeps the whole text it was cut from.
+				held = JSON.parse(JSON.stringify(part));
+				pieces.set(held, held);
+				stats.pieces++;
+			}
+			parts.push(held);
+		}
+		return parts;
+	};
+	const textOf = (shader) => (shader.gr8Source ? shader.gr8Source.join('') : '');
+
 	// Godot's shaders are told apart by names in their source: what is drawn anew every frame (3D objects, the 2D
 	// canvas) and the particle step. The rest, the sky's light among it, may be drawn a single time and never left out.
 	// Every shader of a 3D object names RENDER_SHADOWS; the ones that draw a shadow map define it.
@@ -68,7 +96,8 @@ globalThis.gr8LazyShaders = function (gl) {
 	const kindOf = (program) => {
 		const state = program.gr8;
 		if (!state.kind) {
-			const has = (name) => state.shaders.some((shader) => (shader.gr8Source || '').includes(name));
+			const texts = state.shaders.map(textOf);
+			const has = (name) => texts.some((text) => text.includes(name));
 			const isInterface = has('canvas_data');
 			state.kind = {isInterface, isRedrawn: isInterface || has('mat4 world_transform;'),
 				movesParticles: has('emission_transform'), castsShadow: has('#define RENDER_SHADOWS')};
@@ -80,7 +109,7 @@ globalThis.gr8LazyShaders = function (gl) {
 		if (shader.gr8Source === undefined || shader.gr8Source === null) {
 			return;
 		}
-		real.shaderSource(shader, shader.gr8Source);
+		real.shaderSource(shader, textOf(shader));
 		real.compileShader(shader);
 		shader.gr8Source = null;
 	};
@@ -124,15 +153,13 @@ globalThis.gr8LazyShaders = function (gl) {
 			real[name](uniform.in(program), ...args);
 		}
 		state.blocks = state.values = null;
-		for (const shader of state.detached) {
-			real.detachShader(program, shader);
-		}
+		// Emptied as well: the page may hold a deleted shader, and with it the text, for as long as Godot knows its name.
 		for (const shader of state.shaders) {
-			if (shader.gr8Deleted) {
-				real.deleteShader(shader);
-			}
+			real.detachShader(program, shader);
+			real.shaderSource(shader, '');
+			real.deleteShader(shader);
 		}
-		state.shaders = state.detached = null;
+		state.shaders = program.gr8Attached = null;
 		if (program !== current) {
 			real.useProgram(waits(current) ? null : current);
 		}
@@ -207,7 +234,7 @@ globalThis.gr8LazyShaders = function (gl) {
 	};
 
 	wrap('shaderSource', () => (shader, source) => {
-		shader.gr8Source = source;
+		shader.gr8Source = cut(source);
 	});
 	wrap('compileShader', () => () => {});
 	wrap('getShaderParameter', (then) => (shader, name) => {
@@ -217,16 +244,15 @@ globalThis.gr8LazyShaders = function (gl) {
 		return then(shader, name);
 	});
 	wrap('getShaderInfoLog', (then) => (shader) => (shader.gr8Source ? '' : then(shader)));
-	wrap('getShaderSource', (then) => (shader) => shader.gr8Source || then(shader));
+	wrap('getShaderSource', (then) => (shader) => textOf(shader) || then(shader));
 	wrap('attachShader', (then) => (program, shader) => {
 		then(program, shader);
 		(program.gr8Attached || (program.gr8Attached = [])).push(shader);
 		shader.gr8Program = program;
 	});
 	wrap('detachShader', (then) => (program, shader) => {
-		if (waits(program)) {
-			program.gr8.detached.push(shader);
-		} else {
+		// build() does it once the program is linked.
+		if (!program.gr8) {
 			then(program, shader);
 		}
 	});
@@ -240,7 +266,7 @@ globalThis.gr8LazyShaders = function (gl) {
 	});
 	wrap('linkProgram', () => (program) => {
 		stats.made++;
-		program.gr8 = {waiting: true, shaders: program.gr8Attached || [], detached: [], blocks: [], values: new Map(),
+		program.gr8 = {waiting: true, shaders: program.gr8Attached || [], blocks: [], values: new Map(),
 			uniforms: new Map(), blockNames: []};
 	});
 	wrap('deleteProgram', (then) => (program) => {
