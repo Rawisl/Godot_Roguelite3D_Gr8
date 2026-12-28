@@ -1968,6 +1968,17 @@ winning_outro.line.together,Đông đủ cả rồi đấy.
 winning_outro.line.fell,Hắn ngã thật rồi kìa.
 winning_outro.line.fading,Nhìn giúp mình cả đoạn này nữa. Hồi đó mình chưa được thấy.
 winning_outro.farewell,[Cảm] [ơn] [nhé][!]
+journey_outro.line.look_back,"Đi xa thế này rồi, bạn còn nhớ hồi đầu không?"
+journey_outro.line.gate,Bạn bảo chừng nào còn đứng đây thì không con nào qua được.
+journey_outro.line.souls,Bạn cứ tưởng họ hy sinh rồi thì sẽ về nhà. Ai ngờ họ lại đi vào núi.
+journey_outro.line.cave,"Rồi bạn nhận ra họ trong đá, toàn người từng giữ cổng với bạn."
+journey_outro.line.fire,"Trên đá có chữ dặn đừng đập. Nhưng họ kêu lạnh, sao bạn bỏ đi được."
+journey_outro.line.eye,Hóa ra [hắn] chỉ đợi có thế.
+journey_outro.line.lost,Lúc ấy bạn tưởng chẳng còn nhà để mà về nữa.
+journey_outro.line.together,"Vậy mà ngoảnh lại, ai cũng còn đứng đó."
+journey_outro.line.shut,[Hắn] nhắm mắt rồi. Mình về thôi.
+journey_outro.line.door,Hai người ấy lại thức chờ cửa kìa.
+journey_outro.line.kept,Bạn hứa đưa mọi người về. Giờ thì về đủ cả rồi.
 
 practice.trade,"Chợ, vật phẩm và thành"
 practice.skills,"Kỹ năng"
@@ -2401,64 +2412,66 @@ comic.speaker.guard,"Lính gác"
 comic.speaker.soldier,"Người lính"
 comic.speaker.fox,"Chỉ huy Cáo"
 comic.speaker.scout,"Lính trinh sát"
-comic.speaker.hollow_king,"Vua Rỗng"
+comic.speaker.hollow_king,"Quỷ Vương"
 comic.speaker.mage,"Pháp sư"
 comic.speaker.mystery,"Giọng nói bí ẩn"
-comic.arena.1,"Suốt bao đời, người trong thành chỉ nghe tiếng chuông
-khi chợ mở và lúc chiều buông."
-comic.arena.2,"Kéo chuông báo động! Ngoài bìa rừng…
-người chết đang kéo về phía cổng thành!"
+comic.arena.1,"Bao đời nay, người trong thành sống rất yên bình.
+Chuông chỉ vang lên lúc mở chợ và lúc trời tối."
+comic.arena.2,"Đánh chuông báo động mau! Người chết sống dậy rồi!
+Chúng đang từ bìa rừng kéo tới cổng thành!"
 comic.arena.3,"Chỉ huy… bọn tôi đã hạ chúng rồi.
-Vậy mà chúng cứ đứng dậy… hết lần này đến lần khác."
+Vậy mà chúng cứ đứng dậy, hết lần này đến lần khác."
 comic.arena.4,"Sau cánh cổng này là nhà của chúng ta.
 Chừng nào ta còn đứng đây, chúng sẽ không qua được."
 comic.arena.5,"Chúng tới từ cả ba hướng!
 Vào vị trí! Giữ vững phòng tuyến!"
-comic.cave.1,"Ta cứ ngỡ những linh hồn ấy sẽ về nhà.
-Nhưng họ lại dẫn chúng ta vào lòng núi."
-comic.cave.2,"Nhìn đôi tai trên bức phù điêu kìa…
+comic.cave.1,"Ta cứ tưởng linh hồn những người đã hy sinh sẽ về nhà.
+Vậy mà họ lại dẫn chúng ta vào tận trong núi."
+comic.cave.2,"Nhìn kìa, người trong bức khắc cũng có tai cáo như ta.
 Tổ tiên ta từng phong ấn thứ gì đó ở đây."
-comic.cave.3,"Ta nhận ra anh… Anh đã ngã xuống ở cổng thành.
-Bao nhiêu người của ta còn mắc kẹt trong đá?"
+comic.cave.3,"Ta nhận ra anh… Anh đã hy sinh ở cổng thành.
+Còn bao nhiêu người của ta mắc kẹt trong đá thế này?"
 comic.cave.4,"Chỉ huy! Đường hầm sập rồi!
-Nhện đang bò lên từ vực. Cả thợ mỏ cũng sống dậy!"
-comic.cave.5,"Dựng trại ngay trên đường ray. Đóng cọc hai bên!
-Cánh cổng kia đang mở… Ta sẽ tử thủ ở đây."
-comic.inferno.1,"Bên kia lớp băng vĩnh cửu là một vùng đất
-chưa từng được ghi trên bản đồ."
-comic.inferno.2,"Pháo đài của người lùn… Máy bắn đá vẫn còn dùng được.
-Nhưng họ đã chiến đấu với thứ gì ở đây?"
-comic.inferno.3,"Chỉ huy… lạnh quá…
+Nhện đang bò từ vực lên, xác thợ mỏ cũng sống dậy!"
+comic.cave.5,"Dựng trại ngay trên đường ray, đóng cọc hai bên!
+Cánh cổng kia đang mở… Ta sẽ giữ chỗ này đến cùng."
+comic.inferno.1,"Đi hết Vực Băng, cả nhóm tới một vùng đất
+chưa từng có trên bản đồ."
+comic.inferno.2,"Đây là pháo đài của người lùn. Máy bắn đá vẫn dùng được.
+Nhưng họ đã đánh nhau với thứ gì ở đây vậy?"
+comic.inferno.3,"Chỉ huy… trong này lạnh quá…
 Đưa bọn tôi về nhà với…"
-comic.inferno.4,"Khoan đã, chỉ huy! Trên này có khắc chữ…
-“Khi viên đá cuối cùng vỡ tan, đêm dài sẽ trở lại.”"
-comic.inferno.5,"Ta đã bỏ họ lại một lần ở cổng thành rồi.
-Ta sẽ không bỏ họ lại lần nữa."
-comic.inferno.6,"Hai người lên máy bắn đá! Bốn người giữ tuyến trước!
+comic.inferno.4,"Khoan đã, chỉ huy! Trên này có khắc chữ:
+“Khi viên đá cuối cùng vỡ, bóng tối sẽ trở lại.”"
+comic.inferno.5,"Ta đã bỏ họ lại ở cổng thành một lần rồi.
+Lần này, ta sẽ không bỏ họ lại nữa."
+comic.inferno.6,"Chỉ huy, coi chừng! Có gì đó đang lao tới!
+Thì ra người lùn đã đánh nhau với lũ quỷ này!"
+comic.inferno.7,"Hai người lên máy bắn đá, bốn người chặn phía trước!
 Chúng ta sẽ đưa tất cả mọi người về nhà!"
-comic.inferno_end.1,"Khoan đã, chỉ huy! Đúng là người của ta trong đó…
-Nhưng còn thứ gì bị phong ấn cùng họ?"
-comic.inferno_end.2,"Chờ ta thêm một chút thôi…
+comic.inferno_end.1,"Khoan đã, chỉ huy! Đúng là người của mình ở trong đó…
+Nhưng còn thứ gì bị nhốt chung với họ vậy?"
+comic.inferno_end.2,"Ta không quan tâm. Mọi người chờ ta thêm chút nữa thôi…
 Chúng ta sắp được về nhà rồi."
-comic.inferno_end.3,"Cảm ơn ngươi…
-Hậu duệ của kẻ đã giam cầm ta."
-comic.dark.1,"Một nghìn năm… Chính dòng máu từng phong ấn ta
-nay lại trả tự do cho ta."
-comic.dark.2,"Ta chỉ cần để ngươi nghe thấy tiếng họ…
-Phần còn lại, ngươi đã tự làm lấy."
+comic.inferno_end.3,"Cảm ơn ngươi đã thả ta ra…
+Chính tổ tiên ngươi đã nhốt ta vào đây."
+comic.dark.1,"Tổ tiên ngươi đã nhốt ta suốt một nghìn năm.
+Vậy mà giờ chính ngươi lại thả ta ra."
+comic.dark.2,"Ta chỉ cần để ngươi nghe tiếng đám lính kêu cứu.
+Còn viên đá là do chính tay ngươi đập vỡ."
 comic.dark.3,"Chỉ huy! Cúi xuống!
 Mau núp sau khiên của tôi!"
-comic.dark.4,"Bóng tối tràn khỏi hang, nuốt chửng rừng cây và thành lũy.
+comic.dark.4,"Bóng tối từ trong hang tràn ra, nuốt chửng cả rừng lẫn thành.
 Sáng hôm sau, mặt trời không mọc."
 comic.dark.5,"Ta đã hứa sẽ đưa mọi người về nhà…
-Vậy mà chính ta lại hủy hoại nơi ấy."
-comic.dark.6,"Pháp sư vẫn còn thở, chỉ huy.
+Vậy mà chính vì ta, chẳng ai còn nhà để về nữa."
+comic.dark.6,"Chỉ huy, pháp sư vẫn còn thở!
 Cả sáu chúng tôi đều còn đây."
-comic.dark.7,"Còn chúng tôi, những người đã ngã xuống ở cổng thành…
-Ngài đã giải thoát chúng tôi rồi."
-comic.dark.8,"Ngài còn nhớ lời hứa trước cổng thành chứ?
-Chừng nào chúng ta còn đứng đây, chúng sẽ không qua được."
-comic.dark.9,"Mảnh đá cuối cùng… ấm quá.
-Hóa ra mọi người vẫn cùng ta giữ lửa."
-comic.dark.10,"Lần này, chúng ta sẽ cùng nhau trở về nhà.
+comic.dark.7,"Còn chúng tôi là những người đã hy sinh ở cổng thành.
+Nhờ ngài phá viên đá, chúng tôi được tự do rồi."
+comic.dark.8,"Ngài còn nhớ mình đã hứa gì trước cổng thành không?
+“Chừng nào ta còn đứng đây, chúng sẽ không qua được.”"
+comic.dark.9,"Mảnh đá cuối cùng này… ấm quá.
+Hóa ra mọi người vẫn đang sát cánh cùng ta."
+comic.dark.10,"Lần này, chúng ta sẽ cùng nhau về nhà.
 Vào vị trí! Giữ vững phòng tuyến!"

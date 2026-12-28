@@ -1189,7 +1189,7 @@ func test_break_stage() -> void:
 		TimeManager.reset_time_scale()
 		camera.queue_free()
 		stage.queue_free()
-	# With motion reduced the break plays where it is.
+	# With motion reduced the view cuts there and back.
 	await _reset()
 	var stage := preload("res://levels/cave/enemies/boss_break_cutscene.gd").new()
 	stage.add_to_group(cave_boss.BREAK_STAGE)
@@ -1200,8 +1200,9 @@ func test_break_stage() -> void:
 	await _frames(5)
 	boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
 	await _frames(5)
-	assert_true(not stage.playing and not get_tree().paused and boss.break_effect() != null,
-			"Reduced motion: no cutscene, the break still plays")
+	assert_true(stage.playing and stage._cuts and get_tree().paused and boss.break_effect() != null,
+			"Reduced motion: the break is staged all the same, with cuts")
+	stage.stop()
 	GameState._settings.erase(&"reduced_motion")
 	camera.queue_free()
 	stage.queue_free()

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/screens/winning_outro.tscn" id="1_winning"]
+[ext_resource type="Script" path="res://ui/screens/journey_outro.gd" id="2_outro"]
+[ext_resource type="Script" path="res://levels/intro_film/journey_road.gd" id="3_road"]
+[ext_resource type="Script" path="res://levels/intro_film/journey_home.gd" id="4_home"]
+[ext_resource type="Script" path="res://ui/screens/journey_outro_words.gd" id="5_words"]
+
+[node name="JourneyOutro" instance=ExtResource("1_winning")]
+script = ExtResource("2_outro")
+wait_seconds = 6.8
+
+[node name="Road" type="SubViewport" parent="." index="1"]
+unique_name_in_owner = true
+script = ExtResource("3_road")
+
+[node name="Home" parent="." index="2"]
+script = ExtResource("4_home")
+
+[node name="Way" type="TextureRect" parent="." index="3"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Words" parent="." index="7"]
+script = ExtResource("5_words")
