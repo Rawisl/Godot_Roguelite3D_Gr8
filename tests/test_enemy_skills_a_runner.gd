@@ -130,7 +130,9 @@ func test_who_has_a_skill() -> void:
 		var unit := _unit(scene, true, hero)
 		for i in 5:
 			unit._update_state(STEP)
-		assert_true(unit.skill == &"" and _warned.is_empty(), "An elite %s has no skill" % unit.data.id)
+		# What they can do of their own is in test_cave_elite_skills_runner.
+		assert_true(not unit.has_skill() and not unit.skill in [&"blade_combo", &"arrow_rain"],
+				"An elite %s has none of the arena's skills" % unit.data.id)
 		unit.free()
 	_clear([hero])
 

@@ -21,3 +21,23 @@ extends EnemyData
 @export var regen_after: float = 3.0
 ## Share of its full health a second.
 @export var regen_rate: float = 0.06
+
+@export_group("Elite: snowball")
+## It rolls one at a commander between these distances.
+@export var ball_min_range: float = 5.0
+@export var ball_range: float = 14.0
+@export var ball_windup: float = 1.2
+@export var ball_reach: float = 16.0
+@export var ball_speed_from: float = 5.0
+@export var ball_speed_to: float = 10.0
+@export var ball_radius_from: float = 0.6
+@export var ball_radius_to: float = 1.7
+@export var ball_damage_from: float = 0.7
+@export var ball_damage_to: float = 1.7
+@export var ball_knockback: float = 7.0
+## Swings that break it, as long as it has not rolled further than this share of its way.
+@export var ball_cuts: int = 1
+@export var ball_cut_until: float = 0.5
+@export var ball_cooldown: float = 8.0
+## Game seconds between the snowballs of any two trolls.
+@export var ball_gap: float = 3.0

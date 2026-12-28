@@ -1163,33 +1163,33 @@ bestiary.knight.trait,Bất tử một lần
 bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
 bestiary.knight.notes,"Miễn đẩy lùi. Vùng đất thánh quanh Hiệp sĩ hồi máu cho đồng đội, trừ Hiệp sĩ khác. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh; bản tinh anh khi đó còn cho đồng đội xung quanh một lớp khiên chặn một đòn."
 bestiary.bone_miner.lore,"Thợ đào khoáng bỏ mạng dưới vực, xương cốt bị quỷ khí dựng dậy vẫn cầm chiếc cuốc cũ."
-bestiary.bone_miner.notes,Đánh như Lính bộ và đi thành bầy.
+bestiary.bone_miner.notes,"Đánh như Lính bộ và đi thành bầy. Bản tinh anh đào hang chui xuống đất, không gì chạm tới, rồi trồi lên sau lưng Chỉ huy: thấy vòng đỏ dưới chân thì bước ra rồi chém."
 bestiary.frost_archer.lore,"Xạ thủ xương ủ mình trong băng, tên bắn ra lạnh đến buốt tay."
-bestiary.frost_archer.notes,"Bắn từ xa, nhắm tháp trên tường trước."
+bestiary.frost_archer.notes,"Bắn từ xa, nhắm tháp trên tường trước. Bản tinh anh bắn ba mũi tên xòe quạt, gai băng mọc dọc đường bay: đứng vào khe giữa hai vạch đỏ."
 bestiary.bone_bomber.lore,"Phu mỏ vác thùng thuốc nổ, ngòi đã cháy thì không còn biết dừng."
-bestiary.bone_bomber.notes,Lao tới rồi tự nổ. Hạ từ xa trước khi áp sát.
+bestiary.bone_bomber.notes,"Nhảy bổ vào mục tiêu từ xa rồi tự nổ: hạ trước khi nó chạm đất. Bản tinh anh còn để lại vùng cháy."
 bestiary.jade_guard.lore,"Lính canh hầm ngọc, giáp phủ lớp đá xanh cứng hơn thép."
-bestiary.jade_guard.notes,Miễn đẩy lùi. Lần đầu sắp gục thì bất tử trong chốc lát.
+bestiary.jade_guard.notes,"Miễn đẩy lùi. Lần đầu sắp gục thì bất tử trong chốc lát. Bản tinh anh còn hóa thành khối băng một lần khi cạn máu: không gì làm nó bị thương, rồi khối băng nổ tung gây sát thương xung quanh và nó đầy máu trở lại. Thấy vòng đỏ thì chạy ra."
 bestiary.ice_spider.lore,"Loài săn mồi của hang sâu, chân thon và lạnh như nhũ băng."
-bestiary.ice_spider.notes,Từ ba con trở lên sẽ vây Chỉ huy và thay nhau vồ; vết cắn làm chậm.
+bestiary.ice_spider.notes,"Từ ba con trở lên sẽ vây Chỉ huy và thay nhau vồ; vết cắn làm chậm. Nhện tinh anh phun tơ xuống đất: giẫm vào sẽ dính chặt, phải chém hai nhát mới rách."
 bestiary.frost_slime.lore,Khối băng sống trôi ra từ những mạch nước ngầm đóng giá.
-bestiary.frost_slime.notes,"Chết thì tách làm hai con nhỏ hơn, nhỏ hơn nữa. Con lớn để lại vũng băng làm chậm."
+bestiary.frost_slime.notes,"Chết thì tách làm hai con nhỏ hơn, nhỏ hơn nữa. Con lớn để lại vũng băng làm chậm. Bản tinh anh bị thương thì nuốt quái nhỏ ở gần để hồi máu; giết nó thì con bị nuốt chui ra."
 bestiary.ice_bones.lore,"Xương cốt ngâm lâu trong băng, mỗi nhát chém đều mang theo hơi giá."
-bestiary.ice_bones.notes,Đòn trúng cộng dồn làm chậm Chỉ huy; đòn thứ ba đóng băng.
+bestiary.ice_bones.notes,"Đòn trúng cộng dồn làm chậm Chỉ huy; đòn thứ ba đóng băng. Bản tinh anh chết lần đầu thì rã thành đống xương rồi đứng dậy với nửa máu: chém nát đống xương trước khi nó kịp đứng dậy."
 bestiary.fallen_barbarian.lore,"Dũng sĩ từng xuống vực diệt quỷ, nay chính mình thành quỷ binh."
-bestiary.fallen_barbarian.notes,Xoay rìu quanh người rồi bổ xuống. Thấy vòng đỏ thì lui ra.
+bestiary.fallen_barbarian.notes,"Lao vào xoay rìu rồi bổ xuống, vết nứt chạy tiếp ra xa: thoát vòng đỏ rồi né khỏi dải đỏ. Bản tinh anh còn dưới nửa máu thì nổi điên, xoay rìu đuổi theo Chỉ huy: chạy đi, chờ nó chóng mặt rồi đánh."
 bestiary.ice_bat.lore,"Bầy dơi trắng ngủ treo trên trần hang, thức dậy khi nghe tiếng dây cung."
-bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp."
+bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp. Bản tinh anh tới chân tháp thì hít hơi rồi thét thẳng lên, làm tê liệt các tháp quanh đó, xong mới leo: kéo nó đi trước khi nó thét."
 bestiary.spider_rider.lore,"Cung thủ thuần được nhện băng, vừa chạy vừa bắn."
-bestiary.spider_rider.notes,Giữ khoảng cách và nhảy lùi khi bị áp sát. Hạ nhện thì cung thủ rơi xuống đánh tiếp.
+bestiary.spider_rider.notes,"Lại gần thì nó đi lùi, vừa lùi vừa bắn. Hạ nhện thì cung thủ rơi xuống đánh tiếp. Bản tinh anh vừa lùi vừa ngắm tất sát tiễn: thấy dải đỏ khóa hướng thì bước ra, trúng là mất một phần máu tối đa bất kể giáp."
 bestiary.haunted_armour.lore,"Bộ giáp rỗng bị oán khí nhập vào, chỉ biết giơ khiên tiến lên."
-bestiary.haunted_armour.notes,Chặn gần hết sát thương từ phía trước và xoay người chậm: hãy đánh sau lưng.
+bestiary.haunted_armour.notes,"Chặn gần hết sát thương từ phía trước và xoay người chậm: hãy đánh sau lưng. Bản tinh anh tích hồn lực từ mỗi đòn khiên chặn được, đầy bốn đốm thì quăng một bức tường lửa hồn: né sang bên. Quăng xong khiên rơi xuống một lúc, đó là lúc đánh."
 bestiary.frost_mage.lore,"Kẻ thầm thì với băng giá, dựng gai từ nền đá dưới chân đối thủ."
-bestiary.frost_mage.notes,Gọi băng tại chỗ Chỉ huy đứng và dịch chuyển khi bị áp sát.
+bestiary.frost_mage.notes,"Dựng ba vòng gai băng nối nhau, vòng sau đón đầu hướng Chỉ huy đang chạy, giữa hai lượt thì búng mảnh băng làm chậm; bị áp sát thì dịch chuyển. Pháp sư tinh anh gọi bão tuyết: từ xa thì trùm lên Chỉ huy, bị áp sát thì gọi ngay trên đầu mình, rộng và đau hơn."
 bestiary.snow_troll.lore,"Gã khổng lồ lông trắng ngủ đông trong lòng vực, bị đánh thức thì nổi điên."
-bestiary.snow_troll.notes,Lên cơn thì nhảy đập liên tiếp. Để yên vài giây là tự hồi máu.
+bestiary.snow_troll.notes,"Lên cơn thì nhảy đập liên tiếp. Để yên vài giây là tự hồi máu. Bản tinh anh lăn quả cầu tuyết vào Chỉ huy đứng xa, càng lăn càng to và đau: né sang bên, hoặc chém vỡ khi nó còn nhỏ."
 bestiary.ice_giant.lore,"Hai cái đầu, một cơn đói. Băng kết thành giáp trên tấm thân của nó."
-bestiary.ice_giant.notes,Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần.
+bestiary.ice_giant.notes,"Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần. Bản tinh anh dùng cả hai đầu một lúc: vừa giậm đất vừa quét hơi băng hình quạt. Cái đầu bị vỡ rơi xuống thành bom băng: chém vỡ hoặc chạy xa."
 bestiary.ice_golem.title,Người Gác Vực
 bestiary.ice_golem.lore,"Tảng đá đầu tiên đóng băng dưới đáy vực, đứng dậy khi mặt đất phía trên vang tiếng chiến trận. Da đá của nó càng nứt, hơi lạnh bên trong càng cháy dữ."
 bestiary.ice_golem.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
