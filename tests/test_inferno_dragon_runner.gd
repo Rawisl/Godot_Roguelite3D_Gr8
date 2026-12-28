@@ -167,7 +167,11 @@ func test_burning() -> void:
 	check(boss.global_position.y < 0.1, "On the ground again")
 	hero.global_position = boss.global_position + Vector3(-5.0, 0.1, 0.0)
 	var moves := {}
-	for i in 60 * 25:
+	# The moves are drawn at random, and a short run can keep drawing the same long ones: watched for 25 s, and
+	# longer only while there is too little to show.
+	for i in 60 * 90:
+		if i >= 60 * 25 and moves.size() >= 4:
+			break
 		moves[boss.anim_player.current_animation] = true
 		if boss.mind._away().length() > 7.0 and boss.anim_player.current_animation == &"idle":
 			hero.global_position = boss.global_position + Vector3(-3.4, 0.1, 0.0)
