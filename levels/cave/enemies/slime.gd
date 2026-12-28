@@ -18,6 +18,8 @@ const HOP_HEIGHT := 1.0
 const SWALLOW := &"swallow"
 ## Slides a victim over the floor to its mouth.
 const PULL_SHARE := 0.8
+## With nobody to swallow it looks again this much later, in game seconds.
+const LOOK_AGAIN := 0.5
 
 var _landing := Vector3.ZERO
 var _victim: Enemy
@@ -37,15 +39,18 @@ func _slime_data() -> FrostSlimeData:
 	return _slime_data_defaults
 
 
+## Finds the victim as well, so the field is searched once for both.
 func _may_use_skill() -> bool:
-	return leaves_pool and has_elite_skill() and not is_ally and _swallowed.size() < _slime_data().swallow_max \
-			and health.hp < health.max_hp * _slime_data().swallow_below_hp and _nearest_victim() != null
+	if not leaves_pool or not has_elite_skill() or is_ally or _swallowed.size() >= _slime_data().swallow_max \
+			or health.hp >= health.max_hp * _slime_data().swallow_below_hp:
+		return false
+	_victim = _nearest_victim()
+	if _victim == null:
+		skill_cooldown = LOOK_AGAIN
+	return _victim != null
 
 
 func _try_skill() -> void:
-	_victim = _nearest_victim()
-	if _victim == null:
-		return
 	start_skill(SWALLOW)
 	face(_victim.global_position)
 	_victim.apply_stun(_slime_data().swallow_seconds)
@@ -134,7 +139,8 @@ func _on_died() -> void:
 		_burst(holder)
 	if leaves_pool and not cleansed:
 		var pool := FrostPool.new()
-		pool.position = Vector3(position.x, position.y, position.z)
+		pool.position = position
+		pool.radius *= skill_size_mult()
 		holder.add_child.call_deferred(pool)
 
 

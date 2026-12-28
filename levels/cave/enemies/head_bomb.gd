@@ -11,6 +11,7 @@ const PULSE := 5.0
 var _source: Enemy
 var _numbers: IceGiantData
 var _damage := 0
+var _radius := 0.0
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _head: Node3D
@@ -20,7 +21,8 @@ var _lies := false
 
 
 ## Call before it is added to the tree. head is a copy of the giant's, seen in the world where it was.
-func setup(source: Enemy, numbers: IceGiantData, from: Vector3, to: Vector3, head: Node3D, damage: int) -> void:
+func setup(source: Enemy, numbers: IceGiantData, from: Vector3, to: Vector3, head: Node3D, damage: int,
+		size := 1.0) -> void:
 	_source = source
 	_numbers = numbers
 	_from = from
@@ -29,6 +31,7 @@ func setup(source: Enemy, numbers: IceGiantData, from: Vector3, to: Vector3, hea
 	_damage = damage
 	for_ally = BattleSide.is_ally(source)
 	radius = 0.8
+	_radius = numbers.head_radius * size
 	cuts_left = numbers.head_cuts
 
 
@@ -75,7 +78,7 @@ func _lie() -> void:
 	Fx.cracks(get_parent(), _to, 1.4)
 	Fx.cloud(get_parent(), _to + Vector3.UP * 0.2, 0.8, 10, 0.8, Fx.PALE)
 	if not for_ally:
-		EventBus.telegraph_started.emit(WARNING, _to, _numbers.head_radius, _numbers.head_fuse)
+		EventBus.telegraph_started.emit(WARNING, _to, _radius, _numbers.head_fuse)
 
 
 func _on_cut() -> void:
@@ -94,7 +97,7 @@ func _on_broken() -> void:
 func _blow_up() -> void:
 	_done = true
 	var at := global_position
-	var size := _numbers.head_radius
+	var size := _radius
 	Fx.flash(get_parent(), at + Vector3.UP, Fx.PALE, size * 1.6, 0.25)
 	Fx.ring(get_parent(), at, size, Fx.PALE, 0.35)
 	Fx.cracks(get_parent(), at, size)

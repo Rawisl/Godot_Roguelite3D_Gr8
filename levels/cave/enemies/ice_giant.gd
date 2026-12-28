@@ -19,6 +19,8 @@ const SWEEP_RISE := 0.2
 const SLAM_CLIP := &"melee/Melee_2H_Slam"
 ## Seconds into the slam clip at which the axe meets the ground.
 const SLAM_CLIP_HIT := 0.95
+## Game seconds between two looks round for a cocoon or a rift to stand by.
+const POST_LOOK := 0.5
 
 var broken := false
 
@@ -29,6 +31,8 @@ var _swept := {}
 var _bites := 0
 var _aim := Vector3.FORWARD
 var _struck := false
+var _stood_by: Node3D
+var _post_read := -INF
 
 
 static var _giant_data_defaults: IceGiantData
@@ -88,7 +92,7 @@ func _drop_head() -> void:
 	spot.y = global_position.y
 	var bomb := HeadBomb.new()
 	bomb.setup(self, _giant_data(), look.call(&"head_position", 0), spot, look.call(&"copy_head", 0),
-			maxi(1, roundi(hit_damage() * _giant_data().head_damage)))
+			maxi(1, roundi(hit_damage() * _giant_data().head_damage)), skill_size_mult())
 	get_parent().add_child(bomb)
 
 
@@ -96,6 +100,20 @@ func _drop_head() -> void:
 func _post() -> Node3D:
 	if is_ally:
 		return null
+	var since := TimeManager.game_time - _post_read
+	# A freed post compares equal to null, so its type is asked.
+	var lost := typeof(_stood_by) == TYPE_OBJECT and not _is_standing(_stood_by)
+	if since < 0.0 or since >= POST_LOOK or lost:
+		_post_read = TimeManager.game_time
+		_stood_by = _find_post()
+	return _stood_by
+
+
+func _is_standing(post: Variant) -> bool:
+	return is_instance_valid(post) and not post.is_dead
+
+
+func _find_post() -> Node3D:
 	var nearest: Node3D = null
 	var best := INF
 	for node in get_tree().get_nodes_in_group(&"enemy"):
@@ -134,7 +152,7 @@ func _try_skill() -> void:
 		start_skill(&"slam")
 		face(hero.global_position)
 		_struck = false
-		warn_circle(&"giant_slam", global_position, _giant_data().slam_radius, _giant_data().slam_warning)
+		warn_circle(&"giant_slam", global_position, sized(_giant_data().slam_radius), _giant_data().slam_warning)
 		play_anim(SLAM_CLIP, SLAM_CLIP_HIT / _giant_data().slam_warning)
 		# Frost gathering overhead while the axe goes up.
 		Fx.stream(get_parent(), global_position + Vector3.UP * 0.3, global_position + Vector3.UP * 4.2, 28.0,
@@ -144,7 +162,7 @@ func _try_skill() -> void:
 		face(hero.global_position)
 		_aim = _facing()
 		_bites = 0
-		warn_line(&"frost_breath", _aim, _giant_data().breath_reach, _giant_data().breath_width,
+		warn_line(&"frost_breath", _aim, _giant_data().breath_reach, sized(_giant_data().breath_width),
 				_giant_data().breath_warning)
 		play_anim(&"general/Idle_B", 1.4)
 		Fx.flash(get_parent(), _mouth(), Fx.FROST, 2.4, _giant_data().breath_warning)
@@ -158,8 +176,8 @@ func _start_sweep(hero: Node3D) -> void:
 	_bites = 0
 	_swept.clear()
 	var warning := _giant_data().sweep_warning
-	warn_circle(&"giant_slam", global_position, _giant_data().slam_radius, warning)
-	warn_cone(&"frost_breath", _aim, _giant_data().sweep_reach, _giant_data().sweep_arc_deg, warning)
+	warn_circle(&"giant_slam", global_position, sized(_giant_data().slam_radius), warning)
+	warn_cone(&"frost_breath", _aim, sized(_giant_data().sweep_reach), _giant_data().sweep_arc_deg, warning)
 	play_anim(SLAM_CLIP, SLAM_CLIP_HIT / warning)
 	Fx.flash(get_parent(), _mouth(), Fx.FROST, 2.8, warning)
 	Fx.stream(get_parent(), global_position + Vector3.UP * 0.3, global_position + Vector3.UP * 4.2, 28.0,
@@ -195,7 +213,7 @@ func _sweep_part(part: int) -> void:
 	var arc := deg_to_rad(_giant_data().sweep_arc_deg)
 	var slice := arc / SWEEP_STEPS
 	var way := _aim.rotated(Vector3.UP, arc * 0.5 - slice * (part + 0.5))
-	var reach := _giant_data().sweep_reach
+	var reach := sized(_giant_data().sweep_reach)
 	Fx.stream(holder, _mouth(), _blow_from + way * reach + Vector3.UP * 0.4, 7.0, 0.16, 18, 1.2, Fx.FROST)
 	for step in 3:
 		Fx.spikes(holder, _blow_from + way * reach * (0.5 + 0.22 * step), 0.7, 4, 1.0, 0.03 * step, 0.6)
@@ -256,18 +274,19 @@ func _tick_skill(_delta: float) -> void:
 
 func _land_slam() -> void:
 	var holder := get_parent()
+	var radius := sized(_giant_data().slam_radius)
 	var front := global_position + _facing() * 1.6
 	Fx.flash(holder, front + Vector3.UP * 0.6, Fx.PALE, 5.0, 0.25)
-	Fx.cracks(holder, global_position, _giant_data().slam_radius, 2.0)
-	Fx.ring(holder, global_position, _giant_data().slam_radius * 1.15, Fx.PALE, 0.45)
-	Fx.ring(holder, global_position, _giant_data().slam_radius * 0.75, Fx.FROST, 0.6, 0.6)
+	Fx.cracks(holder, global_position, radius, 2.0)
+	Fx.ring(holder, global_position, radius * 1.15, Fx.PALE, 0.45)
+	Fx.ring(holder, global_position, radius * 0.75, Fx.FROST, 0.6, 0.6)
 	# The ice runs outward: a low ring first, the tall one behind it.
-	Fx.spikes(holder, global_position, _giant_data().slam_radius * 0.45, 8, 1.1, 0.03)
-	Fx.spikes(holder, global_position, _giant_data().slam_radius * 0.85, 14, 1.9, 0.12)
+	Fx.spikes(holder, global_position, radius * 0.45, 8, 1.1, 0.03)
+	Fx.spikes(holder, global_position, radius * 0.85, 14, 1.9, 0.12)
 	Fx.shards(holder, front + Vector3.UP * 0.4, 18, 3.6, 0.45, 0.75)
-	Fx.cloud(holder, global_position + Vector3.UP * 0.3, _giant_data().slam_radius * 0.7, 26, 1.5, Fx.FROST)
+	Fx.cloud(holder, global_position + Vector3.UP * 0.3, radius * 0.7, 26, 1.5, Fx.FROST)
 	EventBus.screen_shake_requested.emit(0.45, &"cave_enemy")
-	strike_hero(global_position, _giant_data().slam_radius, _giant_data().slam_damage,
+	strike_hero(global_position, radius, _giant_data().slam_damage,
 			_giant_data().slam_knockback)
 
 
@@ -283,9 +302,10 @@ func _start_breath() -> void:
 ## One bite of the breath: the ice it leaves creeps further out, and the commander in it is hurt.
 func _breathe() -> void:
 	var holder := get_parent()
+	var width := sized(_giant_data().breath_width)
 	var along := global_position + _aim * _giant_data().breath_reach * (_bites - 0.4) / _giant_data().breath_bites
-	Fx.spikes(holder, along, _giant_data().breath_width * 0.45, 6, 0.9, 0.08, 0.7)
-	Fx.cracks(holder, along, _giant_data().breath_width * 0.75)
+	Fx.spikes(holder, along, width * 0.45, 6, 0.9, 0.08, 0.7)
+	Fx.cracks(holder, along, width * 0.75)
 	Fx.shards(holder, along + Vector3.UP * 0.5, 6, 1.4, 0.3, 0.45)
 	var hero := _get_valid_commander()
 	if hero == null:
@@ -294,7 +314,7 @@ func _breathe() -> void:
 	to.y = 0.0
 	var ahead := to.dot(_aim)
 	var aside := (to - _aim * ahead).length()
-	if ahead < 0.0 or ahead > _giant_data().breath_reach or aside > _giant_data().breath_width * 0.5 + 0.4:
+	if ahead < 0.0 or ahead > _giant_data().breath_reach or aside > width * 0.5 + 0.4:
 		return
 	if strike_hero(hero.global_position, 0.5, _giant_data().breath_damage, 0.0):
 		slow_hero(_giant_data().breath_slow, _giant_data().breath_slow_seconds)

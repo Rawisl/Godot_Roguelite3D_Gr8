@@ -131,7 +131,7 @@ func _try_snowball() -> void:
 	start_elite_skill(BALL)
 	face(hero.global_position)
 	_struck = false
-	warn_line(&"troll_snowball", _facing(), _troll_data().ball_reach, _troll_data().ball_radius_to * 2.0,
+	warn_line(&"troll_snowball", _facing(), _troll_data().ball_reach, sized(_troll_data().ball_radius_to) * 2.0,
 			_troll_data().ball_windup)
 	play_anim(&"troll/Smash", SMASH_HIT / _troll_data().ball_windup)
 	if anim_player != null:
@@ -145,7 +145,7 @@ func _tick_snowball() -> void:
 	var windup := _troll_data().ball_windup
 	if not _struck:
 		var share := clampf(skill_time / windup, 0.0, 1.0)
-		var size := _troll_data().ball_radius_from * maxf(0.08, share)
+		var size := sized(_troll_data().ball_radius_from) * maxf(0.08, share)
 		_ball.global_position = _blow_from + _facing() * 1.9 + Vector3.UP * size
 		_ball.scale = Vector3.ONE * size
 		_ball.rotation.x = share * TAU
@@ -161,7 +161,7 @@ func _roll_ball() -> void:
 	_warnings.clear()
 	_drop_ball()
 	var ball := Snowball.new()
-	ball.setup(self, _troll_data(), _facing(), hit_damage())
+	ball.setup(self, _troll_data(), _facing(), hit_damage(), skill_size_mult())
 	get_parent().add_child(ball)
 	ball.global_position = _blow_from + _facing() * 1.9
 	Fx.cloud(get_parent(), ball.global_position, 0.9, 12, 0.9, SNOW)
@@ -222,14 +222,15 @@ func _next_blow() -> void:
 	_way = _facing() * (travel / _troll_data().pound_step)
 	var ahead := _troll_data().smash_ahead if last else _troll_data().pound_ahead
 	warn_circle(&"troll_pound", global_position + _facing() * (travel + ahead),
-			_troll_data().smash_radius if last else _troll_data().pound_radius, \
-					SMASH_HIT / SMASH_SPEED if last else POUND_HIT)
+			sized(_troll_data().smash_radius if last else _troll_data().pound_radius),
+			SMASH_HIT / SMASH_SPEED if last else POUND_HIT)
 	play_anim(&"troll/Smash" if last else &"troll/Pound", SMASH_SPEED if last else 1.0)
 	if anim_player != null:
 		anim_player.seek(0.0, true)
 
 
-func _land(ahead: float, radius: float, damage: float, knockback: float, shake: float) -> void:
+func _land(ahead: float, size: float, damage: float, knockback: float, shake: float) -> void:
+	var radius := sized(size)
 	_struck = true
 	var at := global_position + _facing() * ahead
 	var holder := get_parent()

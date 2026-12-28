@@ -31,6 +31,10 @@ func _miner_data() -> BoneMinerData:
 	return _miner_data_defaults
 
 
+func skill_size_mult() -> float:
+	return CaveEnemy.elite_size_of(self)
+
+
 func is_underground() -> bool:
 	return skill == BURROW and (_dig == Dig.UNDER or _dig == Dig.RISING)
 
@@ -112,7 +116,7 @@ func _come_up_at(spot: Vector3) -> void:
 	_spot = Vector3(spot.x, global_position.y, spot.z)
 	_dig = Dig.RISING
 	_under_for = 0.0
-	warn_circle(&"miner_burrow", _spot, _miner_data().rise_radius, _miner_data().rise_warning)
+	warn_circle(&"miner_burrow", _spot, sized(_miner_data().rise_radius), _miner_data().rise_warning)
 
 
 func _break_out() -> void:
@@ -126,11 +130,12 @@ func _break_out() -> void:
 	if hero != null:
 		face(hero.global_position)
 	play_anim(SLASH_CLIP, 1.2)
-	CaveFx.cracks(get_parent(), global_position, _miner_data().rise_radius)
-	CaveFx.ring(get_parent(), global_position, _miner_data().rise_radius, DIRT, 0.3)
+	var radius := sized(_miner_data().rise_radius)
+	CaveFx.cracks(get_parent(), global_position, radius)
+	CaveFx.ring(get_parent(), global_position, radius, DIRT, 0.3)
 	_throw_dirt(1.6)
 	_sound_attack(&"grunt_slash")
-	strike_hero(global_position, _miner_data().rise_radius, _miner_data().rise_damage, _miner_data().rise_knockback)
+	strike_hero(global_position, radius, _miner_data().rise_damage, _miner_data().rise_knockback)
 
 
 func _leave_track(delta: float) -> void:

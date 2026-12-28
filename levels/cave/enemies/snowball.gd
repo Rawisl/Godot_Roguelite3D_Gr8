@@ -12,6 +12,9 @@ var _source: Enemy
 var _numbers: SnowTrollData
 var _way := Vector3.FORWARD
 var _damage := 0
+## Its radius as it leaves and at its biggest.
+var _radius_from := 0.0
+var _radius_to := 0.0
 var _gone := 0.0
 var _trail_left := 0.0
 var _ball: MeshInstance3D
@@ -21,13 +24,15 @@ static var _mesh: ArrayMesh
 
 
 ## Call before it is added to the tree.
-func setup(source: Enemy, numbers: SnowTrollData, way: Vector3, damage: int) -> void:
+func setup(source: Enemy, numbers: SnowTrollData, way: Vector3, damage: int, size := 1.0) -> void:
 	_source = source
 	_numbers = numbers
 	_way = Vector3(way.x, 0.0, way.z).normalized()
 	_damage = damage
 	for_ally = BattleSide.is_ally(source)
-	radius = numbers.ball_radius_from
+	_radius_from = numbers.ball_radius_from * size
+	_radius_to = numbers.ball_radius_to * size
+	radius = _radius_from
 	cuts_left = numbers.ball_cuts
 
 
@@ -97,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	var before := global_position
 	_gone += speed * step
 	global_position += _way * speed * step
-	radius = lerpf(_numbers.ball_radius_from, _numbers.ball_radius_to, growth())
+	radius = lerpf(_radius_from, _radius_to, growth())
 	_ball.rotate(_way.cross(Vector3.DOWN).normalized(), speed * step / radius)
 	_place_ball()
 	_trail_left -= step

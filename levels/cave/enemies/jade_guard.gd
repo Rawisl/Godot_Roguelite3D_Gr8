@@ -92,7 +92,7 @@ func _tick_skill(_delta: float) -> void:
 	var left := seconds - skill_time
 	if not _blast_warned and left <= _guard_data().blast_warning:
 		_blast_warned = true
-		warn_circle(&"explode", global_position, _guard_data().blast_radius, left)
+		warn_circle(&"explode", global_position, sized(_guard_data().blast_radius), left)
 	_shake_shell(left)
 	if left <= 0.0:
 		_blow_up()
@@ -111,18 +111,19 @@ func _shake_shell(left: float) -> void:
 
 func _blow_up() -> void:
 	var numbers := _guard_data()
+	var radius := sized(numbers.blast_radius)
 	health.dot_remainder = 0.0
 	_remove_shell()
 	var middle := global_position + Vector3.UP * head_height() * scale.y * 0.5
-	Fx.flash(get_parent(), middle, Fx.PALE, numbers.blast_radius * 1.6, 0.25)
-	Fx.shards(get_parent(), middle, 30, numbers.blast_radius * 1.2, 0.8, 0.7)
-	Fx.cloud(get_parent(), middle, numbers.blast_radius * 0.6, 24, 1.8, Fx.PALE)
-	Fx.ring(get_parent(), global_position, numbers.blast_radius, Fx.PALE, 0.35)
-	Fx.cracks(get_parent(), global_position, numbers.blast_radius)
-	Fx.spikes(get_parent(), global_position, numbers.blast_radius * 0.75, 12, 1.3)
+	Fx.flash(get_parent(), middle, Fx.PALE, radius * 1.6, 0.25)
+	Fx.shards(get_parent(), middle, 30, radius * 1.2, 0.8, 0.7)
+	Fx.cloud(get_parent(), middle, radius * 0.6, 24, 1.8, Fx.PALE)
+	Fx.ring(get_parent(), global_position, radius, Fx.PALE, 0.35)
+	Fx.cracks(get_parent(), global_position, radius)
+	Fx.spikes(get_parent(), global_position, radius * 0.75, 12, 1.3)
 	_sound_attack(&"guard_break")
 	EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
-	strike_hero(global_position, numbers.blast_radius, numbers.blast_damage, numbers.blast_knockback)
+	strike_hero(global_position, radius, numbers.blast_damage, numbers.blast_knockback)
 	end_skill(0.0)
 
 
