@@ -113,18 +113,23 @@ func _swing_poses(unit: Enemy) -> int:
 
 func _test_time_kept() -> void:
 	var unit := await _spawn(GRUNT, Vector3(3.0, 0.0, 0.0), SWING)
-	unit.play_anim(WALK, 0.5)
-	await _frames(1)
-	var clip := _clip_of(unit)
-	var before := unit.anim_player.current_animation_position + clip.owed
-	var gone := 0.0
-	for i in 31:
-		await get_tree().process_frame
-		gone += get_process_delta_time() * 0.5 if i > 0 else 0.0
-	var now := unit.anim_player.current_animation_position + clip.owed
-	var length := unit.anim_player.current_animation_length
-	var off := absf(fposmod(now - before - gone, length))
-	_check("the clip runs at its own speed between poses (off by %.3f s)" % minf(off, length - off), minf(off, length - off) < 0.02)
+	# Below 0: walking backwards.
+	for speed: float in [0.5, -0.5]:
+		unit.play_anim(SWING)
+		unit.play_anim(WALK, speed)
+		await _frames(1)
+		var clip := _clip_of(unit)
+		var before := unit.anim_player.current_animation_position + clip.owed
+		var gone := 0.0
+		for i in 31:
+			await get_tree().process_frame
+			gone += get_process_delta_time() * speed if i > 0 else 0.0
+		var now := unit.anim_player.current_animation_position + clip.owed
+		var length := unit.anim_player.current_animation_length
+		var off := absf(fposmod(now - before - gone, length))
+		_check("at %.1f the clip runs at its own speed between poses (off by %.3f s)" % [speed, minf(off, length - off)],
+			minf(off, length - off) < 0.02)
+		_check("and its pose does move", await _poses_of(unit, 30) > 0)
 	unit.queue_free()
 	await _frames(1)
 
