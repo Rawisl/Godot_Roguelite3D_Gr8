@@ -26,13 +26,16 @@ extends Resource
 @export var glide_seconds := 0.35
 
 @export_group("Stone")
-## Where it leaves: metres ahead of the eye and under it.
-@export var muzzle_ahead := 1.4
-@export var muzzle_under := 0.5
+## Where it leaves: metres ahead of the eye, under it and to its right. Off the eye's line, so the way
+## it will go is seen as a curve and not as an upright stroke.
+@export var muzzle_ahead := 2.2
+@export var muzzle_under := 1.3
+@export var muzzle_side := 1.7
+## Degrees the eye looks under the way the stone leaves, so where it passes the target, dropped by
+## its own weight, is near the middle of the screen.
+@export var view_under := 8.0
 ## How much wider than the dragon's own parts a hit may be: the only help in aiming.
 @export var hit_scale := 1.35
-## Seconds of the flight shown ahead as beads: enough to read the line, not where it lands.
-@export var guide_seconds := 0.45
 ## Seconds the view stays on after its target is gone, to watch it fall.
 @export var linger_seconds := 1.2
 

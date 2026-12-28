@@ -7,6 +7,8 @@ extends Node3D
 
 const Settings := preload("res://levels/inferno/sight/siege_sight_settings.gd")
 const Ballistics := preload("res://levels/inferno/sight/siege_ballistics.gd")
+const Arc := preload("res://levels/inferno/sight/sight_arc.gd")
+const Hud := preload("res://levels/inferno/sight/sight_hud.gd")
 
 ## Asks the thrower to give up the arm.
 signal quit
@@ -15,11 +17,8 @@ const GROUP := &"siege_sight"
 const TARGET_GROUP := &"siege_shot_target"
 const ATTACK := &"attack"
 const DODGE := &"dodge"
-const BEADS := 12
-const READY_COLOUR := Color(1.0, 0.86, 0.3)
-const WAIT_COLOUR := Color(0.7, 0.68, 0.66)
-## Seconds the cross of a hit stays on the sight.
-const HIT_MARK := 0.25
+## Seconds the sight says a stone struck.
+const HIT_MARK := 0.8
 
 var settings := preload("res://levels/inferno/sight/siege_sight.tres") as Settings
 ## How far the winch is drawn, 0 to 1.
@@ -41,8 +40,8 @@ var _open := false
 var _old_override := Callable()
 var _model: Node3D
 var _model_shown := true
-var _beads: MultiMeshInstance3D
-var _cross: Control
+var _arc: Arc
+var _hud: Hud
 
 
 ## The target to aim at by hand, null when there is none or on a phone, which has no way to look round.
@@ -58,8 +57,12 @@ static func target_for(tree: SceneTree) -> Node:
 func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
-	_beads = _make_beads()
-	_cross = _make_cross()
+	_arc = Arc.new()
+	add_child(_arc)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_hud = Hud.new()
+	layer.add_child(_hud)
 
 
 ## Takes the seat on thrower, looking at target. The sight has to be in the tree.
@@ -122,7 +125,12 @@ func turn(degrees: Vector2) -> void:
 
 func eye() -> Transform3D:
 	var seat := _engine.global_position + Vector3.UP * settings.eye_height - facing() * settings.eye_back
-	return Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), seat)
+	return Transform3D(Basis.from_euler(Vector3(_pitch - deg_to_rad(settings.view_under), _yaw, 0.0)), seat)
+
+
+## The way a stone leaves.
+func aim() -> Vector3:
+	return Basis.from_euler(Vector3(_pitch, _yaw, 0.0)) * Vector3.FORWARD
 
 
 ## The way it looks, over the ground.
@@ -152,16 +160,18 @@ func loose() -> void:
 	var strength := drawn
 	_slack()
 	if strength >= settings.least_draw:
-		_engine.loose(muzzle(), velocity(strength), settings, _target)
+		# It may be gone already, while the view lingers.
+		_engine.loose(muzzle(), velocity(strength), settings, _target if is_instance_valid(_target) else null)
 
 
 func muzzle() -> Vector3:
 	var view := eye()
-	return view.origin - view.basis.z * settings.muzzle_ahead - view.basis.y * settings.muzzle_under
+	return view.origin - view.basis.z * settings.muzzle_ahead - view.basis.y * settings.muzzle_under \
+			+ view.basis.x * settings.muzzle_side
 
 
 func velocity(strength: float) -> Vector3:
-	return -eye().basis.z * Ballistics.speed(strength, settings.speed_least, settings.speed_most)
+	return aim() * Ballistics.speed(strength, settings.speed_least, settings.speed_most)
 
 
 ## A stone of ours has met the target.
@@ -200,8 +210,8 @@ func _process(delta: float) -> void:
 		_slack()
 	if drawing and _engine.ready_to_loose():
 		drawn = minf(drawn + delta / settings.draw_seconds, 1.0)
-	_show_beads()
-	_cross.queue_redraw()
+	_show_flight(delta)
+	_hud.show_state(drawn, settings.least_draw, _engine.ready_to_loose(), _engine.stones, _hit_left > 0.0)
 
 
 func _is_thrown_off() -> bool:
@@ -212,65 +222,14 @@ func _is_thrown_off() -> bool:
 
 # ---------------------------------------------------------------- what is drawn
 
-## The first moments of the flight, while the winch is drawn.
-func _show_beads() -> void:
-	_beads.visible = drawn >= settings.least_draw
-	if not _beads.visible:
+## The whole way the stone would go, while the winch is drawn far enough to throw it.
+func _show_flight(delta: float) -> void:
+	if drawn < settings.least_draw:
+		_arc.visible = false
 		return
 	var from := muzzle()
-	var throw := velocity(drawn)
-	for i in BEADS:
-		var t := settings.guide_seconds * (i + 1) / BEADS
-		_beads.multimesh.set_instance_transform(i,
-				Transform3D(Basis(), Ballistics.point(from, throw, settings.gravity, t)))
-
-
-func _make_beads() -> MultiMeshInstance3D:
-	var bead := SphereMesh.new()
-	bead.radius = 0.05
-	bead.height = 0.1
-	bead.radial_segments = 6
-	bead.rings = 3
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = READY_COLOUR
-	bead.material = paint
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = bead
-	many.instance_count = BEADS
-	var beads := MultiMeshInstance3D.new()
-	beads.multimesh = many
-	beads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beads.visible = false
-	add_child(beads)
-	return beads
-
-
-func _make_cross() -> Control:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var cross := Control.new()
-	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cross.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cross.draw.connect(_paint_cross)
-	layer.add_child(cross)
-	return cross
-
-
-## The cross, the ring of the draw round it, a pip for each stone left and the mark of a hit.
-func _paint_cross() -> void:
-	if not _open:
-		return
-	var at := _cross.size * 0.5
-	var colour := READY_COLOUR if _engine.ready_to_loose() else WAIT_COLOUR
-	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		_cross.draw_line(at + way * 5.0, at + way * 13.0, colour, 2.0)
-	_cross.draw_circle(at, 1.5, colour)
-	if drawn > 0.0:
-		_cross.draw_arc(at, 22.0, -PI / 2.0, -PI / 2.0 + TAU * drawn, 32, colour, 3.0)
-	for i in _engine.stones:
-		_cross.draw_circle(at + Vector2((i - (_engine.stones - 1) * 0.5) * 14.0, 40.0), 4.0, colour)
-	if _hit_left > 0.0:
-		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			_cross.draw_line(at + way * 8.0, at + way * 17.0, Color.WHITE, 3.0)
+	var off := 0.0
+	if is_instance_valid(_target) and _target.is_sight_target():
+		var at: Vector3 = _target.hit_spheres()[0].at
+		off = Vector2(at.x - from.x, at.z - from.z).length()
+	_arc.show_flight(from, velocity(drawn), settings.gravity, eye().origin, off, delta)

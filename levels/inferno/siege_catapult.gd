@@ -86,6 +86,8 @@ var wave := 1
 ## The sappers' work, 0 to 1.
 var progress := 0.0
 var stones := 0
+## Stones loosed by hand that have not come down yet.
+var _in_air := 0
 ## The commander has the arm and is aiming.
 var manned := false
 ## Where our next stone would land.
@@ -367,6 +369,7 @@ func loose(from: Vector3, velocity: Vector3, shot: Sight.Settings, target: Node)
 	if stage != Stage.OURS or not manned or not ready_to_loose():
 		return
 	stones -= 1
+	_in_air += 1
 	_reload = RELOAD
 	_loaded.visible = false
 	_sound(&"siege_launch")
@@ -406,8 +409,10 @@ func _on_bolt_landed(at: Vector3) -> void:
 	_spend_the_last()
 
 
+## The thrower is only done for once the last of its stones is down, whichever of them that is.
 func _spend_the_last() -> void:
-	if stones <= 0:
+	_in_air -= 1
+	if stones <= 0 and _in_air <= 0:
 		get_tree().create_timer(1.0, false).timeout.connect(_spent)
 
 

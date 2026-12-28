@@ -2516,6 +2516,11 @@ inferno.catapult.repair,Quỷ đang sửa %d%%
 inferno.catapult.seize,Quỷ đang chiếm %d%%
 inferno.catapult.use,Dùng máy bắn đá
 inferno.catapult.leave,Buông máy
+inferno.sight.hold,Giữ chuột trái để kéo tời
+inferno.sight.keep,Kéo thêm...
+inferno.sight.release,Thả chuột để bắn
+inferno.sight.loading,Đang nạp đá...
+inferno.sight.hit,TRÚNG!
 phone.interact.thrower,Dùng máy
 phone.interact.leave_thrower,Buông máy
 inferno.catapult.ours,Chuột trái để bắn. Còn %d viên

@@ -146,11 +146,15 @@ func test_seat() -> void:
 
 func test_winch() -> void:
 	var sight := _sight()
+	check(sight._hud.says() == &"inferno.sight.hold" and not sight._arc.visible,
+			"The sight first says to hold the button")
 	await _tap(&"attack")
 	check(engine.stones == Catapult.OUR_STONES, "A click too short spends no stone")
 	_press(&"attack", true)
 	await _frames(int(sight.settings.draw_seconds * 60.0) + 10)
 	check(is_equal_approx(sight.drawn, 1.0), "Held, the winch draws full")
+	check(sight._arc.visible and sight._hud.says() == &"inferno.sight.release",
+			"The way it would go is drawn, and the sight says to let go")
 	# Put the mark in the stone's way.
 	mark.global_position = Ballistics.point(sight.muzzle(), sight.velocity(1.0), sight.settings.gravity, 0.4)
 	_press(&"attack", false)
@@ -206,12 +210,22 @@ func test_ways_off() -> void:
 func test_last_stone() -> void:
 	await _man()
 	var sight := _sight()
-	engine.stones = 1
-	_press(&"attack", true)
-	await _frames(int(sight.settings.draw_seconds * 60.0) + 10)
-	_press(&"attack", false)
-	await _frames(2)
-	check(engine.sighted() and engine.stage == Catapult.Stage.OURS, "The sight watches the last stone go")
+	engine.stones = 2
+	# Both lobbed high and wide, so the first is still up when the last one leaves.
+	sight.turn(Vector2(90.0, -60.0))
+	var drawing := int(sight.settings.draw_seconds * 60.0) + 10
+	for i in 2:
+		_press(&"attack", true)
+		# The second waits out the reload as well as the draw.
+		await _frames(drawing + 100)
+		_press(&"attack", false)
+		await _frames(2)
+	check(engine.sighted() and engine.stage == Catapult.Stage.OURS and engine.stones == 0,
+			"The sight watches the last stone go")
+	await _until(func() -> bool: return get_tree().get_nodes_in_group(Bolt.GROUP).size() == 1, 6.0)
+	await _frames(75)
+	check(engine.sighted() and get_tree().get_nodes_in_group(Bolt.GROUP).size() == 1,
+			"The stone before it coming down does not break the thrower under the last")
 	await _until(func() -> bool: return get_tree().get_nodes_in_group(Bolt.GROUP).is_empty(), 4.0)
 	await _frames(10)
 	check(engine.sighted(), "And stays to see it come down")
