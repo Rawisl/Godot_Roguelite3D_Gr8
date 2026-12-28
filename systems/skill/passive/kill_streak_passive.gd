@@ -1,6 +1,6 @@
 class_name KillStreakPassive
 extends PassiveEffect
-## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run beside the commander. Each may
+## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run rounds about the commander. Each may
 ## pounce on an enemy within `range` every `fox_rest` game seconds, one after the other with `hunt_time` between two of
 ## them, and bites for `bite_damage` percent of a sword hit. Units that shoot, hide or sit up high go first: it pulls a bat off its tower and a stalker off its
 ## pillar, and shows a hidden assassin. It stuns nobody. Each kill of the commander takes `kill_cut`
@@ -10,8 +10,6 @@ extends PassiveEffect
 ## Metres a unit is dragged from where it held on, and the seconds that takes.
 const DRAG := 3.0
 const DRAG_TIME := 0.35
-## Where each fox runs, seen from the commander: at its right, at its left, behind it.
-const PLACES: Array[Vector3] = [Vector3(1.35, 0.0, 0.25), Vector3(-1.35, 0.0, 0.25), Vector3(0.0, 0.0, 1.6)]
 
 ## Game seconds before another fox may go.
 var wait := 0.0
@@ -31,8 +29,8 @@ func on_level_changed() -> void:
 	for i in int(value(&"foxes")):
 		var fox := SpiritFox.new()
 		fox.master = who
-		fox.side_offset = PLACES[i % PLACES.size()]
-		fox.step_ahead(i)
+		fox.mates = _foxes
+		fox.step_ahead(i, int(value(&"foxes")))
 		_foxes.append(fox)
 		# The first round comes in turn too.
 		_rests.append(value(&"fox_rest"))

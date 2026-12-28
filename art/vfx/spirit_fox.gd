@@ -1,21 +1,57 @@
 class_name SpiritFox
 extends Node3D
-## A ghost fox of the Spirit Fox card: a three-tailed fox of blue fire that runs at the commander's side (side_offset). As its next hunt comes near
-## it grows, brightens and crouches; then it springs at an enemy in an arc with a trail of fire behind it, and comes back running.
-## Time is game time.
+## A ghost fox of the Spirit Fox card: a three-tailed fox with fur of cold blue fire that runs in circles round the
+## commander, evenly spaced from the others (mates). It always runs the way it looks and turns in curves, its body bent
+## along them, and never through the commander: neither on its rounds nor on a leap or the way back. As its next hunt
+## comes near it grows, brightens and crouches; then it springs at an enemy in an arc with a trail of fire behind it, and
+## comes back running. Time is game time.
 
 const FIRE := preload("res://art/materials/passive_spirit_fox.tres")
-## The hips, the hind ones first: a pair a moment apart, front and hind against each other.
-const HIPS: Array[Vector3] = [Vector3(-0.075, 0.47, 0.26), Vector3(0.075, 0.47, 0.26), Vector3(-0.08, 0.47, -0.12), Vector3(0.08, 0.47, -0.12)]
 const TRAIL := preload("res://art/materials/passive_trail_fox.tres")
+## When each leg comes down, as shares of a stride: at a trot the crossed pairs together, at a gallop the hind pair, then the
+## front one. The hind legs first.
+const TROT: Array[float] = [0.0, 0.5, 0.5, 0.0]
+const GALLOP: Array[float] = [0.0, 0.12, 0.5, 0.62]
+## Share of a stride a paw is on the ground, and the metres a stride takes it on: at a trot, at a gallop.
+const ON_GROUND := Vector2(0.5, 0.32)
+const STRIDE := Vector2(0.95, 1.9)
+## Metres from its middle to its throat and to the root of its tails, and how near those come to its master.
+const LENGTH := 0.85
+const NARROW := 0.9
+## Farther from its place than this it is set down there: its master was moved.
+const LOST := 22.0
 
-@export var side_offset := Vector3(1.35, 0.0, 0.25)
-@export var follow_speed := 6.0
+## Metres from the middle of its master it runs its rounds, and how near it ever comes.
+@export var ring := 1.75
+@export var clear := 1.05
+## Metres farther out it is before and behind a master that runs, where its length points at it.
+@export var longer := 0.9
+## Metres a second on its rounds, and on its way back from a hunt; the share of its rounds it keeps while its master
+## runs, and the fastest it goes to keep up.
+@export var round_speed := 2.5
+@export var return_speed := 10.0
+@export var on_the_run := 0.6
+@export var most_speed := 17.0
+## The sharpest it turns, in radians a second.
+@export var most_turn := 9.0
 @export var pounce_speed := 24.0
 @export var pounce_height := 1.2
+## The shortest it is in the air, in seconds.
+@export var least_flight := 0.18
 ## Seconds it gathers itself before it leaves the ground, out of the seconds until the bite.
 @export var crouch_time := 0.12
-@export var stride_speed := 13.0
+## Seconds more it takes when it has to turn right round to its prey.
+@export var turn_time := 0.14
+## Metres from the middle of its prey it lands.
+@export var bite_gap := 0.6
+## How high a paw is lifted.
+@export var lift := 0.13
+## Metres a second at which its trot begins to turn into a gallop, and at which it has.
+@export var trot_speed := 3.2
+@export var gallop_speed := 5.5
+## How far it leans into a turn, as a share of what would balance it, and at most.
+@export var bank := 0.55
+@export var most_bank := 0.32
 ## Size just after a hunt and right before the next.
 @export var small := 0.95
 @export var big := 1.3
@@ -25,18 +61,39 @@ const TRAIL := preload("res://art/materials/passive_trail_fox.tres")
 @export var trail_life := 0.3
 
 var master: Node3D
+## The foxes that run with it, itself among them.
+var mates: Array[SpiritFox] = []
 ## How near the next hunt is, 0 to 1.
 var charge := 0.0
 var _body: MeshInstance3D
-var _legs: MultiMesh
+var _fire: ShaderMaterial
 var _sprites: SkillSprites
 var _trail: PassiveRibbon
 var _anchor: Node3D
 var _time := 0.0
 var _stride := 0.0
+## 0 standing to 1 stepping out, and 0 at a trot to 1 at a gallop.
 var _pace := 0.0
+var _gallop := 0.0
+## The way it runs and looks, how fast that turns, and its speed.
+var _heading := 0.0
+var _turn := 0.0
+var _speed := 0.0
+var _master_at := Vector3.ZERO
+var _master_speed := Vector3.ZERO
+var _size := 1.0
+var _heat := 0.0
+## The lean of its body, and where its paws are, from the body's own origin.
+var _pitch := 0.0
+var _roll := 0.0
+var _height := 0.0
+## How its back is bent: to the side along a turn, and up as it gathers its legs.
+var _curl := 0.0
+var _arch := 0.0
+var _paws: Array[Vector3] = []
 var _ember_wait := 0.0
-## The pounce: {prey (untyped: may be freed), from, to, age, time}; empty while it follows.
+## The pounce: {prey (untyped: may be freed), from, speed and looked (as it began), crouch (seconds), outwards (it turns to the right, whichever way is shorter), up (where it leaves the ground), to, round (from
+## its master to the point it bends round, or INF), age, time}; empty while it follows.
 var _leap := {}
 
 
@@ -45,21 +102,19 @@ func _ready() -> void:
 	_sprites = SkillSprites.new()
 	_sprites.top_level = true
 	add_child(_sprites)
-	var fire := FIRE.duplicate() as ShaderMaterial
-	_body = _part(PassiveShapes.fox(), fire, Vector3.ZERO)
-	# The four legs in one draw call.
-	_legs = MultiMesh.new()
-	_legs.transform_format = MultiMesh.TRANSFORM_3D
-	_legs.mesh = PassiveShapes.fox_leg()
-	_legs.instance_count = HIPS.size()
-	var legs := MultiMeshInstance3D.new()
-	legs.multimesh = _legs
-	legs.material_override = fire
-	legs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	legs.custom_aabb = AABB(Vector3(-0.6, -0.2, -0.8), Vector3(1.2, 1.2, 1.6))
-	add_child(legs)
+	_fire = FIRE.duplicate() as ShaderMaterial
+	_body = _part(PassiveShapes.fox(), _fire, Vector3.ZERO)
+	# The legs reach out of the box of the mesh as it runs.
+	_body.extra_cull_margin = 0.8
+	_fire.set_shader_parameter(&"hips", PackedVector3Array(PassiveShapes.FOX_HIPS))
+	_fire.set_shader_parameter(&"thigh", PassiveShapes.FOX_THIGH)
+	_fire.set_shader_parameter(&"shin", PassiveShapes.FOX_SHIN)
+	for hip in PassiveShapes.FOX_HIPS:
+		_paws.append(Vector3(hip.x, 0.0, hip.z))
+	_size = small
 	if is_instance_valid(master):
-		global_position = master.global_position + side_offset
+		_master_at = master.global_position
+		_set_down()
 
 
 func _part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
@@ -73,16 +128,31 @@ func _part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	return node
 
 
-## Foxes that run together are each a third of a stride and a breath apart; nth is which one this is.
-func step_ahead(nth: int) -> void:
-	_stride = TAU * nth / 3.0
+## Which of the foxes that run together this is: they start a stride and a breath apart, evenly round their master.
+func step_ahead(nth: int, of: int) -> void:
+	_stride = float(nth) / maxi(of, 1)
 	_time = 1.7 * nth
+	_heading = TAU * nth / maxi(of, 1)
 
 
-## Leaps at prey. Returns the game seconds until it bites.
+## Leaps at prey, round its master when that is in the way. Returns the game seconds until it bites.
 func pounce(prey: Node3D) -> float:
-	var time := crouch_time + maxf(global_position.distance_to(prey.global_position) / pounce_speed, 0.1)
-	_leap = {"prey": prey, "from": global_position, "to": prey.global_position, "age": 0.0, "time": time}
+	var up := _clear_of_master(global_position + _way_of(_heading) * _speed * crouch_time * 0.5)
+	var to := _beside(prey, up)
+	var around := _way_round(up, to)
+	var length := up.distance_to(to)
+	if around.is_finite():
+		length = 0.5 * (length + up.distance_to(master.global_position + around) + to.distance_to(master.global_position + around))
+	var way := (master.global_position + around if around.is_finite() else to) - up
+	var turns := angle_difference(_heading, atan2(-way.x, -way.z))
+	# Its master is on its left: it does not swing its head through it to look back.
+	var outwards := turns > 1.9 and _flat(up - master.global_position).length() < ring * 1.5
+	if outwards:
+		turns -= TAU
+	var crouch := crouch_time + turn_time * absf(turns) / PI
+	var time := crouch + maxf(length / pounce_speed, least_flight)
+	_leap = {"prey": prey, "from": global_position, "speed": _speed, "looked": _heading, "up": up, "to": to, "round": around,
+			"outwards": outwards, "age": 0.0, "crouch": crouch, "time": time}
 	return time
 
 
@@ -95,21 +165,19 @@ func _process(delta: float) -> void:
 	_sprites.advance(delta)
 	if not is_instance_valid(master):
 		return
-	var before := global_position
 	if is_pouncing():
 		_fly(delta)
 	else:
 		_follow(delta)
-	var way := global_position - before
-	way.y = 0.0
-	_pace = lerpf(_pace, clampf(way.length() / maxf(delta, 0.0001) / 5.0, 0.0, 1.0), minf(1.0, delta * 10.0))
-	if way.length() > 0.004:
-		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), minf(1.0, delta * 12.0))
-	scale = Vector3.ONE * lerpf(small, big, charge)
+	_pace = lerpf(_pace, clampf(_speed / 1.4, 0.0, 1.0), _soft(9.0, delta))
+	_gallop = lerpf(_gallop, smoothstep(trot_speed, gallop_speed, _speed), _soft(7.0, delta))
+	# It grows with its charge, and shrinks back softly after the leap.
+	_size = lerpf(_size, lerpf(small, big, charge), _soft(7.0, delta))
+	scale = Vector3.ONE * _size
+	_heat = lerpf(_heat, 1.0 if is_pouncing() else charge * charge * 0.7, _soft(12.0, delta))
 	_run(delta)
-	var fire := _body.material_override as ShaderMaterial
-	fire.set_shader_parameter(&"game_time", _time)
-	fire.set_shader_parameter(&"heat", 1.0 if is_pouncing() else charge * charge * 0.7)
+	_fire.set_shader_parameter(&"game_time", _time)
+	_fire.set_shader_parameter(&"heat", _heat)
 	_ember_wait -= delta
 	if _ember_wait <= 0.0:
 		_ember_wait = ember_gap
@@ -120,26 +188,102 @@ func _process(delta: float) -> void:
 func _fly(delta: float) -> void:
 	_leap.age = float(_leap.age) + delta
 	var age := float(_leap.age)
-	var from: Vector3 = _leap.from
+	var up: Vector3 = _leap.up
 	var prey = _leap.prey
 	if is_instance_valid(prey):
-		_leap.to = prey.global_position
+		_leap.to = _beside(prey, up)
 	var to: Vector3 = _leap.to
-	if age < crouch_time:
-		# It turns to its prey and sinks on its haunches.
-		_body.rotation.x = -0.22 * age / crouch_time
-		rotation.y = lerp_angle(rotation.y, atan2(from.x - to.x, from.z - to.z), minf(1.0, delta * 25.0))
-		global_position = from - Vector3.UP * 0.1 * age / crouch_time
+	var around: Vector3 = _leap.round
+	var middle := master.global_position + around if around.is_finite() else (up + to) * 0.5
+	var crouch := float(_leap.crouch)
+	if age < crouch:
+		# It slows down, turns to its prey and sinks on its haunches.
+		var from: Vector3 = _leap.from
+		var slowed := age / crouch
+		global_position = from.lerp(up, slowed * (2.0 - slowed))
+		_speed = float(_leap.speed) * (1.0 - slowed)
+		var way := middle - up
+		var turns := angle_difference(float(_leap.looked), atan2(-way.x, -way.z))
+		if bool(_leap.outwards) and turns > 0.0:
+			turns -= TAU
+		_look(float(_leap.looked) + turns * smoothstep(0.0, 1.0, slowed), delta)
 		return
 	if _trail == null:
 		_leave_ground()
-	var share := clampf((age - crouch_time) / maxf(float(_leap.time) - crouch_time, 0.01), 0.0, 1.0)
+	var share := clampf((age - crouch) / maxf(float(_leap.time) - crouch, 0.01), 0.0, 1.0)
 	# Slow off the ground, fastest as it strikes.
 	var gone := share * share * 0.45 + share * 0.55
-	global_position = from.lerp(to, gone) + Vector3.UP * sin(PI * gone) * pounce_height
-	_body.rotation.x = lerpf(0.3, -0.4, gone)
+	var next := _clear_of_master(up.lerp(middle, gone).lerp(middle.lerp(to, gone), gone)) + Vector3.UP * sin(PI * gone) * pounce_height
+	_speed = minf(_flat(next - global_position).length() / maxf(delta, 0.0001), most_speed)
+	var goes := next - global_position
+	if _flat(goes).length_squared() > 0.0001:
+		_look(lerp_angle(_heading, atan2(-goes.x, -goes.z), _soft(24.0, delta)), delta)
+	global_position = next
 	if share >= 1.0:
 		_land()
+
+
+## Turns to that heading, and bends as it does.
+func _look(heading: float, delta: float) -> void:
+	var turned := angle_difference(_heading, heading) / maxf(delta, 0.0001)
+	_turn = lerpf(_turn, clampf(turned, -most_turn, most_turn), _soft(20.0, delta))
+	_heading = wrapf(heading, -PI, PI)
+	rotation.y = _heading
+
+
+## Where it lands to bite prey: this side of it, and not on its master.
+func _beside(prey: Node3D, from: Vector3) -> Vector3:
+	var way := _flat(prey.global_position - from)
+	return _clear_of_master(prey.global_position - way.limit_length(bite_gap))
+
+
+## From its master to the point a leap bends round, so that it passes by it; INF when it is not in the way.
+func _way_round(from: Vector3, to: Vector3) -> Vector3:
+	var way := _flat(to - from)
+	var at := master.global_position
+	if way.length_squared() < 0.01:
+		return Vector3.INF
+	var past := _flat(from - at) + way * clampf(_flat(at - from).dot(way) / way.length_squared(), 0.0, 1.0)
+	if past.length() >= clear:
+		return Vector3.INF
+	# By the side it passes already; straight at its master, by the one it runs to.
+	var side := way.normalized().rotated(Vector3.UP, PI * 0.5)
+	if side.dot(past if past.length() > 0.25 else _way_of(_heading)) < 0.0:
+		side = -side
+	# Prey that stands by its master is bitten from there, so the end of the bend may graze it.
+	var out := clear
+	for i in 7:
+		out += 0.35
+		if _nearest(from - at, side * out, to - at) >= clear * 0.8:
+			break
+	return side * out
+
+
+## How near a bend through these three points comes to the middle, over the floor.
+static func _nearest(from: Vector3, middle: Vector3, to: Vector3) -> float:
+	var near := INF
+	for i in 11:
+		var share := i / 10.0
+		near = minf(near, _flat(from.lerp(middle, share).lerp(middle.lerp(to, share), share)).length())
+	return near
+
+
+## The point, or the nearest one to it that is not on its master.
+func _clear_of_master(point: Vector3) -> Vector3:
+	var out := _flat(point - master.global_position)
+	if out.length() >= clear:
+		return point
+	var way := out.normalized() if out.length_squared() > 0.0001 else _way_of(_heading)
+	var moved := master.global_position + way * clear
+	return Vector3(moved.x, point.y, moved.z)
+
+
+static func _flat(way: Vector3) -> Vector3:
+	return Vector3(way.x, 0.0, way.z)
+
+
+static func _way_of(heading: float) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, heading)
 
 
 func _leave_ground() -> void:
@@ -154,7 +298,8 @@ func _leave_ground() -> void:
 
 func _land() -> void:
 	_leap = {}
-	_body.rotation.x = 0.0
+	# It runs on out of the leap.
+	_speed *= 0.45
 	# The trail runs out by itself once its anchor is gone.
 	if is_instance_valid(_anchor):
 		_anchor.queue_free()
@@ -162,23 +307,144 @@ func _land() -> void:
 	_trail = null
 
 
+## Runs its rounds, or back to them, in curves: it goes the way it looks, and turns no faster than most_turn.
 func _follow(delta: float) -> void:
-	var facing: Vector3 = master.call(&"model_facing") if master.has_method(&"model_facing") else Vector3.FORWARD
-	var spot := master.global_position + Basis(Vector3.UP, atan2(-facing.x, -facing.z)) * side_offset
-	global_position = global_position.lerp(spot, 1.0 - exp(-follow_speed * delta))
-	if _pace < 0.08:
-		rotation.y = lerp_angle(rotation.y, atan2(-facing.x, -facing.z), minf(1.0, delta * 4.0))
+	var step := minf(delta, 0.05)
+	var at := master.global_position
+	_master_speed = _master_speed.lerp(_flat(at - _master_at) / maxf(delta, 0.0001), _soft(12.0, delta)).limit_length(most_speed)
+	_master_at = at
+	var out := _flat(global_position - at)
+	if out.length() > LOST:
+		_set_down()
+		return
+	var way := _wanted(out)
+	var off := angle_difference(_heading, atan2(-way.x, -way.z))
+	_turn = lerpf(_turn, clampf(off * 9.0, -most_turn, most_turn), _soft(20.0, step))
+	_heading = wrapf(_heading + _turn * step, -PI, PI)
+	# It slows down for a sharp turn.
+	_speed = lerpf(_speed, minf(way.length(), most_speed) * maxf(cos(off), 0.35), _soft(8.0, step))
+	var next := global_position + _way_of(_heading) * _speed * step
+	for end: float in [-LENGTH, LENGTH]:
+		var from_master := _flat(next + _way_of(_heading) * end * _size - at)
+		if from_master.length() < NARROW:
+			next += from_master.normalized() * (NARROW - from_master.length()) * _soft(30.0, step)
+	next = _clear_of_master(next)
+	next.y = lerpf(global_position.y, at.y, _soft(8.0, step))
+	global_position = next
+	rotation.y = _heading
 
 
-## A gallop: the pairs swing against each other and the body rocks over them. Standing, it breathes.
+## The speed it would like to have, out metres from its master: along the ring, onto it from wherever it is, and with it.
+func _wanted(out: Vector3) -> Vector3:
+	var far := out.length()
+	var away := out / far if far > 0.01 else Vector3.RIGHT
+	var along := away.rotated(Vector3.UP, PI * 0.5)
+	var running := clampf(_master_speed.length() / 5.0, 0.0, 1.0)
+	var lane := ring + longer * running * pow(away.dot(_master_speed.normalized()), 2.0)
+	var goes := round_speed * lerpf(1.0, on_the_run, running)
+	var even := TAU / maxi(mates.size(), 1)
+	var ahead := TAU
+	var free := 1.0
+	for mate in mates:
+		if mate == self or not is_instance_valid(mate) or mate.is_pouncing():
+			continue
+		var theirs := _flat(mate.global_position - master.global_position)
+		# It does not run up on the one before it.
+		if (theirs - out).dot(_way_of(_heading)) > 0.0:
+			free = minf(free, clampf((out.distance_to(theirs) - 1.5) / 1.8, 0.2, 1.0))
+		if theirs.length() > ring * 2.0:
+			continue
+		ahead = minf(ahead, fposmod(away.signed_angle_to(theirs, Vector3.UP), TAU))
+		# The one that comes back stays outside until there is room.
+		if far > theirs.length():
+			lane = maxf(lane, ring + 1.1 * clampf((2.8 - out.distance_to(theirs)) / 1.4, 0.0, 1.0))
+	if ahead < TAU:
+		goes *= 1.0 + 0.5 * clampf((ahead - even) / even, -1.0, 1.0)
+	var over := far - lane
+	var inwards := minf(over * 3.0, return_speed) if over > 0.0 else maxf(over * 4.0, -4.0)
+	return _master_speed + (along * (goes + clampf(over, 0.0, 3.0) * 1.4) - away * inwards) * free
+
+
+## Sets it on its rounds, on the side of its master its heading leaves on its left.
+func _set_down() -> void:
+	var out := _way_of(_heading).rotated(Vector3.UP, -PI * 0.5)
+	global_position = master.global_position + out * ring
+	_speed = round_speed
+	_turn = 0.0
+	rotation.y = _heading
+
+
+## The share of the way to go in delta seconds to close in at rate, the same at any frame rate.
+static func _soft(rate: float, delta: float) -> float:
+	return 1.0 - exp(-rate * delta)
+
+
+## Moves the body and sets the paws: a trot that turns into a gallop, the paws down on the ground under a body that rocks over
+## them and leans and bends into its turns; a crouch, a stretch through the air and back. Standing, it breathes.
 func _run(delta: float) -> void:
-	_stride += delta * stride_speed * maxf(_pace, 0.0)
-	var flying := is_pouncing() and float(_leap.age) >= crouch_time
-	for i in HIPS.size():
+	# A stride takes it as far as the paws do that are on the ground.
+	_stride = fposmod(_stride + delta * _speed / (lerpf(STRIDE.x, STRIDE.y, _gallop) * _size), 1.0)
+	var crouching := is_pouncing() and float(_leap.age) < float(_leap.crouch)
+	var flying := is_pouncing() and not crouching
+	var pitch := sin(TAU * (_stride + 0.06)) * 0.1 * _gallop - charge * charge * 0.05
+	var height := (sin(TAU * (_stride * 2.0 + 0.1)) * 0.014 * (1.0 - _gallop) + cos(TAU * (_stride - 0.02)) * 0.035 * _gallop) * _pace \
+			- 0.045 * _pace + sin(_time * 2.2) * 0.008
+	var arch := cos(TAU * (_stride + 0.05)) * 0.34 * _gallop
+	if crouching:
+		pitch = 0.12
+		height = -0.15
+		arch = 0.45
+	elif flying:
+		var crouch := float(_leap.crouch)
+		var gone := clampf((float(_leap.age) - crouch) / maxf(float(_leap.time) - crouch, 0.01), 0.0, 1.0)
+		pitch = lerpf(0.38, -0.42, gone)
+		height = 0.0
+		arch = lerpf(-0.3, 0.2, gone)
+	_pitch = lerpf(_pitch, pitch, _soft(16.0, delta))
+	_height = lerpf(_height, height, _soft(16.0, delta))
+	_arch = lerpf(_arch, arch, _soft(16.0, delta))
+	_roll = lerpf(_roll, clampf(_turn * _speed / 9.8 * bank, -most_bank, most_bank), _soft(8.0, delta))
+	_curl = lerpf(_curl, clampf(_turn * _size / maxf(_speed, 1.5), -0.95, 0.95), _soft(9.0, delta))
+	# It leans forward about its middle, not about the ground under it; into a turn about its paws.
+	var middle := Vector3(0.0, 0.5, 0.0)
+	var lean := Basis(Vector3.RIGHT, _pitch)
+	_body.transform = Transform3D(Basis(Vector3.BACK, _roll)) * Transform3D(lean, middle - lean * middle + Vector3.UP * _height)
+	var ground := _body.transform.affine_inverse()
+	var bends := PackedVector3Array()
+	for i in PassiveShapes.FOX_HIPS.size():
+		var hip := PassiveShapes.FOX_HIPS[i]
 		var hind := i < 2
-		var beat := sin(_stride + (0.0 if hind else PI * 0.85) + 0.45 * (i % 2))
-		var swing := (-0.9 if hind else 1.0) if flying else beat * 0.85 * _pace
-		_legs.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, swing), HIPS[i]))
-	if not is_pouncing():
-		_body.position.y = absf(sin(_stride)) * 0.09 * _pace + sin(_time * 2.2) * 0.012
-		_body.rotation.x = sin(_stride + 0.7) * 0.1 * _pace - charge * charge * 0.08
+		var goal: Vector3
+		if flying:
+			goal = hip + (Vector3(0.0, -0.3, 0.36) if hind else Vector3(0.0, -0.22, -0.38))
+		else:
+			goal = ground * _paw_on_ground(hip, fposmod(_stride - lerpf(TROT[i], GALLOP[i], _gallop), 1.0))
+		_paws[i] = _paws[i].lerp(goal, _soft(16.0 if is_pouncing() else 34.0, delta))
+		bends.append(leg_bend(_paws[i] - hip, hind, _pitch))
+	_fire.set_shader_parameter(&"bends", bends)
+	_fire.set_shader_parameter(&"curl", _curl)
+	_fire.set_shader_parameter(&"arch", _arch)
+
+
+## Where the paw under hip is at that share of its own stride: it goes back along the ground, then is lifted and swung forward.
+func _paw_on_ground(hip: Vector3, share: float) -> Vector3:
+	var down := lerpf(ON_GROUND.x, ON_GROUND.y, _gallop)
+	var wide := lerpf(STRIDE.x, STRIDE.y, _gallop) * down * 0.5 * _pace
+	if share < down:
+		return Vector3(hip.x, 0.0, hip.z + lerpf(-wide, wide, share / down))
+	var swing := (share - down) / (1.0 - down)
+	return Vector3(hip.x, sin(PI * swing) * lift * _pace, hip.z + lerpf(wide, -wide, smoothstep(0.0, 1.0, swing)))
+
+
+## The turns of thigh, shin and paw that bring the sole to that place from the hip. A hind leg bends its hock back, a front one its
+## knee forward. body_lean is the lean of the body, which the paw does not share.
+static func leg_bend(to: Vector3, hind: bool, body_lean: float) -> Vector3:
+	var upper := PassiveShapes.FOX_THIGH
+	var lower := PassiveShapes.FOX_SHIN
+	var ankle := to + Vector3.UP * PassiveShapes.FOX_PAW
+	var far := clampf(Vector2(ankle.y, ankle.z).length(), absf(upper - lower) + 0.08, upper + lower - 0.004)
+	var way := atan2(-ankle.z, -ankle.y)
+	var side := -1.0 if hind else 1.0
+	var thigh := way + side * acos(clampf((upper * upper + far * far - lower * lower) / (2.0 * upper * far), -1.0, 1.0))
+	var shin := way - side * acos(clampf((lower * lower + far * far - upper * upper) / (2.0 * lower * far), -1.0, 1.0))
+	return Vector3(thigh, shin - thigh, -body_lean * 0.8 - shin * 0.75)

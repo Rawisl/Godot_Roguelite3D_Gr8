@@ -6,7 +6,7 @@ extends Node
 const GRUNT := "res://entities/enemy/grunt.tscn"
 const IDS: Array[StringName] = [&"fourth_edge", &"aftershock", &"perfect_rhythm", &"frost_edge", &"corpse_blast",
 		&"kill_streak", &"soul_harvest", &"spell_echo", &"spirit_charge", &"elemental_resonance"]
-const TIERS: Dictionary[StringName, int] = {&"aftershock": 0, &"kill_streak": 0, &"fourth_edge": 1, &"frost_edge": 1,
+const TIERS: Dictionary[StringName, int] = {&"aftershock": 0, &"kill_streak": 2, &"fourth_edge": 1, &"frost_edge": 1,
 		&"corpse_blast": 1, &"spell_echo": 1, &"perfect_rhythm": 2, &"soul_harvest": 2, &"spirit_charge": 2,
 		&"elemental_resonance": 3}
 
@@ -29,6 +29,7 @@ func _ready() -> void:
 	await test_commander_hooks()
 	await test_aftershock()
 	await test_spirit_fox()
+	test_fox_rounds()
 	await test_guard_breaker()
 	await test_guard_breaker_cut_swing()
 	await test_frost_circle()
@@ -315,16 +316,16 @@ func test_spirit_fox() -> void:
 	var fox := _card(commander, &"kill_streak") as KillStreakPassive
 	fox.set_physics_process(false)
 	assert_true(fox.pick_prey() == archer, "a shooter goes before a nearer melee unit")
-	assert_true(fox.fox_count() == 3, "three foxes run along")
-	fox._physics_process(1.4)
+	assert_true(fox.fox_count() == 2, "two foxes run along")
+	fox._physics_process(1.9)
 	assert_true(fox._hunts.is_empty(), "they wait for their hunt")
 	fox._physics_process(0.11)
-	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and fox.wait == 0.5, "after 1.5 s one of them goes, the others stay")
+	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and fox.wait == 0.5, "after 2 s one of them goes, the others stay")
 	assert_true(fox.pick_prey() == near, "the next one looks for somebody else")
 	fox._tick_hunts(1.0)
 	assert_true(archer.health.hp < 1000 and archer.stagger_timer <= 0.0 and archer.stun_immunity_timer <= 0.0, "the bite hurts and does not stun")
 	assert_true(near.health.hp == 1000 and beyond.health.hp == 1000, "nobody else is bitten")
-	assert_true(fox._rests[0] == 1.5 and fox._rests[1] == 0.0, "the one that went rests 1.5 s, the next is ready")
+	assert_true(fox._rests[0] == 2.0 and fox._rests[1] == 0.0, "the one that went rests 2 s, the next is ready")
 	fox._physics_process(0.4)
 	assert_true(fox._hunts.is_empty(), "with 0.5 s between two of them")
 	fox._physics_process(0.11)
@@ -333,11 +334,20 @@ func test_spirit_fox() -> void:
 	var rest := fox._rests[0]
 	fox.on_enemy_killed(Vector3.ZERO)
 	assert_true(is_equal_approx(fox._rests[0], maxf(0.0, rest - 1.0)), "a kill takes a second off their rest")
+	# Their legs are part of the body, and bend so that the sole is where the stride puts it.
+	var off := 0.0
+	for hind: bool in [true, false]:
+		for to: Vector3 in [Vector3(0.0, -0.5, 0.0), Vector3(0.0, -0.46, 0.22), Vector3(0.0, -0.44, -0.22), Vector3(0.0, -0.36, 0.05)]:
+			var bend := SpiritFox.leg_bend(to, hind, 0.0)
+			var knee := Vector3.DOWN.rotated(Vector3.RIGHT, bend.x) * PassiveShapes.FOX_THIGH
+			var ankle := knee + Vector3.DOWN.rotated(Vector3.RIGHT, bend.x + bend.y) * PassiveShapes.FOX_SHIN
+			off = maxf(off, ankle.distance_to(to + Vector3.UP * PassiveShapes.FOX_PAW))
+	assert_true(off < 0.01, "a fox's paws reach where its stride puts them (%.3f m off)" % off)
 	var runs: Array[SpiritFox] = []
 	for i in 3:
 		fox.hunt(near)
 		runs.append(fox._hunts[-1].fox)
-	assert_true(runs[0] != runs[1] and runs[1] != runs[2] and runs[0] != runs[2], "they take turns")
+	assert_true(runs[0] != runs[1] and runs[2] == runs[0], "they take turns")
 	fox._hunts.clear()
 	archer.queue_free()
 	beyond.queue_free()
@@ -355,6 +365,58 @@ func test_spirit_fox() -> void:
 	fox.bite(bat)
 	assert_true(not bool(bat.call(&"is_perched")) and bat.stagger_timer <= 0.0, "the bite takes it off, unstunned")
 	await _clear([commander, near, assassin, bat])
+
+
+## The foxes run round their master, one on each side, and keep off it whatever they or it do.
+func test_fox_rounds() -> void:
+	var master := Node3D.new()
+	add_child(master)
+	var foxes: Array[SpiritFox] = []
+	for i in 2:
+		var made := SpiritFox.new()
+		made.master = master
+		made.mates = foxes
+		made.step_ahead(i, 2)
+		foxes.append(made)
+		add_child(made)
+		made.set_process(false)
+	var seen := {"near": INF, "turn": 0.0, "round": 0.0}
+	var step := func(count: int, way: Vector3) -> void:
+		for i in count:
+			master.global_position += way / 60.0
+			for fox in foxes:
+				var was := fox.global_position - master.global_position
+				var looked := fox.rotation.y
+				fox._process(1.0 / 60.0)
+				var out := fox.global_position - master.global_position
+				seen.near = minf(seen.near, Vector2(out.x, out.z).length())
+				seen.turn = maxf(seen.turn, absf(rad_to_deg(angle_difference(looked, fox.rotation.y))))
+				if fox == foxes[0]:
+					seen.round += Vector2(was.x, -was.z).angle_to(Vector2(out.x, -out.z))
+	step.call(360, Vector3.ZERO)
+	assert_true(seen.round > TAU, "a fox runs round its master (%.1f times in 6 s)" % (seen.round / TAU))
+	assert_true((foxes[0].global_position + foxes[1].global_position - master.global_position * 2.0).length() < 0.6, "the other is across from it")
+	assert_true(seen.turn < 3.0, "with no jerk (%.1f degrees a frame at most)" % seen.turn)
+	for way: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
+		step.call(40, way * 6.0)
+	assert_true(seen.turn < 10.0, "nor as its master runs to and fro (%.1f)" % seen.turn)
+	step.call(120, Vector3.ZERO)
+	var prey := Node3D.new()
+	add_child(prey)
+	for far: float in [1.2, 4.0, 9.0]:
+		var fox := foxes[0]
+		# Right behind its master.
+		var out := fox.global_position - master.global_position
+		prey.global_position = master.global_position - out.normalized() * far
+		var flight := ceili(fox.pounce(prey) * 60.0)
+		step.call(flight, Vector3.ZERO)
+		assert_true(not fox.is_pouncing() and fox.global_position.distance_to(prey.global_position) < 1.1,
+				"it leaps round its master at prey %.1f m behind it" % far)
+		step.call(150, Vector3.ZERO)
+		assert_true(fox.global_position.distance_to(master.global_position) < 3.0, "and is back on its rounds")
+	assert_true(seen.near > 1.0, "no fox ever runs through its master (%.2f m at the nearest)" % seen.near)
+	for node: Node in foxes + [prey, master]:
+		node.free()
 
 
 func test_guard_breaker() -> void:

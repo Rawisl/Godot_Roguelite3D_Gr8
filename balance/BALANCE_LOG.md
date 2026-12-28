@@ -1278,6 +1278,19 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 
 Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).
 
+## 2026-12-27: Hồ Linh Săn Mồi lên hạng A
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hạng thẻ | `data/config/reward_config.tres`, `card_tiers` | C | A |
+| Sát thương mỗi cú vồ | `data/skills/kill_streak.tres`, `bite_damage` | 150% | 130% |
+| Hồi của từng con | như trên, `fox_rest` | 1.5 giây | 2 giây |
+| Số hồ linh | như trên, `foxes` | 3 | 2 |
+
+- Hai con vẫn thay nhau vồ, cách nhau 0.5 giây. Với một mục tiêu, sát thương tối đa còn khoảng 130% sát thương kiếm mỗi giây (cũ: 300%), chưa tính phần hồi rút ngắn khi hạ quân.
+- Thẻ hạng A nên ra ít hơn và đắt hơn trong run. Run hướng dẫn vẫn tặng thẻ này ở lượt chọn thứ hai.
+- Chưa đo bằng bot và chưa chơi thử.
+
 ## 2026-12-27: Rồng của Lôi Kiếm hiện theo từng nhát chém sau đòn cuối
 
 | Tham số | File | Cũ | Mới |

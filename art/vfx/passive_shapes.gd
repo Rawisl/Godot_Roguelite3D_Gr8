@@ -3,6 +3,13 @@ extends RefCounted
 ## The meshes of the passive cards, built once in code and shared: cut crystal, a sword, a soul, the ghost fox, arcs, flat rings, the
 ## petals of a flower of fire and rough slabs of rock.
 
+## The fox's hips, the hind ones first, and the metres from hip to knee and from knee to ankle.
+const FOX_HIPS: Array[Vector3] = [Vector3(-0.072, 0.5, 0.25), Vector3(0.072, 0.5, 0.25), Vector3(-0.08, 0.5, -0.19), Vector3(0.08, 0.5, -0.19)]
+const FOX_THIGH := 0.25
+const FOX_SHIN := 0.25
+## How high its ankles stand over its soles.
+const FOX_PAW := 0.035
+
 static var _made: Dictionary[StringName, Mesh] = {}
 
 
@@ -90,32 +97,71 @@ static func soul() -> Mesh:
 		return _finish(tool))
 
 
-## The ghost fox without its legs, running along -Z, its feet at the ground: one skin from the nose to three tails of fire.
+## The ghost fox without its legs, running along -Z, its feet at the ground: a deep chest and a tucked belly, a wedge of a
+## head with a slim muzzle, full cheeks and tall ears, and three thick brushes for tails. COLOR.r is 1 where the fur is
+## light: muzzle, cheeks, throat, the inside of the ears and the tips of the tails; COLOR.g is 1 on the eyes and the nose.
 static func fox() -> Mesh:
-	return _once(&"fox", func() -> Mesh:
+	return _once(&"fox_spirit", func() -> Mesh:
 		var tool := _begin()
-		_loft(tool, [[Vector3(0.0, 0.62, -0.8), 0.012, 0.012], [Vector3(0.0, 0.63, -0.74), 0.04, 0.035], [Vector3(0.0, 0.65, -0.6), 0.065, 0.06],
-				[Vector3(0.0, 0.71, -0.5), 0.135, 0.12], [Vector3(0.0, 0.74, -0.4), 0.14, 0.13], [Vector3(0.0, 0.68, -0.27), 0.09, 0.115],
-				[Vector3(0.0, 0.58, -0.14), 0.125, 0.165], [Vector3(0.0, 0.55, 0.06), 0.105, 0.125], [Vector3(0.0, 0.55, 0.24), 0.115, 0.135],
-				[Vector3(0.0, 0.57, 0.38), 0.06, 0.07]], 12, false, Transform3D.IDENTITY, 0.0, 0.5)
-		for turn: float in [-0.42, 0.0, 0.42]:
-			var long := 1.0 if is_zero_approx(turn) else 0.85
-			_loft(tool, [[Vector3.ZERO, 0.045, 0.045], [Vector3(0.0, 0.05, 0.16), 0.09, 0.09], [Vector3(0.0, 0.16, 0.36), 0.125, 0.125],
-					[Vector3(0.0, 0.3, 0.55), 0.1, 0.1], [Vector3(0.0, 0.45, 0.72), 0.05, 0.05], [Vector3(0.0, 0.56, 0.84), 0.002, 0.002]], 10, false,
-					Transform3D(Basis(Vector3.UP, turn).scaled_local(Vector3.ONE * long), Vector3(0.0, 0.58, 0.32)), 0.5, 1.0)
+		tool.set_color(Color.BLACK)
+		# From the rump to the throat.
+		_loft(tool, [[Vector3(0.0, 0.57, 0.42), 0.03, 0.03], [Vector3(0.0, 0.57, 0.36), 0.1, 0.115], [Vector3(0.0, 0.565, 0.24), 0.135, 0.155],
+				[Vector3(0.0, 0.575, 0.1), 0.115, 0.125], [Vector3(0.0, 0.575, -0.04), 0.12, 0.14], [Vector3(0.0, 0.565, -0.18), 0.145, 0.185],
+				[Vector3(0.0, 0.61, -0.3), 0.13, 0.17], [Vector3(0.0, 0.7, -0.39), 0.115, 0.135], [Vector3(0.0, 0.79, -0.46), 0.1, 0.11]], 14,
+				false, Transform3D.IDENTITY, 0.5, 0.14)
+		# The skull, flat on top and wide at the cheeks, down to the nose.
+		var head := Transform3D(Basis(Vector3.RIGHT, 0.12).scaled_local(Vector3.ONE * 1.28), Vector3(0.0, 0.82, -0.47))
+		_loft(tool, [[Vector3(0.0, 0.0, 0.1), 0.03, 0.03], [Vector3(0.0, 0.01, 0.05), 0.115, 0.1], [Vector3(0.0, 0.01, -0.03), 0.15, 0.12],
+				[Vector3(0.0, -0.005, -0.1), 0.135, 0.105], [Vector3(0.0, -0.03, -0.17), 0.08, 0.07], [Vector3(0.0, -0.045, -0.24), 0.052, 0.045],
+				[Vector3(0.0, -0.052, -0.31), 0.036, 0.032], [Vector3(0.0, -0.05, -0.345), 0.012, 0.012]], 14, false, head, 0.12, 0.0)
+		tool.set_color(Color(1.0, 0.0, 0.0))
+		# The lighter jaw under the muzzle and the ruff on the chest.
+		_loft(tool, [[Vector3(0.0, -0.05, -0.04), 0.1, 0.03], [Vector3(0.0, -0.068, -0.12), 0.095, 0.05], [Vector3(0.0, -0.075, -0.2), 0.052, 0.036],
+				[Vector3(0.0, -0.075, -0.29), 0.034, 0.022], [Vector3(0.0, -0.07, -0.325), 0.006, 0.006]], 10, false, head, 0.1, 0.0)
+		_loft(tool, [[Vector3(0.0, 0.7, -0.44), 0.05, 0.05], [Vector3(0.0, 0.62, -0.42), 0.1, 0.085], [Vector3(0.0, 0.52, -0.33), 0.085, 0.08],
+				[Vector3(0.0, 0.41, -0.24), 0.004, 0.004]], 10, true, Transform3D.IDENTITY, 0.12, 0.2)
 		for side: float in [-1.0, 1.0]:
-			_loft(tool, [[Vector3.ZERO, 0.055, 0.03], [Vector3(side * 0.02, 0.1, 0.01), 0.035, 0.02], [Vector3(side * 0.035, 0.22, 0.03), 0.002, 0.002]],
-					6, true, Transform3D(Basis.IDENTITY, Vector3(side * 0.085, 0.82, -0.42)), 0.0, 0.2)
-		return _finish(tool))
-
-
-## One leg of the fox, its hip at the origin.
-static func fox_leg() -> Mesh:
-	return _once(&"fox_leg", func() -> Mesh:
-		var tool := _begin()
-		_loft(tool, [[Vector3(0.0, 0.03, 0.0), 0.05, 0.065], [Vector3(0.0, -0.14, 0.02), 0.038, 0.045], [Vector3(0.0, -0.28, -0.01), 0.022, 0.024],
-				[Vector3(0.0, -0.4, 0.0), 0.024, 0.03], [Vector3(0.0, -0.45, -0.04), 0.028, 0.045], [Vector3(0.0, -0.46, -0.04), 0.002, 0.002]], 8, true,
-				Transform3D.IDENTITY, 0.35, 0.05)
+			# Tufts of fur that stand off the cheeks.
+			tool.set_color(Color(1.0, 0.0, 0.0))
+			_loft(tool, [[Vector3.ZERO, 0.045, 0.06], [Vector3(side * 0.035, -0.02, 0.06), 0.028, 0.045], [Vector3(side * 0.07, -0.045, 0.15), 0.002, 0.002]],
+					6, false, head * Transform3D(Basis.IDENTITY, Vector3(side * 0.105, -0.035, -0.06)), 0.08, 0.16)
+			# Tall ears, turned out a little, with a light inside.
+			var ear := head * Transform3D(Basis(Vector3.BACK, -side * 0.24) * Basis(Vector3.RIGHT, -0.1), Vector3(side * 0.085, 0.075, 0.0))
+			tool.set_color(Color.BLACK)
+			_loft(tool, [[Vector3.ZERO, 0.07, 0.036], [Vector3(0.0, 0.09, 0.004), 0.052, 0.026], [Vector3(0.0, 0.18, 0.012), 0.026, 0.014],
+					[Vector3(0.0, 0.25, 0.02), 0.002, 0.002]], 8, true, ear, 0.1, 0.16)
+			tool.set_color(Color(1.0, 0.0, 0.0))
+			_loft(tool, [[Vector3(0.0, 0.015, -0.022), 0.042, 0.018], [Vector3(0.0, 0.09, -0.012), 0.032, 0.018], [Vector3(0.0, 0.17, 0.002), 0.012, 0.012],
+					[Vector3(0.0, 0.2, 0.008), 0.002, 0.002]], 6, true, ear, 0.1, 0.14)
+			# Slanted eyes.
+			tool.set_color(Color(0.0, 1.0, 0.0))
+			_loft(tool, [[Vector3(0.0, 0.0, 0.034), 0.002, 0.002], [Vector3.ZERO, 0.016, 0.02], [Vector3(0.0, 0.0, -0.034), 0.002, 0.002]], 6, false,
+					head * Transform3D(Basis(Vector3.UP, side * 0.62) * Basis(Vector3.RIGHT, 0.42), Vector3(side * 0.098, 0.03, -0.128)), 0.02, 0.02)
+		_loft(tool, [[Vector3(0.0, 0.0, 0.022), 0.002, 0.002], [Vector3.ZERO, 0.02, 0.016], [Vector3(0.0, 0.0, -0.02), 0.002, 0.002]], 6, false,
+				head * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.04, -0.345)), 0.0, 0.0)
+		# Three brushes that fan out: thin at the root, full past the middle, pointed at the light tip.
+		for turn: float in [-0.5, 0.0, 0.5]:
+			var long := 1.12 if is_zero_approx(turn) else 0.98
+			var brush := Transform3D(Basis(Vector3.UP, turn).scaled_local(Vector3.ONE * long), Vector3(0.0, 0.6, 0.35))
+			tool.set_color(Color.BLACK)
+			_loft(tool, [[Vector3.ZERO, 0.04, 0.04], [Vector3(0.0, 0.03, 0.13), 0.065, 0.065], [Vector3(0.0, 0.1, 0.28), 0.115, 0.115],
+					[Vector3(0.0, 0.21, 0.42), 0.15, 0.145], [Vector3(0.0, 0.34, 0.53), 0.145, 0.135]], 12, false, brush, 0.5, 0.8)
+			tool.set_color(Color(1.0, 0.0, 0.0))
+			_loft(tool, [[Vector3(0.0, 0.34, 0.53), 0.145, 0.135], [Vector3(0.0, 0.47, 0.6), 0.105, 0.095], [Vector3(0.0, 0.59, 0.63), 0.05, 0.045],
+					[Vector3(0.0, 0.7, 0.632), 0.002, 0.002]], 12, false, brush, 0.8, 1.0)
+		# Straight legs, which spirit_fox.gdshader bends: COLOR.a tells it which leg, COLOR.b is 1 on the dark stocking.
+		for i in FOX_HIPS.size():
+			var at := Transform3D(Basis.IDENTITY, FOX_HIPS[i])
+			var mark := (i + 1) / 8.0
+			var stout := 1.12 if i < 2 else 1.0
+			tool.set_color(Color(0.0, 0.0, 0.0, mark))
+			_loft(tool, [[Vector3(0.0, 0.1, 0.0), 0.012, 0.012], [Vector3(0.0, 0.05, 0.0), 0.05 * stout, 0.078 * stout], [Vector3(0.0, -0.03, 0.0), 0.056 * stout, 0.082 * stout],
+					[Vector3(0.0, -0.11, 0.0), 0.047 * stout, 0.062 * stout], [Vector3(0.0, -0.19, 0.0), 0.036, 0.043], [Vector3(0.0, -0.25, 0.0), 0.031, 0.036],
+					[Vector3(0.0, -0.3, 0.0), 0.028, 0.032]], 10, true, at, 0.42, 0.32)
+			tool.set_color(Color(0.0, 0.0, 1.0, mark))
+			_loft(tool, [[Vector3(0.0, -0.3, 0.0), 0.028, 0.032], [Vector3(0.0, -0.36, 0.0), 0.025, 0.028], [Vector3(0.0, -0.43, 0.0), 0.024, 0.027],
+					[Vector3(0.0, -0.48, -0.006), 0.029, 0.036], [Vector3(0.0, -0.51, -0.02), 0.036, 0.054], [Vector3(0.0, -0.531, -0.024), 0.034, 0.054],
+					[Vector3(0.0, -0.535, -0.022), 0.004, 0.004]], 10, true, at, 0.32, 0.1)
 		return _finish(tool))
 
 
