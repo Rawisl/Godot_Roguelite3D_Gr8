@@ -1151,21 +1151,73 @@ def xich_kiem_moves(b):
         (0.83, (0.1, 0.1, 1.05), under, "in"), (0.96, *loose), (1.0, *loose)))
 
 
+class Standard:
+    """The standard-bearer's standard and the hands on it, for its clips."""
+    MAST = np.array([0.196, 0.981, 0.0])  # the way the pole runs from the grip
+    FIST = 0.33  # from a wrist to what its fingers hold
+
+    def __init__(self, b):
+        self.b = b
+        self.node = b.model.node("standard")
+        self.rest_at = b.at("standard")
+        self.grip = b.at("hand_L") - b.at("standard")
+        self.pole = b.pole(ARMS[0])
+
+    def carried(self, posed, weight=1.0):
+        """The left hand on the standard; with less than 1, part of the way back to hanging free."""
+        b = self.b
+        frame = b.glb.worlds(posed)[self.node]
+        way = frame[:3, :3]
+        free = b.legs.at(posed, b.model.node("hand_L"))
+        wrist = free + (frame[:3, 3] + way @ self.grip - free) * weight
+        if weight > 0:
+            b.hold(posed, ARMS[0], wrist, self.pole, mat_quat(way) if weight > 0.5 else None)
+
+    def turned(self, x=0.0, y=0.0, z=0.0, grip=None):
+        """The standard turned (first tipped, then swung round, then leant) with its grip at a spot."""
+        return pose(x, y, z, at=(0, 0, 0) if grip is None else np.array(grip) - self.rest_at)
+
+    def gripping(self, posed, arm, spot, weight):
+        """Takes hold of a spot: the wrist on the shoulder's side of it, the fist toward it. With
+        less than 1, part of the way from where the arm hangs."""
+        if weight <= 1e-3:
+            return
+        b = self.b
+        root, end = b.model.node(arm[0]), b.model.node(arm[2])
+        shoulder, free = b.legs.at(posed, root), b.legs.at(posed, end)
+        wrist = spot + (shoulder - spot) / max(np.linalg.norm(shoulder - spot), 1e-6) * self.FIST
+        target = free + (wrist - free) * weight
+        b.legs.reach(posed, root, b.model.node(arm[1]), end, target, b.pole(arm))
+        frame = b.glb.worlds(posed)[end][:3, :3]
+        now = mat_quat(frame / np.linalg.norm(frame, axis=0))
+        rest = b.worlds[end][:3, :3]
+        rest = mat_quat(rest / np.linalg.norm(rest, axis=0))
+        held = quat_mul(between(np.array([0.0, -1, 0]), spot - wrist), rest)
+        b.legs.turn(posed, end, quat_mul(slerp(now, held, weight), now * np.array([-1, -1, -1, 1])))
+
+    def wielding(self, feet, hands, second=-0.5):
+        """The legs of a clip held in both hands. hands(u): how far both are on it, 0 for the left
+        alone; second: how far along the pole from the left hand the right one is, or a function of u."""
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            both = hands(u)
+            frame = self.b.glb.worlds(posed)[self.node]
+            along = frame[:3, :3] @ self.MAST
+            self.carried(posed, 1.0 - both)
+            self.gripping(posed, ARMS[0], frame[:3, 3], both)
+            self.gripping(posed, ARMS[1], frame[:3, 3] + along * (second(u) if callable(second) else second), both)
+            self.b.trail_cloak(posed)
+        return legs
+
+
 def tan_ky(b):
     """The standard-bearer: its standard planted beside it, carried at the march, and struck into the
     ground to call."""
-    arm, pole_ = ARMS[0], b.pole(ARMS[0])
-    staff = b.model.node("standard")
-    grip = b.at("hand_L") - b.at("standard")
-
-    def carried(posed, weight=1.0):
-        """The left hand on the standard; with less than 1, part of the way back to hanging free."""
-        frame = b.glb.worlds(posed)[staff]
-        way = frame[:3, :3]
-        free = b.legs.at(posed, b.model.node("hand_L"))
-        wrist = free + (frame[:3, 3] + way @ grip - free) * weight
-        if weight > 0:
-            b.hold(posed, arm, wrist, pole_, mat_quat(way) if weight > 0.5 else None)
+    standard = Standard(b)
+    carried, turned_staff, gripping = standard.carried, standard.turned, standard.gripping
+    wielding, staff, mast = standard.wielding, standard.node, Standard.MAST
+    fist_long = Standard.FIST
+    arm, right = ARMS
 
     def with_standard(legs, weight=lambda u: 1.0):
         def run(u, posed, place):
@@ -1204,32 +1256,6 @@ def tan_ky(b):
 
     # Takes the standard in both hands, winds it back, sweeps it flat across the field with its
     # cloth streaming, raises it high, drives its butt into the ground and roars beside it.
-    rest_at = b.at("standard")
-    mast = np.array([0.196, 0.981, 0.0])  # the way the pole runs from the grip
-    right = ARMS[1]
-    fist_long = 0.33  # from a wrist to what its fingers hold
-
-    def turned_staff(x=0.0, y=0.0, z=0.0, grip=None):
-        """The standard turned (first tipped, then swung round, then leant) with its grip at a spot."""
-        return pose(x, y, z, at=(0, 0, 0) if grip is None else np.array(grip) - rest_at)
-
-    def gripping(posed, arm, spot, weight):
-        """Takes hold of a spot: the wrist on the shoulder's side of it, the fist toward it. With
-        less than 1, part of the way from where the arm hangs."""
-        if weight <= 1e-3:
-            return
-        root, end = b.model.node(arm[0]), b.model.node(arm[2])
-        shoulder, free = b.legs.at(posed, root), b.legs.at(posed, end)
-        wrist = spot + (shoulder - spot) / max(np.linalg.norm(shoulder - spot), 1e-6) * fist_long
-        target = free + (wrist - free) * weight
-        b.legs.reach(posed, root, b.model.node(arm[1]), end, target, b.pole(arm))
-        frame = b.glb.worlds(posed)[end][:3, :3]
-        now = mat_quat(frame / np.linalg.norm(frame, axis=0))
-        rest = b.worlds[end][:3, :3]
-        rest = mat_quat(rest / np.linalg.norm(rest, axis=0))
-        held = quat_mul(between(np.array([0.0, -1, 0]), spot - wrist), rest)
-        b.legs.turn(posed, end, quat_mul(slerp(now, held, weight), now * np.array([-1, -1, -1, 1])))
-
     stepped = b.step(LEGS[1], 0.52, 0.22, (0.26, 0.37), (0.86, 0.98), [LEGS[0]])
 
     def two_handed(u, posed, place):
@@ -1339,20 +1365,6 @@ def tan_ky(b):
     b.clip("death", 2.8, lambda u: {**drop(u), **fall(u)}, legs=knees)
 
     # The great moves, with the standard in the same two hands.
-    def wielding(feet, hands, second=-0.5):
-        """hands(u): how far both hands are on it, 0 for the left alone; second: how far along the
-        pole from the left hand the right one is, or a function of u."""
-        def legs(u, posed, place):
-            feet(u, posed, place)
-            both = hands(u)
-            frame = b.glb.worlds(posed)[staff]
-            along = frame[:3, :3] @ mast
-            carried(posed, 1.0 - both)
-            gripping(posed, arm, frame[:3, 3], both)
-            gripping(posed, right, frame[:3, 3] + along * (second(u) if callable(second) else second), both)
-            b.trail_cloak(posed)
-        return legs
-
     def flying(out, u, amount, pace):
         """The cloth whipping in a wind of its own."""
         more(out, "banner1", x=8 * amount * np.sin(u * pace), y=10 * amount * np.sin(u * pace * 0.8))
@@ -1607,6 +1619,9 @@ def animate(name, glb, rig):
     CLIPS[name](body)
     if name in MOVES:
         MOVES[name](body)
+    import boss_breaks  # here, as it takes its helpers from this file
+    if name in boss_breaks.BREAKS:
+        boss_breaks.BREAKS[name](body)
     body.model.build(centre=rig.centre)
     if body.short > 0.02:
         print("  a placed limb falls %.2f short" % body.short)

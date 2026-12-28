@@ -209,6 +209,8 @@ class Puppet:
             if v["w_beat"] > 1e-4:
                 out = out + v["w_beat"] * beat(v["beat"] - lag)
             out = out / total
+            if side == "L" and v["limp"] > 1e-4:  # struck: that wing hangs slack whatever the other does
+                out = out * (1 - v["limp"]) + SHAPES["slack"] * v["limp"]
             if abs(v["wing_lean"]) > 1e-6:  # the shapes are the world's: this lays them along a steep body
                 out = out @ quat_mat(turned(v["wing_lean"])).T
             return out
@@ -278,7 +280,7 @@ class Puppet:
 # ---------------------------------------------------------------- the numbers over time
 NUMBERS = ("dx dy dz pitch yaw roll pivot hips_x hips_y hips_z spine_x spine_y spine_z chest_x chest_y chest_z "
            "neck1_x neck1_y neck1_z neck2_x neck2_y neck2_z head_x head_y head_z jaw tail_x tail_y tail_curl "
-           "air sway splay beat wing_lean a_tuck a_dangle a_seize").split()
+           "air sway splay beat wing_lean limp a_tuck a_dangle a_seize").split()
 NUMBERS += ["tail%d_%s" % (i, a) for i in range(1, 7) for a in "xy"]
 NUMBERS += ["%s_%s" % (leg, k) for leg in ("fl", "fr", "hl", "hr") for k in ("x", "y", "z", "p", "yaw")]
 NUMBERS += ["w_" + name for name in list(SHAPES) + ["beat"]]
@@ -909,21 +911,114 @@ def dive():
 DIVE = 2.4  # seconds
 
 
+# ---------------------------------------------------------------- shot out of the sky
+# Its changes of shape, played by levels/inferno/bosses/breaks/dragon_*.gd.
+FALL = 1.1  # seconds of one flail on the way down
+DOWNED_SECONDS = 2.4
+RISE = 2.8
+# Lying where it came down, on its breast with one side low and its neck along the ground.
+DOWNED = dict(dy=-60, roll=11, pitch=1, hips_z=5, chest_z=4, neck1_x=46, neck2_x=24, head_x=10, jaw=18,
+              tail_x=-4, tail_y=22, fl_x=26, fl_z=30, fr_x=30, fr_z=46, hl_x=24, hl_z=20, hr_x=30, hr_z=36)
+
+
+def shot_fall(u):
+    """Struck out of the sky: one wing beating at nothing while the other hangs, all four legs clawing at the
+    air and the neck whipping. No height of its own: whoever plays it carries it down."""
+    v = frame(0.0, "beat", air=1.0, a_dangle=0.5, a_seize=0.5)[1]
+    v.update(beat=u, limp=1.0, pitch=-8 + 10 * wave(u), chest_z=6 * wave(u, 1, 0.3), neck1_x=4 + 22 * wave(u, 1, 0.2),
+             neck1_y=16 * wave(u, 1, 0.05), neck2_x=-4 + 14 * wave(u, 1, 0.35), head_x=-12 + 16 * wave(u, 1, 0.5),
+             head_y=18 * wave(u), jaw=34 + 10 * wave(u, 2), tail_x=-8 + 16 * wave(u, 1, 0.1), sway=26 * wave(u, 2),
+             splay=12 + 8 * wave(u, 2, 0.25))
+    sweep_tail(v, u, side=14.0, up=10.0)
+    return v
+
+
+def downed(wing):
+    """Lies heaving: two hard breaths, the head trying to come up and dropping back, a hind paw scrabbling."""
+    lie = "slack" if wing == "fold" else "shut"
+
+    def at(u):
+        v = frame(0.0, lie, **DOWNED)[1]
+        ribs = wave(u, 2)
+        v["chest_x"] -= 4.5 * ribs
+        v["spine_x"] += 2.0 * ribs
+        v["dy"] += 3.0 * ribs
+        lift = bump(u, 0.18, 0.72)
+        v["neck1_x"] -= 26 * lift
+        v["neck2_x"] -= 14 * lift
+        v["head_x"] -= 10 * lift
+        v["jaw"] += 14 * lift + 5 * max(ribs, 0.0)
+        v["head_y"] += 10 * wave(u)
+        v["hl_y"] += 12 * bump(u, 0.40, 0.60)
+        v["hl_z"] -= 14 * bump(u, 0.40, 0.66)
+        if wing == "fold":
+            twitch = bump(u, 0.55, 0.82)
+            v["w_slack"], v["w_mid"] = 1 - 0.3 * twitch, 0.3 * twitch
+        sweep_tail(v, u, side=9.0)
+        return v
+    return at
+
+
+def rise():
+    """Gets its fore paws under it, has one give and drops back, heaves up again breast first and haunches last,
+    and shakes itself. Its wings are shut: the form it rises in."""
+    keys = track(
+        frame(0.0, "shut", **DOWNED),
+        frame(0.20, "shut", **dict(DOWNED, dy=-44, roll=5, pitch=-9, neck1_x=30, neck2_x=10, head_x=20, jaw=28,
+                                   fl_x=10, fl_z=16, fr_x=12, fr_z=22)),
+        frame(0.34, "shut", **dict(DOWNED, dy=-56, roll=14, pitch=3, neck1_x=42, neck2_x=16, head_x=2, jaw=36,
+                                   fl_x=26, fl_z=22, fr_x=12, fr_z=20)),
+        frame(0.54, "shut", dy=-30, roll=3, pitch=-7, neck1_x=36, neck2_x=8, head_x=26, jaw=22, fl_x=8, fl_z=14,
+              fr_x=8, fr_z=16, hl_x=12, hl_z=10, hr_x=12, hr_z=14, tail_x=8),
+        frame(0.72, "shut", dy=-5, pitch=-3, neck1_x=14, head_x=10, jaw=8, fl_x=4, fl_z=8, fr_x=6, fr_z=10),
+        frame(1.0, "shut"))
+
+    def at(u):
+        v = keys(u)
+        shake = bump(u, 0.72, 0.98)
+        v["roll"] += 6 * shake * wave(u, 11)
+        v["chest_z"] += 6 * shake * wave(u, 11, 0.1)
+        v["head_z"] += 16 * shake * wave(u, 11, 0.2)
+        v["neck1_y"] += 8 * shake * wave(u, 11, -0.1)
+        sweep_tail(v, u, side=12 * bump(u, 0.25, 0.95), times=2.0)
+        return v
+    return at
+
+
+def air_roar():
+    """A roar on the wing: it keeps itself up with two beats, the head thrown back and the breast filled."""
+    def at(u):
+        v = hovering(u * 2)
+        loud = smooth(0.18, 0.34, u) * (1 - smooth(0.74, 0.92, u))
+        for name, value in (("neck1_x", 2), ("neck2_x", -8), ("head_x", -52), ("jaw", 64)):
+            v[name] += (value - v[name]) * loud
+        v["chest_x"] -= 7 * loud
+        v["head_z"] += 5 * loud * wave(u, 13)
+        v["jaw"] += 4 * loud * wave(u, 17)
+        return v
+    return at
+
+
 def boss_moves(model, legs, sealed=False):
     """The clips only the boss has, beside the ones above: not the enemy's, whose model is in the game. The
     first form has none of its own: it borrows the second's, as their bones are the same."""
     puppet = Puppet(model.glb, legs)
 
-    def clip(name, seconds, numbers):
-        model.clip(name, seconds, lambda u: puppet(numbers(u)), None, False)
+    def clip(name, seconds, numbers, loop=False):
+        model.clip(name, seconds, lambda u: puppet(numbers(u)), None, loop)
 
     if sealed:
+        clip("downed", DOWNED_SECONDS, downed("shut"), True)
+        clip("rise", RISE, rise())
         clip("claw", 2.3, claw("shut"))
         clip("roar", 3.2, held_shut(sky_roar()))
         clip("laser", GROUND_SHOT[0], shooting(False, "shut"))
         clip("raking_beam", RAKE["whole"], raking_beam())
         return
     clip("claw", 2.3, claw("fold"))
+    clip("shot_fall", FALL, shot_fall, True)
+    clip("downed", DOWNED_SECONDS, downed("fold"), True)
+    clip("air_roar", 2.6, air_roar())
     rising, seconds = roar_and_rise()
     clip("roar_rise", seconds, rising)
     clip("laser_air", AIR_SHOTS[0], shooting(True))
