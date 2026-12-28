@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/bosses/vac_lua_boss.tres" id="3_data"]
 [ext_resource type="Script" path="res://levels/inferno/bosses/boss_model.gd" id="4_model"]
 [ext_resource type="Script" path="res://levels/inferno/bosses/moves_vac_lua.gd" id="5_moves"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/breaks/vac_lua.gd" id="6_break"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 1.05
@@ -13,6 +14,7 @@ height = 2.7
 [node name="VacLua" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 moves_script = ExtResource("5_moves")
+break_script = ExtResource("6_break")
 data = ExtResource("3_data")
 
 [node name="CollisionShape3D" parent="." index="0"]

@@ -9,12 +9,32 @@ const CHARRED := Color(0.56, 0.4, 0.35)
 const BASALT_ROCK := Color(0.2, 0.145, 0.14)
 const BASALT_DARK := Color(0.13, 0.09, 0.095)
 const InfernoFx := preload("res://levels/inferno/enemies/inferno_fx.gd")
+const ShotAngles := preload("res://entities/enemy/cutscene/shot_angles.gd")
 
 
 func _init() -> void:
 	shadow_tint = Color(0.42, 0.16, 0.14)
 	prop_tint = Color(0.84, 0.7, 0.62)
 	closed = true
+
+
+## A mark where something stands tall with no body, for a film's camera to look round
+## (shot_angles.gd).
+func screens(at: Vector3, radius: float) -> void:
+	var mark := Node3D.new()
+	mark.position = at
+	mark.set_meta(&"radius", radius)
+	mark.add_to_group(ShotAngles.VIEW_BLOCKERS)
+	add_child(mark)
+
+
+## Too thin to hide anything from afar, but not to have a lens beside: standing spears, banners, posts.
+func clutters(at: Vector3, radius: float) -> void:
+	var mark := Node3D.new()
+	mark.position = at
+	mark.set_meta(&"radius", radius)
+	mark.add_to_group(ShotAngles.VIEW_CLUTTER)
+	add_child(mark)
 
 
 ## A model ("castle/siege-catapult") washed with tint over its colour map. The nature pack has no

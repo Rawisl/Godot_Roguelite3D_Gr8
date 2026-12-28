@@ -12,3 +12,8 @@ func _ready() -> void:
 	var library := AnimationLibrary.new()
 	library.add_animation(&"Walking_A", player.get_animation(&"walk"))
 	player.add_animation_library(&"move", library)
+	if player.has_animation(&"break"):
+		# The name the break stage knows a break clip by.
+		var stage := AnimationLibrary.new()
+		stage.add_animation(&"Break", player.get_animation(&"break"))
+		player.add_animation_library(&"stage", stage)

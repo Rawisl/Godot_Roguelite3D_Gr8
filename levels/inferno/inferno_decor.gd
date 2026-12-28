@@ -102,11 +102,15 @@ func _strew(count: int, radius: float, make: Callable) -> void:
 func _engine(id: String, at: Vector3, size: float, yaw: float) -> void:
 	taken.append(Vector3(at.x, at.z, size * 1.5))
 	model(id, at, size, yaw)
+	screens(at, size)
 
 
 ## A dwarf king's statue thrown down, its head half sunk in the ash and its columns snapped.
 func _fallen_king(at: Vector3) -> void:
 	taken.append(Vector3(at.x, at.z, 4.2))
+	screens(at, 2.0)
+	screens(at + Vector3(3.0, 0.0, 0.8), 0.8)
+	screens(at + Vector3(-4.0, 0.0, -0.2), 0.8)
 	model("nature/statue_head", at + Vector3.DOWN * 0.7, 3.6, 0.7, Color(0.34, 0.27, 0.25), self, 0.45)
 	model("nature/statue_columnDamaged", at + Vector3(3.0, -0.2, 0.8), 4.0, 1.1, Color(0.3, 0.23, 0.22))
 	model("nature/statue_obelisk", at + Vector3(-4.0, -0.4, -0.2), 3.4, 2.0, Color(0.3, 0.23, 0.22), self, 1.1)
@@ -119,6 +123,7 @@ func _cannon_balls(at: Vector3) -> void:
 
 ## What is left of the trees that stood here.
 func _stump(at: Vector3) -> void:
+	clutters(at, 0.5)
 	if rng.randf() < 0.5:
 		model("graveyard/trunk-long", at, rng.randf_range(1.2, 2.2), rng.randf() * TAU, Color(0.3, 0.2, 0.18), self,
 				rng.randf_range(-0.25, 0.25))
@@ -127,6 +132,7 @@ func _stump(at: Vector3) -> void:
 
 
 func _fence(at: Vector3) -> void:
+	clutters(at, 1.0)
 	model("graveyard/iron-fence-damaged", at, rng.randf_range(1.5, 2.1), rng.randf() * TAU, Color(0.55, 0.45, 0.42))
 
 
@@ -170,6 +176,7 @@ func _crater(at: Vector3) -> void:
 func _banner(at: Vector3) -> void:
 	var lean := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, rng.randf_range(0.08, 0.42))
 	var head := at + lean * Vector3(0.0, 2.3, 0.0)
+	clutters(at, 0.8)
 	rod(at, head, 0.07, 0.05, toon(CHAR, 0.2))
 	rod(head, head + lean * Vector3(0.0, 0.28, 0.0), 0.1, 0.0, toon(BRASS, 0.5))
 	var cloth := toon(CLOTH.darkened(rng.randf_range(0.0, 0.25)), 0.2)
@@ -188,6 +195,7 @@ func _banner(at: Vector3) -> void:
 func _weapons(at: Vector3) -> void:
 	var wood := toon(CHAR.lightened(0.1), 0.2)
 	var iron := toon(Color(0.42, 0.38, 0.37), 0.6)
+	clutters(at, 0.6)
 	for i in rng.randi_range(1, 3):
 		var foot := at + Vector3(rng.randf_range(-0.4, 0.4), -0.1, rng.randf_range(-0.4, 0.4))
 		var lean := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, rng.randf_range(0.1, 0.55))

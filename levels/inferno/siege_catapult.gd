@@ -13,6 +13,8 @@ enum Stage { READY, OURS, BROKEN, THEIRS }
 
 const InfernoKit := preload("res://levels/inferno/inferno_kit.gd")
 const Fx := preload("res://levels/inferno/siege_fx.gd")
+const Sight := preload("res://levels/inferno/sight/siege_sight.gd")
+const Bolt := preload("res://levels/inferno/sight/siege_bolt.gd")
 
 const MODEL_SIZE := 2.8
 ## The solid footprint: round, so it stays right however the machine turns. The model's frame is
@@ -100,6 +102,11 @@ var _march := 0.0
 var _knot := Vector3.INF
 var _knot_wait := 0.0
 var _input: CommanderInput
+## A boss fight mends wrecks by a clock of its own (show_mending): the seconds left of it and in all.
+var _mend_left := 0.0
+var _mend_whole := 0.0
+## The first-person aim, open while there is a target in the sky.
+var _sight: Sight
 var _dots: MultiMeshInstance3D
 var _mark: MeshInstance3D
 var _reach: MeshInstance3D
@@ -130,6 +137,7 @@ func _ready() -> void:
 	_make_engine()
 	_make_body()
 	_label = _make_label(4.6)
+	_label.add_to_group(&"overhead_text")
 	_bar_back = _make_bar(Color(0.06, 0.04, 0.04), 0)
 	_bar = _make_bar(Color.WHITE, 1)
 	_ring = _make_ring()
@@ -180,6 +188,7 @@ func _mend() -> void:
 	_sound(&"siege_mended")
 	stage = Stage.READY
 	stones = OUR_STONES
+	_mend_left = 0.0
 	_loaded.visible = true
 	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color(0.55, 0.8, 1.0), 30, 5.0, 0.16)
 
@@ -275,13 +284,21 @@ func _let_go() -> void:
 
 
 func _crew_it(delta: float) -> void:
-	# Out of stones it breaks in a moment (_spent).
-	if stones <= 0:
+	# Out of stones it breaks in a moment (_spent); a sight stays on until then, to see the last one come down.
+	if stones <= 0 and _sight == null:
 		_leave()
 		return
 	var hero := _hero_at_it()
 	if hero == null:
 		_let_go()
+		return
+	if _sight == null and _input != null:
+		var target := Sight.target_for(get_tree())
+		if target != null:
+			_open_sight(hero, target)
+	if _sight != null:
+		var look := _sight.facing()
+		rotation.y = lerp_angle(rotation.y, atan2(-look.z, look.x), minf(1.0, 12.0 * delta))
 		return
 	_knot_wait -= delta
 	aim = _aim_spot(hero)
@@ -302,14 +319,96 @@ func _man(hero: Node3D) -> void:
 
 func _leave() -> void:
 	manned = false
+	if _sight != null:
+		var sight := _sight
+		_sight = null
+		sight.close()
 	_frame_view()
+	_hide_preview()
+	if is_instance_valid(_input) and _input.attack_override == fire:
+		_input.attack_override = Callable()
+	_input = null
+
+
+func _hide_preview() -> void:
 	if _dots != null:
 		_dots.visible = false
 		_mark.visible = false
 		_reach.visible = false
-	if is_instance_valid(_input) and _input.attack_override == fire:
-		_input.attack_override = Callable()
-	_input = null
+
+
+## Trades the laid aim for a first-person one.
+func _open_sight(hero: Node3D, target: Node) -> void:
+	_hide_preview()
+	_sight = Sight.new()
+	add_child(_sight)
+	_sight.quit.connect(_let_go)
+	_sight.open(self, hero, _input, target)
+	_frame_view()
+
+
+## Counts a wreck's wait down over it, for whoever mends it by seconds and not by waves; 0 left ends it.
+func show_mending(left: float, whole: float) -> void:
+	_mend_left = left
+	_mend_whole = whole
+
+
+## The first-person sight is up.
+func sighted() -> bool:
+	return _sight != null
+
+
+func ready_to_loose() -> bool:
+	return _reload <= 0.0 and stones > 0
+
+
+## A stone loosed by hand from the sight: it flies its own way (siege_bolt.gd) and hurts what it meets.
+func loose(from: Vector3, velocity: Vector3, shot: Sight.Settings, target: Node) -> void:
+	if stage != Stage.OURS or not manned or not ready_to_loose():
+		return
+	stones -= 1
+	_reload = RELOAD
+	_loaded.visible = false
+	_sound(&"siege_launch")
+	_recoil()
+	var swing := create_tween()
+	swing.tween_property(_arm, "rotation:z", -1.35, SWING).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	swing.tween_callback(_sound.bind(&"siege_wind")).set_delay(0.25)
+	swing.tween_property(_arm, "rotation:z", 0.0, 0.9)
+	swing.tween_callback(func() -> void: _loaded.visible = true)
+	var bolt := Bolt.new()
+	bolt.top_level = true
+	bolt.position = from
+	bolt.velocity = velocity
+	bolt.gravity = shot.gravity
+	bolt.hit_scale = shot.hit_scale
+	bolt.target = target
+	bolt.add_child(_make_flying_stone())
+	bolt.struck.connect(_on_bolt_struck.bind(target))
+	bolt.landed.connect(_on_bolt_landed)
+	get_parent().add_child(bolt)
+
+
+func _on_bolt_struck(at: Vector3, head: bool, target: Node) -> void:
+	Fx.burst(get_parent(), at, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
+	Fx.burst(get_parent(), at, Color(0.3, 0.23, 0.2), 24, 5.0, 0.4, 1.0, 6.0)
+	_sound(&"siege_impact")
+	if _sight != null:
+		_sight.mark_hit()
+	if is_instance_valid(target):
+		target.take_stone(self, head)
+	_spend_the_last()
+
+
+## A miss: it still breaks on the ground and hurts what stands there, but nothing in the air above it.
+func _on_bolt_landed(at: Vector3) -> void:
+	_impact(at, true, true)
+	_spend_the_last()
+
+
+func _spend_the_last() -> void:
+	if stones <= 0:
+		get_tree().create_timer(1.0, false).timeout.connect(_spent)
 
 
 ## While the arm is held in the top-down view, the camera pulls out so the whole reach is on screen
@@ -470,10 +569,29 @@ func _release(at: Vector3, by: Stage) -> void:
 		mark.global_position = Vector3(at.x, 0.1, at.z)
 		mark.create_tween().tween_property(mark, "scale", Vector3(0.45, 1.0, 0.45), seconds)
 
-	var rock := _make_stone(0.55)
+	var rock := _make_flying_stone()
 	get_parent().add_child(rock)
 	var from := release_point(at)
 	rock.global_position = from
+
+	# Bound to the stone, so one in the air still lands.
+	var flight := rock.create_tween()
+	flight.tween_method(func(t: float) -> void:
+		rock.global_position = arc(from, at + Vector3.UP * 0.4, height, t)
+		rock.rotate_x(0.2), 0.0, 1.0, seconds)
+	flight.tween_callback(func() -> void:
+		if mark != null:
+			mark.queue_free()
+		rock.queue_free()
+		_impact(at, ours))
+
+	if ours and stones <= 0:
+		get_tree().create_timer(0.9, false).timeout.connect(_spent)
+
+
+## A stone with its trail of fire, not yet in the tree.
+func _make_flying_stone() -> MeshInstance3D:
+	var rock := _make_stone(0.55)
 	var trail := CPUParticles3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.4, 0.4)
@@ -495,28 +613,19 @@ func _release(at: Vector3, by: Stage) -> void:
 	shrink.add_point(Vector2(1.0, 0.0))
 	trail.scale_amount_curve = shrink
 	rock.add_child(trail)
+	return rock
 
-	# Bound to the stone, so one in the air still lands.
-	var flight := rock.create_tween()
-	flight.tween_method(func(t: float) -> void:
-		rock.global_position = arc(from, at + Vector3.UP * 0.4, height, t)
-		rock.rotate_x(0.2), 0.0, 1.0, seconds)
-	flight.tween_callback(func() -> void:
-		if mark != null:
-			mark.queue_free()
-		Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
-		Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
-		_sound(&"siege_impact")
-		if ours:
-			_scorch(at)
-		rock.queue_free()
-		if ours:
-			_strike_enemies(at)
-		else:
-			_strike_wall())
 
-	if ours and stones <= 0:
-		get_tree().create_timer(0.9, false).timeout.connect(_spent)
+## A stone coming down at a point on the ground: ours scorches and hurts the demons, theirs the wall.
+func _impact(at: Vector3, ours: bool, grounded_only := false) -> void:
+	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
+	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
+	_sound(&"siege_impact")
+	if ours:
+		_scorch(at)
+		_strike_enemies(at, grounded_only)
+	else:
+		_strike_wall()
 
 
 func _sound(id: StringName) -> void:
@@ -586,10 +695,13 @@ func stone_damage(enemy: Enemy, off: float) -> int:
 	return roundi(OUR_DAMAGE * hp_mult + enemy.health.max_hp * share)
 
 
-func _strike_enemies(at: Vector3) -> void:
+## grounded_only leaves alone what flies: a stone on the ground does not reach up to it.
+func _strike_enemies(at: Vector3, grounded_only := false) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_dead or enemy.in_hazard_room or not enemy.can_be_targeted():
+			continue
+		if grounded_only and enemy.get(&"flying") == true:
 			continue
 		# By the nearest part of its body, so a stone on the end of a wagon counts.
 		var near := enemy.get_flat_hit_point(at) - at
@@ -610,7 +722,9 @@ func _show() -> void:
 	_whole.visible = standing
 	_broken.visible = not standing
 	_smoke.emitting = stage == Stage.BROKEN
-	_ring.visible = (stage == Stage.READY and _contested <= 0.0) or manned
+	# Seen from the seat the words and the ring would fill the sight.
+	_label.visible = _sight == null
+	_ring.visible = _sight == null and ((stage == Stage.READY and _contested <= 0.0) or manned)
 	_ring_paint.albedo_color = AIM_COLOUR if manned else Color(0.35, 0.7, 1.0)
 	_flag.visible = standing
 	_flag.material_override = _theirs if stage == Stage.THEIRS else _ours
@@ -632,7 +746,11 @@ func _show() -> void:
 			var keys := "" if PhoneInput.enabled else TownMarkers.interact_text(INTERACT, tr(&"inferno.catapult.leave"), &"")
 			_say("%s\n%s" % [tr(&"inferno.catapult.ours") % stones, keys], AIM_COLOUR)
 		Stage.BROKEN:
-			_say(tr(&"inferno.catapult.broken") % maxi(1, ready_wave - wave), Color(0.7, 0.64, 0.6))
+			if _mend_left > 0.0:
+				_say(tr(&"inferno.catapult.mending") % ceili(_mend_left), Color(0.7, 0.64, 0.6))
+				_fill_bar(1.0 - _mend_left / _mend_whole, Color(0.55, 0.8, 1.0))
+			else:
+				_say(tr(&"inferno.catapult.broken") % maxi(1, ready_wave - wave), Color(0.7, 0.64, 0.6))
 		Stage.THEIRS:
 			_say(tr(&"inferno.catapult.theirs"), Color(1.0, 0.35, 0.25))
 

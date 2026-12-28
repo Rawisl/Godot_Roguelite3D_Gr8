@@ -13,6 +13,12 @@ const RUST := Color(0.38, 0.2, 0.12)
 const BRASS := Color(0.66, 0.45, 0.18)
 const CLOTH := Color(0.46, 0.09, 0.07)
 const FROST := Color(0.45, 0.72, 1.0)
+## The group of the gate towers' crossbows, how high they sit, how far out from the wall's line, and
+## how far before each its bolt leaves.
+const BALLISTAE := &"inferno_ballista"
+const BALLISTA_HEIGHT := 5.3
+const BALLISTA_FORWARD := 0.55
+const BALLISTA_REACH := 1.8
 ## The hull's face as (distance from the middle along z, x), from the gate to the wall's end.
 const FACE: Array[Vector2] = [Vector2(1.95, -18.2), Vector2(8.0, -18.2), Vector2(10.5, -16.2), Vector2(15.0, -15.0),
 		Vector2(19.0, -15.8), Vector2(22.0, -18.2), Vector2(24.5, -18.6)]
@@ -31,6 +37,7 @@ func build() -> void:
 	super()
 	_deck_plates()
 	_guns()
+	_ballistae()
 
 
 ## The chase camera stops at anything solid, so nothing here is solid much above what is seen.
@@ -69,6 +76,37 @@ func _guns() -> void:
 			_prop(PACKS + "pirate/cannon-ball.glb", Vector3(-21.3 + i * 0.6, 0.2, side * 17.7), 0.8, 0.0, self,
 					Color(0.5, 0.42, 0.4))
 		block(Vector3(3.0, 2.0, 3.0), Vector3(-20.5, 1.0, side * 15.4))
+
+
+## A great crossbow on top of each of the gate's two towers, before its mast: what bolts Viêm Long down when it
+## falls (bosses/breaks/dragon_fall.gd, which finds them in BALLISTAE and draws each back as it looses).
+func _ballistae() -> void:
+	var iron := toon(IRON_HULL, 0.45)
+	var brass := toon(BRASS, 0.45)
+	for side: float in [-1.0, 1.0]:
+		var foot := Vector3(WALL_X + BALLISTA_FORWARD, BALLISTA_HEIGHT, side * (GATE_HALF + 0.65))
+		box(Vector3(0.8, 0.12, 0.6), foot + Vector3(0.1, -0.4, 0.0), toon(PLATE, 0.4))
+		rod(foot + Vector3(0.1, -0.45, 0.0), foot + Vector3(0.1, -0.1, 0.0), 0.15, 0.11, iron)
+		var bow := Node3D.new()
+		bow.add_to_group(BALLISTAE)
+		bow.position = foot
+		add_child(bow)
+		box(Vector3(1.35, 0.17, 0.22), Vector3(0.55, 0.0, 0.0), toon(RUST, 0.3), 0.0, bow)
+		box(Vector3(0.22, 0.26, 0.34), Vector3(0.0, -0.02, 0.0), iron, 0.0, bow)
+		for wing: float in [-1.0, 1.0]:
+			var tip := Vector3(0.82, 0.06, wing * 0.82)
+			rod(Vector3(1.12, 0.06, wing * 0.08), Vector3(1.1, 0.06, wing * 0.46), 0.085, 0.07, brass, bow)
+			rod(Vector3(1.1, 0.06, wing * 0.46), tip, 0.07, 0.04, brass, bow)
+			rod(tip, Vector3(0.2, 0.09, 0.0), 0.014, 0.014, iron, bow)
+		join(bow, 100.0)
+		# The bolt on it, which is put away when it looses.
+		var bolt := Node3D.new()
+		bolt.name = "Loaded"
+		bow.add_child(bolt)
+		rod(Vector3(-0.05, 0.16, 0.0), Vector3(1.3, 0.16, 0.0), 0.05, 0.05, toon(TIMBER, 0.2), bolt)
+		rod(Vector3(1.3, 0.16, 0.0), Vector3(1.55, 0.16, 0.0), 0.11, 0.0, toon(Color(0.55, 0.5, 0.52), 0.6), bolt)
+		box(Vector3(0.3, 0.22, 0.03), Vector3(0.1, 0.22, 0.0), toon(CLOTH, 0.4), 0.0, bolt)
+		bow.scale = Vector3.ONE * 1.35
 
 
 func slots() -> Array[Vector3]:

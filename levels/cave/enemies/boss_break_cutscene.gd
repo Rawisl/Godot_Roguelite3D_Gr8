@@ -8,7 +8,11 @@ extends Node
 ## reduced_motion setting the view cuts there and back (ViewCut); screen_shake and reduce_flash tone it down.
 ## Call play right after the armour breaks, before the fight has run on (staged_boss.gd,
 ## BREAK_STAGE). The cave's bosses, the campaign's Bulwarks and centipedes and the turn of the fight of
-## the dark point's (DemonScene, which has their shots) are all filmed here.
+## the dark point's (DemonScene, which has their shots) are all filmed here. A boss may bring its own
+## shot (StagedBoss.break_shot, the Inferno's do): the same keys as one of SHOTS, and if it likes
+## "angles" (ShotAngles), "face", "longest", "clearance" and "keep_floor". A shot with "directed" is a scene that
+## runs itself (Viêm Long's): it gives its "length", runs at its own time (StagedBoss.run_break) and
+## says where the lens is (StagedBoss.break_view); "shade" and "clear" are all else it may give.
 
 signal finished
 
@@ -18,6 +22,8 @@ signal finished
 ## shown: metres the picture shows top to bottom at the boss, at the same three moments.
 ## focus, rise: metres over its feet looked at, and how far that climbs after the burst.
 ## lean: degrees the picture tips while it gathers.
+## face: degrees the boss stands turned from the lens (FACE_OFF without it). longest, clearance: its
+## own LONGEST and CLEARANCE.
 ## build, crawl, snap, after: how fast the break clip runs gathering, crawling for the last CRAWL clip
 ## seconds before the burst, snapping through the last SNAP of them, and after it.
 ## hitstop, hold: seconds of the held frame at the burst, and of the rest on the boss.
@@ -90,6 +96,8 @@ const FACE_OFF := 0.35
 const PERSPECTIVE_FOV := 45.0
 ## What is nearer the lens than this far short of the boss is cut away: rock and pillars in the way.
 const CLEARANCE := 9.0
+## The group of floating words that are put away while a shot plays.
+const OVERHEAD_TEXT := &"overhead_text"
 ## Units standing this close to the line from the boss to the lens are hidden.
 const STAGE_HALF_WIDTH := 2.0
 ## A Fortress wall this near the boss on the lens's side would fill the picture, so the shot is taken
@@ -111,6 +119,7 @@ const SKIP_AFTER := 0.6
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
 const RockSight := preload("res://entities/enemy/cutscene/demon/rock_sight.gd")
+const ShotAngles := preload("res://entities/enemy/cutscene/shot_angles.gd")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
 
 var playing := false
@@ -127,6 +136,8 @@ var _clip := 0.0
 var _burst_time := 0.0
 var _out := INF
 var _burst_done := false
+## The boss's scene says where the lens is, not a shot of this stage's.
+var _directed := false
 ## The voices set running through the pause (AudioManager.keep_voices_through_pause).
 var _voices: Array = []
 var _screen := ColorRect.new()
@@ -218,14 +229,17 @@ func play(boss: StagedBoss) -> void:
 	_shake = 0.0
 	_clip = boss.break_position()
 	_burst_time = 0.0
-	_out = INF
-	_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
+	_shot = boss.break_shot()
+	if _shot.is_empty():
+		_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
 	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
 	if DemonScene.has(boss.break_style()):
 		_shot = DemonScene.shot(boss.break_style(), &"TURN_SHOT")
 		colour = DemonScene.BOSSES[boss.break_style()]
-	_kicks = (_shot.kicks as Array).duplicate()
-	_again = (_shot.again as Array).duplicate()
+	_directed = _shot.get("directed", false)
+	_out = float(_shot.length) - WAY_OUT if _directed else INF
+	_kicks = (_shot.get("kicks", []) as Array).duplicate()
+	_again = (_shot.get("again", []) as Array).duplicate()
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
 	_speed = TimeManager.get_time_scale()
 	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
@@ -240,7 +254,7 @@ func play(boss: StagedBoss) -> void:
 	_boss_yaw = boss.rotation.y + model.rotation.y
 	_holder = boss.get_parent()
 	_holder.child_entered_tree.connect(_keep_running)
-	_pace = _shot.build
+	_pace = 1.0 if _directed else float(_shot.build)
 	boss.pace_break(_pace)
 	boss.crack_break()
 	# The fight may have cracked the armour already, before the holder was being watched.
@@ -324,7 +338,8 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not playing:
 		return
-	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, LONGEST) \
+	var longest: float = float(_shot.length) + 1.0 if _directed else float(_shot.get("longest", LONGEST))
+	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, longest) \
 			or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK):
 		stop()
 		return
@@ -346,7 +361,8 @@ func _process(delta: float) -> void:
 	if not _burst_done and _clip >= _boss.break_burst_at():
 		_burst_done = true
 		_burst_time = _time
-		_out = _time + _shot.hitstop + _shot.hold
+		if not _directed:
+			_out = _time + _shot.hitstop + _shot.hold
 		_boss.burst_break()
 		_let_sounds_play()
 		_shake = SHAKE
@@ -356,6 +372,8 @@ func _process(delta: float) -> void:
 
 
 func _clip_speed() -> float:
+	if _directed:
+		return 1.0
 	if _burst_done:
 		return 0.0 if _time - _burst_time < _shot.hitstop else float(_shot.after)
 	var left := _boss.break_burst_at() - _clip
@@ -364,11 +382,9 @@ func _clip_speed() -> float:
 	return lerpf(_shot.crawl, _shot.build, smoothstep(CRAWL - 0.15, CRAWL, left))
 
 
-## The camera, the boss's facing, the bars and the screen as they are at _time.
-func _show_moment() -> void:
+## The bars and the shade as they are at _time; how far the view is the cutscene's own, 0 to 1.
+func _frame() -> float:
 	var k := smoothstep(0.0, IN, _time) * (1.0 - smoothstep(_out, _out + WAY_OUT, _time))
-	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
-	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - FACE_OFF, smoothstep(0.0, TURN, _time)))
 	_top.anchor_bottom = BAR_SHARE * k
 	_bottom.anchor_top = 1.0 - BAR_SHARE * k
 	_bottom.anchor_bottom = 1.0
@@ -377,6 +393,45 @@ func _show_moment() -> void:
 		k = ViewCut.closeness(_time, _out + WAY_OUT)
 	if is_instance_valid(_dark):
 		_dark.lift_for_shot(k)
+	return k
+
+
+## The white of the burst, since so many seconds ago.
+func _flash_screen(since: float) -> void:
+	_screen_material.set_shader_parameter(&"flash",
+			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done and _flashes else 0.0)
+
+
+## A scene that runs itself: the lens goes from the game's view to where the boss says, and back.
+func _show_scene() -> void:
+	var k := _frame()
+	var since := _time - _burst_time if _burst_done else 0.0
+	_screen_material.set_shader_parameter(&"shade", float(_shot.get("shade", SHADE)) * k)
+	_flash_screen(since)
+	var view: Dictionary = _boss.break_view()
+	_shake = maxf(_shake, float(view.shake) * SHAKE)
+	var back := Vector3(sin(_from.yaw) * cos(_from.pitch), sin(_from.pitch), cos(_from.yaw) * cos(_from.pitch))
+	var from_eye: Vector3 = (_from.at as Vector3) + back * float(_from.distance)
+	var from_fov := rad_to_deg(2.0 * atan(float(_from.height) * 0.5 / float(_from.distance)))
+	var eye := from_eye.lerp(view.eye, k)
+	_camera.global_position = eye
+	_camera.look_at((_from.at as Vector3).lerp(view.at, k))
+	_camera.fov = lerpf(from_fov, view.fov, k)
+	_camera.near = lerpf(_previous.near, 0.1, k)
+	var shake := _shake * _shake_scale
+	_camera.h_offset = _previous.h_offset * (1.0 - k) + sin(_time * 71.0) * shake
+	_camera.v_offset = _previous.v_offset * (1.0 - k) + sin(_time * 53.0) * shake
+
+
+## The camera, the boss's facing, the bars and the screen as they are at _time.
+func _show_moment() -> void:
+	if _directed:
+		_show_scene()
+		return
+	var k := _frame()
+	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
+	var face: float = deg_to_rad(_shot.face) if _shot.has("face") else FACE_OFF
+	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - face, smoothstep(0.0, TURN, _time)))
 
 	var charge := 1.0 if _burst_done else _boss.break_progress()
 	# After the burst: how far the view has sprung back, and drifted on.
@@ -385,8 +440,7 @@ func _show_moment() -> void:
 	var spring := 1.0 - pow(1.0 - clampf((since - hitstop * 0.5) / 0.3, 0.0, 1.0), 3.0)
 	var drift := clampf(since / (hitstop + float(_shot.hold)), 0.0, 1.0)
 	_screen_material.set_shader_parameter(&"shade", float(_shot.get("shade", SHADE)) * k * (0.55 + 0.45 * charge - 0.5 * spring))
-	_screen_material.set_shader_parameter(&"flash",
-			FLASH * pow(clampf(1.0 - since / FLASH_SECONDS, 0.0, 1.0), 2.0) if _burst_done and _flashes else 0.0)
+	_flash_screen(since)
 
 	var size := _boss.scale.y
 	var gathered := smoothstep(0.0, 1.0, charge)
@@ -409,10 +463,20 @@ func _show_moment() -> void:
 	# Tipped while it strains, level again the moment it is free.
 	_camera.rotate_object_local(Vector3.BACK, deg_to_rad(_shot.lean) * k * gathered * (1.0 - spring))
 	_camera.fov = rad_to_deg(2.0 * atan(height * 0.5 / distance))
-	_camera.near = lerpf(_previous.near, maxf(_previous.near, distance - CLEARANCE), k)
+	var near := distance - float(_shot.get("clearance", CLEARANCE))
+	if _shot.get("keep_floor", false):
+		near = minf(near, _reach_to_floor())
+	_camera.near = lerpf(_previous.near, maxf(_previous.near, near), k)
 	var shake := (_shake + (0.0 if _burst_done else RUMBLE * charge * k)) * _shake_scale
 	_camera.h_offset = _previous.h_offset * (1.0 - k) + sin(_time * 71.0) * shake
 	_camera.v_offset = _previous.v_offset * (1.0 - k) + sin(_time * 53.0) * shake
+
+
+## How far the near plane may go before the foot of the frame cuts a hole in the floor.
+func _reach_to_floor() -> float:
+	var forward := -_camera.global_basis.z
+	var drop := -forward.y + Vector2(forward.x, forward.z).length() * tan(deg_to_rad(_camera.fov) * 0.5)
+	return (_camera.global_position.y - _boss.global_position.y) / drop * 0.9 if drop > 0.0 else INF
 
 
 ## A camera of its own that starts on the game's picture and ends low before the boss. It is drawn in
@@ -426,18 +490,28 @@ func _set_camera() -> void:
 	_camera.keep_aspect = _previous.keep_aspect
 
 	var back := _previous.global_basis.z.normalized()
-	var focus := _boss.global_position + Vector3.UP * float(_shot.focus) * _boss.scale.y
+	var was_yaw := atan2(back.x, back.z)
+	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else was_yaw
+	if _shot.has("angles"):
+		_shot = ShotAngles.pick(_boss, _boss.break_style(), _shot, _base_yaw, PERSPECTIVE_FOV)
+	var focus := _boss.global_position + Vector3.UP * float(_shot.get("focus", 2.0)) * _boss.scale.y
 	var distance := maxf((_previous.global_position - focus).dot(back), 1.0)
 	var height := _previous.size
 	if _previous.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
-	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
+	_from = {"at": _previous.global_position - back * distance, "yaw": was_yaw,
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else float(_from.yaw)
 	_cuts = ViewCut.is_needed(_previous) or (_boss is DemonBoss and ViewCut.is_far(_previous, _boss.global_position)) \
 			or GameState.get_setting(&"reduced_motion", false) == true
-	_turned = RockSight.find_turn(_boss, _shot, _base_yaw) if _boss is DemonBoss else _clear_side(_base_yaw)
-	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.to) + _turned)}
+	if _directed:
+		_turned = 0.0
+	elif _boss is DemonBoss:
+		_turned = RockSight.find_turn(_boss, _shot, _base_yaw)
+	elif _shot.has("angles") and ShotAngles.blocked(_boss, _shot, _base_yaw, PERSPECTIVE_FOV) == 0:
+		_turned = 0.0
+	else:
+		_turned = _clear_side(_base_yaw)
+	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.get("to", 0.0)) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
 
@@ -475,6 +549,11 @@ func _clear_the_view() -> void:
 		if layer != _bars and layer.visible:
 			layer.hide()
 			_hidden.append(layer)
+	# Words floating over the field's devices.
+	for words: Node3D in get_tree().get_nodes_in_group(OVERHEAD_TEXT):
+		if words.visible:
+			words.hide()
+			_hidden.append(words)
 	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
 	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
 			+ get_tree().get_nodes_in_group(&"hazard_pillar")
@@ -487,7 +566,10 @@ func _clear_the_view() -> void:
 		var off := unit.global_position - _boss.global_position
 		off.y = 0.0
 		var ahead := off.dot(toward)
-		if ahead > 0.0 and (off - toward * ahead).length() < float(_shot.get("clear", STAGE_HALF_WIDTH)):
+		# A scene's lens goes all round: everything near is moved out of it.
+		var in_the_way := off.length() < float(_shot.get("clear", STAGE_HALF_WIDTH)) if _directed \
+				else ahead > 0.0 and (off - toward * ahead).length() < float(_shot.get("clear", STAGE_HALF_WIDTH))
+		if in_the_way:
 			unit.hide()
 			_hidden.append(unit)
 

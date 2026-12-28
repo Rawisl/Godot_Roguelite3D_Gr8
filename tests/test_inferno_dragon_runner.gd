@@ -4,6 +4,7 @@ extends Node
 ## when nobody is out, and its death ends the wave.
 ## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const RUN := preload("res://levels/inferno/inferno_run.tscn")
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 
@@ -17,6 +18,7 @@ var told := {}
 
 
 func _ready() -> void:
+	MemorySave.use()  # it ends a won run, which writes the save
 	EventBus.alert_requested.connect(func(_tier: int, key: StringName, _params: Dictionary) -> void: told[key] = true)
 	run = RUN.instantiate()
 	add_child(run)
@@ -116,11 +118,16 @@ func test_air() -> void:
 	var engines := get_tree().get_nodes_in_group(&"siege_catapult")
 	check(engines.all(func(engine: Catapult) -> bool: return engine.stage == Catapult.Stage.READY), "Both throwers are ready")
 	engines[0]._break()
-	check(await _until(func() -> bool: return engines[0].stage == Catapult.Stage.READY, 5.0), "A broken one is soon mended")
+	await _frames(60 * 5)
+	check(engines[0].stage == Catapult.Stage.BROKEN and absf(engines[0]._mend_left - (boss.mind.WRECK_WAITS - 5.0)) < 1.0,
+			"A wrecked one stays down, its wait counted (%.1f s left)" % engines[0]._mend_left)
+	check(await _until(func() -> bool: return engines[0].stage == Catapult.Stage.READY, boss.mind.WRECK_WAITS),
+			"And is whole again after it")
 	# One the demons take does not stay theirs.
 	run.find_child("SiegeDirector", true, false)._hand_over(engines[1])
 	engines[1].stage = Catapult.Stage.THEIRS
-	check(await _until(func() -> bool: return engines[1].stage == Catapult.Stage.READY, 9.0), "One the demons hold comes back")
+	check(await _until(func() -> bool: return engines[1].stage == Catapult.Stage.READY, boss.mind.WRECK_WAITS + 12.0),
+			"One the demons hold comes back")
 	var alive := waves.enemies_alive
 	check(await _until(func() -> bool: return not boss.mind._helpers.is_empty(), 10.0) and alive > 0, "Helpers come, counted in the wave")
 	# Nobody out: its beams go to the gate.
@@ -130,8 +137,21 @@ func test_air() -> void:
 		hero.global_position = Vector3(-30.0, 0.1, 0.0)
 		return fortress.health.hp < wall, 20.0), "From the air too it goes for the gate")
 	hero.global_position = Vector3(-8.0, 0.1, 6.0)
+	# By hand (siege_sight.gd): a miss comes down under it, and nothing of it is down there.
+	engines[0]._impact(boss.global_position * Vector3(1, 0, 1), true, true)
+	check(boss.mind.stones == 0, "A stone on the ground under it does not reach it")
+	check(await _until(func() -> bool: return boss.global_position.y > 8.0, 20.0)
+			and boss.mind.is_sight_target() and boss.mind.hit_spheres().size() == 3, "It rings high, to be aimed at by hand")
+	# Held in the open: knocked behind the wall the commander is sheltered, and it turns on the gate instead.
+	var charges := await _until(func() -> bool:
+		hero.global_position = Vector3(-8.0, 0.1, 6.0)
+		return boss.mind._charging and boss.flying and not boss.untouchable, 40.0)
+	check(charges, "It stops to gather fire (dead %s, sheltered %s, %s)"
+			% [hero.is_dead, boss.mind._sheltered(), boss.anim_player.current_animation])
+	boss.mind.take_stone(engines[0], true)
+	check(boss.mind.stones == 1 and not boss.mind._charging, "A stone in the head breaks that off")
 	var stone := DamageInfo.new(50, Enums.DamageType.PHYSICAL, engines[0])
-	for i in boss.mind.STONES:
+	for i in boss.mind.STONES - 1:
 		await _until(func() -> bool: return boss.flying and not boss.untouchable, 25.0)
 		boss.take_damage(stone)
 		await _frames(20)
@@ -139,7 +159,7 @@ func test_air() -> void:
 
 
 func test_burning() -> void:
-	check(await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 8.0), "It gets up burning")
+	check(await _until(func() -> bool: return boss.current_phase == Enums.BossPhase.EXPOSED, 18.0), "It gets up burning")
 	check(boss.global_position.y < 0.1, "On the ground again")
 	hero.global_position = boss.global_position + Vector3(-5.0, 0.1, 0.0)
 	var moves := {}
@@ -155,6 +175,8 @@ func test_burning() -> void:
 func test_death() -> void:
 	var fell := [0]
 	EventBus.boss_defeated.connect(func() -> void: fell[0] += 1)
+	# The win changes screens, which would take the current scene away: this runner.
+	get_tree().current_scene = null
 	_hit(1000000)
 	check(boss.is_dead and fell[0] == 1, "It dies, once")
 	await _frames(30)

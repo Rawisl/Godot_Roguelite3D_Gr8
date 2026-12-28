@@ -38,6 +38,16 @@ func break_burst_at() -> float:
 	return 0.0
 
 
+## Its shot, for a boss whose camera is its own; empty, the stage has it by style.
+func break_shot() -> Dictionary:
+	return {}
+
+
+## Where the lens is in a shot that is "directed": {eye, at, fov, shake}.
+func break_view() -> Dictionary:
+	return {}
+
+
 ## Plays the break clip, named "<library>/Break".
 func _play_break() -> void:
 	pass

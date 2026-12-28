@@ -10,10 +10,11 @@ const STRIDE := 1.7
 const OPEN_MULT := 1.3
 ## A move it has just made is this much less likely to come again.
 const AGAIN := 0.2
-const BREAK_BURST := 1.1
 
 ## Its moves: a boss_moves.gd script.
 @export var moves_script: GDScript
+## Its armour break: one of breaks/.
+@export var break_script: GDScript
 
 var moves: Moves
 
@@ -118,22 +119,32 @@ func _sound(action: StringName) -> void:
 		EventBus.sfx_requested.emit(&"inf_die_stone", global_position, -1)
 
 
+## The core, plates and vents the other bosses borrow from the Bulwark do not suit its body: what it
+## shows as the armour bursts is its own, in _burst().
+func wants_core_fx() -> bool:
+	return false
+
+
+func break_style() -> StringName:
+	return break_script.STYLE
+
+
 func break_burst_at() -> float:
-	return BREAK_BURST
+	return break_script.BURST
+
+
+func break_shot() -> Dictionary:
+	# Its field's floor runs right up to a low lens.
+	return break_script.SHOT.merged({"keep_floor": true})
 
 
 func _play_break() -> void:
-	play_anim(&"hit", 0.8)
+	play_anim(&"stage/Break")
 
 
 func _new_break_fx() -> BreakFx:
-	return null
+	return break_script.new()
 
 
-func _burst() -> void:
-	var at := global_position
-	InfernoFx.blast(get_parent(), at + Vector3.UP * 1.4, 2.6)
-	InfernoFx.ring(get_parent(), at, 4.0, InfernoFx.FIRE, 0.5, 0.5)
-	InfernoFx.cracks(get_parent(), at, 3.0, 2.4)
-	InfernoFx.rocks(get_parent(), at + Vector3.UP * 1.6, 18, 3.6, 0.3, at.y)
-	EventBus.sfx_requested.emit(&"inf_blast", at, -1)
+func _settle_clip() -> StringName:
+	return &"idle"

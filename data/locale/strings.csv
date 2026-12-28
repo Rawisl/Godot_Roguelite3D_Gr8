@@ -2522,11 +2522,11 @@ inferno.catapult.ours,Chuột trái để bắn. Còn %d viên
 inferno.catapult.idle,Còn %d viên đá
 inferno.event.catapult_manned,Đã cầm máy bắn đá. Ngắm rồi bắn!
 inferno.catapult.broken,Hỏng. Sửa xong sau %d đợt nữa
+inferno.catapult.mending,Đang sửa. Còn %d giây
 inferno.catapult.theirs,Phá nó!
 inferno.wagon.load,Chở %d quái
 inferno.dragon.lock,KHÓA  ·  BẮN!
-inferno.dragon.hit,TRÚNG!  %d/%d
-inferno.dragon.flies,"Kiếm không với tới nó nữa. Lên máy bắn đá, trỏ thẳng vào nó mà bắn!"
+inferno.dragon.flies,"Kiếm không với tới nó nữa. Lên máy bắn đá mà bắn hạ nó!"
 enemy.fire_slime,Slime lửa
 enemy.cinder_spider,Nhện than
 enemy.cinder_beetle,Bọ than

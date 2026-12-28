@@ -1,7 +1,8 @@
-extends "res://entities/enemy/boss_enemy.gd"
+extends "res://entities/enemy/staged_boss.gd"
 ## Viêm Long, the Inferno's last boss: what the sword, the skills and the stone throwers hit, and its
 ## health. Phase 1 is the armour, phase 3 the core; between them it flies and only stones count. Its mind
-## is dragon_fight_moves.gd, which moves it and picks its attacks.
+## is dragon_fight_moves.gd, which moves it and picks its attacks. Its two changes of shape are filmed by
+## the break stage as scenes of their own (breaks/dragon_film.gd).
 
 signal phase1_over
 signal stone_hit
@@ -27,6 +28,9 @@ var flying := false
 ## Nothing at all hurts it: the change of phase, and the fire round its dive.
 var untouchable := false
 var look: Node3D
+## The change of shape playing as a scene, and whether a stage has taken it.
+var _scene: GDScript
+var _filmed := false
 
 
 func _ready() -> void:
@@ -64,6 +68,96 @@ func wear(phase: int) -> void:
 	_size_hurt_box()
 	_renew_hit_reaction()
 
+
+## No core, plates or vents borrowed from the Bulwark: the fight shows its own changes of shape.
+func wants_core_fx() -> bool:
+	return false
+
+
+# --- Its changes of shape, as scenes ---------------------------------------------------------------
+
+## Gives a change of shape to the break stage, as a scene of its own. False when nobody takes it: the
+## fight then plays the change itself.
+func film(scene: GDScript) -> bool:
+	_scene = scene
+	_crack_due = true
+	_burst_due = true
+	get_tree().call_group(BREAK_STAGE, &"play", self)
+	if not _filmed:
+		_scene = null
+		_crack_due = false
+		_burst_due = false
+	return _filmed
+
+
+func is_filmed() -> bool:
+	return _filmed
+
+
+func break_style() -> StringName:
+	return _scene.STYLE if _scene != null else &""
+
+
+func break_burst_at() -> float:
+	return _scene.BURST if _scene != null else 0.0
+
+
+func break_shot() -> Dictionary:
+	return _scene.SHOT if _scene != null else {}
+
+
+func can_film_break() -> bool:
+	return _scene != null
+
+
+func break_position() -> float:
+	return 0.0
+
+
+## The scene keeps the time, and moves and turns the body itself.
+func pace_break(_speed: float) -> void:
+	pass
+
+
+func snap_pose(_yaw: float) -> void:
+	pass
+
+
+func break_progress() -> float:
+	return 0.0
+
+
+func run_break(seconds: float) -> void:
+	if break_effect() != null:
+		_break_fx.call(&"run", seconds)
+
+
+func break_view() -> Dictionary:
+	return _break_fx.call(&"view")
+
+
+func be_filmed(on: bool) -> void:
+	_filmed = on
+	if not on:
+		_scene = null
+
+
+## The stage is done with it, at its end or skipped: the scene leaves the dragon as the fight takes it on.
+func end_break_within(_seconds: float) -> void:
+	if break_effect() != null:
+		_break_fx.call(&"finish")
+
+
+func _new_break_fx() -> BreakFx:
+	return _scene.new() as BreakFx
+
+
+## It has no Enrage of the armourless to show.
+func _shows_enrage() -> bool:
+	return false
+
+
+# ---------------------------------------------------------------------------------------------------
 
 ## The white flash and the stop of a hit keep the body they first saw: hand them the new one.
 func _renew_hit_reaction() -> void:

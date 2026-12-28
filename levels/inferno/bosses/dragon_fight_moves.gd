@@ -6,15 +6,25 @@ extends "res://levels/inferno/bosses/boss_stage.gd"
 
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 const DragonBody := preload("res://levels/inferno/bosses/dragon_boss.gd")
+const Sight := preload("res://levels/inferno/sight/siege_sight.gd")
+const Bolt := preload("res://levels/inferno/sight/siege_bolt.gd")
+const RiseScene := preload("res://levels/inferno/bosses/breaks/dragon_rise.gd")
+const FallScene := preload("res://levels/inferno/bosses/breaks/dragon_fall.gd")
+## What a stone loosed by hand can meet of it: bone, size in metres, whether it is the head.
+const SHOT_PARTS := [["head", 0.7, true], ["chest", 1.1, false], ["hips", 0.9, false]]
+## Seconds a player on a thrower sees what their stone did before it dives and they are put off the arm.
+const SEEN := 0.6
 const START := Vector3(2.0, 0.0, 0.0)
 const HOVER := 3.6
 const WALK_SPEED := 2.6
-## Stones that bring it down, and seconds until a spent thrower is whole again.
+## Stones that bring it down.
 const STONES := 4
 ## Its moves in phase 1 and in phase 3.
 const FIRST_MOVES: Array[StringName] = [&"claw", &"bite", &"roar", &"breath"]
 const LAST_MOVES: Array[StringName] = [&"claws", &"roar", &"laser", &"rake"]
-const MEND_AFTER := 3.0
+## Seconds the demons keep a thrower they took while it flies, and that a wrecked one waits to be whole again.
+const TAKEN_LASTS := 3.0
+const WRECK_WAITS := 20.0
 ## It hangs so high that the ground under the cursor lies metres behind it, so a thrower pointed at its body
 ## locks on: within this share of the screen's height of it.
 const LOCK := 0.16
@@ -131,9 +141,17 @@ var waves: WaveManager
 var _loads: Dictionary = {}
 ## Seconds with nobody out there to fight.
 var _alone := 0.0
+var _shot := preload("res://levels/inferno/sight/siege_sight.tres") as Sight.Settings
+## Where it is on its ring over the field, radians.
+var _round := PI
+## Its next move in the air is a dive.
+var _dives := false
+## Gathering fire for its shots in the air: a stone in the head breaks that off.
+var _charging := false
 
 
 func _ready() -> void:
+	add_to_group(Sight.TARGET_GROUP)
 	_hero = get_tree().get_first_node_in_group(&"commander")
 	waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	_camera = Camera3D.new()  # never in the tree: the effects push it, and the push becomes a shake
@@ -165,6 +183,7 @@ func _exit_tree() -> void:
 		_stone_bar.queue_free()
 	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
 		engine.process_physics_priority = 0
+		engine.show_mending(0.0, 0.0)
 
 
 ## Whether its death ends a wave and pays, as in a run.
@@ -237,6 +256,7 @@ func _take_bones() -> void:
 ## Stops the running move; its effects go with their stage.
 func _cut_off() -> void:
 	_token += 1
+	_charging = false
 	_glows.clear()
 	_fires.clear()
 	if body.flying or phase == 2:
@@ -427,11 +447,30 @@ func _walk_up() -> bool:
 	return await _wait(0.001)
 
 
-## Phase 1 is over: the roar like no other, and up into the sky.
+## Waits out a change of shape the stage has taken; false when this run of the fight was cut off.
+func _filmed_out() -> bool:
+	while body.is_filmed():
+		if not await _wait(0.001):
+			return false
+	return true
+
+
+## Phase 1 is over: the roar like no other, and up into the sky. A scene when the stage takes it
+## (breaks/dragon_rise.gd), otherwise played here in the fight.
 func _take_off() -> void:
 	_cut_off()
 	phase = 2
 	stones = 0
+	# The blow that did it may still be being dealt.
+	if not await _wait(0.001):
+		return
+	if body.film(RiseScene):
+		if not await _filmed_out():
+			return
+		_take_bones()
+		_boss_play("hover", "")
+		_fly()
+		return
 	var from := _time
 	var home := body.position
 	_boss_play("roar_rise", "hover")
@@ -474,30 +513,36 @@ func _take_off() -> void:
 	_fly()
 
 
-## In the air: the laser and the dive by turns, over ground its helpers hold. Only stones hurt it.
+## Up into the air: only stones hurt it from here.
 func _fly() -> void:
 	body.flying = true
 	body.untouchable = true
 	_hangs = false
 	_angry = false
+	_dives = false
+	_round = PI
 	_helpers_at = 0.0
 	_mend()
 	if _stone_bar != null:
 		_stone_bar.value = STONES
 		_stone_bar.show()
 	body.position = Vector3(START.x, maxf(body.position.y, 20.0), START.z)
-	_show_stones()
+	_say("Phase 2  ·  Kiếm không với tới: lên máy bắn đá (E), giữ chuột trái kéo tời, thả để bắn, nhớ đón đầu")
 	_tell(&"inferno.dragon.flies")
-	if not await _glide(START + Vector3.UP * HOVER, 1.8):
+	if not await _glide(_station(), 1.8):
 		return
 	body.untouchable = false
-	var dives := false
+	_sky_loop()
+
+
+## The laser and the dive by turns, over ground its helpers hold.
+func _sky_loop() -> void:
 	while true:
 		if not _angry:
 			body.untouchable = false
 		_hangs = true
-		# Hanging still: the time to lay a stone on it, shorter with every one it has taken.
-		var rest := _time + 2.6 - 0.35 * stones
+		# The time to lay a stone on it, or to lead one into it, shorter with every one it has taken.
+		var rest := _time + _rest()
 		while (_time < rest and not _angry) or _hero.get(&"is_dead"):
 			if _alone > GIVES_UP and _storms():
 				_new_stage()
@@ -508,21 +553,59 @@ func _fly() -> void:
 				continue
 			if _sheltered():
 				rest = _time + 1.2  # it waits for them to come out
-			_face_hero(_ease(3.0))
+			_bide(get_process_delta_time() * TimeManager.arena_scale_for(body))
 			if not await _wait(0.001):
 				return
 		_new_stage()
 		var done: bool
-		if dives or _angry:
-			dives = true
+		if _dives or _angry:
+			_dives = true
 			_angry = false
 			done = await _dive()
 		else:
 			done = await _air_laser()
 		if not done:
 			return
-		dives = not dives
+		_dives = not _dives
 		_boss_play("hover", "")
+
+
+## By hand it has to be out in the sky to be aimed at; a phone keeps it hanging low for its lock.
+func _rings() -> bool:
+	return not PhoneInput.enabled
+
+
+## Where it waits between its moves.
+func _station() -> Vector3:
+	if not _rings():
+		return START + Vector3.UP * HOVER
+	return START + Vector3(cos(_round) * _shot.ring_radius, _shot.ring_height, sin(_round) * _shot.ring_radius)
+
+
+## The same, on the side of the ring it is nearest: the short way back.
+func _near_station() -> Vector3:
+	var off := (body.position - START) * Vector3(1, 0, 1)
+	if not off.is_zero_approx():
+		_round = atan2(off.z, off.x)
+	return _station()
+
+
+func _rest() -> float:
+	if not _rings():
+		return 2.6 - 0.35 * stones
+	return _shot.ring_rest - _shot.ring_rest_less * stones
+
+
+## One frame of its wait: on round the ring, or turned to the commander where it hangs.
+func _bide(delta: float) -> void:
+	if not _rings():
+		_face_hero(_ease(3.0))
+		return
+	if _boss_anim.current_animation != "fly":
+		_boss_play("fly", "")
+	_round = wrapf(_round + _shot.ring_speed / _shot.ring_radius * delta, 0.0, TAU)
+	body.position = _station()
+	body.rotation.y = lerp_angle(body.rotation.y, atan2(-sin(_round), cos(_round)), _ease(6.0))
 
 
 func _glide(to: Vector3, seconds: float) -> bool:
@@ -541,7 +624,6 @@ func _on_stone() -> void:
 	if over or phase != 2:
 		return
 	stones += 1
-	_show_stones()
 	if stones < STONES:
 		_angry = true
 		body.untouchable = true
@@ -550,16 +632,10 @@ func _on_stone() -> void:
 	if stones >= STONES:
 		_shot_down()  # first: it clears the stage the rest is hung on
 	var chest := _bone("chest")
-	Fx.blast(self, chest, 3.0)
-	Fx.flash(self, chest, STONE_GOLD, 5.0, 0.3)
-	Fx.rocks(self, body.position * Vector3(1, 0, 1), 14, 2.0, 0.3, 0.0)
+	Fx.blast(_stage, chest, 3.0)
+	Fx.flash(_stage, chest, STONE_GOLD, 5.0, 0.3)
+	Fx.rocks(_stage, body.position * Vector3(1, 0, 1), 14, 2.0, 0.3, 0.0)
 	_shock(chest, 5.0, 0.5, get_viewport().get_camera_3d().global_basis.z)
-	var word := _plate(_bone("head") + Vector3.UP * 1.4, tr(&"inferno.dragon.hit") % [stones, STONES])
-	word.reparent(self)
-	word.modulate = STONE_GOLD
-	var rise := word.create_tween()
-	rise.tween_property(word, "position:y", word.position.y + 1.6, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	rise.tween_callback(word.queue_free)
 	EventBus.sfx_requested.emit(&"siege_break", body.global_position, -1)
 	_camera.position += Vector3.UP * 1.2
 	_boss_flash(HIT_FLASH)
@@ -577,26 +653,6 @@ func _on_stone() -> void:
 		var drop := _stone_bar.create_tween().set_parallel()
 		drop.tween_property(_stone_bar, "value", STONES - stones, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		drop.tween_property(fill, "bg_color", STONE_GOLD, 0.45)
-		_call_hit()
-
-
-## The same word over the bar: from above, the dragon is often past the edge of the screen.
-func _call_hit() -> void:
-	var word := Label.new()
-	word.text = tr(&"inferno.dragon.hit") % [stones, STONES]
-	word.add_theme_font_size_override(&"font_size", 40)
-	word.add_theme_color_override(&"font_color", STONE_GOLD)
-	word.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	word.add_theme_constant_override(&"outline_size", 12)
-	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.add_child(word)
-	word.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	word.position.y = -52.0
-	var rise := word.create_tween()
-	rise.tween_property(word, "position:y", -78.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	rise.parallel().tween_property(word, "modulate:a", 0.0, 0.3).set_delay(0.6)
-	rise.tween_callback(word.queue_free)
 
 
 ## Lies over the red bar while it flies, cut into a notch for each stone.
@@ -631,10 +687,6 @@ func _make_stone_bar() -> void:
 	_stone_bar.hide()
 
 
-func _show_stones() -> void:
-	_say("Phase 2  ·  Kiếm không với tới: lên máy bắn đá (E), trỏ thẳng vào nó mà bắn  (%d/%d)" % [stones, STONES])
-
-
 ## The last stone: it drops out of the sky, lies open for a while, then stands up burning.
 func _shot_down() -> void:
 	_cut_off()
@@ -643,6 +695,20 @@ func _shot_down() -> void:
 	body.flying = false
 	body.untouchable = true
 	_say("Nó rơi rồi!")
+	# Off the throwers' arms, so the scene begins and ends on the game's own view.
+	get_tree().call_group(Sight.GROUP, &"eject")
+	if not await _wait(0.001):
+		return
+	# The last stone's white and its effects would hang frozen in the scene.
+	_boss_flash(null)
+	_new_stage(0.0)
+	if body.film(FallScene):
+		if not await _filmed_out():
+			return
+		_rise_again()
+		_last = &"roar"
+		_ground_fight(LAST_MOVES)
+		return
 	_boss_play("land", "idle")
 	var floor_at := body.position * Vector3(1, 0, 1)
 	_stage.create_tween().tween_property(body, "position", floor_at, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -654,24 +720,31 @@ func _shot_down() -> void:
 	_camera.position += Vector3.UP * 1.5
 	if not await _wait(1.8):
 		return
-	if _stone_bar != null:
-		_stone_bar.hide()
 	body.wear(2)
-	body.untouchable = false
-	body._on_transition_finished()
-	_take_bones()
-	_say("Phase 3")
-	_new_stage()
+	_rise_again()
 	if not await _roar():
 		return
 	_last = &"roar"
 	_ground_fight(LAST_MOVES)
 
 
+## Up in its third shape, to be fought on the ground again.
+func _rise_again() -> void:
+	if _stone_bar != null:
+		_stone_bar.hide()
+	body.untouchable = false
+	body._on_transition_finished()
+	_take_bones()
+	_say("Phase 3")
+	_new_stage()
+
+
 func _die() -> void:
 	_cut_off()
 	_clear_helpers()
 	over = true
+	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
+		engine.show_mending(0.0, 0.0)  # nothing counts its wait from here on
 	if _stone_bar != null:
 		_stone_bar.hide()
 	body.position.y = 0.0
@@ -1053,23 +1126,34 @@ func _touches_it() -> bool:
 
 func _air_laser() -> bool:
 	var from := _time
+	_charging = true
 	_boss_play("laser_air", "hover")
 	var sight := from + 0.3
 	for shot: float in AIR_SHOTS:
 		_snipe(sight, from + shot - 0.34, from + shot, 0.2, 22, "")
 		sight = from + shot + 0.22
-	return await _until(from + 3.5)
+	var done := await _until(from + 3.5)
+	_charging = false
+	return done
 
 
 ## Flies off to have room, then comes down along a line through the commander and skims on far past them.
 func _dive() -> bool:
 	_hangs = false
-	# Long enough for a stone loosed this very moment to be seen.
+	# Long enough for a stone loosed this very moment to be seen: by the lock's timing, or in the air by hand.
 	if not await _wait(0.05) or not await _until(_stone_lands):
 		return false
+	while not get_tree().get_nodes_in_group(Bolt.GROUP).is_empty():
+		if not await _wait(0.001):
+			return false
 	var way := _dive_way()
 	if way == Vector3.ZERO:
 		return await _air_laser()
+	# Off the arm, with a moment to see what the stone did and time to get out of its way.
+	if not get_tree().get_nodes_in_group(Sight.GROUP).is_empty():
+		if not await _wait(SEEN):
+			return false
+		get_tree().call_group(Sight.GROUP, &"eject")
 	var start := _hero.global_position * Vector3(1, 0, 1) - way * 11.6
 	if not await _glide(start + Vector3.UP * 1.6, 1.0):
 		return false
@@ -1117,7 +1201,7 @@ func _dive() -> bool:
 	body.untouchable = false
 	if not await _until(from + 2.4):
 		return false
-	return await _glide(START + Vector3.UP * HOVER, 1.3)
+	return await _glide(_near_station(), 1.3)
 
 
 ## The way of a dive through the commander with room before and behind them, the nearest to how it hangs now;
@@ -1155,12 +1239,14 @@ func _tend_field(delta: float) -> void:
 			_spent.erase(engine)
 			continue
 		_spent[engine] = _spent.get(engine, 0.0) + delta
-		if _spent[engine] <= MEND_AFTER:
-			continue
-		if taken and is_instance_valid(engine.hull) and not engine.hull.is_dead:
-			engine.hull.go_with_boss()
-		elif not taken:
+		if taken:
+			if _spent[engine] > TAKEN_LASTS and is_instance_valid(engine.hull) and not engine.hull.is_dead:
+				engine.hull.go_with_boss()
+				_spent.erase(engine)  # the wreck then waits its own time
+		elif _spent[engine] >= WRECK_WAITS:
 			engine._mend()
+		else:
+			engine.show_mending(WRECK_WAITS - _spent[engine], WRECK_WAITS)
 	if phase != 2 or not body.flying:
 		return
 	_helpers = _helpers.filter(func(unit: Variant) -> bool: return is_instance_valid(unit) and not unit.is_dead)
@@ -1188,6 +1274,10 @@ func _tend_field(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	_lock.visible = false
 	for engine: Catapult in get_tree().get_nodes_in_group(&"siege_catapult"):
+		# By hand there is no lock, and the stones themselves say when they are down.
+		if engine.sighted():
+			_loads[engine] = engine.stones
+			continue
 		if engine.stones < _loads.get(engine, 0):
 			_stone_lands = _time + Catapult.SWING + engine.flight_to(engine.aim).x + 0.1
 		_loads[engine] = engine.stones
@@ -1218,6 +1308,29 @@ func _points_at_it(engine: Catapult) -> bool:
 		if not camera.is_position_behind(spot) and camera.unproject_position(spot).distance_to(at) < screen.size.y * LOCK:
 			return true
 	return false
+
+
+## It can be aimed at by hand (siege_sight.gd) while it is in the sky.
+func is_sight_target() -> bool:
+	return phase == 2 and not over and is_instance_valid(body) and body.flying
+
+
+func hit_spheres() -> Array[Dictionary]:
+	var parts: Array[Dictionary] = []
+	for part: Array in SHOT_PARTS:
+		parts.append({"at": _bone(part[0]), "radius": part[1], "head": part[2]})
+	return parts
+
+
+## A stone loosed by hand has met it. In the head while it gathers fire, it breaks the shot off.
+func take_stone(engine: Node3D, head: bool) -> void:
+	var cuts := head and _charging and not body.untouchable
+	if cuts:
+		_cut_off()
+	body.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, engine))
+	if cuts and phase == 2:
+		_boss_play("hover", "")
+		_sky_loop()
 
 
 func _mend() -> void:
