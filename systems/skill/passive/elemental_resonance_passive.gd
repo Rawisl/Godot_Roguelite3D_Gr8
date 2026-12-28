@@ -9,7 +9,7 @@ extends PassiveEffect
 ## no slow, stun, cooldown drain or weapon wear takes hold: each one kept off bursts at whoever did it and adds `extend`
 ## seconds, up to `most_time` in all (at most one answer every `block_gap` seconds). An ill effect that comes while the
 ## orbs are not full is kept off and starts the resonance at once, unless it rests.
-## Looks: two orbs turn round the commander and join into a two-coloured halo behind it.
+## Looks: two orbs cross on their rounds about the commander and join into a two-coloured halo behind it (PassiveOrbs).
 
 const AURA_PRIORITY := 45
 ## Seconds from a burst to those of the enemies it caught.
@@ -194,7 +194,7 @@ func _show() -> void:
 	if look == null:
 		return
 	var need := maxi(int(value(&"charge_hits")), 1)
-	look.props.orbs(data.id, float(hits) / need, 1.0 if magic_ready else 0.0, is_active(), _rest > 0.0)
+	look.props.orbs.hold(float(hits) / need, 1.0 if magic_ready else 0.0, is_active(), _rest > 0.0)
 	if is_active():
 		look.set_aura_source(data.id, look.resonance_core_color, 0.9, AURA_PRIORITY, 0.0, true, look.resonance_magic_color)
 		look.tell_steps(data.id, need + 1, need + 1, clampf(left / value(&"duration"), 0.0, 1.0), look.resonance_magic_color)

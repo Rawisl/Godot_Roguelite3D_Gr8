@@ -45,6 +45,7 @@ func _ready() -> void:
 	await test_resonance_debuffs()
 	await test_resonance_echo()
 	await test_no_healing()
+	await test_things_move_along()
 	await test_looks()
 	await test_swapped_steps()
 	await test_commander_out_of_the_fight()
@@ -1022,6 +1023,54 @@ func test_no_healing() -> void:
 	await _clear([commander, grunt])
 
 
+## How many things below node are drawn.
+func _drawn(node: Node) -> int:
+	return node.find_children("*", "MeshInstance3D", true, false).size() + node.find_children("*", "MultiMeshInstance3D", true, false).size()
+
+
+## The things round the commander trail it as it runs and turns on its heel: never through its body, never left behind, never in jumps.
+func test_things_move_along() -> void:
+	print("\n[GROUP 15b] The things round the commander move along with it")
+	var commander := _new_commander()
+	await _frames(2)
+	var props: PassiveProps = (commander.passive_runner as PassiveRunner).fx.props
+	_card(commander, &"frost_edge")
+	_card(commander, &"spell_echo")
+	var souls := _card(commander, &"soul_harvest") as SoulHarvestPassive
+	souls.gain(commander.global_position + Vector3(3.0, 0.0, 1.0))
+	souls.gain(commander.global_position + Vector3(-3.0, 0.0, 1.0))
+	await _frames(70)
+	assert_true(props.souls._pieces.size() == 2 and props.souls._pieces.all(func(soul: Dictionary) -> bool: return soul.home),
+			"both souls have joined the commander")
+	var nearest := INF
+	var farthest := 0.0
+	var quickest := 0.0
+	var before: Array[Vector3] = []
+	# By hand, a sixtieth of a second a step, so the machine's own speed plays no part.
+	commander.set_physics_process(false)
+	props.set_process(false)
+	for i in 90:
+		var way := Vector3.RIGHT if (i / 30) % 2 == 0 else Vector3.LEFT
+		commander.global_position += way * 6.0 / 60.0
+		commander.global_basis = Basis.looking_at(way)
+		props._process(1.0 / 60.0)
+		var now: Array[Vector3] = []
+		now.assign(props.shards._pieces.map(func(piece: Dictionary) -> Vector3: return piece.place.at))
+		now.append_array(props.blades._pieces.map(func(piece: Dictionary) -> Vector3: return piece.hilt.at))
+		now.append_array(props.souls._pieces.map(func(piece: Dictionary) -> Vector3: return piece.at))
+		for k in now.size():
+			var off := Vector2(now[k].x - props.at.x, now[k].z - props.at.z).length()
+			nearest = minf(nearest, off)
+			farthest = maxf(farthest, off)
+			if k < before.size():
+				quickest = maxf(quickest, now[k].distance_to(before[k]))
+		before = now
+	assert_true(nearest > 0.35, "nothing goes through its body (nearest %.2f m)" % nearest)
+	assert_true(farthest < 2.6, "nothing is left behind (farthest %.2f m)" % farthest)
+	assert_true(quickest < 0.6, "nothing jumps (most %.2f m in a frame)" % quickest)
+	await _clear([commander])
+
+
 func test_looks() -> void:
 	print("\n[GROUP 15] What each card keeps in the world goes with it")
 	var commander := _new_commander()
@@ -1031,10 +1080,10 @@ func test_looks() -> void:
 	for id: StringName in [&"frost_edge", &"soul_harvest", &"spell_echo", &"elemental_resonance"]:
 		_card(commander, id)
 		await _frames(3)
-		assert_true(props.get_child_count() > 0, "%s shows its things" % id)
+		assert_true(_drawn(props) > 0, "%s shows its things" % id)
 		runner.remove_card(id)
 		await _frames(3)
-		assert_true(props.get_child_count() == 0, "%s takes them away" % id)
+		assert_true(_drawn(props) == 0, "%s takes them away" % id)
 	var fox := _card(commander, &"kill_streak") as KillStreakPassive
 	assert_true(fox._foxes.all(func(one: SpiritFox) -> bool: return is_instance_valid(one)), "the ghost foxes run along")
 	runner.remove_card(&"kill_streak")

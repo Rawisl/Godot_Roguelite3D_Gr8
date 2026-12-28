@@ -422,7 +422,7 @@ Lấy bộ màu của skill (`skill_palette.tres`), hoặc của kiếm nguyên 
 
 ## Thẻ bị động (VFX)
 
-Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy (mảnh băng, hồn, lưỡi phép, hai cầu nguyên tố, linh kiếm cắm trên quân) ở `art/vfx/passive_props.gd`, hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm là hai sóng Sword Wave của skill chủ động nối nhau (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy do `art/vfx/passive_props.gd` giữ, mỗi loại một file: mảnh băng `passive_shards.gd`, hồn `passive_souls.gd`, kiếm phép `passive_blades.gd`, hai cầu nguyên tố và hào quang `passive_orbs.gd`, linh kiếm cắm trên quân `passive_stuck_swords.gd`, đá bay quanh người `passive_stones.gd` (đều ở `art/vfx/`); hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm là hai sóng Sword Wave của skill chủ động nối nhau (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
 Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passive_card_fx.gd` (`PassiveCardFx`). Màu là `@export` trong nhóm Colours của script đó; hạt dùng chung pool `SkillSprites`.
 
@@ -448,13 +448,13 @@ Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passi
 | resonance_core_color | `#FFE0F5` | Lõi vụ nổ và ánh kiếm khi đang Cộng Hưởng | `passive_card_fx.gd` |
 | cut_flash_color | `#8CFFE6` (sáng quá 1) | Ô skill trên HUD lóe khi Đoạt Hồn giảm hồi chiêu | `ui/hud/parts/skill_cell.gd` |
 
-Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (ánh sáng trên lưỡi kiếm), `passive_crack.tres` (vết nứt đất), `passive_cue_ring.tres` (vòng báo nhịp), `passive_frost_crystal.tres` (tinh thể đếm lớp lạnh trên quân). Hit-stop và rung theo ba cấp ở `hit_stops`, `shakes`, `impact_gap` của `PassiveCardFx`.
+Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (ánh sáng trên lưỡi kiếm), `passive_crack.tres` (vết nứt đất), `passive_cue_ring.tres` (vòng báo nhịp). Hit-stop và rung theo ba cấp ở `hit_stops`, `shakes`, `impact_gap` của `PassiveCardFx`.
 
 Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture chất liệu là `art/textures/passive_matter.png` (lửa, băng, tơ) và `passive_marks.png` (đá nứt, bụi sao, rune), sinh bằng `tools/vfx/make_passive_textures.py`:
 
 | Material | Màu | Dùng cho | Shader |
 |---|---|---|---|
-| `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng của Vòng Sương | `passive_gem.gdshader` |
+| `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng quanh người, tinh thể đếm lớp lạnh quanh quân và băng dựng dưới chân quân bị đóng băng của Vòng Sương | `passive_gem.gdshader` |
 | `passive_magic_sword` | `#32108F` / `#9A55FF` / `#F1E2FF` | Ba kiếm phép của Đoạt Chú, cả lúc bay | `passive_gem.gdshader` |
 | `passive_spirit_sword` | `#11408F` / `#5AA8FF` / `#EAF6FF` | Linh kiếm cắm trên quân của Linh Kiếm Ấn | `passive_gem.gdshader` |
 | `passive_spirit_fox` | lông tối `#0C2C82`, lông `#2E8CFF`, lông sáng (mõm, má, ngực, trong tai, chóp đuôi) `#D8F4FF`, tất chân `#0A1955`, mắt và mũi `#FFDB6B`, viền `#9EE6FF` | Hồ linh ba đuôi, thân đặc, sáng dần khi sắp vồ | `spirit_fox.gdshader` |
@@ -471,7 +471,7 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
 | `passive_parry_spark` | `#FFF7D1` / `#FFB833` / `#FF4208` | Tia lửa kim loại khi đỡ đòn của Phản Nhịp | `passive_parry_spark.gdshader` |
 | `passive_spirit_cut` | `#EAF6FF` / `#5AA8FF` / `#11408F` | Vết chém chéo khi linh kiếm nổ của Linh Kiếm Ấn | `passive_cut.gdshader` |
-| `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
+| `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham, đá vụn và đá bay quanh người của Dư Chấn | `passive_rock.gdshader` |
 | `passive_trail_*` | Theo thẻ | Vệt sau hồ linh và hồn | `passive_trail.gdshader` |
 
 ## Số nổi (FBK-01)
