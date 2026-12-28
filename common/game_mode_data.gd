@@ -7,6 +7,7 @@ const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
+const INFERNO := &"inferno"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
 
@@ -27,6 +28,10 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_win_film: bool = false
 ## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
 @export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
+## Splits boss_pool by stretches of the map: for each boss of it, in the same order, the first wave of its stretch, which
+## runs to the next one named here. Bosses with the same wave share a pool, and a boss wave draws from the pool of its
+## stretch. Empty keeps one pool for the whole map.
+@export var boss_pool_from: Array[int] = []
 ## The boss of the victory wave; empty takes one of the pool that has not come.
 @export var final_boss: StringName = &"night_blade"
 ## Waves of which at least one always has a boss, first and last; 0 leaves the draw as it falls. It moves the bosses of a
@@ -35,6 +40,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_range(0, 30) var sure_boss_to: int = 0
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
+## Game seconds the town gate stays shut after the commander walks out; below 0 keeps GameConfig.town_gate_cooldown.
+@export var town_gate_cooldown: float = -1.0
 
 @export_group("Lanes")
 ## Neighbouring spawn zones the waves come out of, by node name and in order round the map. A block of
@@ -68,6 +75,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
+## Extra HP factor of the ordinary units by wave (entry 0 is wave 1), on top of enemy_hp_mult; 1 past the end.
+## Bosses have boss_hp_scale. A unit that is harder by this pays no more gold, unlike a heavier wave.
+@export var unit_hp_by_wave: Array[float] = []
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
 ## Share of its max HP the Fortress loses when the commander falls; below 0 keeps

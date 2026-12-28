@@ -8,7 +8,8 @@ mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
 mode.campaign_page,Chiến dịch
 mode.cave,Màn 2 · Vực Băng
-mode.dark_point,Màn 3 · Điểm hắc ám
+mode.inferno,Màn 3 · Hỏa Ngục
+mode.dark_point,Màn 4 · Điểm hắc ám
 mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
 mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
 mode.cave_locked,Thủ được Trấn Môn Quan (18 wave) rồi mới xuống được Vực Băng.
@@ -1162,33 +1163,33 @@ bestiary.knight.trait,Bất tử một lần
 bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
 bestiary.knight.notes,"Miễn đẩy lùi. Vùng đất thánh quanh Hiệp sĩ hồi máu cho đồng đội, trừ Hiệp sĩ khác. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh; bản tinh anh khi đó còn cho đồng đội xung quanh một lớp khiên chặn một đòn."
 bestiary.bone_miner.lore,"Thợ đào khoáng bỏ mạng dưới vực, xương cốt bị quỷ khí dựng dậy vẫn cầm chiếc cuốc cũ."
-bestiary.bone_miner.notes,Đánh như Lính bộ và đi thành bầy.
+bestiary.bone_miner.notes,"Đánh như Lính bộ và đi thành bầy. Bản tinh anh đào hang chui xuống đất, không gì chạm tới, rồi trồi lên sau lưng Chỉ huy: thấy vòng đỏ dưới chân thì bước ra rồi chém."
 bestiary.frost_archer.lore,"Xạ thủ xương ủ mình trong băng, tên bắn ra lạnh đến buốt tay."
-bestiary.frost_archer.notes,"Bắn từ xa, nhắm tháp trên tường trước."
+bestiary.frost_archer.notes,"Bắn từ xa, nhắm tháp trên tường trước. Bản tinh anh bắn ba mũi tên xòe quạt, gai băng mọc dọc đường bay: đứng vào khe giữa hai vạch đỏ."
 bestiary.bone_bomber.lore,"Phu mỏ vác thùng thuốc nổ, ngòi đã cháy thì không còn biết dừng."
-bestiary.bone_bomber.notes,Lao tới rồi tự nổ. Hạ từ xa trước khi áp sát.
+bestiary.bone_bomber.notes,"Nhảy bổ vào mục tiêu từ xa rồi tự nổ: hạ trước khi nó chạm đất. Bản tinh anh còn để lại vùng cháy."
 bestiary.jade_guard.lore,"Lính canh hầm ngọc, giáp phủ lớp đá xanh cứng hơn thép."
-bestiary.jade_guard.notes,Miễn đẩy lùi. Lần đầu sắp gục thì bất tử trong chốc lát.
+bestiary.jade_guard.notes,"Miễn đẩy lùi. Lần đầu sắp gục thì bất tử trong chốc lát. Bản tinh anh còn hóa thành khối băng một lần khi cạn máu: không gì làm nó bị thương, rồi khối băng nổ tung gây sát thương xung quanh và nó đầy máu trở lại. Thấy vòng đỏ thì chạy ra."
 bestiary.ice_spider.lore,"Loài săn mồi của hang sâu, chân thon và lạnh như nhũ băng."
-bestiary.ice_spider.notes,Từ ba con trở lên sẽ vây Chỉ huy và thay nhau vồ; vết cắn làm chậm.
+bestiary.ice_spider.notes,"Từ ba con trở lên sẽ vây Chỉ huy và thay nhau vồ; vết cắn làm chậm. Nhện tinh anh phun tơ xuống đất: giẫm vào sẽ dính chặt, phải chém hai nhát mới rách."
 bestiary.frost_slime.lore,Khối băng sống trôi ra từ những mạch nước ngầm đóng giá.
-bestiary.frost_slime.notes,"Chết thì tách làm hai con nhỏ hơn, nhỏ hơn nữa. Con lớn để lại vũng băng làm chậm."
+bestiary.frost_slime.notes,"Chết thì tách làm hai con nhỏ hơn, nhỏ hơn nữa. Con lớn để lại vũng băng làm chậm. Bản tinh anh bị thương thì nuốt quái nhỏ ở gần để hồi máu; giết nó thì con bị nuốt chui ra."
 bestiary.ice_bones.lore,"Xương cốt ngâm lâu trong băng, mỗi nhát chém đều mang theo hơi giá."
-bestiary.ice_bones.notes,Đòn trúng cộng dồn làm chậm Chỉ huy; đòn thứ ba đóng băng.
+bestiary.ice_bones.notes,"Đòn trúng cộng dồn làm chậm Chỉ huy; đòn thứ ba đóng băng. Bản tinh anh chết lần đầu thì rã thành đống xương rồi đứng dậy với nửa máu: chém nát đống xương trước khi nó kịp đứng dậy."
 bestiary.fallen_barbarian.lore,"Dũng sĩ từng xuống vực diệt quỷ, nay chính mình thành quỷ binh."
-bestiary.fallen_barbarian.notes,Xoay rìu quanh người rồi bổ xuống. Thấy vòng đỏ thì lui ra.
+bestiary.fallen_barbarian.notes,"Lao vào xoay rìu rồi bổ xuống, vết nứt chạy tiếp ra xa: thoát vòng đỏ rồi né khỏi dải đỏ. Bản tinh anh còn dưới nửa máu thì nổi điên, xoay rìu đuổi theo Chỉ huy: chạy đi, chờ nó chóng mặt rồi đánh."
 bestiary.ice_bat.lore,"Bầy dơi trắng ngủ treo trên trần hang, thức dậy khi nghe tiếng dây cung."
-bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp."
+bestiary.ice_bat.notes,"Bay vào thì né đạn trụ. Bám lên tháp rồi mới bắn được; ba con là tháp tắt. Khiêu khích hay kỹ năng kéo, đẩy lôi được chúng xuống, cả khi đang bay lẫn đang bám tháp. Bản tinh anh tới chân tháp thì hít hơi rồi thét thẳng lên, làm tê liệt các tháp quanh đó, xong mới leo: kéo nó đi trước khi nó thét."
 bestiary.spider_rider.lore,"Cung thủ thuần được nhện băng, vừa chạy vừa bắn."
-bestiary.spider_rider.notes,Giữ khoảng cách và nhảy lùi khi bị áp sát. Hạ nhện thì cung thủ rơi xuống đánh tiếp.
+bestiary.spider_rider.notes,"Lại gần thì nó đi lùi, vừa lùi vừa bắn. Hạ nhện thì cung thủ rơi xuống đánh tiếp. Bản tinh anh vừa lùi vừa ngắm tất sát tiễn: thấy dải đỏ khóa hướng thì bước ra, trúng là mất một phần máu tối đa bất kể giáp."
 bestiary.haunted_armour.lore,"Bộ giáp rỗng bị oán khí nhập vào, chỉ biết giơ khiên tiến lên."
-bestiary.haunted_armour.notes,Chặn gần hết sát thương từ phía trước và xoay người chậm: hãy đánh sau lưng.
+bestiary.haunted_armour.notes,"Chặn gần hết sát thương từ phía trước và xoay người chậm: hãy đánh sau lưng. Bản tinh anh tích hồn lực từ mỗi đòn khiên chặn được, đầy bốn đốm thì quăng một bức tường lửa hồn: né sang bên. Quăng xong khiên rơi xuống một lúc, đó là lúc đánh."
 bestiary.frost_mage.lore,"Kẻ thầm thì với băng giá, dựng gai từ nền đá dưới chân đối thủ."
-bestiary.frost_mage.notes,Gọi băng tại chỗ Chỉ huy đứng và dịch chuyển khi bị áp sát.
+bestiary.frost_mage.notes,"Dựng ba vòng gai băng nối nhau, vòng sau đón đầu hướng Chỉ huy đang chạy, giữa hai lượt thì búng mảnh băng làm chậm; bị áp sát thì dịch chuyển. Pháp sư tinh anh gọi bão tuyết: từ xa thì trùm lên Chỉ huy, bị áp sát thì gọi ngay trên đầu mình, rộng và đau hơn."
 bestiary.snow_troll.lore,"Gã khổng lồ lông trắng ngủ đông trong lòng vực, bị đánh thức thì nổi điên."
-bestiary.snow_troll.notes,Lên cơn thì nhảy đập liên tiếp. Để yên vài giây là tự hồi máu.
+bestiary.snow_troll.notes,"Lên cơn thì nhảy đập liên tiếp. Để yên vài giây là tự hồi máu. Bản tinh anh lăn quả cầu tuyết vào Chỉ huy đứng xa, càng lăn càng to và đau: né sang bên, hoặc chém vỡ khi nó còn nhỏ."
 bestiary.ice_giant.lore,"Hai cái đầu, một cơn đói. Băng kết thành giáp trên tấm thân của nó."
-bestiary.ice_giant.notes,Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần.
+bestiary.ice_giant.notes,"Giậm đất và phun băng. Còn nửa máu thì mất một đầu. Che chở cho Kén quỷ ở gần. Bản tinh anh dùng cả hai đầu một lúc: vừa giậm đất vừa quét hơi băng hình quạt. Cái đầu bị vỡ rơi xuống thành bom băng: chém vỡ hoặc chạy xa."
 bestiary.ice_golem.title,Người Gác Vực
 bestiary.ice_golem.lore,"Tảng đá đầu tiên đóng băng dưới đáy vực, đứng dậy khi mặt đất phía trên vang tiếng chiến trận. Da đá của nó càng nứt, hơi lạnh bên trong càng cháy dữ."
 bestiary.ice_golem.appear,"Có thể ra ở giữa trận Vực Băng, tối đa một lần."
@@ -1346,6 +1347,102 @@ bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
 bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
 bestiary.skeletal_centipede.skill_6.from,Lần 3
 bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
+bestiary.vac_lua.title,Lò Biết Đi
+bestiary.vac_lua.lore,Cái lò rèn bị bỏ lại khi doanh trại thất thủ. Nó vẫn đói than.
+bestiary.vac_lua.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 3 tới wave 7, tối đa một lần."
+bestiary.vac_lua.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.vac_lua.skill_1.name,Nện
+bestiary.vac_lua.skill_1.desc,Nện một vòng ngay trước mặt. Lùi ra hoặc lướt qua người nó.
+bestiary.vac_lua.skill_1.from,Lần 1
+bestiary.vac_lua.skill_2.name,Nạp lò
+bestiary.vac_lua.skill_2.desc,"Hút hòn than và slime lửa về miệng lò. Chạm vào than, giết slime dọc đường: để nó nuốt đủ ba là lò nổ."
+bestiary.vac_lua.skill_2.from,Lần 1
+bestiary.vac_lua.skill_3.name,Nung đất
+bestiary.vac_lua.skill_3.desc,"Ném ba loạt đất ướt, dính người thì chậm dần. Mỗi lần lướt rũ được một lớp; dính đủ ba lớp là bị nung cứng rồi ăn cú nện nặng."
+bestiary.vac_lua.skill_3.from,Lần 1
+bestiary.vac_lua.skill_4.name,Nổ lò
+bestiary.vac_lua.skill_4.desc,Đủ ba than thì cả lò nổ tung một vòng rộng. Chỉ có sau lưng nó là an toàn. Nổ xong nó hụt hơi: đánh mạnh lúc này.
+bestiary.vac_lua.skill_4.from,Đủ ba than
+bestiary.hoa_son.title,Núi Đi Bộ
+bestiary.hoa_son.lore,Ngọn núi lửa đứng dậy và đi về phía thành. Chỗ nó đứng không gì mọc lại được.
+bestiary.hoa_son.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 3 tới wave 7, tối đa một lần."
+bestiary.hoa_son.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.hoa_son.skill_1.name,Quật tay
+bestiary.hoa_son.skill_1.desc,"Quét hai tay liền nhau, cú sau xa hơn cú trước."
+bestiary.hoa_son.skill_1.from,Lần 1
+bestiary.hoa_son.skill_2.name,Giã đất
+bestiary.hoa_son.skill_2.desc,Giã cả hai tay xuống trước mặt. Giã xong nó đứng khựng.
+bestiary.hoa_son.skill_2.from,Lần 1
+bestiary.hoa_son.skill_3.name,Phun trào
+bestiary.hoa_son.skill_3.desc,"Phun ba loạt bom lửa về phía nó đang quay mặt. Bom trúng cả quái phe nó, và cả Thành nếu Thành nằm phía đó: dẫn nó quay đi."
+bestiary.hoa_son.skill_3.from,Lần 1
+bestiary.hoa_son.skill_4.name,Ngòi nổ
+bestiary.hoa_son.skill_4.desc,Một ngòi lửa cháy theo đúng đường chỉ huy vừa đi. Chạy vòng dẫn ngòi về chân nó thì nó tự nổ và hụt hơi.
+bestiary.hoa_son.skill_4.from,Lần 1
+bestiary.thiet_quyen.title,Đe Và Búa
+bestiary.thiet_quyen.lore,"Thợ rèn của quỷ. Nó không cầm búa, vì hai tay nó đã là búa."
+bestiary.thiet_quyen.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 8 tới wave 13, tối đa một lần."
+bestiary.thiet_quyen.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.thiet_quyen.skill_1.name,Đe và búa
+bestiary.thiet_quyen.skill_1.desc,"Tay này chặn sau lưng làm đe, tay kia đập vào. Thấy vòng đầu là lướt ngang ra. Đập xong tay nó kẹt lại."
+bestiary.thiet_quyen.skill_1.from,Lần 1
+bestiary.thiet_quyen.skill_2.name,Đóng đinh
+bestiary.thiet_quyen.skill_2.desc,Cú đầu đóng chặt chỉ huy xuống đất. Đánh nó đủ đau trước cú hai thì nó phải bỏ dở.
+bestiary.thiet_quyen.skill_2.from,Lần 1
+bestiary.thiet_quyen.skill_3.name,Quyền trắng
+bestiary.thiet_quyen.skill_3.desc,Hai tay nung trắng rồi lao thẳng một đường. Lướt ngang; nó nguội tay một lúc lâu.
+bestiary.thiet_quyen.skill_3.from,Lần 1
+bestiary.thiet_quyen.skill_4.name,Tóm thiêu
+bestiary.thiet_quyen.skill_4.desc,"Chộp thẳng ra trước. Bị tóm là không giãy ra được. Chộp hụt thì nó chúi người, hở sườn."
+bestiary.thiet_quyen.skill_4.from,Lần 1
+bestiary.xich_kiem.title,Lưỡi Đỏ
+bestiary.xich_kiem.lore,Kiếm sĩ cuối cùng của đội quân bị thiêu. Lưỡi kiếm chưa nguội từ hôm đó.
+bestiary.xich_kiem.appear,"Có thể ra ở giữa trận Hỏa Ngục, từ wave 8 tới wave 13, tối đa một lần."
+bestiary.xich_kiem.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.xich_kiem.skill_1.name,Chém
+bestiary.xich_kiem.skill_1.desc,"Một nhát ngang rộng, ra đòn nhanh."
+bestiary.xich_kiem.skill_1.from,Lần 1
+bestiary.xich_kiem.skill_2.name,Bổ
+bestiary.xich_kiem.skill_2.desc,Bổ thẳng một đường dài rồi kiếm kẹt trong đất: đánh lúc nó rút kiếm.
+bestiary.xich_kiem.skill_2.from,Lần 1
+bestiary.xich_kiem.skill_3.name,Dậm đất
+bestiary.xich_kiem.skill_3.desc,"Dậm một cái, đá lửa trồi lên thành từng hàng theo hình quạt. Chạy ngang ra khỏi quạt."
+bestiary.xich_kiem.skill_3.from,Lần 1
+bestiary.xich_kiem.skill_4.name,Cắm kiếm
+bestiary.xich_kiem.skill_4.desc,Cắm kiếm gọi bão lửa quanh mình. Đứng ngoài chờ bão tan rồi vào chém.
+bestiary.xich_kiem.skill_4.from,Lần 1
+bestiary.tan_ky.title,Lá Cờ Sau Cùng
+bestiary.tan_ky.lore,"Cả đội quân đã nằm xuống, chỉ còn nó giữ cờ. Nó vẫn gọi, và vẫn có kẻ đáp."
+bestiary.tan_ky.appear,"Có thể ra ở wave 14 hoặc 15 của Hỏa Ngục, tối đa một lần."
+bestiary.tan_ky.phase_two,"Vỡ giáp thì boss choáng một lúc, kháng Phép yếu đi nhiều và ra chiêu dồn hơn."
+bestiary.tan_ky.skill_1.name,Quét cờ và đâm cờ
+bestiary.tan_ky.skill_1.desc,"Quét cán cờ một cung rộng, hoặc đâm thẳng một đường dài."
+bestiary.tan_ky.skill_1.from,Lần 1
+bestiary.tan_ky.skill_2.name,Triệu quân
+bestiary.tan_ky.skill_2.desc,"Vào trận nó dựng hai hiệp sĩ đã ngã dậy, đúng một lần."
+bestiary.tan_ky.skill_2.from,Lần 1
+bestiary.tan_ky.skill_3.name,Gọi lốc
+bestiary.tan_ky.skill_3.desc,Ba cột lốc lửa bay tới chỗ chỉ huy đứng lúc nó chỉ tay. Lốc không đuổi theo: rời chỗ đó là thoát.
+bestiary.tan_ky.skill_3.from,Lần 1
+bestiary.tan_ky.skill_4.name,Cờ tàn
+bestiary.tan_ky.skill_4.desc,"Hai hiệp sĩ ngã hết thì nó giật mũ ném đi, đánh nhanh hơn và biết nhảy bổ."
+bestiary.tan_ky.skill_4.from,Hai hiệp sĩ ngã hết
+bestiary.viem_long.title,Chúa Tể Hỏa Ngục
+bestiary.viem_long.lore,Ngọn lửa đầu tiên của Hỏa Ngục. Mọi lò rèn dưới kia đều nhóm từ hơi thở của nó.
+bestiary.viem_long.appear,Luôn ra ở wave cuối của Hỏa Ngục.
+bestiary.viem_long.phase_two,"Vỡ giáp thì nó gầm rồi bay lên, kiếm và kỹ năng không với tới. Bắn trúng nó bốn viên đá bằng máy bắn đá để kéo nó xuống. Rơi xuống rồi nó đánh tiếp, cả người rực lửa."
+bestiary.viem_long.skill_1.name,Cào và cắn
+bestiary.viem_long.skill_1.desc,"Cào hai bên rồi cắn tới. Lúc rực lửa, vết cào để lại lửa trên đất."
+bestiary.viem_long.skill_1.from,Lần 1
+bestiary.viem_long.skill_2.name,Gầm
+bestiary.viem_long.skill_2.desc,Đất quanh nó bung lửa. Thấy vòng đỏ là chạy ra ngay.
+bestiary.viem_long.skill_2.from,Lần 1
+bestiary.viem_long.skill_3.name,Bay
+bestiary.viem_long.skill_3.desc,"Trên không nó bắn tia và bổ nhào thành một đường dài. Lên máy bắn đá, trỏ thẳng vào nó mà bắn."
+bestiary.viem_long.skill_3.from,Khi vỡ giáp
+bestiary.viem_long.skill_4.name,Tia quét
+bestiary.viem_long.skill_4.desc,"Quét tia ngang sân rồi kiệt sức nằm thở: lúc đánh tốt nhất. Sau đó nó bắn một phát cực mạnh, phải lướt."
+bestiary.viem_long.skill_4.from,Khi rơi xuống
 bestiary.necromancer.title,Kẻ Gọi Hồn
 bestiary.necromancer.lore,"Chủ nhân thật sự của Quân đoàn Ác mộng, kẻ đã dựng nên cả hai đại tướng. Hắn chỉ lộ mặt khi tưởng như trận chiến đã xong, gọi bóng ma của những kẻ đã ngã xuống trở lại chiến trường."
 bestiary.necromancer.appear,"Giai đoạn 1 là Chiêu Hồn, giai đoạn 2 là Minh Đế. Wave ẩn ngay sau chiến thắng wave {victory_wave}. Ở Endless, mỗi wave boss có {hidden_chance}% gặp hắn, tối đa một lần trong mỗi {hidden_block} wave."
@@ -2407,6 +2504,56 @@ hud.hunt_still,Đứng yên!
 hud.rally,Đánh bật rìu!
 hud.rally_round,Rìu vòng bên hông!
 hud.gore,Dụ hắn húc vào rìu!
+enemy.inferno_wagon,Xe chở quân
+enemy.inferno_catapult,Máy bắn đá
+inferno.event.wagon_gate,Xe đã tới cổng! Nó húc liên tục đến khi bị phá.
+inferno.wagon.ramming,HÚC CỔNG sau %d giây
+inferno.event.catapult,Quỷ cử công binh tới máy bắn đá!
+inferno.event.catapult_ready,Máy bắn đá đã sẵn sàng. Lại gần để dùng!
+inferno.event.catapult_fire,Quỷ đã chiếm máy bắn đá. Phá nó!
+inferno.catapult.repair,Quỷ đang sửa %d%%
+inferno.catapult.seize,Quỷ đang chiếm %d%%
+inferno.catapult.use,Dùng máy bắn đá
+inferno.catapult.leave,Buông máy
+inferno.sight.hold,Giữ chuột trái để kéo tời
+inferno.sight.keep,Kéo thêm...
+inferno.sight.release,Thả chuột để bắn
+inferno.sight.loading,Đang nạp đá...
+inferno.sight.hit,TRÚNG!
+phone.interact.thrower,Dùng máy
+phone.interact.leave_thrower,Buông máy
+inferno.catapult.ours,Chuột trái để bắn. Còn %d viên
+inferno.catapult.idle,Còn %d viên đá
+inferno.event.catapult_manned,Đã cầm máy bắn đá. Ngắm rồi bắn!
+inferno.catapult.broken,Hỏng. Sửa xong sau %d đợt nữa
+inferno.catapult.mending,Đang sửa. Còn %d giây
+inferno.catapult.theirs,Phá nó!
+inferno.wagon.load,Chở %d quái
+inferno.dragon.lock,KHÓA  ·  BẮN!
+inferno.dragon.flies,"Kiếm không với tới nó nữa. Lên máy bắn đá mà bắn hạ nó!"
+enemy.fire_slime,Slime lửa
+enemy.cinder_spider,Nhện than
+enemy.cinder_beetle,Bọ than
+enemy.magma_crab,Cua magma
+enemy.ember_wasp,Ong lửa
+enemy.ash_wolf,Sói tro
+enemy.spore_fiend,Nấm bào tử
+enemy.ember_golem,Golem than hồng
+enemy.crimson_elemental,Elemental đỏ
+enemy.flame_elemental,Elemental vàng
+enemy.fire_golem,Golem lò
+enemy.lava_elemental,Chiến binh dung nham
+enemy.basalt_golem,Golem bazan
+enemy.vac_lua,Vạc Lửa
+enemy.hoa_son,Hỏa Sơn
+enemy.thiet_quyen,Thiết Quyền
+enemy.xich_kiem,Xích Kiếm
+enemy.tan_ky,Tàn Kỳ
+enemy.viem_long,Viêm Long
+enemy.hon_khien,Hồn Khiên
+enemy.hon_kiem,Hồn Kiếm
+enemy.inferno_slag_ball,Cầu xỉ
+inferno.silenced,KHÓA KỸ NĂNG
 comic.speaker.narrator,"Lời dẫn"
 comic.speaker.guard,"Lính gác"
 comic.speaker.soldier,"Người lính"

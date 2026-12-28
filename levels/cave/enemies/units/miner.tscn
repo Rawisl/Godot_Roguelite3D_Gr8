@@ -5,7 +5,10 @@
 [ext_resource type="Script" uid="uid://bao15calus7fa" path="res://levels/cave/enemies/skeleton_dress_node.gd" id="2_dress"]
 [ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
+[ext_resource type="Script" path="res://levels/cave/enemies/miner.gd" id="2_script"]
+
 [node name="Miner" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
 data = ExtResource("9_cavedata")
 
 [node name="Dress" type="Node3D" parent="Model"]

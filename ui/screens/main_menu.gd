@@ -62,6 +62,7 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _mode_back: Button = %ModeBack
 @onready var _map_page: Control = %CampaignMaps
 @onready var _citadel_map: Button = %CitadelMap
+@onready var _inferno_map: Button = %InfernoMap
 @onready var _dark_point_map: Button = %DarkPointMap
 @onready var _map_back: Button = %CampaignBack
 @onready var _play: Button = %Play
@@ -200,9 +201,10 @@ func _set_up_modes() -> void:
 	_mode_back.text = tr(&"menu.back")
 	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
 	_map_back.text = tr(&"menu.back")
-	_map_rows.assign([_citadel_map, _cave, _dark_point_map, _map_back])
+	_map_rows.assign([_citadel_map, _cave, _inferno_map, _dark_point_map, _map_back])
 	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
-		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE, _dark_point_map: GameModeData.DARK_POINT}
+		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE,
+		_inferno_map: GameModeData.INFERNO, _dark_point_map: GameModeData.DARK_POINT}
 	for button: Button in modes:
 		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
 		button.pressed.connect(_pick_mode.bind(modes[button]))
@@ -222,6 +224,7 @@ func _refresh_mode_locks() -> void:
 	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
 	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
 	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
+	_inferno_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.INFERNO))
 	_dark_point_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.DARK_POINT))
 
 
@@ -380,8 +383,7 @@ func _opening_path(path: String) -> String:
 		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
 		RunLoader.CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
 		RunLoader.DARK_POINT_SCENE: "res://levels/dark_point/comic/dark_point_intro.tscn",
-		# The Inferno map is not in the game yet; its comic waits for it.
-		"res://levels/inferno/inferno_game.tscn": "res://levels/inferno/comic/inferno_intro.tscn",
+		RunLoader.INFERNO_SCENE: "res://levels/inferno/comic/inferno_intro.tscn",
 	}.get(path, "")
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips

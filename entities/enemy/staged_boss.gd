@@ -38,6 +38,16 @@ func break_burst_at() -> float:
 	return 0.0
 
 
+## Its shot, for a boss whose camera is its own; empty, the stage has it by style.
+func break_shot() -> Dictionary:
+	return {}
+
+
+## Where the lens is in a shot that is "directed": {eye, at, fov, shake}.
+func break_view() -> Dictionary:
+	return {}
+
+
 ## Plays the break clip, named "<library>/Break".
 func _play_break() -> void:
 	pass
@@ -248,6 +258,12 @@ func break_effect() -> Node3D:
 
 
 # --- For a stage, which runs while the battle stands still ---------------------------------------
+
+## The way it is seen to face, which may trail behind the way it is turned.
+func shown_yaw() -> float:
+	var model := get_node_or_null(^"Model") as Node3D
+	return rotation.y + (model.rotation.y if model != null else 0.0)
+
 
 ## Stands the body straight and faces it to yaw, at once.
 func snap_pose(yaw: float) -> void:

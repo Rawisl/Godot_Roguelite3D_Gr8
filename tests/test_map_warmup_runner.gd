@@ -40,9 +40,11 @@ func _files_of(list: ShaderWarmupList) -> Array:
 func _test_lists() -> void:
 	var single := {}
 	for map in WEB_LIST.map_files:
-		var files := Array(WEB_LIST.map_list(map).shader_files)
+		var drawn := WEB_LIST.map_list(map)
+		var files := Array(drawn.shader_files)
+		var named := files + Array(drawn.code_built_scripts)
 		for start in WEB_LIST.map_files[map]:
-			_check(files.any(func(path: String) -> bool: return path.begins_with(start)), "%s: %s names a file" % [map, start])
+			_check(named.any(func(path: String) -> bool: return path.begins_with(start)), "%s: %s names a file" % [map, start])
 		for path: String in files:
 			single[path] = true
 	for list: ShaderWarmupList in [WEB_LIST.shared_list(), WEB_LIST.boot_list(), WEB_LIST.menu_list(), WEB_LIST.card_list()]:
@@ -91,9 +93,9 @@ func _test_menu_room_kinds() -> void:
 func _test_map_of() -> void:
 	var known := true
 	for path: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE,
-			RunLoader.DARK_POINT_SCENE]:
+			RunLoader.INFERNO_SCENE, RunLoader.DARK_POINT_SCENE]:
 		known = known and WEB_LIST.map_files.has(RunLoader.map_of(path))
-	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.DARK_POINT_SCENE) == &"dark_point" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
+	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.INFERNO_SCENE) == &"inferno" and RunLoader.map_of(RunLoader.DARK_POINT_SCENE) == &"dark_point" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
 			"every run scene has its map")
 
 

@@ -59,7 +59,9 @@ func _show_splash(boss_id: StringName, wave_index: int) -> void:
 		if _is_staged():
 			%Top.hide()
 			return
-		# Every boss has its splash, with its own art swapped in.
+		# Every boss has its splash, with its own art swapped in; one without art yet keeps the name card.
+		if splash_art(boss_id, wave_index).is_empty() and boss_id != &"bulwark":
+			return
 		if BossData.is_boss_id(boss_id) and not is_instance_valid(_splash):
 			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)

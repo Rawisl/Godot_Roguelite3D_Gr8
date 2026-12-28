@@ -256,7 +256,8 @@ func has_portal(lane: Path3D, wave: int) -> bool:
 ## A unit made on the field by one of the wave. It fights at once, counts for the wave and pays nothing,
 ## so making them is no way to farm.
 func raise_unit(scene: PackedScene, maker: Enemy) -> Enemy:
-	var unit := scene.instantiate() as Enemy if scene != null else null
+	# A maker already on its way out still has the rest of this frame: it raises nothing more.
+	var unit := scene.instantiate() as Enemy if scene != null and not maker.is_queued_for_deletion() else null
 	if unit == null:
 		return null
 	unit.position = maker.global_position
@@ -265,12 +266,14 @@ func raise_unit(scene: PackedScene, maker: Enemy) -> Enemy:
 	unit.reward_scale = Vector4.ZERO
 	unit.spawn_grace = false
 	unit.is_in_spawn_zone = false
+	unit.in_hazard_room = maker.in_hazard_room
 	var manager := waves()
 	if manager != null:
 		manager.apply_wave_scale_to(unit, maker.spawn_wave)
 	maker.get_parent().add_child(unit)
 	unit.change_state(Enums.EnemyState.ADVANCE)
-	if manager != null:
+	# One raised in the Hazard room is no part of the wave: it goes when the room is left.
+	if manager != null and not unit.in_hazard_room:
 		manager.register_wave_unit(unit)
 	EventBus.enemy_spawned.emit(unit)
 	return unit

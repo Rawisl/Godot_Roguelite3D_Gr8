@@ -11,6 +11,7 @@ const FROST := Color(0.45, 0.85, 1.0)
 static var _spike: ArrayMesh
 static var _ice: Dictionary = {}
 static var _puff: StandardMaterial3D
+static var _orbs: Dictionary[float, SphereMesh] = {}
 
 
 ## A six-sided crystal one metre tall and one wide, standing on the origin.
@@ -174,6 +175,18 @@ static func arc(holder: Node, at: Vector3, yaw: float, radius: float, color: Col
 	_free_after(root, seconds + 0.05)
 
 
+## A faceted ball of light, made once for each radius: what a caster swells as it draws.
+static func orb_mesh(radius: float) -> SphereMesh:
+	if not _orbs.has(radius):
+		var ball := SphereMesh.new()
+		ball.radius = radius
+		ball.height = radius * 2.0
+		ball.radial_segments = 8
+		ball.rings = 4
+		_orbs[radius] = ball
+	return _orbs[radius]
+
+
 ## A soft ball of light that swells and goes out.
 static func flash(holder: Node, at: Vector3, color: Color, size: float, seconds: float = 0.22) -> void:
 	var material := _puff_material().duplicate() as StandardMaterial3D
@@ -187,6 +200,22 @@ static func flash(holder: Node, at: Vector3, color: Color, size: float, seconds:
 	node.scale = Vector3.ONE * 0.4
 	var tween := node.create_tween().set_parallel()
 	tween.tween_property(node, "scale", Vector3.ONE, seconds).set_ease(Tween.EASE_OUT)
+	tween.tween_property(material, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
+	_free_after(node.get_parent(), seconds + 0.05)
+
+
+## A line of light from one point to another that thins out.
+static func link(holder: Node, from: Vector3, to: Vector3, color: Color, seconds: float = 0.45) -> void:
+	var way := to - from
+	if way.length_squared() < 0.01:
+		return
+	var material := glow_material(color)
+	var box := BoxMesh.new()
+	box.size = Vector3(0.14, 0.14, way.length())
+	var node := _mesh(_root(holder, (from + to) * 0.5), box, material)
+	node.global_basis = Basis.looking_at(way, Vector3.UP if absf(way.normalized().y) < 0.99 else Vector3.RIGHT)
+	var tween := node.create_tween().set_parallel()
+	tween.tween_property(node, "scale", Vector3(0.1, 0.1, 1.0), seconds)
 	tween.tween_property(material, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
 	_free_after(node.get_parent(), seconds + 0.05)
 

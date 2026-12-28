@@ -135,6 +135,14 @@ var _teleport_snap_distance: float = 3.0
 ## True while the rig holds the cursor captured.
 var _captured: bool = false
 var _crosshair: CanvasLayer
+## A node looking for the player from a seat of its own (mount_view), null when none; its camera, and
+## the pose and fov the glide onto the seat started from.
+var _mounted: Node
+var _seat: Camera3D
+var _seat_from := Transform3D.IDENTITY
+var _seat_fov_from := 60.0
+var _seat_blend := 0.0
+var _seat_total := 1.0
 ## True once the player turned the third-person view on in the corridor; kept through PREP and the
 ## boss intro, which show the top-down view meanwhile.
 var _third_person_chosen: bool = false
@@ -221,9 +229,71 @@ func is_cursor_captured() -> bool:
 	return _captured
 
 
-## True while ChaseCamera shows the game: the Hazard Trial room, or the corridor view.
+## True while a perspective view shows the game: ChaseCamera (the Hazard Trial room, the corridor view)
+## or a mounted seat.
 func is_third_person() -> bool:
-	return _chase_on
+	return _chase_on or _mounted != null
+
+
+## Shows the game from view until unmount_view: its eye() and fov() drive a camera of the rig each frame,
+## and the captured mouse goes to its turn(degrees). The view shown before comes back afterwards.
+func mount_view(view: Node) -> void:
+	var from := _view_camera()
+	if _seat == null:
+		_make_seat_camera()
+	_seat_blend = 0.0 if reduced_motion or from == null else float(view.glide_seconds())
+	_seat_total = maxf(_seat_blend, 0.001)
+	if from != null:
+		_seat_from = from.global_transform
+		_seat_fov_from = from.fov if from.projection == Camera3D.PROJECTION_PERSPECTIVE else view.fov()
+	_stop_shake()
+	_mounted = view
+	_place_seat(0.0)
+	_seat.current = true
+	_update_cursor()
+	_show_crosshair()
+	_update_view()
+
+
+func unmount_view(view: Node) -> void:
+	if _mounted != view:
+		return
+	_stop_shake()
+	_mounted = null
+	var back := _chase if _chase_on else _camera
+	if back != null and back.is_inside_tree():
+		back.current = true
+	_update_cursor()
+	_show_crosshair()
+	_update_view()
+
+
+func _make_seat_camera() -> void:
+	_seat = Camera3D.new()
+	_seat.name = "SeatCamera"
+	_seat.far = 200.0
+	# Placed every rendered frame, so the look follows the mouse at once.
+	_seat.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_seat.top_level = true
+	add_child(_seat)
+
+
+func _place_seat(real_delta: float) -> void:
+	var pose: Transform3D = _mounted.eye()
+	var fov: float = _mounted.fov()
+	if _seat_blend > 0.0:
+		_seat_blend = maxf(_seat_blend - real_delta, 0.0)
+		var t := smoothstep(0.0, 1.0, 1.0 - _seat_blend / _seat_total)
+		pose = Transform3D(_seat_from.basis.orthonormalized().slerp(pose.basis, t), _seat_from.origin.lerp(pose.origin, t))
+		fov = lerpf(_seat_fov_from, fov, t)
+	_seat.global_transform = pose
+	_seat.fov = fov
+
+
+## The rig's own cross, hidden while a seat draws its own.
+func _show_crosshair() -> void:
+	if _crosshair != null:
+		_crosshair.visible = _captured and _mounted == null
 
 
 ## True while the player has the corridor third-person view turned on, even when PREP or the boss
@@ -246,7 +316,7 @@ func get_view() -> StringName:
 ## settings, the Hazard Trial until its pillars are up, the boss intro, the end of the run, pause or
 ## a dialog.
 func toggle_view() -> void:
-	if PhoneInput.enabled:
+	if PhoneInput.enabled or _mounted != null:
 		return
 	if corridor_chase == null or _room_intro:
 		return
@@ -329,10 +399,13 @@ func _input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var motion := event as InputEventMouseMotion
 	if motion != null:
-		_turn_chase(motion.screen_relative)
+		if _mounted != null:
+			_mounted.turn(motion.screen_relative * mouse_sensitivity)
+		else:
+			_turn_chase(motion.screen_relative)
 		return
 	var button := event as InputEventMouseButton
-	if button == null or not button.pressed:
+	if button == null or not button.pressed or _mounted != null:
 		return
 	# Touchpads send part notches through factor; a plain wheel sends 0 or 1.
 	var notches := button.factor if button.factor > 0.0 else 1.0
@@ -407,6 +480,8 @@ func _process(_delta: float) -> void:
 	_update_cursor()
 	var real_delta := _real_delta()
 	var game_delta := _game_delta()
+	if _mounted != null:
+		_place_seat(real_delta)
 	if _crossing_origin.is_finite():
 		return
 	# The boss intro holds the rendered view too: a shake or a zoom glide already running keeps
@@ -527,7 +602,7 @@ func _stop_shake() -> void:
 	_impact = false
 	_kick = Vector2.ZERO
 	_kick_speed = Vector2.ZERO
-	for cam: Camera3D in [_camera, _chase]:
+	for cam: Camera3D in [_camera, _chase, _seat]:
 		if cam == null:
 			continue
 		cam.h_offset = 0.0
@@ -1018,7 +1093,7 @@ func _zoom_chase(notches: float) -> void:
 ## group "frees_cursor" is in the tree (the slot wheel or the weapon wheel while open) or free_cursor_key is
 ## held, so the pause menu, dialogs, panels and the Leave button can be clicked.
 func _wants_captured_cursor() -> bool:
-	if not _chase_on:
+	if not is_third_person():
 		return false
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
@@ -1051,12 +1126,11 @@ func _update_cursor() -> void:
 	if want == _captured:
 		# Pointer lock completes asynchronously. A late browser grant must
 		# not leave the summary or reward panel with a hidden cursor.
-		if not want and _chase_on and OS.has_feature("web") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if not want and is_third_person() and OS.has_feature("web") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	_captured = want
-	if _crosshair != null:
-		_crosshair.visible = want
+	_show_crosshair()
 	if not want:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
@@ -1104,6 +1178,8 @@ func _stop_chase() -> void:
 
 ## The camera that shows the game now: ChaseCamera in the room, the corridor camera otherwise.
 func _view_camera() -> Camera3D:
+	if _mounted != null:
+		return _seat
 	return _chase if _chase_on else _camera
 
 
@@ -1152,7 +1228,7 @@ func _update_frame() -> void:
 
 ## Sends camera_view_changed when the camera that shows the game changes, once per change.
 func _update_view() -> void:
-	var view := VIEW_THIRD_PERSON if _chase_on else VIEW_TOP_DOWN
+	var view := VIEW_THIRD_PERSON if is_third_person() else VIEW_TOP_DOWN
 	if view == _view:
 		return
 	_view = view

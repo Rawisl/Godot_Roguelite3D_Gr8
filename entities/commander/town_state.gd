@@ -141,7 +141,7 @@ func enter(at: Vector3, on_foot: bool = false) -> void:
 
 
 ## Back to the arena: on a free spot in front of the gate, or where it is when it walked out. The gate
-## shuts behind it for GameConfig.town_gate_cooldown.
+## shuts behind it for the mode's town_gate_cooldown, or GameConfig's.
 func leave(on_foot: bool = false) -> void:
 	if not in_town:
 		return
@@ -153,7 +153,8 @@ func leave(on_foot: bool = false) -> void:
 		_commander.velocity = Vector3.ZERO
 	in_town = false
 	_landing_left = 0.0
-	reopen_left = GameConfig.town_gate_cooldown
+	var own := GameModeData.of_run(get_tree()).town_gate_cooldown
+	reopen_left = own if own >= 0.0 else GameConfig.town_gate_cooldown
 	_commander.refresh_aura()
 	_announce(on_foot)
 

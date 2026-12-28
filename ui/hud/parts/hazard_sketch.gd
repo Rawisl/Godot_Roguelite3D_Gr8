@@ -83,7 +83,8 @@ func _draw_boss(ground: float) -> void:
 		_pillar(x, ground, size.y * 0.12, STONE_DARK, false)
 	var center := Vector2(size.x * 0.5, ground - size.y * 0.24)
 	var radius := size.y * 0.2
-	draw_circle(center, radius, VIOLET)
+	var theme := HazardTheme.current(get_tree())
+	draw_circle(center, radius, theme.sketch_color if theme != null else VIOLET)
 	draw_arc(center, radius, 0.0, TAU, 40, Color(0, 0, 0, 0.5), 3.0, true)
 	# Closed, dizzy eyes and the stars of the stun.
 	for side in [-1.0, 1.0]:

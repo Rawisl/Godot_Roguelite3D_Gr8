@@ -86,6 +86,14 @@ swoosh-1 (lesaucisson), Fear Riser (NickSamples) and Flying Saucer fly-by (CCW35
 team's own: `table_collapse`, `bulwark/`, `centipede/`, `combat/`, `defeat/wall_crumble` and the
 `skills/` mixes (ground pound, mirror crack, torrent drip, moon beat, eclipse).
 
+## Inferno boss phase changes (also `audio/sfx/boss_break/`)
+
+Made by the team with `tools/audio/make_inferno_break_sfx.py`: sounds already in the project, slowed,
+reversed, filtered, stacked and given a room (the echo is filtered noise). CC0: the Monster Cry
+(algoto, 565954), `spray.mp3` (BernzSed, 53413), Kenney's `impactPunch_heavy_001` and
+`fortress_heavy_hit`, and the skill effects of `skills/License.txt`. The rest are the team's own, from
+`inferno/`, `black_dragon/`, `enemy/`, `bulwark/`, `centipede/`, `combat/`, `defeat/` and `table_collapse`.
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes
@@ -136,6 +144,21 @@ and `centipede/death.wav` start from the Monster Cry (algoto, CC0) listed above,
 `make_boss_sfx.py` also writes `centipede/sizzle_loop.wav` (the poison pools), `combat/stomp_windup.wav`
 and `combat/boss_enraged.wav`, the last starting from the same Monster Cry. `make_combat_sfx.py` also
 writes `combat/enemy_hit_*`, `enemy_swing_*`, `enemy_bow_*` and `enemy_siege_*`.
+
+## Inferno monsters (`audio/sfx/inferno/`)
+
+Made by the team with `tools/audio/make_inferno_sfx.py`: each monster's blow, its skills, its steps
+and how it dies. Low blows, dull noise and wing hum are synthesized in Python (numpy); the rest is cut,
+pitched and layered from recordings listed on this page: the Monster Cry (565954, Algoto, CC0) for
+every throat, the skill effects `ground_pound_*`, `firebomb`, `sword_long` and `whirlwind`
+(`skills/License.txt`, CC0), Kenney's impact and sci-fi sounds (CC0), and the Necromancer mixes
+`charge`, `phantom` and `poison` below (CC0).
+
+## Siege engines (`audio/sfx/siege/`)
+
+Made by the team with `tools/audio/make_siege_sfx.py`: the inferno's stone thrower and siege wagons.
+Synthesized blows and ratchets under Kenney's impact and sci-fi sounds and the `ground_pound_*` and
+`firebomb` skill effects, all CC0 (listed on this page and in `skills/License.txt`).
 
 ## Shadow Dragon (`audio/sfx/shadow_dragon/`)
 

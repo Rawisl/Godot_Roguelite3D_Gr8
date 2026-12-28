@@ -780,6 +780,8 @@ func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, da
 	var mults := get_wave_mults(wave_num)
 	var mode := _mode()
 	mults.x *= hp_factor * mode.enemy_hp_mult
+	if not enemy.data is BossData and wave_num >= 1 and wave_num <= mode.unit_hp_by_wave.size():
+		mults.x *= mode.unit_hp_by_wave[wave_num - 1]
 	mults.y *= damage_factor
 	if enemy.data != null and mode.limits_speed():
 		enemy.mode_speed_limit = mode.speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)
@@ -2222,6 +2224,24 @@ func spawn_wave_unit(scene: PackedScene, wave_num: int, spawn_pos: Vector3, extr
 	total_wave_enemies += 1
 	_place_next_of_wave(enemy, spawn_pos, wave_num, extra)
 	return enemy
+
+
+## Puts one of the wave's own units, taken off the spawn queue before, on the field as the spawner would: the
+## Inferno's wagons let their riders out this way.
+func spawn_held_unit(scene: PackedScene, at: Vector3, wave_num: int) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	_flag_spawned[wave_num] = _flag_spawned.get(wave_num, 0) + 1
+	enemy.reward_scale = get_reward_scale(wave_num)
+	total_wave_enemies += 1
+	_place_spawned_unit(enemy, at, wave_num, _elite_slots.get(wave_num, []).has(_flag_spawned[wave_num]))
+	return enemy
+
+
+## Picks the wave's elites again among the units still in its queue, for a mode that has taken some of them off it.
+func repick_elite_slots(wave_num: int) -> void:
+	var out: int = _flag_spawned.get(wave_num, 0)
+	_elite_slots[wave_num] = get_elite_slots(wave_num, queued_units(wave_num).size()).map(
+			func(slot: int) -> int: return slot + out)
 
 
 ## The scenes of wave_num still in the queue, front first.

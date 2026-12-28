@@ -8,7 +8,8 @@ const INDEX := {
 		"encyclopedia.chua_gap"],
 	"encyclopedia.quai_tinh_anh": [],
 	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede", "enemy.ice_golem",
-			"enemy.cave_jailer", "enemy.cave_shield", "enemy.cave_priest", "enemy.cave_crystal", "enemy.cave_abyss", "enemy.necromancer"],
+			"enemy.cave_jailer", "enemy.cave_shield", "enemy.cave_priest", "enemy.cave_crystal", "enemy.cave_abyss",
+			"enemy.vac_lua", "enemy.hoa_son", "enemy.thiet_quyen", "enemy.xich_kiem", "enemy.tan_ky", "enemy.viem_long", "enemy.necromancer"],
 	# Active skills by rarity tier (C, B, A), then passive, stat and tower cards.
 	"encyclopedia.ky_nang": ["skill.whirlwind.name", "skill.sword_wave.name", "skill.firebomb.name", "skill.ground_pound.name",
 		"skill.sky_blade.name", "skill.blade_tempest.name", "skill.vortex_pull.name", "skill.triple_dash.name",

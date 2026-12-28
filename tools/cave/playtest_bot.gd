@@ -1,7 +1,6 @@
 extends Node
-## Plays the cave mode for tools/cave/playtest.gd.
+## Plays a mode for tools/cave/playtest.gd and tools/inferno/playtest.gd.
 
-const SCENE := "res://levels/cave/cave_game.tscn"
 ## Game seconds a wave is left to walk before it is killed off.
 const WALK_SECONDS := 55.0
 const BOSS_SECONDS := 45.0
@@ -10,6 +9,8 @@ const HERO_HOP := 5.0
 
 var first := 1
 var last := 30
+## The run scene played; tools/inferno/playtest.gd sets its own.
+var scene := "res://levels/cave/cave_game.tscn"
 var _waves: WaveManager
 var _stuck: Array[String] = []
 var _skills_seen: Dictionary = {}
@@ -62,8 +63,8 @@ func _living() -> Array[Enemy]:
 func _play() -> void:
 	SyncService.api = preload("res://tests/cheat_main.gd").OfflineApi.new()
 	GameState.current = GameState.AppState.RUN
-	get_tree().change_scene_to_file(SCENE)
-	while get_tree().current_scene == null or get_tree().current_scene.scene_file_path != SCENE:
+	get_tree().change_scene_to_file(scene)
+	while get_tree().current_scene == null or get_tree().current_scene.scene_file_path != scene:
 		await get_tree().process_frame
 	await _frames(30)
 	SaveManager.can_write = false

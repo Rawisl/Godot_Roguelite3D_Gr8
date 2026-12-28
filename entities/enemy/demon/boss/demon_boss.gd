@@ -624,6 +624,9 @@ func raise(scene: PackedScene, at: Vector3) -> Enemy:
 ## One with HP of its own gets the strength of the boss's wave.
 func place(thing: Node3D, at: Vector3) -> void:
 	thing.position = Vector3(at.x, 0.0, at.z)
+	# In the Hazard room it has to be a thing of the room, or the commander cannot hit it.
+	if thing is Enemy:
+		(thing as Enemy).in_hazard_room = in_hazard_room
 	var rules := DemonRules.find(get_tree())
 	if thing is DemonProp and rules != null and rules.waves() != null:
 		rules.waves().apply_wave_scale_to(thing as DemonProp, spawn_wave)

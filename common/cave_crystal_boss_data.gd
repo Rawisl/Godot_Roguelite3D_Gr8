@@ -6,7 +6,7 @@ extends CaveGolemBossData
 
 @export var plant_at: float = 1.2
 @export var plant_length: float = 2.2
-@export var plant_cooldown: float = 16.0
+@export var plant_cooldown: float = 24.0
 @export var crystals: int = 3
 @export var crystal_ring: float = 7.0
 
