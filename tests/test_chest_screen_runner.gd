@@ -554,7 +554,8 @@ func test_removed_card_has_no_dot() -> void:
 	assert_true(SkillUpgradeScreen.has_upgrade(meta), "a card of the game with enough shards lights it")
 
 
-## The Cards row turns to a page with the deck and the upgrades, with a red dot while a card can go up;
+## The deck opens from the first page. The Cards row turns to a page with the chests and the upgrades, with a red dot while a
+## chest waits or a card can go up;
 ## leaderboard and credits are icons in the top right corner.
 func test_upgrade_row() -> void:
 	print("\n[GROUP 3C] The menu leads to the upgrade screen")
@@ -566,10 +567,21 @@ func test_upgrade_row() -> void:
 	add_child(menu)
 	for i in 10:
 		await get_tree().process_frame
-	assert_true(menu._cards_row.badge and menu._upgrade_row.badge, "both rows on the way have a dot while a card can be upgraded")
-	assert_true(not menu._collection_row.is_visible_in_tree() and not menu._upgrade_row.is_visible_in_tree(), "the deck and the upgrades are not on the first page")
+	assert_true(menu._cards_row.badge and menu._upgrade_row.badge and not menu._chests_row.badge, "both rows on the way have a dot while a card can be upgraded")
+	var deck_row: Button = menu._collection_row
+	assert_true(deck_row.is_visible_in_tree() and menu._meta_shop.position.y < deck_row.position.y and deck_row.position.y < menu._cards_row.position.y, "the deck has a row of its own on the first page, between the shop and Cards")
+	assert_true(menu._meta_shop.get_node(menu._meta_shop.focus_neighbor_bottom) == deck_row and deck_row.get_node(deck_row.focus_neighbor_bottom) == menu._cards_row and menu._cards_row.get_node(menu._cards_row.focus_neighbor_top) == deck_row, "and the arrow keys reach it")
+	deck_row.pressed.emit()
+	await get_tree().process_frame
+	assert_true(menu._collection_screen != null and not menu.go_back(), "it opens the deck, which takes Esc")
+	menu._collection_screen.close()
+	await get_tree().process_frame
+	assert_true(menu._collection_screen == null and menu._menu_page.visible and deck_row.has_focus(), "closed: back on the first page, on its row")
+	var inside: Array[Button] = [menu._chests_row, menu._upgrade_row]
+	assert_true(inside.all(func(row: Button) -> bool: return not row.is_visible_in_tree()), "chests and upgrades are not on the first page")
 	menu._cards_row.pressed.emit()
-	assert_true(menu._upgrade_row.is_visible_in_tree() and not menu._cards_row.is_visible_in_tree() and menu._collection_row.has_focus(), "Cards turns to the page that has them")
+	assert_true(inside.all(func(row: Button) -> bool: return row.is_visible_in_tree()) and not menu._cards_row.is_visible_in_tree() and menu._chests_row.has_focus(), "Cards turns to the page that has them")
+	assert_true(inside[0].position.y < inside[1].position.y and not deck_row.is_visible_in_tree(), "chests first, then upgrades, and no deck")
 	menu._upgrade_row.pressed.emit()
 	await get_tree().process_frame
 	var screen: SkillUpgradeScreen = menu._upgrade_screen
@@ -581,6 +593,9 @@ func test_upgrade_row() -> void:
 	screen.close()
 	await get_tree().process_frame
 	assert_true(menu._upgrade_screen == null and not menu._upgrade_row.badge and not menu._cards_row.badge and menu._upgrade_row.has_focus(), "closed: no dot any more, and the row has the focus")
+	SkillCollection.add_chests(meta, &"ash", 1)
+	menu._refresh_card_dots()
+	assert_true(menu._cards_row.badge and menu._chests_row.badge and not menu._upgrade_row.badge, "a chest that waits has the dot too")
 	assert_true(menu.go_back() and menu._menu_page.visible and not menu._card_page.visible and menu._cards_row.has_focus(), "Esc on the page goes back to the menu")
 	var corner: Array[Button] = [menu.get_node("%Leaderboard"), menu.get_node("%Credits"), menu.get_node("%Encyclopedia"), menu.get_node("%UpdateLog")]
 	var in_line := true

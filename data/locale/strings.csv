@@ -2099,7 +2099,7 @@ skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuốn
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
 menu.cards,Thẻ Bài
-menu.collection,Bộ thẻ kỹ năng
+menu.collection,Chọn thẻ bài
 menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương thường
 chest.dusk.name,Rương đặc biệt
