@@ -76,6 +76,8 @@ var _kept_materials: Array[Material] = []
 var _tween: Tween
 var _rim: MeshInstance3D
 var _mountains: MOUNTAINS_SCRIPT
+## The theme's own things, shown with the room. Null with none.
+var _dressing: MeshInstance3D
 var _backdrop_materials: Array[ShaderMaterial] = []
 ## The floating rocks' shared material, whose rock_rise lifts them into place.
 var _rock_material: ShaderMaterial
@@ -139,10 +141,39 @@ func _paint_theme() -> void:
 	clouds.set_shader_parameter(&"cloud_color", theme.cloud_color)
 	clouds.set_shader_parameter(&"shade_color", theme.cloud_shade)
 	_mountains.paint(theme)
+	_add_set_dressing()
 	var rim := _rim.material_override as ShaderMaterial
 	rim.set_shader_parameter(&"rim_color", theme.rim_color)
 	rim.set_shader_parameter(&"rim_hot", theme.rim_hot)
 	sun_color = theme.sun_color
+
+
+## One mesh and no shader of its own: its surfaces use the materials of the room, repainted like the room's.
+func _add_set_dressing() -> void:
+	var mesh := theme.set_dressing
+	if mesh == null:
+		return
+	_dressing = MeshInstance3D.new()
+	_dressing.name = "SetDressing"
+	_dressing.mesh = mesh
+	# Off the island there is nothing to take a shadow, and on it the pieces lie flat.
+	_dressing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dressing.visible = false
+	add_child(_dressing)
+	var paints: Dictionary[String, Array] = {
+		"stone": [theme.wall_color, theme.wall_shadow],
+		"rock": [theme.rock_color, theme.rock_shadow],
+		"paving": [theme.pad_color, theme.rock_shadow],
+	}
+	for surface_name in paints:
+		var surface := mesh.surface_find_by_name(surface_name)
+		if surface >= 0:
+			_recolour(_dressing, surface, paints[surface_name][0], paints[surface_name][1])
+	var trim := mesh.surface_find_by_name("trim")
+	if trim >= 0:
+		var glow := mesh.surface_get_material(trim).duplicate() as StandardMaterial3D
+		glow.albedo_color = theme.glow_color
+		_dressing.set_surface_override_material(trim, glow)
 
 
 func _recolour(mesh: MeshInstance3D, surface: int, color: Color, shadow: Color) -> void:
@@ -324,6 +355,8 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_inside = true
 	_sky.visible = true
 	_mountains.show()
+	if _dressing != null:
+		_dressing.show()
 	_rim.visible = true
 	# The level's own light is read once, never in the middle of a fade back.
 	_remember_level_sun()
@@ -336,6 +369,8 @@ func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: 
 	_inside = false
 	_sky.visible = false
 	_mountains.hide()
+	if _dressing != null:
+		_dressing.hide()
 	_rock_rise_waiting = false
 	_rock_rise_elapsed = ROCK_RISE_TIME
 	_update_rock_motion()

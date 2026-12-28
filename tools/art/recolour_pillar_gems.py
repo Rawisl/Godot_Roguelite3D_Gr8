@@ -13,7 +13,7 @@ FOLDER = os.path.join(ROOT, "contents", "assets", "hazard", "laser_pillar")
 SOURCE = os.path.join(FOLDER, "laser_pillar_parts_texture_diffuse.jpg")
 SIZE = 1024
 # The hue, in degrees, the gems take on each map.
-HUES = {"cave": 200.0, "inferno": 18.0}
+HUES = {"campaign": 145.0, "cave": 200.0, "inferno": 18.0}
 
 
 def main():

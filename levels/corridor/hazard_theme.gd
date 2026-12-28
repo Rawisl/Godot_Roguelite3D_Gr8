@@ -1,8 +1,8 @@
 class_name HazardTheme
 extends Resource
-## The colours of a map's Hazard Trial: the room, its sky, the way in and out, and its pillars. A
-## level sets one on its HazardRoom; with none the room keeps the violet it was made in. Colours
-## only: the same meshes and shaders are drawn, so no map pays more for its own.
+## The look of a map's Hazard Trial: the colours of the room, its sky, the way in and out, and its pillars. A
+## level sets one on its HazardRoom; with none the room keeps the violet it was made in. The room's own meshes
+## and shaders are drawn whatever the colours; a theme may add one mesh of its own things (set_dressing).
 
 @export_group("Island")
 @export var floor_color := Color.WHITE
@@ -18,6 +18,10 @@ extends Resource
 ## The light of the realm on the floating rocks.
 @export var rock_tint := Color.WHITE
 @export var sun_color := Color.WHITE
+
+## One mesh of this map's own things in and round the island (hazard_ruins_builder.gd). HazardRoom paints its
+## surfaces by their names; none adds nothing.
+@export var set_dressing: ArrayMesh
 
 @export_group("Backdrop")
 @export var sky_upper := Color.WHITE
