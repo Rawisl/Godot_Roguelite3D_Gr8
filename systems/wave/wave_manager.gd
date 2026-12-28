@@ -780,6 +780,8 @@ func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, da
 	var mults := get_wave_mults(wave_num)
 	var mode := _mode()
 	mults.x *= hp_factor * mode.enemy_hp_mult
+	if not enemy.data is BossData and wave_num >= 1 and wave_num <= mode.unit_hp_by_wave.size():
+		mults.x *= mode.unit_hp_by_wave[wave_num - 1]
 	mults.y *= damage_factor
 	if enemy.data != null and mode.limits_speed():
 		enemy.mode_speed_limit = mode.speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)

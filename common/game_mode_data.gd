@@ -73,6 +73,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
+## Extra HP factor of the ordinary units by wave (entry 0 is wave 1), on top of enemy_hp_mult; 1 past the end.
+## Bosses have boss_hp_scale. A unit that is harder by this pays no more gold, unlike a heavier wave.
+@export var unit_hp_by_wave: Array[float] = []
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
 ## Share of its max HP the Fortress loses when the commander falls; below 0 keeps
