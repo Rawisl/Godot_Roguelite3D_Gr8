@@ -51,7 +51,7 @@ func play(cue_id: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, 
 	for i in cue.shakes.size():
 		_shake_after(cue.shake_times[i] if i < cue.shake_times.size() else 0.0, cue.shakes[i] * force, HEAVY if cue.heavy else LIGHT, i == 0)
 	if cue.push != 0.0 or cue.lift != 0.0:
-		EventBus.camera_kick_requested.emit((way.normalized() * cue.push + Vector3.UP * cue.lift) * force)
+		_shove((way.normalized() * cue.push + Vector3.UP * cue.lift) * force)
 	if cue.pulse_for > 0.0:
 		_start_pulses(cue, cue.pulse_gap, share * reach)
 	_stop_after(cue.stop_after, cue.stop_hit if has_hit else cue.stop_ground if gap <= feel.ground_stop_reach else 0.0)
@@ -128,6 +128,10 @@ func _shake_after(seconds: float, trauma: float, source: StringName, is_first: b
 		_shake(trauma, source, is_first)
 	else:
 		_due.append([seconds, trauma, source, is_first])
+
+
+func _shove(push: Vector3) -> void:
+	EventBus.camera_kick_requested.emit(push)
 
 
 ## The camera adds up what it is sent: the first shake of a cue only gets what it has over what is left of the last one.

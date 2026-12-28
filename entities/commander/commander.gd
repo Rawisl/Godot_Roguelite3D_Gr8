@@ -3442,6 +3442,15 @@ func sword_effects() -> SwordFx:
 	return _sword_fx if is_instance_valid(_sword_fx) and not _sword_fx.is_queued_for_deletion() else null
 
 
+## The blow of a plain swing shakes and shoves its own cuts, not the screen (SwordFeelPlayer).
+func jolt_cuts(strength: float, push := Vector3.ZERO) -> void:
+	if _combo_trail != null:
+		_combo_trail.jolt(strength, push)
+	var effects := sword_effects()
+	if effects != null:
+		effects.jolt(strength, push)
+
+
 ## How often the weapon in hand swings against a plain one; below 1 it is a heavy one, which is slow to raise and slow
 ## to come back, but cuts as fast as any.
 func _weapon_attack_speed() -> float:

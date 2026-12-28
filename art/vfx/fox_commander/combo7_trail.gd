@@ -33,6 +33,7 @@ var _last_clip := LAST_BLOW
 var _floor_time: float = DATA.get_meta(&"floor_time")
 var _floor_point: Vector3 = DATA.get_meta(&"floor_point")
 var _floor_played := false
+var _jolt := EffectJolt.new()
 var _effects: Array = []    # [mesh_instance, material, age, run, fade]
 
 
@@ -58,6 +59,8 @@ func last_blow(clip: StringName) -> void:
 
 func _process(delta: float) -> void:
 	_tick(delta)
+	# Its trails lie in the world's own places, so moving this node moves them all.
+	global_position = _jolt.offset()
 	if player == null or fox == null:
 		return
 	if player.current_animation != _clip:
@@ -81,6 +84,13 @@ func _process(delta: float) -> void:
 		if plain_cuts:
 			_swing_audio.play()
 			_spawn(path)
+
+
+## Shakes and shoves the trails where they lie; the screen stays still.
+func jolt(strength: float, push := Vector3.ZERO) -> void:
+	_jolt.hit(strength)
+	if push != Vector3.ZERO:
+		_jolt.shove(push)
 
 
 ## Draws one trail of the first swing that has one, which fades out on its own; for the run's

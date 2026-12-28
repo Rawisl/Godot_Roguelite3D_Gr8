@@ -44,7 +44,7 @@ const SKILL_HIT_GAP := 0.09
 ## Seconds its cut lasts.
 @export var last_cut_life := 0.55
 @export_group("Weight")
-## How hard a swing that hits and a last blow shake the screen, for a heavy sword.
+## How hard a swing that hits and a last blow shake its own cuts and slams, for a heavy sword.
 @export var hit_shake := 0.0
 @export var slam_shake := 0.0
 @export_group("Sounds")
@@ -89,6 +89,7 @@ var _last_sound := {}
 var _hit_frame := -1
 var _skill_hit_at := -INF
 var _slams: Array[SwordSlam] = []
+var _jolt := EffectJolt.new()
 var _sprays: Array[SwordSpray] = []
 
 @onready var _slashes: Array[SwordCut] = [$Slash1, $Slash2, $Slash3]
@@ -166,6 +167,7 @@ func tint_swing(color: Color) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_fade_light(delta)
+	_tremble()
 	if player == null or fox == null:
 		return
 	for each in _blades():
@@ -257,11 +259,12 @@ func slam(from: Vector3, way: Vector3, rate: float, distance := 0.0, stays := 0.
 	var next: SwordSlam = _slams.pop_front()
 	_slams.append(next)
 	next.stays = stays
+	next.shift(Vector3.ZERO)
 	next.launch(from, way, distance, rate)
 
 
 ## The swing hit an enemy at that place; across is the way the blade crosses it. A skill's hit (by_skill) shows and
-## sounds the same, but does not shake the screen.
+## sounds the same, but does not shake them.
 func struck(at: Vector3, across: Vector3, by_skill := false) -> void:
 	var frame := Engine.get_physics_frames()
 	var first := frame != _hit_frame
@@ -387,7 +390,26 @@ func _pick(audio: AudioStreamPlayer, sounds: Array[AudioStream]) -> AudioStream:
 
 func _shake(strength: float) -> void:
 	if strength > 0.0:
-		EventBus.screen_shake_requested.emit(strength, &"sword")
+		_jolt.hit(strength)
+
+
+## Shakes and shoves its cuts and slams where they lie; the screen stays still.
+func jolt(strength: float, push := Vector3.ZERO) -> void:
+	_shake(strength)
+	if push != Vector3.ZERO:
+		_jolt.shove(push)
+
+
+func _tremble() -> void:
+	var by := _jolt.offset()
+	for cut in _slashes:
+		cut.shift(by)
+	_last_slash.shift(by)
+	if _last_slash_left != null:
+		_last_slash_left.shift(by)
+	for each in _slams:
+		if each.is_playing():
+			each.shift(by)
 
 
 func _shine(energy: float, at: Vector3) -> void:

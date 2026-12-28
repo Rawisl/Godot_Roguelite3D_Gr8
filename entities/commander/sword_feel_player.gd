@@ -1,11 +1,10 @@
 class_name SwordFeelPlayer
 extends BossFeelPlayer
 ## Makes the commander's plain swings felt as they land on enemies, each sword in its own way: how long the game holds
-## still, the rhythm of the shakes and the shove of the camera. The numbers of a sword are the BossFeel of its id in FEELS,
+## still, and the rhythm of the shakes and the shove of the cuts themselves (jolt_cuts of the commander). The camera stays still. The numbers of a sword are the BossFeel of its id in FEELS,
 ## with a cue for a plain swing (hit), for the middle blow of a combo (heavy, where the sword has one) and for the blow that
 ## ends it (last), which is also felt a little when it hits nobody. A swing through a crowd is felt harder.
-## It is a node of the commander and only listens to the EventBus. The shakes the swing asks for itself (a heavy blade
-## meeting the ground) count toward the same blow, so the two never add up.
+## It is a node of the commander and only listens to the EventBus.
 
 const FEELS: Dictionary[StringName, BossFeel] = {
 	&"sword_base": preload("res://data/config/weapon_feel/sword_base.tres"),
@@ -22,8 +21,6 @@ const LAST := &"last"
 ## Combo hits as the commander counts them: the middle blow, and the one that ends a combo of any length.
 const MIDDLE_STEP := 4
 const LAST_STEP := 7
-## Names a swing shakes the screen under by itself: SwordFx, then the commander where hits 4 and 7 have a shake of their own.
-const BLADE_SHAKES: Array[StringName] = [&"sword", &"sword_hit", &"sword_swing"]
 
 ## What each enemy past the first adds to a blow, and the most a blow grows to.
 @export var per_enemy := 0.06
@@ -38,7 +35,6 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_sword_hit.connect(_on_sword_hit)
 	EventBus.commander_swing_struck.connect(_on_swing_struck)
-	EventBus.screen_shake_requested.connect(_on_shake_requested)
 
 
 func _on_weapon_equipped(weapon_id: StringName) -> void:
@@ -59,12 +55,12 @@ func _on_swing_struck(combo_step: int, direction: Vector3) -> void:
 	_landed = false
 
 
-func _on_shake_requested(intensity: float, source: StringName) -> void:
-	if not source in BLADE_SHAKES:
-		return
-	_level = minf(level() + intensity, 1.0)
-	_level_at = TimeManager.real_time
-	_level_decay = LIGHT_DECAY
+func _shake(trauma: float, _source: StringName, _is_first: bool) -> void:
+	get_parent().call(&"jolt_cuts", trauma)
+
+
+func _shove(push: Vector3) -> void:
+	get_parent().call(&"jolt_cuts", 0.0, push)
 
 
 ## Reduced motion and low combat effects keep the game running, as "Reduce flashing" does.

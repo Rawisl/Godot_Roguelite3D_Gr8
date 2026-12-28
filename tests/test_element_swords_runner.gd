@@ -190,7 +190,21 @@ func test_last_blow(sword: StringName) -> void:
 	assert_true(seen.sound, "and is heard then")
 	var slam := _slam_of(fx)
 	assert_true(slam != null and slam.get_script().get_global_name() == SLAMS[sword], "It is a %s" % SLAMS[sword])
+	# A blow shakes its own effects where they lie, not the camera, and they come to rest where they were.
+	var shakes: Array[float] = []
+	var count := func(strength: float, _source: StringName) -> void: shakes.append(strength)
+	EventBus.screen_shake_requested.connect(count)
+	await _until(func() -> bool: return not fx._jolt.is_moving())
+	await get_tree().process_frame
 	var stood := slam.global_transform
+	commander.jolt_cuts(0.5, Vector3.RIGHT * 0.2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(not slam.global_transform.is_equal_approx(stood) and not fx._last_slash.global_position.is_zero_approx(), "A blow shakes the slam and the cut")
+	await _until(func() -> bool: return not fx._jolt.is_moving())
+	await get_tree().process_frame
+	EventBus.screen_shake_requested.disconnect(count)
+	assert_true(slam.global_transform.is_equal_approx(stood) and shakes.is_empty(), "and leaves the camera and their places alone")
 	commander.global_position += Vector3(6.0, 0.0, 0.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
