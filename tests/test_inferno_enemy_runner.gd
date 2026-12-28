@@ -1,7 +1,8 @@
 extends Node
 ## Runner for the Inferno monsters (levels/inferno/enemies): on the preview bench, each one's trick
 ## happens and each one's counter works.
-## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time.
+## Runs on physics ticks; add --fixed-fps 60 to run it faster than real time. -- <name of TESTS> ... runs
+## those alone, so a few processes can share the work.
 
 const PREVIEW := preload("res://levels/inferno/enemies/preview/inferno_enemy_preview.tscn")
 const Thread_ := preload("res://levels/inferno/enemies/spider_thread.gd")
@@ -10,6 +11,12 @@ const Fissure := preload("res://levels/inferno/enemies/fissure.gd")
 const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 const Blow := preload("res://levels/inferno/enemies/blow_fx.gd")
 const FireBuff := preload("res://levels/inferno/enemies/fire_buff.gd")
+const Web := preload("res://levels/inferno/enemies/spider_web.gd")
+const TESTS: Array[String] = ["slime", "spider", "beetle", "wall", "wasp", "wolf", "spore", "crab", "ember_golem",
+		"crimson", "flame", "fire_golem", "lava", "basalt", "blows", "elite_spider", "elite_wasp", "elite_wolf",
+		"elite_slime", "elite_beetle", "elite_spore", "elite_crab", "elite_ember", "elite_crimson", "elite_flame",
+		"elite_furnace", "elite_lava", "elite_basalt",
+		"bench", "elite_bench"]
 
 var passes := 0
 var fails := 0
@@ -28,22 +35,10 @@ func _ready() -> void:
 	await _frames(30)
 	bench.auto = false
 	hero = get_tree().get_first_node_in_group(&"commander")
-	await test_slime()
-	await test_spider()
-	await test_beetle()
-	await test_wall()
-	await test_wasp()
-	await test_wolf()
-	await test_spore()
-	await test_crab()
-	await test_ember_golem()
-	await test_crimson()
-	await test_flame()
-	await test_fire_golem()
-	await test_lava()
-	await test_basalt()
-	await test_blows()
-	await test_bench()
+	var asked := OS.get_cmdline_user_args()
+	for test: String in TESTS:
+		if asked.is_empty() or test in asked:
+			await call("test_" + test)
 	test_sounds()
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -86,8 +81,8 @@ func _field(at := Vector3(-4, 0, 0)) -> void:
 
 
 ## A monster, out of its spawn grace.
-func _put(unit: String, at: Vector3) -> Enemy:
-	var enemy: Enemy = bench.spawn(unit, at)
+func _put(unit: String, at: Vector3, elite := false) -> Enemy:
+	var enemy: Enemy = bench.spawn(unit, at, elite)
 	enemy.spawn_grace = false
 	enemy.is_in_spawn_zone = false
 	enemy.change_state(Enums.EnemyState.ADVANCE)
@@ -538,6 +533,278 @@ func test_bench() -> void:
 	bench.show_entry(0)
 	bench.auto = false
 	check(true, "Every fight of the bench ran and was cleared")
+
+
+func test_elite_bench() -> void:
+	bench.elite = true
+	bench.auto = true
+	for i in bench.ROSTER.size():
+		bench.show_entry(i)
+		await _seconds(9.0)
+	bench.elite = false
+	bench.auto = false
+	bench.show_entry(0)
+	check(true, "The elite fights of the bench ran and were cleared")
+
+
+func test_elite_spider() -> void:
+	await _field(Vector3(-12, 0, 0))
+	var lone := _put("cinder_spider", Vector3(0, 0, 0), true)
+	check(await _until(func() -> bool: return _with_script(Web).size() == 1, 2.0), "A lone elite spider spins a web under it")
+	var before: int = hero.health.hp
+	hero.global_position = lone.global_position + Vector3(0, 0, 1.0)
+	await _seconds(0.3)
+	check(hero.health.hp == before, "It is dull while it is spun")
+	await _seconds(0.8)
+	lone.set_physics_process(false)
+	await _hold_at(lone.global_position + Vector3(0, 0, 1.2), 0.8)
+	check(hero.health.hp < before, "Then it burns the commander on it")
+	await _hold_at(lone.global_position + Vector3(0, 0, 3.0), 0.2)
+	before = hero.health.hp
+	await _hold_at(lone.global_position + Vector3(0, 0, 3.0), 0.8)
+	check(hero.health.hp == before, "Off it, nothing burns")
+	hero.global_position = Vector3(-12, 0, 0)
+	lone.set_physics_process(true)
+	var other := _put("cinder_spider", lone.global_position + Vector3(0, 0, 4.5))
+	check(await _until(func() -> bool: return lone.mate == other, 2.0), "It pairs up with an ordinary one")
+	await _frames(3)
+	var webs := _with_script(Web)
+	check(webs.size() == 1 and webs[0].to != null and webs[0].from == lone and _with_script(Thread_).is_empty(),
+			"One web hangs between them in place of the small one and of the thread")
+	await _seconds(1.2)
+	for one in [lone, other]:
+		one.set_physics_process(false)
+	before = hero.health.hp
+	# Beside the straight line between the two, where a plain thread would not reach.
+	var way: Vector3 = (other.global_position - lone.global_position).normalized()
+	await _hold_at((lone.global_position + other.global_position) * 0.5 + way.cross(Vector3.UP) * 1.2, 0.8)
+	check(hero.health.hp < before, "It burns over its whole width")
+	for one in [lone, other]:
+		one.set_physics_process(true)
+	_hit(other, 9999)
+	check(await _until(func() -> bool:
+		var left := _with_script(Web)
+		return left.size() == 1 and left[0].to == null, 3.0), "Its mate dead, it spins the small one again")
+	_hit(lone, 9999)
+	check(await _until(func() -> bool: return _with_script(Web).is_empty(), 1.0), "Dead, its web goes with it")
+
+
+func test_elite_slime() -> void:
+	await _field(Vector3(-12, 0, 0))
+	var big := _put("fire_slime", Vector3(2, 0, 0), true)
+	var small := _put("fire_slime", Vector3(4, 0, 0))
+	check(small._is_diver(big) and not big._is_diver(small), "An elite slime swallows, whoever came first")
+	small.free()
+	_hit(big, 99999)
+	await _frames(3)
+	var left := _living("fire_slime")
+	check(left.size() == 2 and left.all(func(one: Enemy) -> bool:
+		return not one.is_elite and one.health.hp == one.data.base_hp and one.reward_scale == Vector4.ZERO),
+			"Dead, it leaves two ordinary ones that pay nothing")
+	for one: Enemy in left:
+		_hit(one, 99999)
+	await _frames(3)
+	check(_living("fire_slime").is_empty(), "And those leave none")
+
+
+func test_elite_beetle() -> void:
+	await _field(Vector3(-6, 0, 9))
+	var beetle := _put("cinder_beetle", Vector3(8, 0, 0), true)
+	check(await _until(func() -> bool: return beetle.ball != null and beetle.skill == &"", 6.0), "The elite beetle rolls a ball up")
+	check(beetle.ball != null and is_equal_approx(beetle.ball.scale.x, beetle.scale.x), "It is as much bigger as the beetle")
+	check(await _until(func() -> bool: return _with_script(Pool).size() >= 2, 4.0), "It leaves burning ground behind")
+	var ball: Enemy = beetle.ball
+	var victim := _put("magma_crab", ball.global_position + Vector3(3, 0, 0))
+	victim.set_physics_process(false)
+	hero.global_position = ball.global_position + Vector3(-2.2, 0, 0)
+	_hit(ball, 10)
+	check(await _until(func() -> bool: return victim.health.hp < victim.health.max_hp, 1.5), "Struck, it still bowls over demons")
+
+
+func test_elite_spore() -> void:
+	await _field()
+	var spore := _put("spore_fiend", Vector3(1, 0, 0), true)
+	await _until(func() -> bool: return spore.skill == &"spit" and not spore._warnings.is_empty(), 8.0)
+	var way: Vector3 = (spore._target - spore.global_position).normalized()
+	var next: Vector3 = spore._target + way * spore.BOUNCE
+	# Straight back from the first splash is where the gob goes on to.
+	hero.global_position = Vector3(next.x, hero.global_position.y, next.z)
+	await _seconds(0.7)
+	check(hero.silenced_left <= 0.0, "The first splash misses one who has backed off")
+	check(await _until(func() -> bool: return hero.silenced_left > 0.0, 1.2), "The bounce catches it there")
+
+
+func test_elite_crab() -> void:
+	await _field()
+	var crab := _put("magma_crab", Vector3(0, 0, 0), true)
+	check(await _until(func() -> bool: return crab.skill == &"hold", 10.0), "The elite crab grabs the commander")
+	var held: Vector3 = hero.global_position
+	hero.health.hp = hero.health.max_hp
+	await _until(func() -> bool:
+		hero.health.hp = hero.health.max_hp
+		return crab.skill != &"hold", 6.0)
+	check(await _until(func() -> bool: return _with_script(Pool).size() == 1, 2.0), "Held to the end, it is thrown onto burning ground")
+	check(hero.global_position.distance_to(held) > 2.5, "Metres away (%.1f)" % hero.global_position.distance_to(held))
+
+
+func test_elite_ember() -> void:
+	await _field()
+	var golem := _put("ember_golem", Vector3(2, 0, 0), true)
+	check(await _until(func() -> bool: return golem.skill == &"handless", 8.0), "The elite golem throws its fists")
+	var fists := _with_script(Fist)
+	check(await _until(func() -> bool: return fists.all(func(fist: Node) -> bool: return fist._marked), 2.0),
+			"They dig in and mark the ground")
+	await _hold_at(fists[0]._floor_under(), 0.5)
+	hero.health.max_hp = 1000
+	hero.health.hp = 1000
+	var blow: int = roundi(golem.hit_damage() * Fist.BLAST_MULT)
+	await _hold_at(fists[0]._floor_under(), 0.55)
+	var cost: int = 1000 - hero.health.hp
+	check(cost > 0 and cost < blow * 2, "Standing where the two blasts meet, one of them hits (%d of %d)" % [cost, blow])
+	hero.health.max_hp = 100
+	hero.health.hp = 100
+	check(await _until(func() -> bool: return golem.skill == &"catch", 3.0), "Then they come back")
+
+
+func test_elite_crimson() -> void:
+	await _field()
+	var crimson := _put("crimson_elemental", Vector3(2, 0, 0), true)
+	crimson.apply_commander_taunt(hero, 60.0)
+	var slams := [0, false]
+	var count := func() -> bool:
+		if crimson._struck and not slams[1]:
+			slams[0] += 1
+		slams[1] = crimson._struck
+		hero.health.hp = hero.health.max_hp
+		return slams[0] > 0 and crimson.skill == &""
+	check(await _until(count, 8.0) and slams[0] == 1, "Hungry, it slams once")
+	crimson.fed = 3
+	crimson.skill_cooldown = 0.0
+	slams[0] = 0
+	check(await _until(count, 8.0) and slams[0] == 2, "Fed, it slams twice in a row (%d)" % slams[0])
+
+
+func test_elite_flame() -> void:
+	await _field(Vector3(-12, 0, 0))
+	var allies: Array[Enemy] = []
+	for i in 4:
+		var one := _put("cinder_beetle", Vector3(1, 0, -3 + 2 * i))
+		one.skill_cooldown = 60.0
+		allies.append(one)
+	var flame := _put("flame_elemental", Vector3(5, 0, 0), true)
+	var lit := func() -> int:
+		return allies.filter(func(one: Enemy) -> bool: return one.has_node(^"FireBuff")).size()
+	check(await _until(func() -> bool: return lit.call() == 3, 8.0), "The elite lights three at once")
+	_hit(flame, 99999)
+	check(await _until(func() -> bool: return lit.call() == 0, 1.0), "Dead, their fires go out")
+	check(is_equal_approx(allies[0].speed_multiplier, 1.0), "And they are as they were")
+
+
+func test_elite_furnace() -> void:
+	await _field()
+	var golem := _put("fire_golem", Vector3(4, 0, 0), true)
+	await _until(func() -> bool: return golem.skill == &"slam" and golem._branches.size() == 2, 8.0)
+	check(golem._branches.size() == 2, "The elite golem's crack is to fork")
+	var branch: Array = golem._branches[0]
+	var spot: Vector3 = golem._fork() + branch[0] * minf(3.0, branch[1] - 0.5)
+	await _hold_at(spot, 0.2)
+	hero.health.hp = hero.health.max_hp
+	check(await _until(func() -> bool: return _with_script(Fissure).size() == 3, 2.0), "Three cracks open")
+	await _hold_at(spot, 0.5)
+	check(hero.health.hp < hero.health.max_hp, "A side one hurts too")
+	await _seconds(1.6)
+	check(golem.skill == &"wedged", "Its fists stay in longer than an ordinary one's")
+
+
+func test_elite_lava() -> void:
+	await _field()
+	var lava := _put("lava_elemental", Vector3(0, 0, 0), true)
+	check(await _until(func() -> bool: return lava.arena != null, 16.0), "The elite champion raises its ring")
+	var arena: Node3D = lava.arena
+	var seen := {}
+	await _until(func() -> bool:
+		hero.health.hp = hero.health.max_hp
+		seen[lava.skill] = true
+		if is_instance_valid(arena) and arena.radius < 4.6:
+			seen["closed"] = true
+		return seen.has("closed") and seen.has(&"finish"), 14.0)
+	check(seen.has("closed"), "The ring closes in")
+	check(seen.has(&"finish"), "A fourth blow follows the three")
+	_hit(lava, 99999)
+	await _seconds(0.8)
+	check(not is_instance_valid(arena), "Dead, its ring is gone")
+
+
+func test_elite_basalt() -> void:
+	await _field(Vector3(-12, 0, 0))
+	var golem := _put("basalt_golem", Vector3(2, 0, 0), true)
+	await _frames(5)
+	golem.crack()
+	await _hold_at(golem.global_position + Vector3(sin(golem.rotation.y), 0, cos(golem.rotation.y)) * golem.SHARDS_AT, 0.4)
+	hero.health.hp = hero.health.max_hp
+	await _hold_at(golem.global_position + Vector3(sin(golem.rotation.y), 0, cos(golem.rotation.y)) * golem.SHARDS_AT, 0.6)
+	check(_with_script(Pool).size() == golem.SHARDS, "Split, its hide lands burning all round (%d)" % _with_script(Pool).size())
+	check(hero.health.hp < hero.health.max_hp, "And hits whoever is under it")
+
+
+func _hold_at(at: Vector3, seconds: float) -> void:
+	for i in ceili(seconds * Engine.physics_ticks_per_second):
+		hero.global_position = Vector3(at.x, hero.global_position.y, at.z)
+		await _frames(1)
+
+
+func test_elite_wasp() -> void:
+	await _field()
+	var plain := _put("ember_wasp", Vector3(2, 0, 0))
+	var before: int = hero.health.hp
+	check(await _until(func() -> bool: return hero.health.hp < before, 12.0) and not hero.has_node(^"WaspVenom"),
+			"An ordinary wasp's dive leaves no venom")
+	plain.queue_free()
+	await _field()
+	var wasp := _put("ember_wasp", Vector3(2, 0, 0), true)
+	check(await _until(func() -> bool: return hero.has_node(^"WaspVenom"), 12.0), "An elite wasp's dive poisons")
+	# Someone left on the field, or the bench starts the fight over.
+	_put("basalt_golem", Vector3(16, 0, 8)).set_physics_process(false)
+	wasp.free()
+	hero.health.hp = hero.health.max_hp
+	var drops := [0, hero.health.hp]
+	var ran := await _until(func() -> bool:
+		if hero.health.hp < drops[1]:
+			drops[0] += 1
+		drops[1] = hero.health.hp
+		return not hero.has_node(^"WaspVenom"), 7.0)
+	check(ran and drops[0] == 5, "It bites five times, the wasp gone, and wears off (%d)" % drops[0])
+
+
+func test_elite_wolf() -> void:
+	await _field()
+	var slime := _put("fire_slime", Vector3(0, 0, 0))
+	slime.apply_commander_taunt(hero, 30.0)
+	var wolf := _put("ash_wolf", Vector3(6, 0, 0), true)
+	check(await _until(func() -> bool: return wolf.skill == &"circle", 8.0), "The elite wolf howls")
+	check(not slime.taunted_by_player and slime._answering, "A taunted demon breaks off")
+	slime.apply_commander_taunt(hero, 30.0)
+	check(not slime.taunted_by_player, "And Battle Cry does not take it straight back")
+	var spot: Vector3 = slime._called_to
+	var apart: float = slime.flat_distance(spot)
+	await _seconds(0.8)
+	check(slime.flat_distance(spot) < apart - 1.0 or not slime._answering, "It comes to where the wolf howled")
+	var called: Array = _living("ash_wolf").filter(func(node: Node) -> bool: return node != wolf and not node.shade)
+	check(called.size() == 2 and called.all(func(node: Enemy) -> bool:
+		return not node.is_elite and node.health.max_hp == node.data.base_hp and node.reward_scale == Vector4.ZERO),
+			"Two ordinary wolves join it")
+	check(_living("ash_wolf").all(func(node: Node) -> bool: return node.maker != wolf), "It makes no shade of its own")
+	await _seconds(4.0)
+	slime.apply_commander_taunt(hero, 30.0)
+	check(slime.taunted_by_player, "The call over, a taunt works again")
+	wolf.cancel_skill(0.0)
+	var howls := [0]
+	await _until(func() -> bool:
+		if wolf.skill == &"howl":
+			howls[0] = 1
+		return howls[0] == 1 and wolf.skill == &"circle", 8.0)
+	called = _living("ash_wolf").filter(func(node: Node) -> bool: return node != wolf and not node.shade)
+	check(howls[0] == 1 and called.size() == 2, "A second howl calls no more while the two live")
 
 
 func test_sounds() -> void:
