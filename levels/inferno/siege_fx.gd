@@ -4,21 +4,14 @@ extends RefCounted
 
 const InfernoFx := preload("res://levels/inferno/enemies/inferno_fx.gd")
 
+## The flake of each size and colour, built once and shared.
+static var _flakes: Dictionary[Array, QuadMesh] = {}
+
 ## Flakes thrown from at, gone after life seconds. parent must be in the tree.
 static func burst(parent: Node, at: Vector3, colour: Color, count: int, speed: float, size := 0.14,
 		life := 0.8, fall := 9.0) -> void:
 	var particles := CPUParticles3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.billboard_keep_scale = true
-	material.albedo_color = colour
-	material.albedo_texture = InfernoFx.dot()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	quad.material = material
-	particles.mesh = quad
+	particles.mesh = flake(colour, size)
 	particles.amount = count
 	particles.lifetime = life
 	particles.one_shot = true
@@ -28,14 +21,29 @@ static func burst(parent: Node, at: Vector3, colour: Color, count: int, speed: f
 	particles.initial_velocity_min = speed * 0.4
 	particles.initial_velocity_max = speed
 	particles.gravity = Vector3.DOWN * fall
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0.0, 1.0))
-	shrink.add_point(Vector2(1.0, 0.0))
-	particles.scale_amount_curve = shrink
+	particles.scale_amount_curve = InfernoFx.shrink_curve()
 	parent.add_child(particles)
 	particles.global_position = at
 	particles.finished.connect(particles.queue_free)
 	particles.emitting = true
+
+
+## A particle's mesh: a round flake of colour, size across. Shared, so it is not to be changed.
+static func flake(colour: Color, size: float) -> QuadMesh:
+	var key := [colour, size]
+	if not _flakes.has(key):
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * size
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		material.billboard_keep_scale = true
+		material.albedo_color = colour
+		material.albedo_texture = InfernoFx.dot()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		quad.material = material
+		_flakes[key] = quad
+	return _flakes[key]
 
 
 ## Every mesh under root flies off on its own, tumbles to the ground and shrinks to nothing.

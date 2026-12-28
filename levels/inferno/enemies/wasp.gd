@@ -21,11 +21,16 @@ var _way := Vector3.FORWARD
 var _length := 6.0
 var _hit := false
 var _turn := 1.0
+## What the dive sheds behind it.
+var _trail: CPUParticles3D
 
 
 func _ready() -> void:
 	super()
 	_turn = 1.0 if randf() < 0.5 else -1.0
+	_trail = Fx.spark_trail(2, 1.0, Fx.GOLD, 0.3)
+	_trail.position.y = 0.7
+	add_child(_trail)
 
 
 func _hold_ground(_delta: float) -> bool:
@@ -80,11 +85,12 @@ func _tick_skill(delta: float) -> void:
 				return
 			velocity = _way * (_length / DIVE)
 			set_model_height(lerpf(0.5, -0.1, skill_time / DIVE))
-			Fx.embers(holder(), global_position + Vector3.UP * 0.7, 2, 1.0, Fx.GOLD, 0.3)
+			_trail.emitting = true
 			if not _hit:
 				_hit = strike_hero(global_position + _way * 0.4, 1.2, DIVE_MULT, 1.5)
 			if skill_time >= DIVE:
 				velocity = Vector3.ZERO
+				_trail.emitting = false
 				skill = &"rise"
 				skill_time = 0.0
 				play_timed(&"walk")
@@ -124,6 +130,7 @@ func _hit_solid() -> bool:
 func _stick() -> void:
 	skill = &"stuck"
 	skill_time = 0.0
+	_trail.emitting = false
 	velocity = Vector3.ZERO
 	_warnings.clear()
 	set_model_height(0.0)
@@ -146,3 +153,4 @@ func get_untyped_resist() -> float:
 
 func _on_skill_cancelled() -> void:
 	set_model_height(0.0)
+	_trail.emitting = false

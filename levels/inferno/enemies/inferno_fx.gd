@@ -15,6 +15,10 @@ const SMOKE := Color(0.2, 0.16, 0.15)
 const ASH := Color(0.45, 0.4, 0.38)
 
 static var _ember: StandardMaterial3D
+# What the sparks are drawn with, built once and shared: a fight throws them many times a second.
+static var _quads: Dictionary[float, QuadMesh] = {}
+static var _ramps: Dictionary[Color, Gradient] = {}
+static var _shrink: Curve
 static var _rock: ArrayMesh
 static var _stone: StandardMaterial3D
 
@@ -51,6 +55,20 @@ static func embers(holder: Node, at: Vector3, count: int, speed: float, color :=
 	sparks.global_position = at
 	sparks.emitting = true
 	Cave._free_after(sparks, life + 0.2)
+
+
+## Sparks shed by something on the move for as long as the node emits: the look of embers() called with
+## per_tick sparks every physics tick, from one node in place of one a tick. The caller adds it, switched off.
+static func spark_trail(per_tick: int, speed: float, color := FIRE, life := 0.7) -> CPUParticles3D:
+	var sparks := _sparks(roundi(per_tick * Engine.physics_ticks_per_second * life), life, 0.13, color)
+	sparks.emitting = false
+	sparks.local_coords = false
+	sparks.direction = Vector3.UP
+	sparks.spread = 80.0
+	sparks.initial_velocity_min = speed * 0.4
+	sparks.initial_velocity_max = speed
+	sparks.gravity = Vector3.DOWN * 8.0
+	return sparks
 
 
 ## Embers rising for as long as the node lives; the caller adds and frees it.
@@ -199,6 +217,34 @@ static func dot() -> Texture2D:
 	return Cave._puff_material().albedo_texture
 
 
+## Full size at birth, nothing at death.
+static func shrink_curve() -> Curve:
+	if _shrink == null:
+		_shrink = Curve.new()
+		_shrink.add_point(Vector2(0.0, 1.0))
+		_shrink.add_point(Vector2(1.0, 0.0))
+	return _shrink
+
+
+static func _quad(size: float) -> QuadMesh:
+	if not _quads.has(size):
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * size * 1.5
+		quad.material = _ember
+		_quads[size] = quad
+	return _quads[size]
+
+
+static func _ramp(color: Color) -> Gradient:
+	if not _ramps.has(color):
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		ramp.colors = PackedColorArray([GOLD, color, Color(RED, 0.0)])
+		_ramps[color] = ramp
+	return _ramps[color]
+
+
+## A spark emitter. Its mesh, curve and ramp are shared: give it others, never change these in place.
 static func _sparks(amount: int, life: float, size: float, color: Color) -> CPUParticles3D:
 	if _ember == null:
 		_ember = StandardMaterial3D.new()
@@ -212,17 +258,8 @@ static func _sparks(amount: int, life: float, size: float, color: Color) -> CPUP
 	var sparks := CPUParticles3D.new()
 	sparks.amount = amount
 	sparks.lifetime = life
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size * 1.5
-	quad.material = _ember
-	sparks.mesh = quad
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0.0, 1.0))
-	shrink.add_point(Vector2(1.0, 0.0))
-	sparks.scale_amount_curve = shrink
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	ramp.colors = PackedColorArray([GOLD, color, Color(RED, 0.0)])
-	sparks.color_ramp = ramp
+	sparks.mesh = _quad(size)
+	sparks.scale_amount_curve = shrink_curve()
+	sparks.color_ramp = _ramp(color)
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return sparks
