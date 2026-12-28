@@ -9,8 +9,16 @@ static var _pages := 0
 ## Call from the page's _ready. It counts until the page leaves the tree.
 static func add(page: Node) -> void:
 	var viewport := page.get_viewport()
+	cover(viewport)
+	page.tree_exiting.connect(uncover.bind(viewport), CONNECT_ONE_SHOT)
+
+
+## For what hides the screen only part of the time. Each call needs its own uncover.
+static func cover(viewport: Viewport) -> void:
 	_pages += 1
 	viewport.disable_3d = true
-	page.tree_exiting.connect(func() -> void:
-		_pages -= 1
-		viewport.disable_3d = _pages > 0, CONNECT_ONE_SHOT)
+
+
+static func uncover(viewport: Viewport) -> void:
+	_pages -= 1
+	viewport.disable_3d = _pages > 0

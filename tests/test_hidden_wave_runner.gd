@@ -172,6 +172,7 @@ func test_h6_real_win() -> void:
 	assert_true(_rs.victory_reached, "H6 the win is recorded")
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm._upcoming_wave() == GameConfig.victory_wave + 1,
 			"H6 then PREP before the first endless wave")
+	assert_true(not _wm._waiting_victory_continue and _wm._can_call_next_wave(), "H6 with no second panel to wait for")
 	await _teardown()
 
 
