@@ -15,7 +15,7 @@ for (const name of ['createShader', 'shaderSource', 'compileShader', 'getShaderP
 	'detachShader', 'deleteShader', 'createProgram', 'linkProgram', 'deleteProgram', 'getProgramParameter', 'getProgramInfoLog', 'getUniformLocation',
 	'getUniformBlockIndex', 'uniformBlockBinding', 'useProgram', 'getParameter', 'uniform1i', 'uniform4fv', 'uniformMatrix4fv', 'drawArrays', 'drawElements',
 	'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'beginTransformFeedback', 'endTransformFeedback', 'validateProgram',
-	'viewport', 'colorMask']) {
+	'viewport', 'colorMask', 'depthMask', 'enable', 'disable']) {
 	WebGL2RenderingContext.prototype[name] = function (...args) {
 		calls.push([name, ...args]);
 		return returns[name] ? returns[name](...args) : undefined;
@@ -104,7 +104,9 @@ const makeOf = (source) => {
 	many.linkProgram(made);
 	return made;
 };
-const SCENE = 'uniform highp mat4 world_transform;', STEP = 'mat4 emission_transform;';
+// As in Godot, every 3D shader asks whether it draws a shadow, and only the ones that do have it defined.
+const SCENE = '#if defined(RENDER_SHADOWS)\n#endif\nuniform highp mat4 world_transform;', STEP = 'mat4 emission_transform;';
+const SHADOW = '#define RENDER_SHADOWS\n' + SCENE;
 const drawWith = (made) => { many.useProgram(made); calls.length = 0; many.drawArrays(4, 0, 3); return count('drawArrays'); };
 check(globalThis.godotShadersPending === 0 && globalThis.godotShadersHiddenViews === true, 'the game is told that programs compile at once');
 globalThis.godotShadersBackground = true;
@@ -114,13 +116,21 @@ check(globalThis.godotShadersPending === 1 && count('linkProgram') === 1 && draw
 ready.add(scene);
 check(globalThis.godotShadersPending === 0 && drawWith(scene) === 1 && count('linkProgram') === 0, 'once ready it draws without compiling again');
 check(drawWith(makeOf('the sky, drawn once')) === 1, 'what may be drawn a single time is never left out');
-many.useProgram(makeOf(STEP));
-calls.length = 0;
-many.beginTransformFeedback(0);
-many.drawArrays(0, 0, 3);
-many.endTransformFeedback();
-check(calls.length === 0, 'a particle step is left out whole');
+const particles = makeOf(STEP);
+const step = () => {
+	many.useProgram(particles);
+	calls.length = 0;
+	many.beginTransformFeedback(0);
+	many.drawArrays(0, 0, 3);
+	many.endTransformFeedback();
+	return calls.length;
+};
+check(step() === 0, 'a particle step is left out whole');
+check(globalThis.godotShadersPending === 1 && step() === 0, 'and still is while its program compiles');
+ready.add(particles);
+check(globalThis.godotShadersPending === 0 && step() > 0 && count('linkProgram') === 0, 'once ready the particles move');
 many.useProgram(makeOf('skeleton_texture'));
+calls.length = 0;
 many.beginTransformFeedback(0);
 many.drawArrays(0, 0, 3);
 many.endTransformFeedback();
@@ -138,12 +148,46 @@ check(drawWith(makeOf(SCENE)) === 1, 'in the menu, what the player sees compiles
 many.viewport(0, 0, 46, 44);
 check(drawWith(makeOf(SCENE)) === 0, 'and what the hidden view draws is left out, at a lower 3D resolution too');
 many.viewport(0, 0, 1600, 900);
+many.colorMask(false, false, false, false);
+check(drawWith(makeOf(SHADOW)) === 0, 'so is a shadow');
+check(drawWith(makeOf(SCENE)) === 1, 'but not the depth of a solid thing, drawn ahead of its colour');
+many.colorMask(true, true, true, true);
 many.useProgram(makeOf(STEP));
 calls.length = 0;
 many.beginTransformFeedback(0);
 check(count('beginTransformFeedback') === 1, 'particles in the menu are never left out');
+globalThis.godotShadersBackground = true;
+const label = makeOf('canvas_data');
+drawWith(label);
+globalThis.godotShadersPending;
+globalThis.godotShadersBackground = 3;
+check(globalThis.godotShadersEffects === true && drawWith(makeOf(SCENE)) === 1, 'in a fight a solid thing is always drawn');
+many.enable(3042);
+check(drawWith(makeOf(SCENE)) === 1, 'and so is one that blends but hides what is behind it');
+many.depthMask(false);
+const effect = makeOf(SCENE);
+check(drawWith(effect) === 0, 'an effect whose program is not ready is left out');
+globalThis.godotShadersPending;
+ready.add(effect);
+globalThis.godotShadersPending;
+check(drawWith(effect) === 1 && count('linkProgram') === 0, 'and drawn once it is');
+check(drawWith(makeOf('canvas_data')) === 1, 'the interface is always drawn');
+check(drawWith(label) === 1, 'also when its program began to compile behind the loading screen');
+many.useProgram(makeOf(STEP));
+calls.length = 0;
+many.beginTransformFeedback(0);
+check(count('beginTransformFeedback') === 1, 'particles in a fight are never left out');
+many.disable(3042);
+many.depthMask(true);
+many.colorMask(false, false, false, false);
+check(drawWith(makeOf(SHADOW)) === 0, 'a shadow is left out');
+check(drawWith(makeOf(SCENE)) === 1, 'the depth of a solid thing, drawn ahead of its colour, is not');
+many.colorMask(true, true, true, true);
+many.viewport(0, 0, 61, 59);
+check(drawWith(makeOf(SCENE)) === 0, 'and so is what a hidden view draws during the fight');
+many.viewport(0, 0, 1600, 900);
 globalThis.godotShadersBackground = false;
-check(drawWith(makeOf(SCENE)) === 1, 'in a fight every draw is made');
+check(drawWith(makeOf(SCENE)) === 1, 'when nothing asks for it every draw is made');
 
 globalThis.location.search = '?lazy_shaders=0';
 const plain = new WebGL2RenderingContext();

@@ -89,6 +89,10 @@ var _results: Array[Dictionary] = []
 var _entries: Array[Dictionary] = []
 var _best_tier := 0
 var _cards: Array[ChestResultCard] = []
+## Cards built while the chest still shakes (_build_cards), not in the tree yet.
+var _spare_cards: Array[ChestResultCard] = []
+## What the list of cards shows now (the hash of the owned cards), so it is only filled again once they change.
+var _tiles_of := -1
 ## The amount the last opening asked for (OPEN_ALL: all), for the button that opens as many again.
 var _amount := 1
 ## Skip was pressed (or motion is reduced): the cards come face up at once.
@@ -160,6 +164,8 @@ func _ready() -> void:
 	_reveal.gui_input.connect(_on_reveal_input)
 	_cards_area.get_v_scroll_bar().theme_type_variation = &"ChestScrollBar"
 	if room != null:
+		# With its model already in, so none is swapped in the frame it was tinted in (see ChestWarmup).
+		_stage.setup(ChestData.load_chest(selected))
 		_stage.attach(room.chest_anchor(), room.view_camera())
 		_portal = ChestPortal.new()
 		room.chest_anchor().add_child(_portal)
@@ -192,6 +198,12 @@ func _ready() -> void:
 		_set_post()
 		_follow_post()
 	_drop_chest.call_deferred()
+
+
+func _exit_tree() -> void:
+	for card in _spare_cards:
+		card.free()
+	_spare_cards.clear()
 
 
 func _process(_delta: float) -> void:
@@ -506,20 +518,25 @@ func _refresh_pick() -> void:
 
 ## The cards that can come: the ones the account owns first, then the others, each part from the low tier up.
 func _fill_tiles(meta: Dictionary) -> void:
-	for child in _tiles.get_children():
-		_tiles.remove_child(child)
-		child.queue_free()
+	var owned_now := hash(meta.get("cards", {}))
+	if owned_now == _tiles_of:
+		return
+	_tiles_of = owned_now
 	var order := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
 	var have := 0
+	var at := 0
 	for owned in [true, false]:
 		for tier in RewardConfig.Tier.size():
 			for card_id in order:
 				if SkillCard.tier_of(card_id) != tier or SkillCollection.is_owned(meta, card_id) != owned:
 					continue
-				var tile := ChestCardTile.new()
-				_tiles.add_child(tile)
-				tile.show_card(card_id, meta, _skills.get(SkillCard.skill_of(card_id)))
+				if at >= _tiles.get_child_count():
+					_tiles.add_child(ChestCardTile.new())
+				(_tiles.get_child(at) as ChestCardTile).show_card(card_id, meta, _skills.get(SkillCard.skill_of(card_id)))
+				at += 1
 				have += int(owned)
+	while _tiles.get_child_count() > at:
+		_tiles.get_child(at).free()
 	_owned.text = UiFormat.tr_fmt(&"chest.owned", {"n": have, "max": order.size()})
 
 
@@ -569,6 +586,7 @@ func _play_opening() -> void:
 	step = Step.CHEST
 	_refresh_reveal()
 	_stage.play_tier(_best_tier, true)
+	_build_cards(token)
 	if _at_once:
 		_stage.skip()
 	else:
@@ -576,6 +594,14 @@ func _play_opening() -> void:
 		if token != _token:
 			return
 	_show_cards()
+
+
+## Builds the cards that came while the chest still shakes, one a frame: two dozen at once held the page for a tenth of
+## a second just as the chest burst open.
+func _build_cards(token: int) -> void:
+	while token == _token and _spare_cards.size() < _entries.size():
+		_spare_cards.append(CARD_SCENE.instantiate() as ChestResultCard)
+		await get_tree().process_frame
 
 
 ## Lights fly from the chest and the cards in sight grow out of them face down; then they turn face up one
@@ -639,7 +665,7 @@ func _fill_cards() -> void:
 	var many := _entries.size() > LIST_FROM
 	var row: HBoxContainer = null
 	for i in _entries.size():
-		var card := CARD_SCENE.instantiate() as ChestResultCard
+		var card: ChestResultCard = CARD_SCENE.instantiate() if _spare_cards.is_empty() else _spare_cards.pop_back()
 		if i % ROW_CARDS == 0:
 			row = HBoxContainer.new()
 			row.alignment = BoxContainer.ALIGNMENT_BEGIN if many else BoxContainer.ALIGNMENT_CENTER

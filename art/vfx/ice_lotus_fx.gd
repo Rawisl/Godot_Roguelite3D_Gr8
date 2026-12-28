@@ -224,10 +224,9 @@ func _build_extras() -> void:
 func _start_hum() -> void:
 	if is_inside_tree() and get_tree().get_node_count_in_group(HUM_GROUP) > 0:
 		return
-	var stream := idle_sound.duplicate() as AudioStreamOggVorbis
+	var stream := WebAudio.looped(idle_sound)
 	if stream == null:
 		return
-	stream.loop = true
 	_idle = AudioStreamPlayer.new()
 	_idle.stream = stream
 	_idle.bus = &"SFX"
