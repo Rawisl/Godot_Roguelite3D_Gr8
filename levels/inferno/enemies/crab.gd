@@ -128,13 +128,15 @@ func _hurl(target: Node3D) -> void:
 	sfx(&"inf_crab_snap")
 	Fx.dust(holder(), global_position, 1.2, 12)
 	send_area_warning(&"inf_hurl", spot, POOL, POOL_AFTER)
-	var thrower: Node = self
+	# Weakly: the crab may be gone by the time the pool is due.
+	var from_crab: WeakRef = weakref(self)
 	var parent := holder()
 	var wait := parent.create_tween()
 	wait.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	wait.tween_interval(POOL_AFTER)
 	wait.tween_callback(func() -> void:
-		if is_instance_valid(thrower) and not thrower.is_dead:
+		var thrower: Node = from_crab.get_ref()
+		if thrower != null and not thrower.is_dead:
 			Fx.blast(parent, spot, POOL)
 			Pool.pour(parent, spot, POOL, POOL_BURNS, thrower))
 

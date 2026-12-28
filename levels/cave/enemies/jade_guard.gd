@@ -18,6 +18,7 @@ var _shell: MeshInstance3D
 var _ice_from := 0
 var _cracks := 0
 var _blast_warned := false
+var _leaving := false
 
 static var _guard_data_defaults: JadeGuardData
 
@@ -161,9 +162,16 @@ func break_guard(seconds: float) -> bool:
 	return false if is_in_ice() else super(seconds)
 
 
+## Taken off the map in its ice, its warning goes with it.
+func _exit_tree() -> void:
+	_leaving = true
+	super()
+	_leaving = false
+
+
 ## Nothing but its end cuts the ice short.
 func cancel_skill(cooldown: float = OPENING_DELAY) -> void:
-	if is_in_ice() and not is_dead:
+	if is_in_ice() and not is_dead and not _leaving:
 		return
 	super(cooldown)
 

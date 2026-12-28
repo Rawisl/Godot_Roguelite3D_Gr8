@@ -178,7 +178,8 @@ func _loose() -> void:
 	sfx(&"inf_flame_throw")
 	Fx.flash(holder(), from, Fx.GOLD, 1.0, 0.14)
 	EventBus.telegraph_started.emit(&"inf_orb", goal, BALL_RADIUS, BALL_FLIGHT)
-	var thrower: Node = self
+	# Weakly: the elemental may be gone by the time the ball lands.
+	var from_elemental: WeakRef = weakref(self)
 	var parent := holder()
 	var tween := ball.create_tween()
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -190,7 +191,8 @@ func _loose() -> void:
 		Fx.embers(parent, goal + Vector3.UP * 0.3, 14, 3.5, Fx.FIRE, 0.5)
 		EventBus.sfx_requested.emit(&"inf_orb_burst", goal, -1)
 		ball.queue_free()
-		if is_instance_valid(thrower) and not thrower.is_dead:
+		var thrower: Node = from_elemental.get_ref()
+		if thrower != null and not thrower.is_dead:
 			thrower.strike_hero(goal, BALL_RADIUS, BALL_MULT, 0.0))
 
 
@@ -304,17 +306,21 @@ func _throw_fire(lit: Node) -> void:
 	orb.target = lit
 	orb.seconds = FLIGHT
 	orb.color = Fx.GOLD
-	var thrower: Node = self
+	# Weakly: either of the two may be gone by the time the fire lands.
+	var from_elemental: WeakRef = weakref(self)
+	var on: WeakRef = weakref(lit)
 	orb.arrived.connect(func() -> void:
-		if is_instance_valid(lit) and not lit.is_dead and not lit.has_node(^"FireBuff"):
-			var elite: bool = is_instance_valid(thrower) and thrower.has_elite_skill()
+		var thrower: Node = from_elemental.get_ref()
+		var target: Node = on.get_ref()
+		if target != null and not target.is_dead and not target.has_node(^"FireBuff"):
+			var elite: bool = thrower != null and thrower.has_elite_skill()
 			# An elite's fire hangs on its life: one that lands after it fell does not take.
 			if elite and thrower.is_dead:
 				return
 			var buff := Buff.new()
 			buff.name = "FireBuff"
-			lit.add_child(buff)
+			target.add_child(buff)
 			if elite:
 				thrower._lit.append(buff)
-			EventBus.sfx_requested.emit(&"inf_flame_land", lit.global_position, -1))
+			EventBus.sfx_requested.emit(&"inf_flame_land", target.global_position, -1))
 	holder().add_child(orb)

@@ -98,7 +98,8 @@ func _lob(from: Vector3, goal: Vector3, flight: float, bounces: bool) -> void:
 	drips.local_coords = false
 	drips.gravity = Vector3.DOWN * 4.0
 	gob.add_child(drips)
-	var thrower: Node = self
+	# Weakly: the fiend may be gone by the time the gob lands.
+	var from_fiend: WeakRef = weakref(self)
 	var parent := holder()
 	var tween := gob.create_tween()
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -108,7 +109,8 @@ func _lob(from: Vector3, goal: Vector3, flight: float, bounces: bool) -> void:
 	tween.tween_callback(func() -> void:
 		_splash(parent, goal)
 		gob.queue_free()
-		if not is_instance_valid(thrower) or thrower.is_dead:
+		var thrower: Node = from_fiend.get_ref()
+		if thrower == null or thrower.is_dead:
 			return
 		if thrower.strike_hero(goal, SPLASH, SPLASH_MULT, 0.0):
 			Goo.cling(thrower.hero(), LOCKS)

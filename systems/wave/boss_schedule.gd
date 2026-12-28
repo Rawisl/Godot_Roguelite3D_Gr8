@@ -57,7 +57,7 @@ static func _draw(pool: Array[StringName], mode: GameModeData, wave: int) -> Str
 			stretch = maxi(stretch, from)
 	for i in pool.size():
 		var place := mode.boss_pool.find(pool[i])
-		if place < mode.boss_pool_from.size() and mode.boss_pool_from[place] == stretch:
+		if place >= 0 and place < mode.boss_pool_from.size() and mode.boss_pool_from[place] == stretch:
 			return pool.pop_at(i)
 	return pool.pop_front()
 
