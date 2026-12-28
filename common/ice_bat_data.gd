@@ -29,10 +29,9 @@ extends EnemyData
 @export var lured_speed: float = 1.3
 
 @export_group("Elite: scream")
-## Hanging on a tower it draws breath this long, then every tower this near is out for a while. Called or thrown
-## off its tower before that, it screams at nothing.
-@export var scream_delay: float = 0.5
-@export var scream_windup: float = 2.0
+## Under a tower, before it climbs, it draws breath this long and sends a wave of sound up at it: that tower and
+## those this near are out for a while. Stunned, shoved or called away before that, it screams at nothing.
+@export var scream_windup: float = 1.0
 @export var scream_radius: float = 6.0
 @export var scream_slow: float = 0.95
 @export var scream_seconds: float = 3.0

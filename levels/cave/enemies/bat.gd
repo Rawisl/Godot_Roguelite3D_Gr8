@@ -6,20 +6,24 @@ extends Enemy
 ## while, sooner and longer when no tower can shoot it. So it can always be killed. With no tower
 ## left it goes for the Fortress. Like the assassin, what towers cannot do the commander can: the
 ## taunt calls it on its way or off its tower, even late in the wave, and a skill's push or pull
-## carries it, off its tower too. An elite on its tower draws a long breath and screams: the towers round it go out for a
-## moment. Off its tower before that, it does not.
+## carries it, off its tower too. An elite under a tower draws breath and screams up at it before it climbs: the towers
+## round it go out for a moment. Knocked or called away before that, it does not.
 
 const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
-enum Flight { SEEK, CLIMB, PERCHED, SWOOP, REST, LURED }
+enum Flight { SEEK, CLIMB, PERCHED, SWOOP, REST, LURED, CRY }
 
 ## Where it hangs, above the tower's own origin, one to each side.
 const PERCH := Vector3(0.7, 2.0, 0.75)
 const SCREAM := &"bat_scream"
 const SCREAM_COLOR := Color(0.72, 0.4, 1.0)
 ## Seconds between the rings that close in on it as it draws breath.
-const BREATH_GAP := 0.35
+const BREATH_GAP := 0.25
+## Rings of the wave that goes up from it, the seconds between them and the seconds each takes.
+const WAVE_RINGS := 3
+const WAVE_GAP := 0.07
+const WAVE_SECONDS := 0.22
 const VEIL_COLOR := Color(0.45, 0.2, 0.75, 0.38)
 
 var flight := Flight.SEEK
@@ -35,13 +39,13 @@ var _bite_left := 0.0
 var _seek_left := 0.0
 var _hang_time := 0.0
 var _rest_left := 0.0
-## Seconds of the breath drawn for the scream, below 0 before it begins; one scream each time it hangs.
-var _breath := -1.0
+## Seconds of the breath drawn for the scream.
+var _breath := 0.0
 var _breath_ring := 0.0
-var _screamed := false
 var _rest_spot := Vector3.ZERO
 
 static var _veil_mesh: SphereMesh
+static var _wave_mesh: TorusMesh
 
 static var _bat_data_defaults: IceBatData
 
@@ -70,6 +74,9 @@ func _physics_process(delta: float) -> void:
 		_leave_spawn(delta)
 	_show_veil(is_veiled())
 	if current_state == Enums.EnemyState.STAGGER:
+		# Knocked about, the breath is gone: it flies on and climbs without a scream.
+		if flight == Flight.CRY:
+			flight = Flight.SEEK
 		_tick_pushed(delta)
 		return
 	if _nudge_timer > 0.0:
@@ -88,6 +95,8 @@ func _physics_process(delta: float) -> void:
 	match flight:
 		Flight.SEEK:
 			_fly(delta)
+		Flight.CRY:
+			_draw_breath(delta)
 		Flight.CLIMB:
 			_climb(delta)
 		Flight.PERCHED:
@@ -102,7 +111,7 @@ func _physics_process(delta: float) -> void:
 func is_veiled() -> bool:
 	if is_dead or is_ally or taunted_by_player or taunted_by_decoy:
 		return false
-	return flight == Flight.CLIMB or (flight == Flight.SEEK and not _at_wall)
+	return flight == Flight.CLIMB or flight == Flight.CRY or (flight == Flight.SEEK and not _at_wall)
 
 
 func is_hidden_from_towers() -> bool:
@@ -152,7 +161,7 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 	if is_dead or spawn_grace or knockback_immune:
 		return false
-	if flight == Flight.CLIMB or flight == Flight.PERCHED:
+	if flight == Flight.CRY or flight == Flight.CLIMB or flight == Flight.PERCHED:
 		_drop_off()
 	return super(offset, duration, pull)
 
@@ -256,20 +265,26 @@ func _fly(delta: float) -> void:
 	to.y = 0.0
 	var reach := _bat_data().under_tower if prey.is_in_group(&"tower") else _melee_reach() + 1.0
 	if to.length() <= reach:
-		if prey.is_in_group(&"tower"):
-			flight = Flight.CLIMB
-			_climb_time = 0.0
-			_climb_from = global_position
-			play_anim(&"Echo_Scream", 1.8 / _bat_data().climb_seconds)
-		else:
+		if not prey.is_in_group(&"tower"):
 			_at_wall = true
 			_bite(delta)
+		elif _may_scream():
+			_start_scream()
+		else:
+			_start_climb()
 		return
 	var step := to.normalized() * _move_speed()
 	global_position += step * delta
 	rotation.y = lerp_angle(rotation.y, atan2(step.x, step.z), 0.2)
 	if anim_player != null and anim_player.current_animation != &"Fly":
 		play_anim(&"Fly")
+
+
+func _start_climb() -> void:
+	flight = Flight.CLIMB
+	_climb_time = 0.0
+	_climb_from = global_position
+	play_anim(&"Echo_Scream", 1.8 / _bat_data().climb_seconds)
 
 
 func _climb(delta: float) -> void:
@@ -283,8 +298,6 @@ func _climb(delta: float) -> void:
 	if done >= 1.0:
 		flight = Flight.PERCHED
 		_hang_time = 0.0
-		_breath = -1.0
-		_screamed = false
 		_bite_left = 0.4
 		play_anim(&"Hover")
 
@@ -301,65 +314,90 @@ func _hang(delta: float) -> void:
 		var hanging := 1 + _riders(prey, true)
 		(prey as Tower).hold_fire_slow(StatusComponent.BAT_SLOW, _bat_data().slow_by_count[mini(hanging, _bat_data().slow_by_count.size()) - 1], 0.3)
 	_hang_time += delta
-	if _tick_scream(delta):
-		return
 	_bite(delta)
 	if _hang_time >= (_bat_data().hang_seconds if _can_be_shot() else _bat_data().unshot_hang_seconds):
 		_start_swoop()
 
 
 func is_drawing_breath() -> bool:
-	return flight == Flight.PERCHED and _breath >= 0.0
+	return flight == Flight.CRY
 
 
-## True while it draws breath for the scream: it does not bite then.
-func _tick_scream(delta: float) -> bool:
-	if _screamed or not _can_scream():
-		return false
-	if _breath < 0.0:
-		if _hang_time < _bat_data().scream_delay or not CaveEnemy.is_turn_free(SCREAM, _bat_data().scream_gap):
-			return false
-		CaveEnemy.take_turn(SCREAM)
-		_breath = 0.0
-		_breath_ring = 0.0
-		play_anim(&"Echo_Scream", 0.6)
+func _may_scream() -> bool:
+	return not is_ally and has_elite_skill() and CaveEnemy.is_turn_free(SCREAM, _bat_data().scream_gap)
+
+
+func _start_scream() -> void:
+	CaveEnemy.take_turn(SCREAM)
+	flight = Flight.CRY
+	_breath = 0.0
+	_breath_ring = 0.0
+	play_anim(&"Echo_Scream", 0.6)
+
+
+## Low under its tower, a ring round the towers it is about to put out.
+func _draw_breath(delta: float) -> void:
+	if not _can_prey_on(prey):
+		_let_go()
+		return
+	global_position.y = move_toward(global_position.y, _ground_height, 6.0 * delta)
+	_face_point(prey.global_position)
 	_breath += delta
 	_breath_ring -= delta
 	if _breath_ring <= 0.0:
 		_breath_ring = BREATH_GAP
 		var share := _breath / _bat_data().scream_windup
 		Fx.flash(get_parent(), global_position + Vector3.UP * 0.9, SCREAM_COLOR, 1.5 + 2.5 * share, BREATH_GAP)
-		Fx.ring(get_parent(), prey.global_position + Vector3.UP * 0.4, _bat_data().scream_radius,
+		Fx.ring(get_parent(), prey.global_position + Vector3.UP * 0.4, _scream_radius(),
 				Color(SCREAM_COLOR, 0.5 + 0.5 * share), BREATH_GAP * 1.6, 0.12)
 	if _breath < _bat_data().scream_windup:
-		return true
-	_breath = -1.0
-	_screamed = true
+		return
 	_scream()
-	return true
+	_start_climb()
 
 
-func _can_scream() -> bool:
-	if not is_elite or is_ally:
-		return false
-	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
-	return run_state == null or not run_state.is_tutorial
+func _scream_radius() -> float:
+	return _bat_data().scream_radius * CaveEnemy.elite_size_of(self)
 
 
 func _scream() -> void:
-	play_anim(&"Echo_Scream", 2.0)
 	var at := global_position + Vector3.UP * 0.5
-	for i in 3:
-		Fx.ring(get_parent(), at + Vector3.UP * 0.4 * i, _bat_data().scream_radius * (1.0 - 0.2 * i), SCREAM_COLOR, 0.5 + 0.12 * i, 0.3)
+	_send_wave(prey.global_position + Vector3.UP * PERCH.y)
 	Fx.flash(get_parent(), at, SCREAM_COLOR, 6.0, 0.35)
 	EventBus.screen_shake_requested.emit(0.2, &"cave_enemy")
 	_sound_attack(&"guard_break")
 	for node in get_tree().get_nodes_in_group(&"tower"):
 		var tower := node as Tower
-		if tower == null or flat_distance_to(tower.global_position) > _bat_data().scream_radius:
+		if tower == null or flat_distance_to(tower.global_position) > _scream_radius():
 			continue
 		if tower.apply_fire_slow(_bat_data().scream_slow, _bat_data().scream_seconds):
 			Fx.flash(get_parent(), tower.global_position + Vector3.UP * 1.5, SCREAM_COLOR, 3.0, 0.4)
+
+
+## Rings of sound that go up from it to top, widening.
+func _send_wave(top: Vector3) -> void:
+	if _wave_mesh == null:
+		_wave_mesh = TorusMesh.new()
+		_wave_mesh.inner_radius = 0.55
+		_wave_mesh.outer_radius = 0.72
+		_wave_mesh.rings = 24
+		_wave_mesh.ring_segments = 6
+	var material := Fx.glow_material(SCREAM_COLOR)
+	for i in WAVE_RINGS:
+		var ring := MeshInstance3D.new()
+		ring.mesh = _wave_mesh
+		ring.material_override = material
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.visible = false
+		get_parent().add_child(ring)
+		ring.global_position = global_position + Vector3.UP * 0.8
+		ring.scale = Vector3.ONE * 0.5
+		var tween := ring.create_tween()
+		tween.tween_interval(WAVE_GAP * i)
+		tween.tween_callback(ring.show)
+		tween.tween_property(ring, ^"global_position", top, WAVE_SECONDS)
+		tween.parallel().tween_property(ring, ^"scale", Vector3.ONE * 2.2, WAVE_SECONDS)
+		tween.tween_callback(ring.queue_free)
 
 
 ## True when a standing tower that hits flyers has this bat in range.
