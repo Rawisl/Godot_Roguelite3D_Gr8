@@ -636,6 +636,11 @@ func _clear_room() -> void:
 			_room_boss.state_changed.disconnect(_on_room_boss_state_changed)
 		_room_boss.queue_free()
 	_room_boss = null
+	# What the room boss raised or put down goes with it: nothing is left fighting off the map.
+	if is_inside_tree():
+		for unit in get_tree().get_nodes_in_group(&"enemy"):
+			if unit is Enemy and (unit as Enemy).in_hazard_room:
+				unit.queue_free()
 
 
 func _on_fortress_hp_changed(hp: int, _max_hp: int, delta: int) -> void:

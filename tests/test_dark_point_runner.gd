@@ -413,11 +413,9 @@ func test_clusters() -> void:
 	assert_true(boss_right, "the boss comes through a lane of its wave")
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
-	assert_true(not run.mode.has_hazard_trial, "the mode has no Hazard Trial")
-	_waves.run_seed = 4
-	for wave: int in [5, 10, 15, 20]:
-		_waves.hazard_trial.roll_event(wave)
-		assert_true(_waves.hazard_trial.event_wave == 0, "wave %d never pulls the fight into the Hazard room" % wave)
+	# The fall itself, with every boss of the map, is in test_dark_point_hazard_runner.
+	var room := get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
+	assert_true(run.mode.has_hazard_trial and room != null and room.theme == null, "the mode has the Hazard Trial, in the violet room")
 	var marker := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
 	var follows := true
 	for wave: int in [5, 10, 15, 20, 25]:

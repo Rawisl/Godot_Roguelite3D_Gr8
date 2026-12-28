@@ -11,6 +11,11 @@ const LEVEL_PATH := "res://levels/dark_point/dark_point_level.tscn"
 const NAV_PATH := "res://levels/dark_point/dark_point_navmesh.tres"
 const NAV_LARGE_PATH := "res://levels/dark_point/dark_point_navmesh_large.tres"
 
+## The Hazard Trial room, in the violet it was made in: far enough past the edge of the map that its sky hides all of it,
+## and turned as on the arena.
+const HAZARD_ROOM := preload("res://levels/corridor/hazard_room.tscn")
+const HAZARD_AT := Vector3(0.0, 0.0, 150.0)
+const HAZARD_TURN_DEG := -34.0
 ## Radius of the barrier; barrier.tscn has the same one.
 const HOME := 6.5
 ## Metres round the middle of the map that are always lit, the barrier and the ground about it.
@@ -191,6 +196,7 @@ func _ready() -> void:
 	_build_managers()
 	_build_darkness()
 	_build_sacrifice()
+	_build_hazard_room()
 	_own(_level)
 	add_child(_level)
 	for i in 3:
@@ -925,6 +931,15 @@ func _build_darkness() -> void:
 	rule.overlay = _add(rule, quad, "Overlay") as MeshInstance3D
 
 
+## The room of the Hazard Trial; its floor and walls join the navmesh bake by their nav_source group.
+func _build_hazard_room() -> void:
+	var room := _instance(HAZARD_ROOM) as HazardRoom
+	room.position = HAZARD_AT
+	room.rotation_degrees.y = HAZARD_TURN_DEG
+	room.sun = _level.get_node(^"DirectionalLight3D") as DirectionalLight3D
+	_add(_level, room, "HazardRoom")
+
+
 ## The sacrifice rules and the fixed altar.
 func _build_sacrifice() -> void:
 	var rules := DemonRules.new()
@@ -956,15 +971,16 @@ func _bake(region: NavigationRegion3D, path: String) -> void:
 	print("[build] %s: %d of %d polygons, %s" % [path, mesh.get_polygon_count(), before, error_string(saved)])
 
 
-## Drops everything not joined to the first lane's spawn zone: the tops of the rocks and the hollow
-## insides of the rocks and the barrier, where a unit pushed off the mesh could be put back.
+## Drops everything not joined to the first lane's spawn zone or to the Hazard Trial room: the tops of the rocks
+## and the hollow insides of the rocks and the barrier, where a unit pushed off the mesh could be put back.
 func _keep_reachable(mesh: NavigationMesh) -> void:
 	var points := mesh.get_vertices()
 	var polygons: Array[PackedInt32Array] = []
 	var by_edge: Dictionary[Vector2i, Array] = {}
-	var start := -1
-	var nearest := INF
-	var origin := _curves[0].get_point_position(0)
+	# One walkable polygon of each piece of ground that is played on.
+	var seeds: Array[Vector3] = [_curves[0].get_point_position(0), HAZARD_AT]
+	var starts: Array[int] = [-1, -1]
+	var nearest: Array[float] = [INF, INF]
 	for i in mesh.get_polygon_count():
 		var polygon := mesh.get_polygon(i)
 		polygons.append(polygon)
@@ -977,11 +993,15 @@ func _keep_reachable(mesh: NavigationMesh) -> void:
 			if not by_edge.has(edge):
 				by_edge[edge] = []
 			by_edge[edge].append(i)
-		if middle.y < 1.0 and middle.distance_to(origin) < nearest:
-			nearest = middle.distance_to(origin)
-			start = i
-	var kept: Dictionary[int, bool] = {start: true}
-	var queue: Array[int] = [start]
+		for s in seeds.size():
+			if middle.y < 1.0 and middle.distance_to(seeds[s]) < nearest[s]:
+				nearest[s] = middle.distance_to(seeds[s])
+				starts[s] = i
+	var kept: Dictionary[int, bool] = {}
+	var queue: Array[int] = []
+	for start in starts:
+		kept[start] = true
+		queue.append(start)
 	while not queue.is_empty():
 		var polygon := polygons[queue.pop_back()]
 		for k in polygon.size():
