@@ -2,7 +2,9 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Ember wasp. It circles the commander out of reach, lines up and dives. A dive that runs into
 ## something solid wedges the sting in it: it hangs there, taking half as much again, until it wrenches
 ## free. A dive that only misses flies on, so stand with a wall behind you and step aside late.
+## An elite's dive that lands leaves venom in the commander.
 
+const Venom := preload("res://levels/inferno/enemies/wasp_venom.gd")
 const ORBIT := 4.6
 const AIM := 0.9
 ## Seconds before the dive at which its line stops following.
@@ -100,6 +102,13 @@ func _tick_skill(delta: float) -> void:
 			set_model_height(lerpf(-0.2, 0.5, skill_time / PULL))
 			if skill_time >= PULL:
 				end_skill(3.2)
+
+
+func _strike_foe(foe: Node3D, centre: Vector3, radius: float, damage_mult: float, knockback: float) -> bool:
+	var landed := super(foe, centre, radius, damage_mult, knockback)
+	if landed and skill == &"dive" and has_elite_skill() and foe.is_in_group(&"commander"):
+		Venom.sting(foe, self)
+	return landed
 
 
 ## True once the dive has run into a wall, a rock, the fortress: anything that stands, not a body.

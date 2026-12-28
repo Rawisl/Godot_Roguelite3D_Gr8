@@ -3,6 +3,8 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## pounce one after another and stand panting where they land. Only the real one leaves burning paw
 ## prints, and only the commander can cut a shade down. A shade that is cut gathers itself again
 ## unless the other is cut within a few seconds: cut both and the real one is thrown off its feet.
+## An elite makes no shades. Its howl is a cry of its own: demons the commander has taunted break off and
+## come to it, and two ordinary wolves join it.
 
 const Blind := preload("res://levels/inferno/enemies/ash_blind.gd")
 const HOWL := 0.8
@@ -38,11 +40,19 @@ const BLINDS := 1.5
 const PRINT_EVERY := 0.85
 const HUNTING: Array[StringName] = [&"circle", &"crouch", &"leap", &"land"]
 
+## The elite's howl: metres it is heard over, wolves it keeps by it, and the most called ones on the map.
+const HEARD := 12.0
+const CALLS := 2
+const MOST_CALLED := 6
+const CALLED := &"called_wolf"
+
 ## One of the two made of ash, and the wolf that made it. Set before it starts its run.
 var shade := false
 var maker: Node
 
 var _pack: Array[Node] = []
+## The wolves this elite has called.
+var _called: Array[Node] = []
 var _angle := 0.0
 var _spin := 1.0
 var _pounce_at := FIRST
@@ -65,7 +75,7 @@ static var _paw_glow: StandardMaterial3D
 func _hold_ground(_delta: float) -> bool:
 	if shade or skill_cooldown > 0.0 or spawn_grace or is_in_spawn_zone:
 		return false
-	if not is_after_hero() or hero_within(10.0) == null:
+	if hero() == null or not (is_after_hero() and hero_within(10.0) != null) and not _hears_taunted():
 		return false
 	start_skill(&"howl")
 	face(hero().global_position)
@@ -92,7 +102,10 @@ func _tick_skill(delta: float) -> void:
 		&"howl":
 			face(prey.global_position)
 			if skill_time >= HOWL:
-				_split(prey)
+				if _calls():
+					_call_pack(prey)
+				else:
+					_split(prey)
 		&"circle":
 			var turn := _angle + _spin * TURN_RATE * skill_time
 			var to := prey.global_position + Vector3(cos(turn), 0.0, sin(turn)) * RING - global_position
@@ -191,6 +204,39 @@ func _split(prey: Node3D) -> void:
 	_run(base, spin, FIRST + order[0] * BETWEEN)
 	sfx(&"inf_wolf_split")
 	Fx.dust(holder(), global_position + Vector3.UP * 0.5, 1.8, 18, Fx.ASH)
+
+
+## An elite calls real wolves. One that fights for the commander has nobody to call.
+func _calls() -> bool:
+	return has_elite_skill() and not is_ally
+
+
+## True for an elite that has a demon to win back from the commander.
+func _hears_taunted() -> bool:
+	return _calls() and others_within(HEARD).any(func(other: Enemy) -> bool:
+		return other.taunted_by_player and other.has_method(&"answer_howl"))
+
+
+func _call_pack(prey: Node3D) -> void:
+	_hunted = 0.0
+	_window = 0.0
+	Fx.ring(holder(), global_position, HEARD, Fx.RED, 0.6, 0.07)
+	Fx.ring(holder(), global_position, HEARD * 0.5, Fx.GOLD, 0.45, 0.08)
+	EventBus.screen_shake_requested.emit(0.2, &"inferno_howl")
+	for other in others_within(HEARD):
+		if other.has_method(&"answer_howl") and other.answer_howl(global_position):
+			Fx.flash(holder(), other.global_position + Vector3.UP * 1.2, Fx.RED, 1.2)
+	_called = _called.filter(func(other: Variant) -> bool: return is_instance_valid(other) and not other.is_dead)
+	var side := Vector3(cos(rotation.y), 0.0, -sin(rotation.y))
+	for way: float in [1.0, -1.0]:
+		if _called.size() >= CALLS or get_tree().get_node_count_in_group(CALLED) >= MOST_CALLED:
+			break
+		var other := call_up(global_position + side * way * 1.8, 2.5 if way > 0.0 else 4.5)
+		other.add_to_group(CALLED)
+		_called.append(other)
+		sfx(&"inf_wolf_split", other.position)
+	var out := global_position - prey.global_position
+	_run(atan2(out.z, out.x), 1.0 if randf() < 0.5 else -1.0, FIRST)
 
 
 func _run(angle: float, spin: float, pounce_at: float) -> void:

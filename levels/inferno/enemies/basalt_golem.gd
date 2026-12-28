@@ -6,6 +6,7 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## battered at the hide, for when no thrower is left to use): the stone runs red hot and every blow
 ## counts. It is quicker, hooks twice, whirls its loose stones round itself and flings them, and leaves
 ## lava where it lands.
+## An elite's hide does not just crumble as it splits: it is thrown all round, and burns where it falls.
 
 const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 const MOLTEN := preload("res://contents/assets/characters/inferno_monsters/basalt_golem_molten.png")
@@ -40,6 +41,9 @@ const STORM_TICK := 0.45
 const STORM_MULT := 0.45
 const FLIGHT := 0.8
 const SPLASH := 1.3
+## The plates an elite sheds as it splits, and how far off they land.
+const SHARDS := 6
+const SHARDS_AT := 3.8
 
 const BROKEN_SPEED := 1.6
 const BROKEN_WINDUP := 0.55
@@ -108,6 +112,12 @@ func crack() -> void:
 	Fx.blast(holder(), global_position + Vector3.UP * 1.5, 2.2)
 	Fx.cracks(holder(), global_position, 3.0, 2.0)
 	EventBus.screen_shake_requested.emit(0.4, &"inferno_crack")
+	if has_elite_skill():
+		for i in SHARDS:
+			var turn := rotation.y + TAU * i / SHARDS
+			var spot := global_position + Vector3(sin(turn), 0.0, cos(turn)) * SHARDS_AT
+			send_area_warning(&"inf_shard", spot, SPLASH, FLIGHT)
+			_throw_stone(spot)
 	_coat()
 
 

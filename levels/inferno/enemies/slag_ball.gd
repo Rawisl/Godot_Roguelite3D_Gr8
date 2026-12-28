@@ -102,7 +102,7 @@ func _roll(moving: Vector3, delta: float) -> void:
 	var speed := moving.length()
 	if speed < 0.05:
 		return
-	_core.rotate(Vector3.UP.cross(moving / speed), speed * delta / (SIZE * 0.5))
+	_core.rotate(Vector3.UP.cross(moving / speed), speed * delta / (SIZE * scale.x * 0.5))
 
 
 func take_damage(damage_input: Variant, _type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var gap := enemy.global_position - global_position
 		gap.y = 0.0
-		if gap.length() > SIZE * 0.5 + 0.7:
+		if gap.length() > SIZE * scale.x * 0.5 + 0.7:
 			continue
 		_struck.append(enemy)
 		var source: Node = get_tree().get_first_node_in_group(&"commander")
@@ -166,14 +166,15 @@ func blow_on(target: Node3D, damage: int) -> void:
 
 
 func _burst() -> void:
-	Fx.blast(get_parent(), global_position, BURST_RADIUS)
+	var wide := BURST_RADIUS * scale.x
+	Fx.blast(get_parent(), global_position, wide)
 	Fx.rocks(get_parent(), global_position + Vector3.UP * 0.6, 9, 2.6, 0.32, global_position.y)
 	if kicked:
 		var source: Node = get_tree().get_first_node_in_group(&"commander")
 		for node in get_tree().get_nodes_in_group(&"enemy"):
 			var enemy := node as Enemy
 			if enemy != null and enemy != self and not enemy.is_dead \
-					and Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length() <= BURST_RADIUS:
+					and Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length() <= wide:
 				enemy.take_damage(DamageInfo.new(roundi(KICK_DAMAGE * 0.6 * wave_hp_mult), Enums.DamageType.PHYSICAL, source))
 	EventBus.sfx_requested.emit(&"inf_blast", global_position, -1)
 	EventBus.screen_shake_requested.emit(0.25, &"inferno_ball")

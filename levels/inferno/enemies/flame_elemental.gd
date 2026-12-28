@@ -4,6 +4,7 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## demon ahead of it: that one runs faster and hits harder while it burns.
 ## Against the commander it also raises three balls of fire that circle it and looses them in a quick
 ## burst, each aimed further ahead than the last. While any are left, standing near it burns.
+## An elite lights three demons at once; kill it and their fires go out.
 
 const Orb := preload("res://levels/inferno/enemies/fire_orb.gd")
 const Buff := preload("res://levels/inferno/enemies/fire_buff.gd")
@@ -38,6 +39,8 @@ const VOLLEY_REST := 5.0
 const VOLLEY_RANGE := 12.0
 ## Seconds between two buffs it throws.
 const BUFF_REST := 11.0
+## Demons an elite sets alight in one cast.
+const ELITE_LIGHTS := 3
 const ORBIT := 1.6
 const ORBIT_HEIGHT := 1.35
 const ORBIT_SPEED := 2.8
@@ -54,10 +57,14 @@ var _next_ball := 0.0
 var _scorch_wait := 0.0
 var _turn := 0.0
 
+## The fires an elite has lit.
+var _lit: Array = []
+
 
 func _ready() -> void:
 	super()
 	health.died.connect(_drop_balls)
+	health.died.connect(_put_out)
 
 
 func _physics_process(delta: float) -> void:
@@ -92,6 +99,14 @@ func _drop_balls() -> void:
 	for ball in balls:
 		ball.queue_free()
 	balls.clear()
+
+
+## The fires an elite has lit go out with it.
+func _put_out() -> void:
+	for fire in _lit:
+		if is_instance_valid(fire):
+			fire.put_out()
+	_lit.clear()
 
 
 ## Raises three balls, or looses the next one, when the commander is in reach of them.
@@ -229,11 +244,12 @@ func _way_back(prey: Node3D) -> Vector3:
 	return Vector3.ZERO
 
 
-func _pick() -> Node:
+## The nearest demon worth lighting that is not in but.
+func _pick(but: Array = []) -> Node:
 	var best: Node = null
 	var nearest := RANGE
 	for other in others_within(RANGE):
-		if other.get_script() == get_script() or other.is_boss() or other.spawn_grace or other.is_in_spawn_zone \
+		if other in but or other.get_script() == get_script() or other.is_boss() or other.spawn_grace or other.is_in_spawn_zone \
 				or other.has_node(^"FireBuff") or other.data.move_speed <= 0.0 or other.is_in_group(&"siege_wagon"):
 			continue
 		var distance := flat_distance(other.global_position)
@@ -268,19 +284,37 @@ func _tick_skill(delta: float) -> void:
 	if _ally != null and is_instance_valid(_ally) and skill_time < RELEASE:
 		face(_ally.global_position)
 	if skill_time >= RELEASE and skill_time - delta < RELEASE and _ally != null and is_instance_valid(_ally):
-		var orb := Orb.new()
-		orb.from = ahead(0.6, 2.2)
-		orb.target = _ally
-		orb.seconds = FLIGHT
-		orb.color = Fx.GOLD
-		var lit: Node = _ally
-		orb.arrived.connect(func() -> void:
-			if is_instance_valid(lit) and not lit.is_dead and not lit.has_node(^"FireBuff"):
-				var buff := Buff.new()
-				buff.name = "FireBuff"
-				lit.add_child(buff)
-				EventBus.sfx_requested.emit(&"inf_flame_land", lit.global_position, -1))
-		holder().add_child(orb)
+		var chosen: Array = [_ally]
+		if has_elite_skill():
+			while chosen.size() < ELITE_LIGHTS:
+				var next := _pick(chosen)
+				if next == null:
+					break
+				chosen.append(next)
+		for lit: Node in chosen:
+			_throw_fire(lit)
 		sfx(&"inf_flame_throw")
 	if skill_time >= CAST:
 		end_skill(BUFF_REST)
+
+
+func _throw_fire(lit: Node) -> void:
+	var orb := Orb.new()
+	orb.from = ahead(0.6, 2.2)
+	orb.target = lit
+	orb.seconds = FLIGHT
+	orb.color = Fx.GOLD
+	var thrower: Node = self
+	orb.arrived.connect(func() -> void:
+		if is_instance_valid(lit) and not lit.is_dead and not lit.has_node(^"FireBuff"):
+			var elite: bool = is_instance_valid(thrower) and thrower.has_elite_skill()
+			# An elite's fire hangs on its life: one that lands after it fell does not take.
+			if elite and thrower.is_dead:
+				return
+			var buff := Buff.new()
+			buff.name = "FireBuff"
+			lit.add_child(buff)
+			if elite:
+				thrower._lit.append(buff)
+			EventBus.sfx_requested.emit(&"inf_flame_land", lit.global_position, -1))
+	holder().add_child(orb)

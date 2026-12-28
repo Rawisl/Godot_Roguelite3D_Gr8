@@ -4,6 +4,7 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## the nearer one only and they do not throw themselves together.
 ## At the commander it throws itself: it rears, then flies at where the commander is heading and
 ## brings both fists down. Walking does not clear the blast in time; a dodge does.
+## An elite that has fed enough throws itself again straight away.
 
 const Orb := preload("res://levels/inferno/enemies/fire_orb.gd")
 const RANGE := 9.0
@@ -22,6 +23,9 @@ const SLAM_MULT := 1.6
 const RUSH_RANGE := 8.0
 const RUSH_MOST := 9.0
 const RUSH_COOLDOWN := 4.5
+## Embers an elite needs for the second one, and how long it rears for that.
+const TWICE_FED := 3
+const REAR_AGAIN := 0.35
 ## Another one charging within this keeps it waiting.
 const TURNS := 12.0
 
@@ -33,6 +37,7 @@ var _base_damage := 0
 var _aura: CPUParticles3D
 var _land := Vector3.ZERO
 var _struck := false
+var _again := false
 
 
 func _ready() -> void:
@@ -90,6 +95,7 @@ func _try_skill() -> void:
 			return
 	start_skill(&"charge")
 	_struck = false
+	_again = has_elite_skill() and fed >= TWICE_FED
 	face(prey.global_position)
 	play_timed(&"charge", CHARGE)
 	sfx(&"inf_flame_cast")
@@ -142,6 +148,14 @@ func _tick_charge(delta: float) -> void:
 		Fx.ring(holder(), centre, SLAM_RADIUS, Fx.RED, 0.35, 0.5)
 		EventBus.screen_shake_requested.emit(0.3, &"inferno_slam")
 		strike_hero(centre, SLAM_RADIUS, SLAM_MULT, 2.0)
+	if _again and skill_time >= CHARGE + RUSH + SLAM * 0.6:
+		_again = false
+		_struck = false
+		skill_time = CHARGE - REAR_AGAIN
+		play_timed(&"charge", REAR_AGAIN)
+		sfx(&"inf_flame_cast")
+		Fx.ring(holder(), global_position, 1.8, Fx.GOLD, REAR_AGAIN)
+		return
 	if skill_time >= CHARGE + RUSH + SLAM:
 		end_skill(RUSH_COOLDOWN - 0.3 * fed)
 

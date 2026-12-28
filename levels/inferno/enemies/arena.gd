@@ -2,6 +2,7 @@ extends Node3D
 ## The champion's ring of fire. The commander and the champion are kept inside it, every other demon
 ## outside, until the champion dies or the time runs out. Black fangs of rock burst out round a molten
 ## line, fire stands between them, and the line cools as the time goes.
+## An elite's ring closes in while it burns.
 
 const Fx := preload("res://levels/inferno/enemies/inferno_fx.gd")
 const FLAMES := preload("res://levels/inferno/enemies/fx/fire_wall.gdshader")
@@ -11,9 +12,13 @@ const RADIUS := 5.5
 const LASTS := 9.0
 const WALL := 1.5
 const FANGS := 14
+## What an elite's ring has closed in to at the end.
+const CLOSED_TO := 3.8
 
 var champion: Node3D
 var centre := Vector3.ZERO
+var radius := RADIUS
+var closes_in := false
 
 var _material := ShaderMaterial.new()
 var _floor := ShaderMaterial.new()
@@ -134,10 +139,15 @@ func _physics_process(delta: float) -> void:
 		close()
 		return
 	_floor.set_shader_parameter(&"left", 1.0 - _age / LASTS)
-	_keep(champion, RADIUS - champion.data.agent_radius - 0.2, false)
+	if closes_in:
+		radius = lerpf(RADIUS, CLOSED_TO, _age / LASTS)
+		scale = Vector3(radius / RADIUS, 1.0, radius / RADIUS)
+		if is_instance_valid(_pin):
+			_pin.radius = radius - 0.6
+	_keep(champion, radius - champion.data.agent_radius - 0.2, false)
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		if node != champion and node is Enemy and node.data.move_speed > 0.0 and not node.is_in_group(&"siege_wagon"):
-			_keep(node, RADIUS + node.data.agent_radius + 0.2, true)
+			_keep(node, radius + node.data.agent_radius + 0.2, true)
 	_rebuff(delta)
 
 
@@ -148,20 +158,20 @@ func _rebuff(delta: float) -> void:
 	if _struck > 0.0 or hero == null:
 		return
 	var out := Vector3(hero.global_position.x - centre.x, 0.0, hero.global_position.z - centre.z)
-	if out.length() < RADIUS - 0.75:
+	if out.length() < radius - 0.75:
 		return
 	_struck = 0.3
-	var spot := centre + out.normalized() * RADIUS + Vector3.UP * 0.8
+	var spot := centre + out.normalized() * radius + Vector3.UP * 0.8
 	Fx.flash(get_parent(), spot, Fx.GOLD, 1.6, 0.18)
 	Fx.embers(get_parent(), spot, 10, 3.0)
 	EventBus.sfx_requested.emit(&"inf_ring_touch", spot, -1)
 
 
-func _keep(unit: Node3D, radius: float, outside: bool) -> void:
+func _keep(unit: Node3D, limit: float, outside: bool) -> void:
 	var out := Vector2(unit.global_position.x - centre.x, unit.global_position.z - centre.z)
-	if (outside and out.length() >= radius) or (not outside and out.length() <= radius):
+	if (outside and out.length() >= limit) or (not outside and out.length() <= limit):
 		return
-	out = (out.normalized() if out.length_squared() > 0.001 else Vector2.RIGHT) * radius
+	out = (out.normalized() if out.length_squared() > 0.001 else Vector2.RIGHT) * limit
 	unit.global_position = Vector3(centre.x + out.x, unit.global_position.y, centre.z + out.y)
 
 

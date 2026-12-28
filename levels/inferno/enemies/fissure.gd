@@ -21,8 +21,10 @@ var _flames: Array[ShaderMaterial] = []
 var _opened := 0
 var _age := 0.0
 var _tick := 0.0
-var _struck := false
 var _wall_blow := 0
+## Shared by the branches of one crack, so ground where two meet hurts once: struck, and the frame of the
+## last burn.
+var _kin := {"struck": false, "burned": -1}
 
 
 ## wall_blow hurts the fortress once if the crack reaches it.
@@ -95,7 +97,8 @@ func _physics_process(delta: float) -> void:
 	_tick -= delta
 	if _age > RUN and _tick <= 0.0:
 		_tick = TICK
-		if _on_it(0, _opened):
+		if _kin.burned != Engine.get_physics_frames() and _on_it(0, _opened):
+			_kin.burned = Engine.get_physics_frames()
 			_hurt(BURN_MULT, 0.0)
 	var left := RUN + BURNS - _age
 	if left < 0.8:
@@ -112,8 +115,8 @@ func _open_piece(i: int) -> void:
 	if i % 2 == 0:
 		Fx.rocks(get_parent(), at + Vector3.UP * 0.15, 3, 1.1, 0.2, at.y)
 		EventBus.sfx_requested.emit(&"inf_fissure_step", at, -1)
-	if not _struck and _on_it(i, i + 1):
-		_struck = true
+	if not _kin.struck and _on_it(i, i + 1):
+		_kin.struck = true
 		_hurt(FRONT_MULT, 1.5)
 	if _wall_blow > 0 and i == _pieces.size() - 1:
 		var keep := get_tree().get_first_node_in_group(&"fortress")

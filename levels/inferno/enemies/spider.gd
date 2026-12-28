@@ -1,8 +1,10 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Cinder spider. They go in pairs with a burning thread strung between them; by the commander they
 ## take a side each and change sides, drawing the thread across. Kill either and it snaps.
+## An elite weaves a whole web: with a mate it hangs between the two, alone a smaller one lies under it.
 
 const Cord := preload("res://levels/inferno/enemies/spider_thread.gd")
+const Web := preload("res://levels/inferno/enemies/spider_web.gd")
 const PAIR_RANGE := 9.0
 const WEAVE := 0.9
 ## Metres each stands to the side of the commander.
@@ -15,6 +17,8 @@ var mate: Node
 var side := 1.0
 var _clock := 0.0
 var _check := 0.0
+## The web under a lone elite.
+var _mat: Node3D
 
 
 func _update_state(delta: float) -> void:
@@ -24,6 +28,9 @@ func _update_state(delta: float) -> void:
 	if mate == null and _check <= 0.0 and skill == &"" and not spawn_grace and not is_in_spawn_zone:
 		_check = 0.4
 		_pair_up()
+		if mate == null and has_elite_skill() and not is_instance_valid(_mat):
+			_mat = _string(Web, self, null)
+			_weave()
 	super(delta)
 
 
@@ -35,20 +42,32 @@ func _pair_up() -> void:
 			other.mate = self
 			side = 1.0
 			other.side = -1.0
-			var thread := Cord.new()
-			thread.from = self
-			thread.to = other
-			thread.arming = WEAVE
-			holder().add_child(thread)
+			# The web burns for an elite's blow, whichever of the two found the other.
+			if has_elite_skill():
+				_string(Web, self, other)
+			elif other.has_elite_skill():
+				_string(Web, other, self)
+			else:
+				_string(Cord, self, other)
 			_weave()
 			other._weave()
-			sfx(&"inf_thread")
 			return
+
+
+func _string(kind: Script, from: Node3D, to: Node3D) -> Node3D:
+	var silk: Node3D = kind.new()
+	silk.from = from
+	silk.to = to
+	silk.arming = WEAVE
+	holder().add_child(silk)
+	sfx(&"inf_thread")
+	return silk
 
 
 func _weave() -> void:
 	start_skill(&"weave")
-	face(mate.global_position)
+	if mate != null:
+		face(mate.global_position)
 	play_timed(&"weave")
 
 
