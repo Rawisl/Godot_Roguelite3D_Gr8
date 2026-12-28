@@ -24,7 +24,8 @@ static func stream_long(player: Node) -> void:
 
 
 ## The sound as one that repeats without end, the same copy each time. A browser decodes a new copy from the start, so
-## a skill that made its own at every cast held up the frame each time.
+## a skill that made its own at every cast held up the frame each time. It also keeps what it decoded until the page
+## closes, even once the copy is freed: one made anew each run or cast adds up.
 static func looped(sound: AudioStream) -> AudioStream:
 	if sound == null:
 		return null
