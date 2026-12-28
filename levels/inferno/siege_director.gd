@@ -162,8 +162,17 @@ func seed_wave(wave: int) -> void:
 	_spot_rng.seed = hash([waves.run_seed, "siege_spots", wave])
 	_seed_engine(waves, wave, rng)
 	_seed_wagons(waves, wave, rng)
+	_repick_elites(waves, wave)
 	# Units left the queue and wagons joined the wave: the counter on screen has not heard.
 	EventBus.enemy_count_changed.emit(waves.enemies_alive, waves.spawn_queue.size(), waves.total_wave_enemies)
+
+
+## The wave's elites are the last of its units to come out, and those would now be a wagon's riders, gone
+## with it if it is broken on the way. They are picked again among the units that still walk in.
+func _repick_elites(waves: WaveManager, wave: int) -> void:
+	var out: int = waves._flag_spawned.get(wave, 0)
+	waves._elite_slots[wave] = waves.get_elite_slots(wave, waves.queued_units(wave).size()).map(
+			func(slot: int) -> int: return slot + out)
 
 
 func _seed_wagons(waves: WaveManager, wave: int, rng: RandomNumberGenerator) -> void:
