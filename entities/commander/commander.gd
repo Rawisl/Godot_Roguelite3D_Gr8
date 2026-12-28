@@ -39,6 +39,8 @@ const ANIM_LEAP_RIGHT: StringName = &"advance/Dodge_Right"
 ## Degrees either side of the way the commander faces that count as ahead, and of its back as behind.
 const DODGE_AHEAD := 45.0
 const DODGE_BEHIND := 45.0
+## Share of a leap to a side after which the body comes round, to land facing the way it went.
+const LEAP_TURN_FROM := 0.4
 ## A leap to a side starts this share faster than it goes on average and comes to rest that much slower.
 const LEAP_EASE := 0.45
 ## Degrees a second the body still rocks with as it lands from one.
@@ -187,6 +189,8 @@ const ANIM_SKILL_SPIN: StringName = &"melee/Melee_2H_Attack_Spinning"
 
 const KNOCKBACK_DURATION: float = 0.25
 const POST_ACTION_DURATION: float = 0.1
+## Game seconds the body takes to turn from the way it dodged back to the front, while it stands or the view is locked.
+const DODGE_TURN_TIME: float = 0.5
 
 var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
@@ -318,6 +322,10 @@ var _foot_dust: FootDust
 var _dodge_dir: Vector3 = Vector3.ZERO
 ## The way the body faces through the dodge.
 var _dodge_face: Vector3 = Vector3.FORWARD
+## Where the commander looked as it dodged; zero after a skill dash, which ends the way it goes.
+var _dodge_front: Vector3 = Vector3.ZERO
+## Game seconds left of the slow turn back to the front after a dodge.
+var _dodge_turn_left: float = 0.0
 
 # Combat & Combo state
 var is_attacking: bool = false
@@ -663,6 +671,7 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
+	_dodge_turn_left = 0.0
 	status.clear()
 	_battle_cry_active_timer = 0.0
 	_end_battle_cry_zone()
@@ -1645,6 +1654,7 @@ func _try_dodge(camera: Camera3D) -> void:
 ## aim instead of over its hands, so the commander faces the way it moves.
 func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	var input := _move_input()
+	_dodge_front = _fight_facing()
 	if input.is_zero_approx():
 		_dodge_dir = -aim_dir
 		_dodge_face = _dodge_dir if cut_cast else aim_dir
@@ -1686,13 +1696,12 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 ## The way the body faces through a dodge along dir, told by where the commander looks: ahead it rolls the way it goes,
 ## behind it goes over its hands with its back to the way, and to a side it keeps its shoulder to the way.
 func _dodge_facing(dir: Vector3) -> Vector3:
-	var front := _fight_facing()
-	var off := rad_to_deg(front.angle_to(dir))
+	var off := rad_to_deg(_dodge_front.angle_to(dir))
 	if off <= DODGE_AHEAD:
 		return dir
 	if off >= 180.0 - DODGE_BEHIND:
 		return -dir
-	return Vector3.UP.cross(dir) if dir.dot(front.cross(Vector3.UP)) > 0.0 else dir.cross(Vector3.UP)
+	return Vector3.UP.cross(dir) if dir.dot(_dodge_front.cross(Vector3.UP)) > 0.0 else dir.cross(Vector3.UP)
 
 
 ## Where the commander looks in a fight: along the aim; a phone has no cursor, so there it is the enemy its attack
@@ -1713,6 +1722,14 @@ func _dodge_side() -> int:
 	return roundi(_dodge_dir.dot(_dodge_face.cross(Vector3.UP)))
 
 
+## The way the body faces now in the dodge: a leap to a side comes round to its way before it lands.
+func _dodge_facing_now() -> Vector3:
+	if _dodge_side() == 0:
+		return _dodge_face
+	var gone := 1.0 - _dodge_timer / maxf(0.01, _dodge_time)
+	return _dodge_face.slerp(_dodge_dir, smoothstep(LEAP_TURN_FROM, 1.0, gone)).normalized()
+
+
 func _dodge_clip() -> StringName:
 	var side := _dodge_side()
 	if side != 0:
@@ -1729,6 +1746,7 @@ func start_skill_dash(dir: Vector3) -> bool:
 		_interrupt_attack(true)
 	_dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	_dodge_face = _dodge_dir
+	_dodge_front = Vector3.ZERO
 	is_dodging = true
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
@@ -1771,11 +1789,13 @@ func _update_dodge_movement(delta: float) -> void:
 
 
 func _end_dodge() -> void:
-	_post_action_facing_dir = _dodge_face
+	var side := _dodge_side()
+	_post_action_facing_dir = _dodge_dir if side != 0 else _dodge_face
 	_post_action_timer = POST_ACTION_DURATION
+	_dodge_turn_left = DODGE_TURN_TIME if not _dodge_front.is_zero_approx() else 0.0
 	is_dodging = false
-	if _body_sway != null:
-		_body_sway.rock(-_dodge_side() * LEAP_ROCK)
+	if _body_sway != null and side != 0:
+		_body_sway.brake(LEAP_ROCK)
 	_dodge_timer = 0.0
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -2176,12 +2196,15 @@ func _update_model_facing(delta: float) -> void:
 func _turn_model(delta: float, free_dir: Vector3) -> void:
 	var target_dir := Vector3.ZERO
 	var snap_instantly := false
+	# Only a commander that stands, or one that strafes in the locked view, has time to turn slowly.
+	if is_attacking or is_dodging or is_using_skill or _was_pushed or not (free_dir.is_zero_approx() or _is_view_locked()):
+		_dodge_turn_left = 0.0
 
 	if is_attacking:
 		target_dir = _attack_strike_dir
 		snap_instantly = true
 	elif is_dodging:
-		target_dir = _dodge_face
+		target_dir = _dodge_facing_now()
 		snap_instantly = true
 	elif is_using_skill and (_leap_to != Vector3.INF or _held_skill != &""):
 		# A leap faces its target the whole way; a dash its way, Blade Rain its swords.
@@ -2199,6 +2222,14 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 	elif _was_pushed:
 		target_dir = -_knockback_velocity.normalized()
 		snap_instantly = false
+	elif _dodge_turn_left > 0.0:
+		_dodge_turn_left = maxf(0.0, _dodge_turn_left - delta)
+		_post_action_timer = 0.0
+		var from := atan2(_post_action_facing_dir.x, _post_action_facing_dir.z)
+		var front := free_dir if not free_dir.is_zero_approx() else _dodge_front
+		var yaw := lerp_angle(from, atan2(front.x, front.z), _ease_in_out(1.0 - _dodge_turn_left / DODGE_TURN_TIME))
+		target_dir = Vector3(sin(yaw), 0.0, cos(yaw))
+		snap_instantly = true
 	elif _post_action_timer > 0.0 and not _post_action_facing_dir.is_zero_approx():
 		if not free_dir.is_zero_approx():
 			var t := 1.0 - clampf(_post_action_timer / POST_ACTION_DURATION, 0.0, 1.0)
@@ -3488,6 +3519,7 @@ func _on_died() -> void:
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
+	_dodge_turn_left = 0.0
 	status.clear()
 	if is_dodging:
 		_end_dodge()
