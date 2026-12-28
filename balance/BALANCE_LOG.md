@@ -1277,3 +1277,18 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 | Nguyên Tố Cộng Hưởng, nổ lan | `data/skills/elemental_resonance.tres`, `echo_gap` (mới) | không có | mỗi quân dính nổ lại nổ tại chỗ, 3 giây một lần; mỗi nhát chỉ gây sát thương một lần lên mỗi quân |
 
 Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).
+
+## 2026-12-27: Rồng của Lôi Kiếm hiện theo từng nhát chém sau đòn cuối
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Đòn cuối của Lôi Kiếm | `entities/commander/dragon_swings.gd` | thả một con rồng tự săn mục tiêu | tung ra một con rồng lao tới táp phía trước, rồi mở 15 giây mà mỗi nhát chém tung ra một con rồng chạy theo đường kiếm rồi tan |
+| `dragon_time` | `balance.xlsx`, sheet `weapons`, `chain_lightning` | 15 s rồng ở lại | 15 s các nhát chém ra rồng |
+| Lúc phóng sóng điện | như trên, `shock_every` | mỗi giây khi rồng còn trên sân | bỏ, mỗi con rồng phóng một sóng ngay lúc hiện |
+| Ở trong rồng bao lâu thì bị giáng thêm cột nữa | như trên, `bolt_again` | 1 s | bỏ, mỗi con rồng gọi cột sét một lần lên mỗi quân |
+| Tầm săn | như trên, `dragon_range` | 14 m | bỏ, rồng quét theo đường kiếm, khoảng 3.5 m quanh Chỉ huy; ở đòn cuối táp thẳng tới trước, tới khoảng 8 m |
+
+- Hồi 20 giây, tốn 3 độ bền, sát thương và bán kính của cột sét (120%, 3 m) và của sóng (240%, 8.6 m, 3 chuỗi sét) không đổi.
+- Đòn cuối mở 15 giây đó cũng có rồng và một sóng. Đòn cuối đánh lúc đang hồi thì không có.
+- Chém liên tục thì 15 giây có khoảng 34 nhát, tức 34 sóng, thêm một sóng của đòn cuối mở đầu (cũ: 14). Ước tính với một mục tiêu đứng cạnh Chỉ huy, rồng và sóng gây khoảng 350% Tấn công mỗi giây tính cả lúc hồi (cũ: khoảng 130%). Ngừng chém thì không có thêm.
+- Chưa đo bằng bot và chưa chơi thử.

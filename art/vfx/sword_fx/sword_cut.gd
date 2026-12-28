@@ -174,6 +174,16 @@ func _place(at: float, clip_time: float, fox: Transform3D) -> Array:
 	return [stood * hand, stood.basis * way, stood.basis * side, lerpf(_last_clock, clock, share)]
 
 
+## Where the point so many metres from the hand along the blade is at a clip second of path, as seen from the model.
+static func edge_of(path: Dictionary, at: float, along: float) -> Vector3:
+	var tips: PackedVector3Array = path.tip
+	var hands: PackedVector3Array = path.base
+	var where := clampf((at - float(path.t0)) * SAMPLE_RATE, 0.0, tips.size() - 1.0)
+	var i := mini(int(where), tips.size() - 2)
+	var hand := _on_curve(hands, i, where - i)
+	return hand + (_on_curve(tips, i, where - i) - hand).normalized() * along
+
+
 ## The point share of the way from point i to the next one, on a smooth curve through them all.
 static func _on_curve(points: PackedVector3Array, i: int, share: float) -> Vector3:
 	var before := points[maxi(i - 1, 0)]

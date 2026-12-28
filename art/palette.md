@@ -835,7 +835,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
 | skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
 | thunder_sword_chain | Tia sét Chain Lightning nhảy từ quái này sang quái kia (màu `thunder_sword_*`) | `art/materials/thunder_sword_chain.tres` |
-| thunder_sword_shock | Sóng xung kích rồng sét phóng ra mỗi giây (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
+| thunder_sword_shock | Sóng xung kích rồng sét phóng ra ở mỗi nhát chém (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
 | weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_heat_tint | `#FF330F` 40% alpha, lớp phủ đỏ trên đơn vị bị hố lửa của Pháo Laser làm chậm | `art/materials/weapon_heat_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |

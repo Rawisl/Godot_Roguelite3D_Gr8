@@ -1,10 +1,10 @@
 class_name ThunderShock
 extends Node3D
-## The shock wave the lightning sword's dragon sends out again and again as it flies (ThunderDragon): a ring as wide as
-## the dragon is long, that runs outward over the ground from the middle of its body. Every enemy within it takes one
+## The shock wave a dragon of the lightning sword sends out as it comes (ThunderDragon): a ring that runs outward over the
+## ground from the commander. Every enemy within it takes one
 ## hit as the front comes past, bosses the same. From the ones furthest out it passes, a chain of lightning leaps on to
 ## the enemies beside them, like the one a swing of the sword opens. The hits do not push or stagger.
-## The numbers are WeaponData params: shock_every (seconds from one to the next), shock_radius (metres it runs out),
+## The numbers are WeaponData params: shock_radius (metres it runs out),
 ## shock_damage_pct (its damage as a share of the Attack) and shock_chains (how many chains each wave opens).
 ## ThunderShockLook draws it.
 

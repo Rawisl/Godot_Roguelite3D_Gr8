@@ -143,7 +143,6 @@ const FINISHER := 7
 const COMBO_PLAYBACK_SPEED := 1.20
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
-const THUNDER_DRAGON := preload("res://art/vfx/thunder_sword/thunder_dragon.tscn")
 const SWORD_TORNADOES := preload("res://art/vfx/twin_blades/twin_tornadoes.tscn")
 const DEMON_HOST := preload("res://entities/commander/demon_host.tscn")
 const CONTACT_FX := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
@@ -163,7 +162,8 @@ var _sword_fx: SwordFx
 ## them.
 var _burning_ground: BurningGround
 var _frost_nova: FrostNova
-var _thunder_dragon: ThunderDragon
+## The dragons of the lightning sword; null until one was taken in hand.
+var _dragon_swings: DragonSwings
 var _sword_tornadoes: SwordTornadoes
 ## The units Ma Kiếm calls up or turns; made with the first of them.
 var _demon_host: DemonHost
@@ -1694,7 +1694,7 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 
 
 ## The way the body faces through a dodge along dir, told by where the commander looks: ahead it rolls the way it goes,
-## behind it goes over its hands with its back to the way, and to a side it keeps its shoulder to the way.
+## behind it goes over its hands with its back to the way, and to a side it starts with its shoulder to the way.
 func _dodge_facing(dir: Vector3) -> Vector3:
 	var off := rad_to_deg(_dodge_front.angle_to(dir))
 	if off <= DODGE_AHEAD:
@@ -2655,9 +2655,14 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index] * _knockback_mult()
 
+	if combo_step == FINISHER:
+		_slam_ground(get_attack())
 	var dragon_wear := 0
-	if combo_step == FINISHER and _slam_ground(get_attack()):
-		dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
+	if _has_dragons():
+		_bring_up_dragons()
+		_dragon_swings.strike()
+		if combo_step == FINISHER and _dragon_swings.start(_equipped_weapon_data):
+			dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
 	var candidates: Array[Dictionary] = []
@@ -2744,10 +2749,10 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does beside the hit comes
 ## from the weapon's params: ground_duration sets the ground ahead on fire (the fire sword), freeze_duration freezes
-## the enemies round the commander and leaves the ground iced over (the ice sword), dragon_time lets a dragon loose (the lightning sword), tornado_count
+## the enemies round the commander and leaves the ground iced over (the ice sword), tornado_count
 ## calls up whirlwinds that drag the enemies off (the twin blades), ally_count calls up units that fight for the
-## commander and spends the rage (Ma Kiếm). True when a dragon went.
-func _slam_ground(attack: float) -> bool:
+## commander and spends the rage (Ma Kiếm).
+func _slam_ground(attack: float) -> void:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
 	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
 	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
@@ -2756,7 +2761,6 @@ func _slam_ground(attack: float) -> bool:
 	var weapon := _equipped_weapon_data
 	var reach := 0.0
 	var stays := 0.0
-	var dragon_went := false
 	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
 		if _burning_ground == null:
 			_burning_ground = BurningGround.new()
@@ -2774,11 +2778,6 @@ func _slam_ground(attack: float) -> bool:
 		_frost_nova.spread(global_position, weapon, rate, get_sword_damage_type())
 		reach = weapon.get_param(&"freeze_radius")
 		stays = weapon.get_param(&"floor_duration")
-	elif weapon != null and weapon.get_param(&"dragon_time") > 0.0:
-		if _thunder_dragon == null:
-			_thunder_dragon = THUNDER_DRAGON.instantiate() as ThunderDragon
-			add_child(_thunder_dragon)
-		dragon_went = _thunder_dragon.call_out(global_position + way * blade_lands.z, way, weapon, self)
 	elif weapon != null and weapon.get_param(&"tornado_count") > 0.0:
 		if _sword_tornadoes == null:
 			_sword_tornadoes = SWORD_TORNADOES.instantiate() as SwordTornadoes
@@ -2790,7 +2789,6 @@ func _slam_ground(attack: float) -> bool:
 			_set_sword_rage(0)
 	if _sword_fx != null:
 		_sword_fx.slam(from, way, rate, reach, stays)
-	return dragon_went
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
@@ -3434,6 +3432,27 @@ func _bring_up_sword_fx() -> void:
 		add_child(_sword_fx)
 	_sword_fx.take_up(blade, _off_hand_model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(_off_hand_model) else null)
 	_combo_trail.last_blow(_sword_fx.last_clip)
+	if _has_dragons():
+		_bring_up_dragons()
+
+
+## True for a sword whose last blow brings dragons to its swings (DragonSwings).
+func _has_dragons() -> bool:
+	return _equipped_weapon_data != null and _equipped_weapon_data.get_param(&"dragon_time") > 0.0
+
+
+func _bring_up_dragons() -> void:
+	if _dragon_swings == null:
+		_dragon_swings = DragonSwings.new()
+		add_child(_dragon_swings)
+		_dragon_swings.setup(self, _anim_player)
+	if _sword_fx != null and not _sword_fx.cut_begun.is_connected(_on_dragon_cut):
+		_sword_fx.cut_begun.connect(_on_dragon_cut)
+
+
+func _on_dragon_cut(path: Dictionary, is_last: bool) -> void:
+	if _equipped_weapon_data != null:
+		_dragon_swings.begin_cut(path, _sword_fx.blade, is_last, _equipped_weapon_data)
 
 
 ## What the sword in hand shows and sounds like when it has an element of its own, for the skills that cut with it; null

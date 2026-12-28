@@ -15,6 +15,9 @@ extends SwordFxPart
 ## the commander while any of it is bright, but on phones and on the lowest particle limit.
 ## The commander hides it with "Reduce flashing", like the plain slash trail.
 
+## A swing of the combo begins to cut along path (SwordCut).
+signal cut_begun(path: Dictionary, is_last: bool)
+
 const DATA := preload("res://art/vfx/fox_commander/combo7_paths.tres")
 const LAST_BLOW := &"Combo7_7"
 const LOW_LIMIT := 500
@@ -208,6 +211,7 @@ func _begin_cut(path: Dictionary, stands: Transform3D, last: bool) -> void:
 	if path.has("tip"):
 		_cut = _last_slash if last else _free_slash()
 		_cut.begin(path, stands, last_cut_life if last else -1.0)
+		cut_begun.emit(path, last)
 		if _tint.a > 0.0:
 			_cut.tint(_tint)
 	if last and _last_slash_left != null and player.get_animation(last_clip).has_meta(&"path_left"):
