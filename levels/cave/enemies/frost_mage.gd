@@ -1,16 +1,29 @@
 extends "res://levels/cave/enemies/cave_enemy.gd"
-## Frost mage. Near the commander it stands off and calls ice up where the fox stands (red circle
-## first), which slows, and blinks away when rushed. On structures it throws shards of ice.
+## Frost mage. Near the commander it stands off and calls ice up in a chain (red circles first): where they stand,
+## then ahead of the way they run, which slows. Between two chains it flicks shards of ice at them (frost_shard.gd),
+## and it blinks away when rushed. On structures it throws its shards.
 ## An elite also calls a blizzard (blizzard.gd): on the commander from afar, and, wider and harder, on its own
 ## head when the commander is close.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Blizzard := preload("res://levels/cave/enemies/blizzard.gd")
+const CaveEnemy := preload("res://levels/cave/enemies/cave_enemy.gd")
+const Shard := preload("res://levels/cave/enemies/frost_shard.gd")
+const SPELL := &"spell"
+const SPELL_MARK := &"frost_spell"
+## Seconds it stands after the last circle of a spell has burst, and after a shard before it breathes again.
+const SPELL_RECOVER := 0.4
+const SHARD_SHOW := 0.45
 const STORM := &"storm"
 const STORM_CLIP := &"ranged/Ranged_Magic_Summon"
 const STORM_RECOVER := 0.6
 
 var _blink_left := 0.0
+var _shard_left := 0.0
+## Where the circles of the spell under way lie, and how many of them have burst.
+var _marks: Array[Vector3] = []
+var _burst := 0
+## Where the blizzard comes down.
 var _mark := Vector3.ZERO
 var _struck := false
 var _charge: MeshInstance3D
@@ -33,6 +46,7 @@ func _mage_data() -> FrostMageData:
 func _physics_process(delta: float) -> void:
 	var scaled := delta * TimeManager.arena_scale_for(self)
 	_blink_left = maxf(0.0, _blink_left - scaled)
+	_shard_left = maxf(0.0, _shard_left - scaled)
 	if is_elite:
 		_storm_left = maxf(0.0, (_storm_left if _storm_left >= 0.0 else _mage_data().storm_first) - scaled)
 	super(delta)
@@ -57,16 +71,82 @@ func _hold_ground(_delta: float) -> bool:
 		return true
 	velocity.x = 0.0
 	velocity.z = 0.0
-	if skill_cooldown > 0.0:
-		keep_clip(&"general/Idle_A")
+	if skill_cooldown > 0.0 or not CaveEnemy.is_turn_free(SPELL, _mage_data().spell_gap):
+		_harry(hero)
 		return true
-	start_skill(&"spell")
-	_mark = hero.global_position
-	_struck = false
-	warn_circle(&"frost_spell", _mark, _mage_data().spell_radius, _mage_data().spell_warning)
-	play_anim(&"ranged/Ranged_Magic_Spellcasting", 1.3)
-	_start_charge(_mage_data().spell_warning)
+	_start_spell()
 	return true
+
+
+## Waiting on its spell, it keeps flicking shards.
+func _harry(hero: Node3D) -> void:
+	var numbers := _mage_data()
+	if _shard_left > 0.0:
+		if _shard_left < numbers.shard_interval - SHARD_SHOW:
+			keep_clip(&"general/Idle_A")
+		return
+	_shard_left = numbers.shard_interval
+	play_anim(&"ranged/Ranged_Magic_Shoot", 1.4)
+	var shard := Shard.new()
+	var way := hero.global_position - global_position
+	shard.setup(self, numbers, global_position, way, maxi(1, roundi(hit_damage() * numbers.shard_damage)))
+	get_parent().add_child(shard)
+	_sound_attack(&"enemy_bow")
+
+
+func _start_spell() -> void:
+	var numbers := _mage_data()
+	CaveEnemy.take_turn(SPELL)
+	start_skill(SPELL)
+	_marks.clear()
+	_burst = 0
+	play_anim(&"ranged/Ranged_Magic_Spellcasting", 1.3)
+	_start_charge(numbers.spell_warning)
+
+
+## One more circle: the first where the commander stands, the next ahead of the way they are running.
+func _lay_mark() -> void:
+	var numbers := _mage_data()
+	var hero := _get_valid_commander() as CharacterBody3D
+	var at := global_position
+	if hero != null:
+		var run := Vector3(hero.velocity.x, 0.0, hero.velocity.z)
+		at = hero.global_position + run * (numbers.spell_lead if not _marks.is_empty() else 0.0)
+		face(hero.global_position)
+	elif not _marks.is_empty():
+		at = _marks[-1]
+	_marks.append(at)
+	warn_circle(SPELL_MARK, at, sized(numbers.spell_radius), numbers.spell_warning)
+
+
+func _burst_mark(at: Vector3) -> void:
+	var numbers := _mage_data()
+	var radius := sized(numbers.spell_radius)
+	var holder := get_parent()
+	Fx.spikes(holder, at, 0.35, 3, 2.2)
+	Fx.spikes(holder, at, radius * 0.8, 9, 1.2, 0.05)
+	Fx.ring(holder, at, radius * 1.2, Fx.FROST)
+	Fx.cracks(holder, at, radius)
+	Fx.flash(holder, at + Vector3.UP, Fx.FROST, 3.0)
+	if strike_hero(at, radius, numbers.spell_damage, 0.0):
+		slow_hero(numbers.spell_slow, numbers.spell_slow_seconds)
+
+
+func _tick_spell() -> void:
+	var numbers := _mage_data()
+	if _marks.size() < numbers.spell_marks and skill_time >= _marks.size() * numbers.spell_mark_gap:
+		_lay_mark()
+	if _burst < _marks.size() and skill_time >= _burst * numbers.spell_mark_gap + numbers.spell_warning:
+		if _burst == 0:
+			_end_charge()
+			play_anim(&"ranged/Ranged_Magic_Shoot")
+		_burst_mark(_marks[_burst])
+		# Its warning was the oldest still lying.
+		_warnings.pop_front()
+		_burst += 1
+	if _burst >= numbers.spell_marks \
+			and skill_time >= (numbers.spell_marks - 1) * numbers.spell_mark_gap + numbers.spell_warning + SPELL_RECOVER:
+		end_skill(numbers.spell_cooldown)
 
 
 func _start_storm(hero: Node3D, distance: float) -> void:
@@ -82,7 +162,7 @@ func _start_storm(hero: Node3D, distance: float) -> void:
 
 
 func _storm_radius() -> float:
-	return _mage_data().storm_near_radius if _storm_near else _mage_data().storm_far_radius
+	return sized(_mage_data().storm_near_radius if _storm_near else _mage_data().storm_far_radius)
 
 
 func _tick_storm() -> void:
@@ -168,13 +248,8 @@ func _vanish_burst(at: Vector3) -> void:
 
 ## A ball of light swelling over the staff for the seconds the spell is called.
 func _start_charge(seconds: float) -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
 	_charge = MeshInstance3D.new()
-	_charge.mesh = ball
+	_charge.mesh = Fx.orb_mesh(0.5)
 	_charge.material_override = Fx.glow_material(Color(0.3, 0.75, 1.0, 0.75))
 	_charge.position = Vector3(-0.45, 2.3, 0.25)
 	_charge.scale = Vector3.ONE * 0.1
@@ -191,21 +266,8 @@ func _end_charge() -> void:
 func _tick_skill(_delta: float) -> void:
 	if skill == STORM:
 		_tick_storm()
-		return
-	if not _struck and skill_time >= _mage_data().spell_warning:
-		_struck = true
-		_end_charge()
-		play_anim(&"ranged/Ranged_Magic_Shoot")
-		var holder := get_parent()
-		Fx.spikes(holder, _mark, 0.35, 3, 2.2)
-		Fx.spikes(holder, _mark, _mage_data().spell_radius * 0.8, 9, 1.2, 0.05)
-		Fx.ring(holder, _mark, _mage_data().spell_radius * 1.2, Fx.FROST)
-		Fx.cracks(holder, _mark, _mage_data().spell_radius)
-		Fx.flash(holder, _mark + Vector3.UP, Fx.FROST, 3.5)
-		if strike_hero(_mark, _mage_data().spell_radius, _mage_data().spell_damage, 0.0):
-			slow_hero(_mage_data().spell_slow, _mage_data().spell_slow_seconds)
-	if skill_time >= _mage_data().spell_warning + 0.6:
-		end_skill(_mage_data().spell_cooldown)
+	else:
+		_tick_spell()
 
 
 func _on_skill_cancelled() -> void:
@@ -240,7 +302,7 @@ func _execute_attack_action() -> void:
 		bolt.queue_free())
 
 func is_channeling() -> bool:
-	return (skill == &"spell" or skill == STORM) and not _struck
+	return (skill == SPELL and _burst < _mage_data().spell_marks) or (skill == STORM and not _struck)
 
 
 func skill_rest() -> float:
