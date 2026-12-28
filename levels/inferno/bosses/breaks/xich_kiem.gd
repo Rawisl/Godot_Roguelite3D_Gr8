@@ -12,9 +12,9 @@ const SHOT := {"from": 34.0, "to": 12.0, "drift": -6.0, "pitch": [4.0, -5.0, -9.
 			# Before it: the edge drawn right across the picture.
 			{"face": 20.0},
 			# Past its sword hand, so the blade comes toward the lens as it lights.
-			{"from": -55.0, "to": -22.0, "drift": 9.0, "pitch": [8.0, -2.0, -8.0], "shown": [7.2, 5.6, 8.8], "face": -30.0},
+			{"from": -45.0, "to": -30.0, "drift": 9.0, "pitch": [8.0, -2.0, -8.0], "shown": [7.2, 5.6, 8.8], "face": -13.0},
 			# Low past its guard arm, tipped, for the grind and the whirl.
-			{"from": 64.0, "to": 40.0, "drift": -8.0, "pitch": [0.0, -8.0, -12.0], "shown": [7.0, 5.4, 9.0], "face": 45.0,
+			{"from": 52.0, "to": 40.0, "drift": -8.0, "pitch": [0.0, -8.0, -12.0], "shown": [7.0, 5.4, 9.0], "face": 38.0,
 					"lean": 5.0},
 		]}
 ## On the model at rest: where the fist holds the sabre, and its point.

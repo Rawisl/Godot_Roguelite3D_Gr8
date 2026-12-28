@@ -3,10 +3,18 @@ extends "res://levels/inferno/bosses/breaks/dragon_film.gd"
 ## head back and roars until the ground splits, crouches and springs straight up, catches fire at the top
 ## of the leap and comes out of it in its second shape, roaring on the wing before it climbs away.
 
+const Camp := preload("res://levels/inferno/inferno_camp.gd")
+
 const STYLE := &"viem_long_rise"
 const LENGTH := 9.8
 const BURST := 5.75
 const SHOT := {"directed": true, "length": LENGTH, "shade": 0.2, "clear": 11.0}
+## Degrees off the way it faces that the lens is laid about, tried in turn until one sees clear, and
+## those behind it, tried only when it faces the wall from closer than WALLED metres: there is no lens
+## before it then. Behind it anywhere else the picture shows the side of things never meant to be seen.
+const AXES: Array[float] = [0.0, 30.0, -30.0]
+const BEHIND: Array[float] = [180.0, 150.0, -150.0]
+const WALLED := 11.0
 ## Seconds in: the great roar's clip begins, its feet leave the ground, the roar on the wing, and away.
 const ROAR_AT := 0.75
 const LEAP_AT := 4.9
@@ -18,9 +26,8 @@ const CARRIED := 4.5
 const WING_LIFT := 3.05
 const UP_THERE := 22.0
 
+## The way the lens is laid about: the dragon's own facing, unless something walls that side off.
 var _forward := Vector3.RIGHT
-var _face := 0.0
-var _turn_from := 0.0
 var _ground: ShaderMaterial
 var _trail: CPUParticles3D
 var _burst_at := Vector3.ZERO
@@ -28,12 +35,19 @@ var _rung := 0.0
 
 
 func _open() -> void:
-	# It turns to the open field, where the lens then stands: never toward the fortress from near it.
-	var to_middle := (MIDDLE - home) * Vector3(1, 0, 1)
-	_forward = to_middle.normalized() if to_middle.length() > 4.0 else Vector3.RIGHT
-	_face = atan2(_forward.x, _forward.z)
-	_turn_from = dragon.rotation.y
-	_pick_take(_lay_camera)
+	# It stays as it stood in the fight, and the lens comes round to it.
+	var faced := Vector3(sin(dragon.rotation.y), 0.0, cos(dragon.rotation.y))
+	var hidden := 1
+	var walled := (home + faced * WALLED).x < Camp.WALL_X
+	for turn in (AXES + BEHIND if walled else AXES):
+		_forward = faced.rotated(Vector3.UP, deg_to_rad(turn))
+		hidden = _pick_take(_lay_camera)
+		if hidden == 0:
+			break
+	if hidden > 0:
+		_forward = faced
+		_pick_take(_lay_camera)
+		_lift_blocked()
 	_ground = _floor(16.0)
 	_ground.set_shader_parameter(&"strength", 0.0)
 	_trail = InfernoFx.rising(0.8, some(40), InfernoFx.FIRE, 0.9, 0.2)
@@ -74,7 +88,6 @@ func _lay_camera() -> void:
 
 
 func _play(t: float, step: float) -> void:
-	dragon.rotation.y = lerp_angle(_turn_from, _face, smoothstep(0.0, 0.7, t))
 	var chest := body_point()
 	_light.global_position = chest + _forward * 1.5
 	if t < LEAP_AT:
@@ -165,5 +178,4 @@ func _cry() -> void:
 func _shut() -> void:
 	_trail.emitting = false
 	dragon.position = Vector3(MIDDLE.x, UP_THERE, MIDDLE.z)
-	dragon.rotation.y = _face
 	clip(&"hover", 0.0)

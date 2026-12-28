@@ -134,8 +134,8 @@ func break_burst_at() -> float:
 
 
 func break_shot() -> Dictionary:
-	# Its field's floor runs right up to a low lens.
-	return break_script.SHOT.merged({"keep_floor": true})
+	# The lens comes to the boss as it stands, and its field's floor runs right up to a low one.
+	return break_script.SHOT.merged({"about_facing": true, "keep_floor": true})
 
 
 func _play_break() -> void:

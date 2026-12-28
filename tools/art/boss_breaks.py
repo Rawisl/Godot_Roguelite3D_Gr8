@@ -11,10 +11,18 @@ A clip runs well past what the stage shows, so nothing is ever held on a last fr
 """
 import numpy as np
 
-from boss_anims import (LEGS, Standard, between_times, both_sides, cut, more, sabre, spots)
+from boss_anims import (LEGS, Standard, between_times, both_sides, cut, more, sabre, spots, turned_over)
 from build_inferno_monsters import keys, pose, rise
 
 BURST = {"vac_lua": 2.1, "hoa_son": 2.3, "thiet_quyen": 2.25, "xich_kiem": 2.2, "tan_ky": 2.5}
+
+
+def timed_value(t, *frames):
+    """A number through (seconds, value) frames, eased from each to the next."""
+    for (start, a), (end, z) in zip(frames, frames[1:]):
+        if t < end:
+            return a + (z - a) * rise(t, start, end)
+    return frames[-1][1]
 
 
 def timed(long, *frames):
@@ -44,22 +52,58 @@ def shaking(path, long, start, end, amount, pace=62.0):
 
 
 def vac_lua(b):
-    """The kiln overheats. Struck, it claps both hands over its furnace door and holds it shut while its
-    belly swells three times, each time more than it can squeeze down; the door blows open, throws its
-    arms wide and drives it back a step, and it is left bent over, the door swinging to."""
+    """The kiln overheats and cannot open its own door to let it out. Struck, it takes the grate by
+    both its sides and hauls, three times, each harder: the door gives a little and is sucked shut
+    again. The third haul tears it open; the fire throws its arms wide and drives it back a step, and
+    it is left bent over, the door swinging to."""
     long, burst = 3.8, BURST["vac_lua"]
-    mouth = b.at("grate")[2]
+    grate = b.model.node("grate")
+    bound = np.linalg.inv(b.worlds[grate])
+    hinge = b.at("grate")
+    low = b.carried_by("grate").min(0)
+    wide = (b.carried_by("grate").max(0)[0] - low[0]) / 2
+    # What the fist on each side takes hold of, on the door as it hangs: low on its side bar, which is
+    # where a door hung from the top is opened.
+    holds = {side: np.array([hinge[0] + side * (wide - 0.02), low[1] + 0.2, hinge[2] + 0.02, 1.0])
+             for side in (1, -1)}
 
-    def hands(side, rest):
-        on = mouth + 0.36
-        return shaking(fist(
-            b, long, side, rest, (0.2, (1.5, 1.9, -0.1), 0.0, "out"), (0.55, (0.34, 1.74, on), 0.0),
-            (0.8, (0.46, 1.8, on + 0.2), 0.0, "out"), (1.0, (0.27, 1.7, on), 0.0, "in"),
-            (1.25, (0.5, 1.86, on + 0.22), 0.0, "out"), (1.45, (0.29, 1.72, on + 0.04), 0.0, "in"),
-            (1.92, (0.52, 1.9, on + 0.26), 0.0), (burst - 0.03, (0.56, 1.9, on + 0.28), 0.0),
-            (burst + 0.17, (1.65, 2.65, -0.15), 0.0, "out"), (2.55, (1.7, 1.95, -0.5), 0.0),
-            (2.92, (0.95, 0.95, 0.95), 0.0, "in"), (3.25, (1.15, 0.85, 0.65), 0.3)),
-            long, 1.45, burst, 0.045)
+    def door(t):
+        """How far the door stands open, in degrees. It hangs from the top of its arch: hauled and
+        sucked shut, then torn open, and swinging to like the weight it is."""
+        haul = timed_value(t, (0.55, 0.0), (0.8, 15.0), (1.0, 2.0), (1.25, 24.0), (1.45, 4.0), (1.92, 30.0),
+                           (burst - 0.03, 34.0))
+        since = t - burst
+        if since <= 0:
+            return haul + 5 * between_times(t, 1.4, burst + 0.02, 0.1) * abs(np.sin(t * 34))
+        swing = haul + (118 - haul) * min(since / 0.14, 1.0)
+        if since > 0.14:
+            swing = 118 * np.exp(-(since - 0.14) / 0.95) * (0.62 + 0.38 * np.cos((since - 0.14) * 6.2))
+        return swing * (1 - rise(t, long - 0.3, long))
+
+    def free(side, rest):
+        """The fist's own way while it has hold of nothing."""
+        return fist(b, long, side, rest, (0.2, (1.5, 1.9, -0.1), 0.0, "out"), (0.55, (0.6, 1.2, 0.9), 0.0),
+                    (burst, (0.8, 1.6, 1.1), 0.0), (burst + 0.2, (1.65, 2.65, -0.15), 0.0, "out"),
+                    (2.55, (1.7, 1.95, -0.5), 0.0), (2.92, (0.95, 0.95, 0.95), 0.0, "in"),
+                    (3.25, (1.15, 0.85, 0.65), 0.3))
+
+    ways = {1: free(1, b.resting("L")), -1: free(-1, b.resting("R"))}
+
+    def hands(u, posed, place, chain, side):
+        t = u * long
+        wrist, flat = ways[side](u)
+        wrist = place(wrist)
+        resting = place(b.pole(chain), True)
+        held = rise(t, 0.3, 0.55) * (1 - rise(t, burst + 0.03, burst + 0.17))
+        if held <= 0:
+            return wrist, resting, flat
+        # Elbows out, so the forearms come at the door from its two sides.
+        out = place(np.array([side, -0.15, 0.1]), True)
+        on = b.glb.worlds(posed)[grate] @ bound @ holds[side]
+        grip = b.meet(posed, chain, on[:3], out)
+        strain = 0.02 * between_times(t, 1.45, burst, 0.12)
+        grip = grip + strain * np.array([np.sin(t * 62), np.sin(t * 81), np.sin(t * 52)])
+        return wrist + (grip - wrist) * held, resting + (out - resting) * held, flat * (1 - held)
 
     brace = {"hips": pose(at=(0, -0.3, 0)), "spine": pose(x=12), "chest": pose(x=8), "head": pose(x=20)}
 
@@ -99,21 +143,12 @@ def vac_lua(b):
         more(out, "spine", grow=(1 + 0.025 * jitter, 1 - 0.012 * jitter, 1 + 0.035 * jitter))
         more(out, "head", z=3.5 * jitter)
         more(out, "chest", x=1.6 * boil * np.sin(t * 43))
-        # The door hangs from the top of its arch: it rattles under the pressure, is flung up as it
-        # gives, and swings to like the weight it is.
-        rattle = -9 * boil * abs(np.sin(t * 34))
-        since = t - burst
-        if since > 0:
-            swing = 118 * min(since / 0.14, 1.0)
-            if since > 0.14:
-                swing = 118 * np.exp(-(since - 0.14) / 0.95) * (0.62 + 0.38 * np.cos((since - 0.14) * 6.2))
-            rattle = -swing * (1 - rise(t, long - 0.3, long))
-        out["grate"] = {"turn": [("x", rattle)]}
+        out["grate"] = {"turn": [("x", -door(t))]}
         return out
 
-    b.clip("break", long, overheating, legs=b.fists(
-        hands(1, b.resting("L")), hands(-1, b.resting("R")),
-        b.step(LEGS[1], -0.5, 0.2, (burst / long, (burst + 0.32) / long), (3.05 / long, 3.55 / long), [LEGS[0]])))
+    b.clip("break", long, overheating, legs=b.arms(
+        b.step(LEGS[1], -0.5, 0.2, (burst / long, (burst + 0.32) / long), (3.05 / long, 3.55 / long), [LEGS[0]]),
+        hands))
 
 
 def hoa_son(b):
@@ -179,20 +214,43 @@ def hoa_son(b):
 
 
 def thiet_quyen(b):
-    """The iron fists crack its own shell. It rears up off its knuckles and clashes the two of them together,
-    harder each time; the third shock splits the rock slab off its back. It drops back onto them with all
-    its weight and roars low over them."""
+    """The iron fists crack its own shell. It rears up off its knuckles, flares its elbows and drives
+    the two of them together knuckle to knuckle, harder each time; the third shock splits the rock
+    slab off its back. It drops back onto them with all its weight and roars low over them."""
     long, burst = 4.0, BURST["thiet_quyen"]
+    middle = b.at("hips")[0]
+    clashes = (0.98, 1.45, burst)
+    # Where the two striking ends meet: before its chest and close to it, so that with the elbows out
+    # the forearms come at each other from the two sides.
+    meeting = (1.72, 1.5)
 
-    def hands(side, rest):
-        met = (0.3, 2.12, 1.68)
-        return shaking(fist(
-            b, long, side, rest, (0.22, (1.3, 1.3, 1.2), 0.3, "out"), (0.7, (1.5, 2.4, 0.85), 0.0),
-            (0.98, met, 0.0, "in"), (1.2, (1.3, 2.3, 1.15), 0.0, "out"), (1.45, met, 0.0, "in"),
-            (1.85, (1.75, 2.6, 0.55), 0.0, "out"), (burst - 0.13, (1.82, 2.64, 0.48), 0.0),
-            (burst, (0.27, 2.08, 1.7), 0.0, "in"), (burst + 0.2, (0.66, 2.02, 1.6), 0.0, "out"),
-            (2.6, (1.1, 2.2, 1.55), 0.0), (2.86, (1.3, 0.55, 1.75), 1.0, "in"), (3.7, (1.3, 0.55, 1.75), 1.0)),
-            long, 1.85, burst - 0.13, 0.04)
+    def free(side, rest):
+        met = (0.45, 1.72, 1.3)
+        return fist(b, long, side, rest, (0.22, (1.3, 1.3, 1.2), 0.3, "out"), (0.7, (0.95, 1.95, 1.05), 0.0),
+                    (0.98, met, 0.0, "in"), (1.2, (0.85, 1.92, 1.15), 0.0, "out"), (1.45, met, 0.0, "in"),
+                    (1.85, (0.95, 2.28, 0.85), 0.0, "out"), (burst - 0.13, (1.0, 2.32, 0.8), 0.0),
+                    (burst, met, 0.0, "in"), (burst + 0.2, (0.75, 1.82, 1.35), 0.0, "out"),
+                    (2.6, (1.2, 2.1, 1.4), 0.0), (2.86, (1.3, 0.55, 1.75), 1.0, "in"),
+                    (3.7, (1.3, 0.55, 1.75), 1.0))
+
+    ways = {side: shaking(free(side, b.resting(name)), long, 1.85, burst - 0.13, 0.04)
+            for side, name in ((1, "L"), (-1, "R"))}
+
+    def hands(u, posed, place, chain, side):
+        t = u * long
+        wrist, flat = ways[side](u)
+        wrist = place(wrist)
+        resting = place(b.pole(chain), True)
+        # Elbows flared while the fists are up: the forearms then point at each other, and it is the
+        # knuckles that lead the swing, not the sides of the fists.
+        # The right arm is the longer one and hangs from further back, so its elbow goes out further forward.
+        flared = place(np.array([side, 0.2, -0.05 if side > 0 else 0.45]), True)
+        pole = resting + (flared - resting) * (1 - flat)
+        closing = max(rise(t, at - 0.16, at) * (1 - rise(t, at + 0.02, at + 0.14)) for at in clashes)
+        if closing > 0:
+            on = place(np.array([middle + side * 0.04, *meeting]))
+            wrist = wrist + (b.meet(posed, chain, on, pole) - wrist) * closing
+        return wrist, pole, flat
 
     reared = {"hips": pose(x=-20, at=(0, -0.08, -0.34)), "chest": pose(x=-24), "head": pose(x=14)}
 
@@ -234,7 +292,7 @@ def thiet_quyen(b):
 
     wide = b.strides((LEGS[0], (0.34, -0.12), 0.2, (0.28 / long, 0.62 / long), (3.45 / long, 3.85 / long)),
                      (LEGS[1], (-0.34, -0.12), 0.2, (0.42 / long, 0.74 / long), (3.3 / long, 3.72 / long)))
-    b.clip("break", long, clashing, legs=b.fists(hands(1, b.resting("L")), hands(-1, b.resting("R")), wide))
+    b.clip("break", long, clashing, legs=b.arms(wide, hands))
 
 
 def xich_kiem(b):
@@ -262,6 +320,8 @@ def xich_kiem(b):
         s(2.72, (-0.8, -0.3, -0.5), cut(flat, -132)), s(2.86, (-0.82, -0.38, 0.5), cut(flat, -55), "linear"),
         s(2.95, (-0.15, -0.42, 1.14), cut(flat, 18), "linear"), s(3.06, (0.62, -0.5, 0.82), cut(flat, 92), "linear"),
         s(3.25, (0.72, -0.55, 0.62), cut(flat, 112), "out"),
+        # The wrist turns over, so it comes back edge first.
+        s(3.34, (0.72, -0.55, 0.62), turned_over(cut(flat, 112))),
         s(3.6, (-0.55, -0.6, 0.66), cut((-0.9, -0.2, 0), 46)), s(3.78, (-0.55, -0.62, 0.64), cut((-0.9, -0.2, 0), 46)),
         (0.995, *loose), (1.0, *loose))
 

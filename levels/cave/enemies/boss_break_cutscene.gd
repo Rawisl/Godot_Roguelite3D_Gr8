@@ -10,7 +10,9 @@ extends Node
 ## BREAK_STAGE). The cave's bosses, the campaign's Bulwarks and centipedes and the turn of the fight of
 ## the dark point's (DemonScene, which has their shots) are all filmed here. A boss may bring its own
 ## shot (StagedBoss.break_shot, the Inferno's do): the same keys as one of SHOTS, and if it likes
-## "angles" (ShotAngles), "face", "longest", "clearance" and "keep_floor". A shot with "directed" is a scene that
+## "face", "longest", "clearance" and "keep_floor". With "about_facing" the boss is not turned to the
+## lens: the lens comes round to the way the boss faces, by one of the shot's "angles" (ShotAngles), or
+## from high up when something stands in all of them; "lens" is its field of view. A shot with "directed" is a scene that
 ## runs itself (Viêm Long's): it gives its "length", runs at its own time (StagedBoss.run_break) and
 ## says where the lens is (StagedBoss.break_view); "shade" and "clear" are all else it may give.
 
@@ -94,12 +96,26 @@ const BREAK_LEFT := 0.5
 const TURN := 0.3
 const FACE_OFF := 0.35
 const PERSPECTIVE_FOV := 45.0
+## The most the lens glides round from the game's view; farther round, the view is cut to instead.
+const GLIDE_MOST := PI * 0.5
+## When something stands in every angle about the boss: from high and far off through a narrow lens, and so
+## many times as much of the field. From the first of HIGH_ROUND (degrees off the way the boss faces) with
+## nothing in the way: its back is shown only when walls close off all its front, as at the gate.
+const HIGH_VIEW := {"from": -8.0, "to": 0.0, "drift": 6.0, "pitch": [52.0, 48.0, 46.0], "lens": 24.0, "lean": 0.0}
+const HIGH_WIDER := 1.25
+const HIGH_ROUND: Array[float] = [0.0, 45.0, -45.0, 80.0, -80.0, 135.0, -135.0, 180.0]
+## The soft light from the lens's side on a boss filmed about its facing, which may have its back to the sun.
+const FILL := 1.3
+const FILL_COLOR := Color(1.0, 0.78, 0.6)
 ## What is nearer the lens than this far short of the boss is cut away: rock and pillars in the way.
 const CLEARANCE := 9.0
 ## The group of floating words that are put away while a shot plays.
 const OVERHEAD_TEXT := &"overhead_text"
 ## Units standing this close to the line from the boss to the lens are hidden.
 const STAGE_HALF_WIDTH := 2.0
+## Filmed about its facing, the lens may come down beside someone: who stands within this share of the
+## lens's distance from it is hidden too.
+const BESIDE_LENS := 0.6
 ## A Fortress wall this near the boss on the lens's side would fill the picture, so the shot is taken
 ## from another side: these are tried in turn, in degrees added to the shot's own (NAN: mirrored).
 const WALL_REACH := 9.0
@@ -158,6 +174,9 @@ var _turned := 0.0
 ## The third-person view is cut from instead of glided from (view_cut.gd), and what the shot is turned from.
 var _cuts := false
 var _base_yaw := 0.0
+## The lens keeps to the boss's facing (the shot's "about_facing"), with its fill light.
+var _about := false
+var _fill: OmniLight3D
 var _dip := ColorRect.new()
 ## The speed the game ran at, given back after.
 var _speed := 1
@@ -251,6 +270,9 @@ func play(boss: StagedBoss) -> void:
 	model.process_mode = Node.PROCESS_MODE_ALWAYS
 	boss.be_filmed(true)
 	_dark = DarknessRule.find(get_tree())
+	# One filmed as it stands is taken facing the way it is seen to, which may trail behind its turn.
+	if _shot.get("about_facing", false):
+		boss.snap_pose(boss.shown_yaw())
 	_boss_yaw = boss.rotation.y + model.rotation.y
 	_holder = boss.get_parent()
 	_holder.child_entered_tree.connect(_keep_running)
@@ -413,6 +435,9 @@ func _show_scene() -> void:
 	var back := Vector3(sin(_from.yaw) * cos(_from.pitch), sin(_from.pitch), cos(_from.yaw) * cos(_from.pitch))
 	var from_eye: Vector3 = (_from.at as Vector3) + back * float(_from.distance)
 	var from_fov := rad_to_deg(2.0 * atan(float(_from.height) * 0.5 / float(_from.distance)))
+	# The way out as the way in: a lens far round from the game's view is cut from, not swung round.
+	if not _cuts and _time >= _out - ViewCut.UP and _far_round(view.eye - (view.at as Vector3)):
+		_cuts = true
 	var eye := from_eye.lerp(view.eye, k)
 	_camera.global_position = eye
 	_camera.look_at((_from.at as Vector3).lerp(view.at, k))
@@ -429,9 +454,10 @@ func _show_moment() -> void:
 		_show_scene()
 		return
 	var k := _frame()
-	var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
-	var face: float = deg_to_rad(_shot.face) if _shot.has("face") else FACE_OFF
-	_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - face, smoothstep(0.0, TURN, _time)))
+	if not _about:
+		var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
+		var face: float = deg_to_rad(_shot.face) if _shot.has("face") else FACE_OFF
+		_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - face, smoothstep(0.0, TURN, _time)))
 
 	var charge := 1.0 if _burst_done else _boss.break_progress()
 	# After the burst: how far the view has sprung back, and drifted on.
@@ -453,7 +479,8 @@ func _show_moment() -> void:
 	var yaw := lerp_angle(_from.yaw, _base_yaw + deg_to_rad(turn), k)
 	var pitch := lerpf(_from.pitch, deg_to_rad(lerpf(lerpf(_shot.pitch[0], _shot.pitch[1], gathered),
 			_shot.pitch[2], spring)), k)
-	var distance := lerpf(_from.distance, shown * 0.5 / tan(deg_to_rad(PERSPECTIVE_FOV) * 0.5), k)
+	var lens := deg_to_rad(float(_shot.get("lens", PERSPECTIVE_FOV)))
+	var distance := lerpf(_from.distance, shown * 0.5 / tan(lens * 0.5), k)
 	var height := lerpf(_from.height, shown, k)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	_camera.global_position = at + back * distance
@@ -467,6 +494,9 @@ func _show_moment() -> void:
 	if _shot.get("keep_floor", false):
 		near = minf(near, _reach_to_floor())
 	_camera.near = lerpf(_previous.near, maxf(_previous.near, near), k)
+	if is_instance_valid(_fill):
+		_fill.global_position = looked + Vector3(back.x, 0.0, back.z).normalized() * 3.0 + Vector3.UP
+		_fill.light_energy = FILL * k
 	var shake := (_shake + (0.0 if _burst_done else RUMBLE * charge * k)) * _shake_scale
 	_camera.h_offset = _previous.h_offset * (1.0 - k) + sin(_time * 71.0) * shake
 	_camera.v_offset = _previous.v_offset * (1.0 - k) + sin(_time * 53.0) * shake
@@ -492,8 +522,9 @@ func _set_camera() -> void:
 	var back := _previous.global_basis.z.normalized()
 	var was_yaw := atan2(back.x, back.z)
 	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else was_yaw
-	if _shot.has("angles"):
-		_shot = ShotAngles.pick(_boss, _boss.break_style(), _shot, _base_yaw, PERSPECTIVE_FOV)
+	_about = _shot.get("about_facing", false)
+	if _about and not _directed:
+		_aim_about_boss()
 	var focus := _boss.global_position + Vector3.UP * float(_shot.get("focus", 2.0)) * _boss.scale.y
 	var distance := maxf((_previous.global_position - focus).dot(back), 1.0)
 	var height := _previous.size
@@ -505,15 +536,50 @@ func _set_camera() -> void:
 			or GameState.get_setting(&"reduced_motion", false) == true
 	if _directed:
 		_turned = 0.0
+		var view: Dictionary = _boss.break_view()
+		_cuts = _cuts or _far_round(view.eye - (view.at as Vector3))
+	elif _about:
+		_turned = 0.0
+		for turn: float in [float(_shot.from), float(_shot.to) + float(_shot.drift)]:
+			var yaw := _base_yaw + deg_to_rad(turn)
+			_cuts = _cuts or _far_round(Vector3(sin(yaw), 0.0, cos(yaw)))
 	elif _boss is DemonBoss:
 		_turned = RockSight.find_turn(_boss, _shot, _base_yaw)
-	elif _shot.has("angles") and ShotAngles.blocked(_boss, _shot, _base_yaw, PERSPECTIVE_FOV) == 0:
-		_turned = 0.0
 	else:
 		_turned = _clear_side(_base_yaw)
 	_to = {"at": focus, "yaw": _base_yaw + deg_to_rad(float(_shot.get("to", 0.0)) + _turned)}
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()
+
+
+## Lays the shot about the boss as it stands: one of its angles, or else the high view.
+func _aim_about_boss() -> void:
+	var picked := ShotAngles.pick(_boss, _boss.break_style(), _shot, _boss_yaw, FACE_OFF, PERSPECTIVE_FOV)
+	if not picked.is_empty():
+		_shot = picked
+		_base_yaw = ShotAngles.base_yaw(picked, _boss_yaw, FACE_OFF)
+	else:
+		var high := _shot.merged(HIGH_VIEW, true)
+		high.shown = (_shot.shown as Array).map(func(metres: float) -> float: return metres * HIGH_WIDER)
+		_shot = high
+		# Before the boss if it can be: its back only when walls close off all its front, as at the gate.
+		_base_yaw = _boss_yaw
+		for round_it in HIGH_ROUND:
+			var yaw := _boss_yaw + deg_to_rad(round_it)
+			if ShotAngles.blocked(_boss, high, yaw, high.lens) == 0:
+				_base_yaw = yaw
+				break
+	_fill = OmniLight3D.new()
+	_fill.top_level = true
+	_fill.light_color = FILL_COLOR
+	_fill.light_energy = 0.0
+	_fill.omni_range = 9.0
+	_camera.add_child(_fill)
+
+
+## Whether a lens that way from what it looks at is too far round from the game's view to glide to.
+func _far_round(way: Vector3) -> bool:
+	return absf(angle_difference(_from.yaw, atan2(way.x, way.z))) > GLIDE_MOST
 
 
 ## Degrees to add to the shot's angles so that no Fortress wall stands between lens and boss.
@@ -559,6 +625,9 @@ func _clear_the_view() -> void:
 			+ get_tree().get_nodes_in_group(&"hazard_pillar")
 	if _boss is DemonBoss:
 		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))
+	var far := 0.0
+	if _about:
+		far = float(_shot.shown[1]) * _boss.scale.y * 0.5 / tan(deg_to_rad(float(_shot.get("lens", PERSPECTIVE_FOV))) * 0.5)
 	for node in units:
 		var unit := node as Node3D
 		if unit == null or unit == _boss or not unit.visible:
@@ -569,7 +638,7 @@ func _clear_the_view() -> void:
 		# A scene's lens goes all round: everything near is moved out of it.
 		var in_the_way := off.length() < float(_shot.get("clear", STAGE_HALF_WIDTH)) if _directed \
 				else ahead > 0.0 and (off - toward * ahead).length() < float(_shot.get("clear", STAGE_HALF_WIDTH))
-		if in_the_way:
+		if in_the_way or (off - toward * far).length() < far * BESIDE_LENS:
 			unit.hide()
 			_hidden.append(unit)
 

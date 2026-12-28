@@ -11,10 +11,10 @@ const SHOT := {"from": 38.0, "to": 14.0, "drift": -6.0, "pitch": [4.0, -6.0, -8.
 		"angles": [
 			# Three-quarters, low: the door full on.
 			{"face": 18.0},
-			# The other shoulder, a little over it, so the hands on the door are seen from their side.
-			{"from": -52.0, "to": -24.0, "drift": -8.0, "pitch": [10.0, -2.0, -6.0], "shown": [7.2, 5.6, 7.8], "face": -34.0},
-			# Near its profile, where the belly's swell and the kick of the blast read best.
-			{"from": 70.0, "to": 50.0, "drift": 8.0, "pitch": [2.0, -4.0, -10.0], "shown": [7.2, 5.8, 8.2], "face": 58.0,
+			# Off its other shoulder, a little over it: a hand on the near side of the door, the other past it.
+			{"from": -36.0, "to": -24.0, "drift": -6.0, "pitch": [10.0, -2.0, -6.0], "shown": [7.2, 5.6, 7.8], "face": -15.0},
+			# Off the first, from higher and tipped, down into the door as it is torn open.
+			{"from": 42.0, "to": 24.0, "drift": 6.0, "pitch": [14.0, 6.0, 0.0], "shown": [7.2, 5.8, 8.2], "face": 28.0,
 					"lean": 4.0},
 		]}
 ## The middle of the furnace door, on the model at rest.

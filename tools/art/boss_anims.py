@@ -91,6 +91,8 @@ class Body:
         self.rest = self.model.base()
         self.worlds = glb.worlds(glb.pose())
         self.short = 0.0  # how far the farthest placed limb was from reaching its spot
+        self.missed = 0.0  # how far the worst meet() left a fist's end from its spot
+        self.ends = {}
 
     def at(self, bone):
         return self.worlds[self.model.node(bone)][:3, 3].copy()
@@ -170,6 +172,61 @@ class Body:
             frame = self.glb.worlds(posed)[end][:3, :3]
             back = mat_quat(frame / np.linalg.norm(frame, axis=0)) * np.array([-1, -1, -1, 1])
             self.legs.turn(posed, end, slerp(np.array([0.0, 0, 0, 1]), back, flat))
+
+    def _fist_end(self, chain):
+        """The corners at the striking end of a fist, as bound: (positions, joints, weights)."""
+        if chain not in self.ends:
+            skin = self.glb.g["skins"][0]
+            position, joints, weights = [], [], []
+            for primitive in self.glb.g["meshes"][0]["primitives"]:
+                a = primitive["attributes"]
+                position.append(self.glb.floats(a["POSITION"]))
+                joints.append(self.glb.acc(a["JOINTS_0"]).astype(int))
+                weights.append(self.glb.floats(a["WEIGHTS_0"]))
+            position, joints, weights = np.vstack(position), np.vstack(joints), np.vstack(weights)
+            weights = weights / weights.sum(1, keepdims=True)
+            lead = np.array(skin["joints"])[joints[np.arange(len(joints)), weights.argmax(1)]]
+            arm = np.isin(lead, [self.model.node(n) for n in chain[1:]])
+            wrist = self.at(chain[2])
+            along = (wrist - self.at(chain[1])) / np.linalg.norm(wrist - self.at(chain[1]))
+            past = (position - wrist) @ along
+            end = arm & (past >= np.percentile(past[arm], 88))
+            self.ends[chain] = (np.c_[position[end], np.ones(end.sum())], joints[end], weights[end])
+        return self.ends[chain]
+
+    def knuckle(self, posed, chain):
+        """The middle of a fist's striking end, as posed."""
+        corners, joints, weights = self._fist_end(chain)
+        skin = self.glb.g["skins"][0]
+        binds = self.glb.floats(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+        worlds = self.glb.worlds(posed)
+        frames = np.array([worlds[j] @ binds[i] for i, j in enumerate(skin["joints"])])
+        blended = (frames[joints] * weights[:, :, None, None]).sum(1)
+        return np.einsum("nij,nj->ni", blended, corners)[:, :3].mean(0)
+
+    def meet(self, posed, chain, spot, pole):
+        """Where the wrist has to go for a fist's striking end to land on a spot, its elbow toward
+        pole. The pose is left as it was."""
+        root, mid, end = (self.model.node(n) for n in chain)
+        shoulder = self.legs.at(posed, root)
+        wrist = spot + (shoulder - spot) * 0.35
+        for _ in range(10):
+            trial = list(posed)
+            self.legs.reach(trial, root, mid, end, wrist, pole)
+            off = spot - self.knuckle(trial, chain)
+            wrist = self.legs.at(trial, end) + off * 0.8
+        self.missed = max(self.missed, float(np.linalg.norm(off)))
+        return wrist
+
+    def arms(self, feet, path):
+        """The legs of `feet`, and each arm as path(u, posed, place, chain, side) says it is carried:
+        (wrist, elbow's pole, flat), in the body's frame. side is 1 for the left, -1 for the right."""
+        def legs(u, posed, place):
+            feet(u, posed, place)
+            for side, chain in zip((1, -1), ARMS):
+                wrist, pole, flat = path(u, posed, place, chain, side)
+                self.carry(posed, chain, wrist, pole, flat)
+        return legs
 
     def fists(self, left, right, feet):
         """The legs of `feet`, and the two arms along their spots() (None: left to the pose)."""
@@ -969,12 +1026,21 @@ SABRE = np.array([-0.5, 0.4, 0.77]) / np.linalg.norm([-0.5, 0.4, 0.77])
 SABRE_BACK = np.cross(SABRE, [0.0, 0, 1]) / np.linalg.norm(np.cross(SABRE, [0.0, 0, 1]))
 
 
+class Stroke(tuple):
+    """The (point, edge) of a key inside a cut: there the edge is exactly where it is asked to be."""
+
+
 def cut(way, degrees):
     """The sabre part of the way through a cut that crosses the front going `way`: at 0 it points
     straight ahead, before that it is still behind, at 90 it points along `way`. (point, edge)"""
     way, ahead = np.array(way, float) / np.linalg.norm(way), np.array([0.0, 0, 1])
     a = np.radians(degrees)
-    return np.sin(a) * way + np.cos(a) * ahead, np.cos(a) * way - np.sin(a) * ahead
+    return Stroke((np.sin(a) * way + np.cos(a) * ahead, np.cos(a) * way - np.sin(a) * ahead))
+
+
+def turned_over(stroke):
+    """The same place with the edge the other way about, for the cut back."""
+    return Stroke((stroke[0], -stroke[1]))
 
 
 def aimed(point, edge, way=SABRE, up=SABRE_BACK):
@@ -992,8 +1058,12 @@ def sabre(b, *frames, held=(1, SABRE_GRIP, SABRE, SABRE_BACK)):
     """The right arm through a move, posed from the sabre it holds: (u, grip, (point, edge), ease).
     The grip is an offset from the shoulder, or ("floor", spot) for one that stays where it is, and
     None for both is the arm as the pose leaves it. held: another arm and what it holds, as (which
-    arm, its grip, the way it points, its back)."""
+    arm, its grip, the way it points, its back).
+
+    The sabre has one edge, the outer curve, so through a cut() it must go first: the roll that eases
+    the wrist, which would turn the flat into the way of the blow, is let off there."""
     which, grip_at, points, up = held
+    one_edged = up is SABRE_BACK
     arm, out = ARMS[which], 1.0 if which else -1.0
     root, fore_, end = (b.model.node(n) for n in arm)
     to_grip = grip_at - b.at(arm[2])
@@ -1027,6 +1097,8 @@ def sabre(b, *frames, held=(1, SABRE_GRIP, SABRE, SABRE_BACK)):
         over = rise(grip[1] - shoulder[1], 0.0, 0.8)
         elbow = np.array([(-0.8 - 0.2 * over) * out, -0.7 + 0.6 * over, -0.35])
         used = 1.0 - t if second[1] is None else t if first[1] is None else 1.0
+        if one_edged:
+            used *= 1.0 - (1.0 - t) * isinstance(first[2], Stroke) - t * isinstance(second[2], Stroke)
         point = quat_mat(facing) @ points
         for _ in range(3):  # the fist rolls about the grip, so the wrist bends less
             b.hold(posed, arm, grip - quat_mat(facing) @ to_grip, elbow, facing)

@@ -21,20 +21,12 @@ func _init() -> void:
 ## A mark where something stands tall with no body, for a film's camera to look round
 ## (shot_angles.gd).
 func screens(at: Vector3, radius: float) -> void:
-	var mark := Node3D.new()
-	mark.position = at
-	mark.set_meta(&"radius", radius)
-	mark.add_to_group(ShotAngles.VIEW_BLOCKERS)
-	add_child(mark)
+	ShotAngles.mark(self, at, radius)
 
 
 ## Too thin to hide anything from afar, but not to have a lens beside: standing spears, banners, posts.
 func clutters(at: Vector3, radius: float) -> void:
-	var mark := Node3D.new()
-	mark.position = at
-	mark.set_meta(&"radius", radius)
-	mark.add_to_group(ShotAngles.VIEW_CLUTTER)
-	add_child(mark)
+	ShotAngles.mark(self, at, radius, ShotAngles.VIEW_CLUTTER)
 
 
 ## A model ("castle/siege-catapult") washed with tint over its colour map. The nature pack has no

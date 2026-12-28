@@ -5,14 +5,14 @@ extends "res://levels/inferno/bosses/breaks/inferno_break.gd"
 
 const STYLE := &"thiet_quyen"
 const BURST := 2.25
-const SHOT := {"from": 40.0, "to": 8.0, "drift": -6.0, "pitch": [6.0, -2.0, -8.0], "shown": [7.6, 6.0, 8.6],
+const SHOT := {"from": 24.0, "to": 8.0, "drift": -6.0, "pitch": [6.0, -2.0, -8.0], "shown": [7.6, 6.0, 8.6],
 		"focus": 1.7, "rise": 0.3, "lean": 0.0, "build": 0.95, "crawl": 0.4, "snap": 1.6, "after": 0.75,
 		"hitstop": 0.16, "hold": 1.5, "kicks": [0.44, 0.645], "again": [0.98],
 		"angles": [
 			# Nearly before it: the two fists closing on the middle of the picture.
 			{"face": 14.0},
-			# From the side, where the gap between them is seen to shut.
-			{"from": -58.0, "to": -36.0, "drift": -8.0, "pitch": [8.0, -4.0, -8.0], "shown": [7.8, 6.2, 8.8], "face": -52.0},
+			# Off its other shoulder, where the gap between them is seen to shut.
+			{"from": -34.0, "to": -22.0, "drift": -6.0, "pitch": [8.0, -4.0, -8.0], "shown": [7.8, 6.2, 8.8], "face": -2.0},
 			# Down from above its right, coming round and lower as it winds up.
 			{"from": -20.0, "to": 30.0, "drift": 10.0, "pitch": [18.0, 2.0, -6.0], "shown": [8.2, 6.4, 8.8], "face": 34.0},
 		]}

@@ -33,6 +33,7 @@ func _ready() -> void:
 	await test_breaks()
 	await test_staged()
 	await test_angles()
+	await test_facing()
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -178,27 +179,94 @@ func test_angles() -> void:
 	var shot: Dictionary = boss.break_shot()
 	var angles: Array = shot.angles
 	assert_true(angles.size() >= 3, "It has %d angles" % angles.size())
+	const OFF := Cutscene.FACE_OFF
 	var seen := {}
 	var repeats := 0
 	var last := -1.0
 	for i in 40:
-		var picked := ShotAngles.pick(boss, &"test", shot, 0.0, 45.0)
+		var picked := ShotAngles.pick(boss, &"test", shot, 0.0, OFF, 45.0)
 		seen[picked.from] = true
 		repeats += 1 if picked.from == last else 0
 		last = picked.from
 	assert_true(seen.size() == angles.size() and repeats == 0, "All of them come up, none twice running")
+	# The lens keeps its place about the boss whichever way it faces, and stays before it.
+	var before := true
+	for facing: float in [0.0, 1.7, PI, -2.4]:
+		for angle: Dictionary in angles:
+			var laid: Dictionary = shot.merged(angle, true)
+			var base := ShotAngles.base_yaw(laid, facing, OFF)
+			for turn: float in [laid.from, laid.to, laid.to + laid.drift]:
+				before = before and absf(angle_difference(facing, base + deg_to_rad(turn))) < deg_to_rad(50.0)
+	assert_true(before, "Each of them is from well before it, none side on, whichever way it faces")
 	var open: Dictionary = shot.merged(angles[0], true)
-	assert_true(ShotAngles.blocked(boss, open, 0.0, 45.0) == 0, "An open field blocks nothing")
+	var open_base := ShotAngles.base_yaw(open, 0.0, OFF)
+	assert_true(ShotAngles.blocked(boss, open, open_base, 45.0) == 0, "An open field blocks nothing")
 	# A mark, as the Inferno's decor leaves where it has no collider, on the first angle's side.
-	var yaw := deg_to_rad(float(open.from))
+	var yaw := open_base + deg_to_rad(float(open.from))
 	var mark := Node3D.new()
 	mark.add_to_group(ShotAngles.VIEW_BLOCKERS)
 	mark.set_meta(&"radius", 2.0)
 	_field.add_child(mark)
 	mark.global_position = boss.global_position + Vector3(sin(yaw), 0.0, cos(yaw)) * 5.0
-	assert_true(ShotAngles.blocked(boss, open, 0.0, 45.0) > 0, "Something in the way is seen")
+	assert_true(ShotAngles.blocked(boss, open, open_base, 45.0) > 0, "Something in the way is seen")
 	var clear := true
 	for i in 20:
-		var picked := ShotAngles.pick(boss, &"test", shot, 0.0, 45.0)
-		clear = clear and ShotAngles.blocked(boss, picked, 0.0, 45.0) == 0
+		var picked := ShotAngles.pick(boss, &"test", shot, 0.0, OFF, 45.0)
+		clear = clear and ShotAngles.blocked(boss, picked, ShotAngles.base_yaw(picked, 0.0, OFF), 45.0) == 0
 	assert_true(clear, "and an angle past it is taken")
+	# A wall of the camp: it hides a boss from its angles, not from a lens laid wide and high (the dragon's).
+	mark.remove_from_group(ShotAngles.VIEW_BLOCKERS)
+	mark.add_to_group(ShotAngles.VIEW_WALLS)
+	var eye := boss.global_position + Vector3(sin(yaw), 0.3, cos(yaw)) * 9.0
+	assert_true(ShotAngles.blocked(boss, open, open_base, 45.0) > 0
+			and ShotAngles.sees(boss, eye, boss.global_position + Vector3.UP * 2.0), "A wall hides it from below only")
+	mark.remove_from_group(ShotAngles.VIEW_WALLS)
+	mark.add_to_group(ShotAngles.VIEW_BLOCKERS)
+	mark.set_meta(&"radius", 60.0)
+	mark.global_position = boss.global_position + Vector3(0.0, 0.0, 61.0)
+	assert_true(ShotAngles.pick(boss, &"test", shot, 0.0, OFF, 45.0).is_empty(), "With all of them walled off, none is")
+
+
+## Filmed, a boss keeps the way it faces; the lens comes to it, or looks from high up when it must.
+func test_facing() -> void:
+	print("\n[5] The lens comes to the boss as it stands")
+	# The last of each: how far the body has turned on ahead of its look, as when armour breaks mid turn.
+	for case: Array in [[0.0, false, 0.0], [2.6, false, 0.0], [-1.2, true, 0.0], [0.4, false, 2.8]]:
+		await _reset()
+		var camera := _camera()
+		var stage := _stage()
+		var boss := _spawn(&"vac_lua")
+		await _frames(5)
+		var facing: float = case[0]
+		boss.snap_pose(facing)
+		var look := boss.get_node(^"Model/Look") as Node3D
+		var lag: float = case[2]
+		boss.rotation.y = facing + lag
+		look.rotation.y = -lag
+		if case[1]:
+			var mark := Node3D.new()
+			mark.add_to_group(ShotAngles.VIEW_BLOCKERS)
+			mark.set_meta(&"radius", 60.0)
+			_field.add_child(mark)
+			mark.global_position = boss.global_position + Vector3(sin(facing), 0.0, cos(facing)) * 61.0
+		_break(boss)
+		for i in 75:
+			await get_tree().process_frame
+		var lens := get_viewport().get_camera_3d()
+		var way := lens.global_position - boss.global_position
+		if lag == 0.0:
+			assert_true(absf(angle_difference(look.global_rotation.y, facing)) < 0.01, "Facing %.1f, it is not turned" % facing)
+		else:
+			assert_true(absf(look.rotation.y) < 0.01
+					and absf(angle_difference(look.global_rotation.y, atan2(way.x, way.z))) < deg_to_rad(60.0),
+					"Its look still trailing the body, the lens is laid before what is seen")
+		var high := way.y > Vector2(way.x, way.z).length() * 0.6
+		if case[1]:
+			assert_true(high, "Every angle walled off, it is seen from high up (%.1f m)" % way.y)
+			assert_true(absf(angle_difference(facing, atan2(way.x, way.z))) > deg_to_rad(90.0),
+					"from behind, as all before it is walled")
+		else:
+			assert_true(not high and absf(angle_difference(facing, atan2(way.x, way.z))) < deg_to_rad(90.0),
+					"and the lens is low before it")
+		stage.stop()
+		assert_true(get_viewport().get_camera_3d() == camera, "The view comes back")

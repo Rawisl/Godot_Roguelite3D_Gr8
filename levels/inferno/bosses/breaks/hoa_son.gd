@@ -11,11 +11,11 @@ const SHOT := {"from": 30.0, "to": 10.0, "drift": -6.0, "pitch": [2.0, -8.0, -12
 		"angles": [
 			# From low before it: the fists in the ground, the crater over its head.
 			{"face": 15.0},
-			# From its other side, further out, the whole mountain against the sky.
-			{"from": -60.0, "to": -30.0, "drift": 8.0, "pitch": [10.0, -4.0, -8.0], "shown": [9.8, 8.0, 11.8], "face": -40.0},
-			# Lower and nearer its profile, looking up the column as it goes.
-			{"from": 66.0, "to": 48.0, "drift": 6.0, "pitch": [0.0, -12.0, -17.0], "shown": [9.2, 7.6, 12.0],
-					"face": 50.0, "rise": 1.3},
+			# Low before it, the mountain standing over the head: from its other side the shoulder hides the face.
+			{"from": -14.0, "to": -4.0, "drift": -6.0, "pitch": [2.0, -5.0, -8.0], "shown": [8.6, 7.2, 10.2], "face": 0.0},
+			# Lower, off its first side, looking up the column as it goes.
+			{"from": 60.0, "to": 48.0, "drift": 6.0, "pitch": [0.0, -12.0, -17.0], "shown": [9.2, 7.6, 12.0],
+					"face": 36.0, "rise": 1.3},
 		]}
 ## The mouth of the crater, on the model at rest.
 const CRATER := Vector3(0.23, 4.7, -0.05)

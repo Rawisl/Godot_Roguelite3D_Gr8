@@ -11,10 +11,10 @@ const SHOT := {"from": 32.0, "to": 12.0, "drift": -6.0, "pitch": [2.0, -6.0, -12
 		"angles": [
 			# Low before it, the standard standing up out of the picture's middle.
 			{"face": 18.0},
-			# The other side, so the knee and the climb are seen in profile.
-			{"from": -50.0, "to": -24.0, "drift": 8.0, "pitch": [6.0, -4.0, -10.0], "shown": [8.6, 7.6, 11.2], "face": -36.0},
+			# The other side, the knee and the climb towards the lens.
+			{"from": -38.0, "to": -26.0, "drift": 8.0, "pitch": [6.0, -4.0, -10.0], "shown": [8.6, 7.6, 11.2], "face": -16.0},
 			# Lower still, looking up the pole as it is raised.
-			{"from": 60.0, "to": 44.0, "drift": 6.0, "pitch": [-2.0, -9.0, -15.0], "shown": [8.2, 7.2, 11.4], "face": 46.0,
+			{"from": 52.0, "to": 44.0, "drift": 6.0, "pitch": [-2.0, -9.0, -15.0], "shown": [8.2, 7.2, 11.4], "face": 36.0,
 					"rise": 1.0},
 		]}
 ## On the model at rest: the butt of the pole, and the middle of the banner.

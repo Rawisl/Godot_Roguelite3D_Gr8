@@ -259,6 +259,12 @@ func break_effect() -> Node3D:
 
 # --- For a stage, which runs while the battle stands still ---------------------------------------
 
+## The way it is seen to face, which may trail behind the way it is turned.
+func shown_yaw() -> float:
+	var model := get_node_or_null(^"Model") as Node3D
+	return rotation.y + (model.rotation.y if model != null else 0.0)
+
+
 ## Stands the body straight and faces it to yaw, at once.
 func snap_pose(yaw: float) -> void:
 	rotation.y = yaw

@@ -7,6 +7,7 @@ extends "res://levels/cave/cave_camp.gd"
 
 const PACKS := "res://contents/assets/environment/inferno_kenney/"
 const FrostGate := preload("res://levels/inferno/inferno_frost_gate.gd")
+const ShotAngles := preload("res://entities/enemy/cutscene/shot_angles.gd")
 const IRON_HULL := Color(0.25, 0.21, 0.22)
 const PLATE := Color(0.33, 0.27, 0.26)
 const RUST := Color(0.38, 0.2, 0.12)
@@ -176,6 +177,8 @@ func _wall() -> void:
 	while z <= WALL_END:
 		for side: float in [-1.0, 1.0]:
 			var at := side * z
+			# Its colliders stop low (block), so a film's camera has to be told how it stands.
+			ShotAngles.mark(self, Vector3(face_x(at), 0.0, at), 0.8, ShotAngles.VIEW_WALLS)
 			if _stove_at(at) or _behind_platform(at):
 				continue
 			var high := 3.0 + (0.45 if int(z / 1.4) % 3 == 0 else 0.0) + rng.randf_range(-0.12, 0.12)
@@ -270,6 +273,7 @@ func _platform(slot: Vector3, id: String) -> void:
 	mark.position = slot
 	add_child(mark)
 	var centre := Vector3(slot.x + 0.5, 0.0, slot.z)
+	ShotAngles.mark(self, centre, 2.2, ShotAngles.VIEW_WALLS)
 	var deck := slot.y - 0.1
 	var turn := Basis(Vector3.UP, PI / 8.0)
 	add(prism(8, 2.15, 1.85, deck - 0.3), toon(IRON_HULL, 0.35), Transform3D(turn, centre))
@@ -308,6 +312,7 @@ func _gateway() -> void:
 		kit("dungeon/torch_lit", at + Vector3(0.82, 2.6, 0.0), 1.1, 0.0)
 		_flame(at + Vector3(0.82, 3.25, 0.0), 0.17, 0.6)
 		glow(at + Vector3(1.0, 0.0, 0.0), 4.0, AMBER, 0.55)
+	ShotAngles.mark(self, Vector3(WALL_X, 0.0, 0.0), GATE_HALF + 1.2, ShotAngles.VIEW_WALLS)
 	box(Vector3(1.0, 0.5, 4.6), Vector3(WALL_X, 4.75, 0.0), iron)
 	_ram_head(Vector3(WALL_X + 0.45, 5.45, 0.0))
 	for i in 8:

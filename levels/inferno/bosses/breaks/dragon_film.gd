@@ -21,6 +21,8 @@ const LINGER := 2.0
 ## A lens this near a thing standing on the field (metres past its radius) goes over it: no lower than CLEARS.
 const CROWDED := 1.6
 const CLEARS := 2.9
+## Where no take sees past something, the lens looks down from this high.
+const HIGH_EYE := 9.0
 
 static var _last_take := {}
 
@@ -170,8 +172,9 @@ func following(raised := 0.0) -> Callable:
 	return func() -> Vector3: return _followed + Vector3.UP * raised
 
 
-## Picks the take: one that nothing on the field stands in the way of, and not the last one.
-func _pick_take(lay: Callable) -> void:
+## Picks the take: one that nothing on the field stands in the way of, and not the last one. Returns how
+## many ends of its stretches are still hidden.
+func _pick_take(lay: Callable) -> int:
 	var clearest: Array[int] = []
 	var least := 1000
 	for i in TAKES.size():
@@ -189,6 +192,18 @@ func _pick_take(lay: Callable) -> void:
 	side = TAKES[take].x
 	wide = TAKES[take].y
 	lay.call()
+	return least
+
+
+## Lifts the lens over whatever it cannot see past.
+func _lift_blocked() -> void:
+	for stretch in _stretches:
+		for pair: Array in [["eye", "at"], ["eye_to", "at_to"]]:
+			var at: Vector3 = stretch[pair[1]] if stretch[pair[1]] is Vector3 else home + Vector3.UP * 2.0
+			if not ShotAngles.sees(dragon, at, stretch[pair[0]]):
+				var eye: Vector3 = stretch[pair[0]]
+				eye.y = maxf(eye.y, HIGH_EYE)
+				stretch[pair[0]] = eye
 
 
 ## How many ends of its stretches something stands in front of, in take i.
