@@ -204,10 +204,9 @@ func _start_sounds() -> void:
 		voice.bus = &"SFX"
 		add_child(voice)
 		_voices.append(voice)
-	var stream := hum_sound.duplicate() as AudioStreamOggVorbis
+	var stream := WebAudio.looped(hum_sound)
 	if stream == null:
 		return
-	stream.loop = true
 	_hum = AudioStreamPlayer.new()
 	_hum.stream = stream
 	_hum.bus = &"SFX"

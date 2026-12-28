@@ -448,11 +448,13 @@ func _open_chests() -> void:
 	var fade := create_tween()
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
+	# Built before the camera sets off, so there is less to do as it arrives.
+	var screen := CHEST_SCREEN.instantiate() as ChestScreen
 	await _room.go_to_chests()
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
 	add_child(layer)
-	_chest_screen = CHEST_SCREEN.instantiate() as ChestScreen
+	_chest_screen = screen
 	_chest_screen.room = _room
 	layer.add_child(_chest_screen)
 	_chest_screen.closed.connect(_close_chests.bind(layer))
