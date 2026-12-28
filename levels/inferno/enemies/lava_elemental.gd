@@ -1,6 +1,7 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Lava champion. It calls the commander out: a ring of fire closes round the two of them, and it
 ## fights with three blows in a row. No one leaves until it dies or the fire sinks.
+## An elite's ring closes in, and a fourth blow comes after the three: wide, marked on the ground.
 
 const Arena := preload("res://levels/inferno/enemies/arena.gd")
 const CHALLENGE := 1.3
@@ -9,6 +10,12 @@ const COMBO := 2.4
 ## [second of the clip, yaw of the arc drawn, damage, reach, sound].
 const BLOWS: Array[Array] = [[0.55, 0.5, 0.8, 3.0], [1.06, -0.5, 0.8, 3.0], [1.8, 0.0, 1.6, 3.4]]
 const RECHALLENGE := 16.0
+## The fourth: the second of the combo's clip it picks up at, the blow after that, and all of it.
+const FINISH_FROM := 0.95
+const FINISH_HIT := 0.85
+const FINISH := 1.45
+const FINISH_RADIUS := 3.0
+const FINISH_MULT := 2.0
 
 var arena: Node
 var _challenge_wait := 2.0
@@ -40,6 +47,7 @@ func _tick_skill(delta: float) -> void:
 		if skill_time >= RING_AT and skill_time - delta < RING_AT and hero() != null:
 			arena = Arena.new()
 			arena.champion = self
+			arena.closes_in = has_elite_skill()
 			arena.centre = (global_position + hero().global_position) * 0.5
 			holder().add_child(arena)
 			_challenge_wait = RECHALLENGE
@@ -47,6 +55,9 @@ func _tick_skill(delta: float) -> void:
 			EventBus.screen_shake_requested.emit(0.3, &"inferno_arena")
 		if skill_time >= CHALLENGE:
 			end_skill(0.4)
+		return
+	if skill == &"finish":
+		_tick_finish()
 		return
 	if _struck < BLOWS.size():
 		var blow := BLOWS[_struck]
@@ -61,7 +72,35 @@ func _tick_skill(delta: float) -> void:
 			_struck += 1
 			_land(blow)
 	if skill_time >= COMBO:
-		end_skill(1.2)
+		if has_elite_skill() and hero_within(7.0) != null:
+			_start_finish()
+		else:
+			end_skill(1.2)
+
+
+func _start_finish() -> void:
+	start_skill(&"finish")
+	face(hero().global_position)
+	play_timed(&"combo", COMBO)
+	if anim_player != null and anim_player.has_animation(&"combo"):
+		anim_player.seek(FINISH_FROM * anim_player.get_animation(&"combo").length / COMBO, true)
+	sfx(&"inf_challenge")
+	_struck = 0
+	warn_circle(&"inf_finish", ahead(1.5), FINISH_RADIUS, FINISH_HIT)
+
+
+func _tick_finish() -> void:
+	if _struck == 0 and skill_time >= FINISH_HIT:
+		_struck = 1
+		_warnings.clear()
+		var centre := ahead(1.5)
+		sfx(&"inf_slam")
+		Fx.cracks(holder(), centre, FINISH_RADIUS)
+		Fx.blast(holder(), centre, FINISH_RADIUS)
+		EventBus.screen_shake_requested.emit(0.4, &"inferno_slam")
+		strike_hero(centre, FINISH_RADIUS, FINISH_MULT, 2.5)
+	if skill_time >= FINISH:
+		end_skill(1.6)
 
 
 func _land(blow: Array) -> void:
@@ -78,7 +117,7 @@ func _land(blow: Array) -> void:
 
 
 func is_steady() -> bool:
-	return skill == &"challenge"
+	return skill == &"challenge" or skill == &"finish"
 
 
 func _exit_tree() -> void:

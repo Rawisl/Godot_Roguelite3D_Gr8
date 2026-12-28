@@ -17,7 +17,15 @@ const STRIDE := 1.5
 ## A heavy one thuds and raises dust as it walks.
 @export var heavy := false
 
+## Metres from the spot it was called to at which a unit has come, and the seconds the call lasts:
+## until then Battle Cry does not take it back.
+const CALLED_NEAR := 2.5
+const CALL_LASTS := 4.0
+
 var _walked := 0.0
+var _called_to := Vector3.ZERO
+var _called_left := 0.0
+var _answering := false
 
 
 func _ready() -> void:
@@ -34,6 +42,44 @@ func _physics_process(delta: float) -> void:
 		_walked = 0.0
 		sfx(&"inf_step_heavy")
 		Fx.dust(holder(), global_position, 0.9, 5)
+
+
+func _update_state(delta: float) -> void:
+	_called_left = maxf(0.0, _called_left - delta)
+	if _answering and skill == &"":
+		if _called_left <= 0.0 or not _is_free_to_act() or flat_distance(_called_to) <= CALLED_NEAR:
+			_answering = false
+			_find_best_target()
+		else:
+			walk_to(_called_to)
+			keep_clip(&"walk")
+			holding_ground = true
+			return
+	super(delta)
+
+
+## Called by an elite wolf's howl: a taunt, the commander's or a decoy's, lets go of it and it comes to
+## spot. False when it was not taunted.
+func answer_howl(spot: Vector3) -> bool:
+	if not taunted_by_player or is_dead or is_boss():
+		return false
+	_clear_taunt_flags()
+	taunt_timer = 0.0
+	provoked_by_player = false
+	provoked_timer = 0.0
+	hero_mode = HeroMode.OPEN
+	hero_chase_left = 0.0
+	_called_to = spot
+	_called_left = CALL_LASTS
+	_answering = true
+	if skill == &"" and current_state != Enums.EnemyState.STAGGER:
+		change_state(Enums.EnemyState.ADVANCE)
+	return true
+
+
+func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
+	if _called_left <= 0.0:
+		super(commander_node, duration)
 
 
 func _execute_melee_strike() -> void:
@@ -107,9 +153,46 @@ func fortress() -> Node3D:
 	return get_tree().get_first_node_in_group(&"fortress") as Node3D
 
 
-## How far along way, up to reach, before something that stands is in the way, and what it is.
-func clear_run(way: Vector3, reach: float) -> Array:
-	var from := global_position + Vector3.UP * 0.7
+## An ordinary unit of this one's kind beside an elite, of the running wave and counted for it, fighting
+## at once; its own skill waits rest seconds. It pays nothing, or the elite would be a mine of gold. In
+## the tree from the end of the frame: an elite may call it as it dies.
+func call_up(at: Vector3, rest: float) -> Enemy:
+	var other := (load(scene_file_path) as PackedScene).instantiate() as Enemy
+	other.reward_scale = Vector4.ZERO
+	other.lane_path = lane_path
+	other.in_hazard_room = in_hazard_room
+	other.rotation.y = rotation.y
+	var spot := at
+	if _has_navmesh():
+		spot = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at)
+	other.position = Vector3(spot.x, global_position.y, spot.z)
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if in_hazard_room:
+		waves = null
+	if waves != null:
+		waves.apply_wave_scale_to(other, maxi(1, spawn_wave))
+	else:
+		# With no spawner to ask, an elite's own scale less what made it an elite.
+		var cfg := scale_config if scale_config != null else DEFAULT_SCALE_CONFIG
+		other.apply_wave_scale(wave_hp_mult / cfg.elite_hp_mult, wave_dmg_mult / cfg.elite_damage_mult, wave_speed_mult,
+				spawn_wave, scale_config)
+	other.spawn_grace = false
+	other.is_in_spawn_zone = false
+	other.skill_cooldown = rest
+	other.change_state(Enums.EnemyState.ADVANCE)
+	if waves != null:
+		waves.register_wave_unit(other)
+		EventBus.enemy_count_changed.emit(waves.enemies_alive, waves.spawn_queue.size(), waves.total_wave_enemies)
+	other.ready.connect(func() -> void: EventBus.enemy_spawned.emit(other), CONNECT_ONE_SHOT)
+	holder().add_child.call_deferred(other)
+	Fx.dust(holder(), other.position + Vector3.UP * 0.5, 1.4, 14, Fx.ASH)
+	return other
+
+
+## How far along way, up to reach, before something that stands is in the way, and what it is. From this
+## unit, or from start.
+func clear_run(way: Vector3, reach: float, start := Vector3.INF) -> Array:
+	var from := (start if start.is_finite() else global_position) + Vector3.UP * 0.7
 	var query := PhysicsRayQueryParameters3D.create(from, from + way * reach, collision_mask)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)

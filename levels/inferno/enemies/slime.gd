@@ -1,6 +1,7 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Fire slime. Two that come together become one: the smaller dives into the bigger, which swells,
 ## takes its health and hits harder, up to four in one. Kill them before they meet.
+## An elite swallows and is never swallowed, and bursts into two ordinary ones as it dies.
 
 ## Metres over which one notices another to join.
 const SEEK := 6.0
@@ -88,6 +89,8 @@ func _find_partner() -> Node:
 
 
 func _is_diver(other: Node) -> bool:
+	if is_elite != other.is_elite:
+		return other.is_elite
 	return level < other.level or (level == other.level and spawn_serial > other.spawn_serial)
 
 
@@ -132,6 +135,21 @@ func swallow(other: Node) -> void:
 	sfx(&"inf_slime_merge")
 	Fx.ring(holder(), global_position, 0.8 + 0.4 * level)
 	Fx.embers(holder(), global_position + Vector3.UP * 0.5, 14, 4.0)
+
+
+func has_death_trick() -> bool:
+	return has_elite_skill() and not cleansed or super()
+
+
+func _on_died() -> void:
+	# Before it is counted out, or the wave could read as cleared in between.
+	if not is_dead and not is_reviving and not _will_revive() and has_death_trick() and not is_ally:
+		var side := Vector3(cos(rotation.y), 0.0, -sin(rotation.y))
+		for way: float in [1.0, -1.0]:
+			call_up(global_position + side * way * 1.1, OPENING_DELAY)
+		sfx(&"inf_slime_leap")
+		Fx.ring(holder(), global_position, 2.0)
+	super()
 
 
 ## Gone into another: nothing paid, nothing left on the floor.

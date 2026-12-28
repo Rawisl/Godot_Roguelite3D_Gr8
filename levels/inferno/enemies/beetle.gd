@@ -1,7 +1,9 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Cinder beetle. It scrapes a ball of burning slag together and pushes it at the Fortress, where it
 ## blows. Strike the ball and it rolls back the other way, through whatever is there.
+## An elite's ball is as much bigger as it is, and leaves burning ground behind it.
 
+const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 const BALL := preload("res://levels/inferno/enemies/units/slag_ball.tscn")
 const GATHER := 1.2
 ## Metres the ball rides in front.
@@ -10,9 +12,14 @@ const PUSH_SPEED := 1.6
 ## From the Fortress's middle: near enough to blow.
 const ARRIVE := 4.2
 const BLOW_ON_WALL := 3.0
+## An elite's trail: metres between two pools, how wide each is and how long it burns.
+const TRAIL_EVERY := 1.3
+const TRAIL_WIDE := 0.8
+const TRAIL_BURNS := 3.0
 
 var ball: Node
 var _rolled := 0.0
+var _last_pool := Vector3.INF
 
 
 ## Never picked to work a stone thrower (siege_director): its ball would take it away.
@@ -37,7 +44,10 @@ func _hold_ground(delta: float) -> bool:
 	velocity.x = slow.x
 	velocity.z = slow.z
 	keep_clip(&"push")
-	ball.ride(ahead(REACH), Vector3(velocity.x, 0, velocity.z), delta)
+	ball.ride(ahead(_reach()), Vector3(velocity.x, 0, velocity.z), delta)
+	if has_elite_skill() and (not _last_pool.is_finite() or flat_distance(_last_pool) >= TRAIL_EVERY):
+		_last_pool = global_position
+		Pool.pour(holder(), global_position, TRAIL_WIDE, TRAIL_BURNS, self)
 	_rolled += delta
 	if _rolled >= 0.5:
 		_rolled = 0.0
@@ -49,6 +59,10 @@ func _hold_ground(delta: float) -> bool:
 	return true
 
 
+func _reach() -> float:
+	return REACH * scale.x
+
+
 func _gather(toward: Vector3) -> void:
 	start_skill(&"gather")
 	face(toward)
@@ -56,7 +70,8 @@ func _gather(toward: Vector3) -> void:
 	sfx(&"inf_gather")
 	ball = BALL.instantiate()
 	ball.owner_unit = self
-	ball.position = ahead(REACH)
+	ball.position = ahead(_reach())
+	ball.scale = scale
 	holder().add_child(ball)
 	ball.grow(GATHER)
 
@@ -64,7 +79,7 @@ func _gather(toward: Vector3) -> void:
 func _tick_skill(delta: float) -> void:
 	if skill == &"gather":
 		if fmod(skill_time, 0.3) < delta:
-			Fx.dust(holder(), ahead(REACH), 0.7, 4)
+			Fx.dust(holder(), ahead(_reach()), 0.7, 4)
 		if skill_time >= GATHER:
 			end_skill(0.0)
 	elif skill_time >= 0.9:

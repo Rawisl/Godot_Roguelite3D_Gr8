@@ -67,6 +67,11 @@ func _ready() -> void:
 	Fx.embers(unit.get_parent(), unit.global_position + Vector3.UP * 0.3, 16, 4.0, Fx.GOLD)
 
 
+## Whoever lit it is gone: it fades out now.
+func put_out() -> void:
+	_left = minf(_left, FADE * 0.5)
+
+
 func _physics_process(delta: float) -> void:
 	var unit := get_parent() as Enemy
 	_left -= delta * TimeManager.arena_scale_for(unit)

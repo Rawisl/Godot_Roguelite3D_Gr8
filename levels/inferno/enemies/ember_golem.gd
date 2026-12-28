@@ -1,6 +1,7 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Ember golem. It flings both fists out on wide curves; they come back the way of a thrown blade.
 ## Until it has them again it can do nothing and takes double.
+## An elite's fists dig in at the far end and blow the ground up before they come back.
 
 const Fist := preload("res://levels/inferno/enemies/ember_fist.gd")
 const WIND := 0.8
@@ -11,6 +12,8 @@ const CATCH := 0.6
 const REACH := 9.0
 const HANDLESS_TAKES := 2.0
 
+## One of this throw's two blasts has hit the commander.
+var blast_struck := false
 var _fists: Array[Node] = []
 var _way := Vector3.FORWARD
 
@@ -58,6 +61,7 @@ func _tick_skill(delta: float) -> void:
 
 
 func _loose() -> void:
+	blast_struck = false
 	_warnings.clear()
 	sfx(&"inf_fist_launch")
 	var side := Vector3(_way.z, 0.0, -_way.x)
@@ -68,6 +72,7 @@ func _loose() -> void:
 		fist.way = _way
 		fist.side = side * hand
 		fist.reach = REACH
+		fist.plants = has_elite_skill()
 		holder().add_child(fist)
 		_fists.append(fist)
 		# Blown off the wrist.

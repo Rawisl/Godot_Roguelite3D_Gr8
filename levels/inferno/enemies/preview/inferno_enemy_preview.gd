@@ -1,7 +1,8 @@
 extends Node3D
 ## Every new monster of the Inferno, one at a time, on the map, fighting the real commander. Run
 ## this scene with F6. Arrows or the list change monster, T switches between the fox fighting on its
-## own and you playing it, Enter starts the fight again, 0 lines the whole roster up.
+## own and you playing it, E between ordinary and elite, Enter starts the fight again, 0 lines the whole
+## roster up.
 ## In here the units hunt the commander, so the fight comes to you. The commander and the Fortress
 ## are healed when they run low.
 
@@ -42,38 +43,56 @@ const LINEUP: Array = [
 	[["fire_golem", "Golem lò"], ["lava_elemental", "Chiến binh dung nham"], ["basalt_golem", "Golem bazan"]],
 ]
 ## Each entry: title, how it fights and how to beat it, units as [scene, offset from home]. On its
-## own the fox waits at home; with "chase" it runs at the nearest monster.
+## own the fox waits at home; with "chase" it runs at the nearest monster. "elite" is what the elite adds,
+## and "elite_units" its fight, [scene, offset, true for an ordinary one].
 const ROSTER: Array[Dictionary] = [
 	{"title": "Slime lửa", "text": "NHẬP KHỐI: hai con chạm nhau thì con nhỏ lao vào con lớn, máu cộng dồn, to dần (tối đa 4 con thành 1).\nKhắc chế: hạ trước khi chúng gặp nhau.",
+		"elite": "TÁCH ĐÔI: chết thì vỡ thành 2 slime thường. Nó luôn là con nuốt, không bị con khác nuốt.\nKhắc chế: dọn hai con nhỏ trước khi chúng nhập lại.",
 		"units": [["fire_slime", Vector3(8, 0, -3)], ["fire_slime", Vector3(9, 0, -1)], ["fire_slime", Vector3(9, 0, 1)], ["fire_slime", Vector3(8, 0, 3)], ["fire_slime", Vector3(11, 0, 0)]]},
 	{"title": "Nhện than", "text": "TƠ DUNG NHAM: đi cặp, kéo sợi tơ (lúc đầu nguội, chưa bỏng) rồi đứng hai bên cáo, đổi chỗ cho tơ quét qua.\nKhắc chế: lướt (Space) xuyên qua, hoặc giết một con là đứt.",
+		"elite": "MA TRẬN TƠ: đi đôi thì giăng cả một tấm lưới giữa hai con; đi một mình vẫn có tấm lưới nhỏ dưới chân. Bỏng y như tơ thường.\nKhắc chế: lướt ra khỏi lưới; giết một con thì lưới lớn tan, con còn lại dệt lưới nhỏ.",
+		"elite_units": [["cinder_spider", Vector3(8, 0, -3)], ["cinder_spider", Vector3(8, 0, 1)], ["cinder_spider", Vector3(14, 0, 7)]],
 		"units": [["cinder_spider", Vector3(8, 0, -3)], ["cinder_spider", Vector3(8, 0, 3)]]},
 	{"title": "Bọ than", "text": "LĂN XỈ: gom một quả cầu xỉ rồi đẩy về thành, tới nơi thì nổ.\nKhắc chế: chém vào quả cầu, nó lăn ngược lại cán qua quái và nổ. Giết bọ thì cầu tự vỡ.",
+		"elite": "CẦU LỚN: cầu xỉ to gấp rưỡi, lăn tới đâu đất cháy tới đó.\nKhắc chế: chém vào cầu; nó cán và nổ rộng hơn, quét cả đám quái.",
 		"units": [["cinder_beetle", Vector3(9, 0, -2)], ["cinder_beetle", Vector3(10, 0, 3)]], "home": Vector3(-7, 0, 0)},
 	{"title": "Ong lửa", "text": "BỔ NHÀO: lượn vòng, khoá một đường thẳng (vạch đỏ) rồi lao chích. Trượt thì bay lên đánh lại; chỉ khi đâm trúng tường, vật cản mới cắm ngòi, choáng và ăn thêm 50% sát thương.\nKhắc chế: né, hoặc đứng trước vật cản dụ nó lao vào.",
+		"elite": "NỌC ĐỘC: bổ trúng thì cáo dính độc, mất máu từ từ trong 5 giây. Trúng lại thì tính giờ lại, không cộng dồn.\nKhắc chế: né cú bổ như thường.",
 		"units": [["ember_wasp", Vector3(6, 0, -2)], ["ember_wasp", Vector3(7, 0, 3)]]},
 	{"title": "Sói tro", "text": "PHÂN THÂN TRO: hú ra hai bóng tro, cả ba chạy vòng rồi lần lượt vồ. Chỉ sói thật để lại dấu chân lửa. Đánh trúng sói thật thì nó loạng choạng và ăn thêm sát thương; đánh trúng bóng thì tro nổ, mù màn hình.\nKhắc chế: nhìn dấu chân rồi mới ra đòn.",
+		"elite": "TRU GỌI BẦY: quái đang bị khiêu khích (Q) bỏ cáo chạy về phía sói, và 2 sói tro thường nhập bọn.\nKhắc chế: đánh cho nó loạng choạng lúc đang tru, hoặc đợi nó tru xong mới bấm Q. Bấm T để tự chơi rồi thử Q.",
+		"elite_units": [["ash_wolf", Vector3(9, 0, 0)], ["fire_slime", Vector3(5, 0, -3), true], ["fire_slime", Vector3(5, 0, 3), true], ["cinder_beetle", Vector3(6, 0, 1), true]],
 		"units": [["ash_wolf", Vector3(7, 0, 0)]]},
 	{"title": "Nấm bào tử", "text": "PHUN NHỰA: hít vào rồi quăng một cục nhựa to, đón đầu hướng cáo đang chạy, bay nhanh. Dính phải thì bị KHOÁ KỸ NĂNG 4 giây.\nKhắc chế: LƯỚT ra khỏi vòng (đi bộ không kịp), rồi áp vào đánh lúc nó đang lấy hơi.",
+		"elite": "NHỰA NẢY: cục nhựa nổ xong nảy thêm một lần, 4 mét theo hướng bay.\nKhắc chế: lướt ngang, đừng lùi thẳng.",
 		"units": [["spore_fiend", Vector3(6, 0, 0)]], "chase": true},
 	{"title": "Cua magma", "text": "KẸP: chồm lên, lao theo vạch đỏ và kẹp giữ cáo, bóp liên tục.\nKhắc chế: gây đủ sát thương lên nó thì nó nhả ra (choáng cũng nhả).",
+		"elite": "QUĂNG: kẹp tới cùng thì ném cáo đi 5 mét, chỗ rơi bốc cháy.\nKhắc chế: gây đủ sát thương để nó nhả sớm; lỡ bị ném thì rời vòng đỏ ngay.",
 		"units": [["magma_crab", Vector3(6, 0, 0)]]},
 	{"title": "Golem than hồng", "text": "PHÓNG TAY: hai nắm đấm bay ra theo đường cong rồi vòng về. Lúc mất tay nó ăn gấp đôi sát thương.\nKhắc chế: né cả lượt đi lẫn lượt về, rồi áp vào đánh.",
+		"elite": "ĐẤM CẮM ĐẤT: hai nắm đấm cắm xuống cuối đường, 1 giây sau nổ rồi mới bay về.\nKhắc chế: tránh hai vòng đỏ và áp vào; nó mất tay lâu hơn.",
 		"units": [["ember_golem", Vector3(7, 0, 0)]]},
 	{"title": "Elemental đỏ", "text": "LAO NỆN: co người lại rồi phóng tới chỗ cáo sắp chạy tới, nện hai tay (vòng cảnh báo). HÚT THAN: quái chết gần nó thì nó to lên, hồi máu, đánh đau và lao dày hơn (tối đa 5 lần).\nKhắc chế: LƯỚT lúc thấy vòng đỏ; giết nó trước, hoặc kéo trận đánh ra xa.",
+		"elite": "NỆN ĐÔI: hút đủ 3 lần than thì lao nện hai cú liền.\nKhắc chế: giết sớm, đừng để nó ăn no; giữ một cú lướt cho lần sau.",
 		"units": [["crimson_elemental", Vector3(9, 0, 0)], ["fire_slime", Vector3(6, 0, -3)], ["cinder_spider", Vector3(6, 0, -1)], ["cinder_spider", Vector3(6, 0, 1)], ["fire_slime", Vector3(6, 0, 3)]]},
 	{"title": "Elemental vàng", "text": "TIẾP LỬA: đứng sau, ném lửa lên đồng đội: chúng chạy nhanh hơn và đánh đau hơn. CẦU LỬA: ba quả quay quanh người, lần lượt bắn đón đầu cáo; lại gần lúc còn cầu thì bị bỏng.\nKhắc chế: đổi hướng né từng quả, đợi nó bắn hết rồi áp vào; hoặc khiêu khích (Q).",
+		"elite": "TIẾP LỬA BA: châm lửa cho 3 đồng đội một lúc.\nKhắc chế: hạ nó thì lửa trên cả ba tắt luôn.",
 		"units": [["flame_elemental", Vector3(11, 0, 0)], ["cinder_beetle", Vector3(7, 0, -2)], ["magma_crab", Vector3(7, 0, 2)]]},
 	{"title": "Golem lò", "text": "KHE NỨT DUNG NHAM: đấm hai tay xuống đất, một khe nứt chạy theo vạch đỏ và còn cháy vài giây. Đấm xong hai tay kẹt trong đất, ăn thêm 50% sát thương.\nKhắc chế: bước ngang khỏi vạch rồi đánh lúc nó kẹt.",
+		"elite": "KHE NỨT CHẺ BA: khe nứt chẻ thành ba nhánh về phía cáo.\nKhắc chế: đứng vào kẽ giữa hai nhánh; tay nó kẹt lâu hơn hẳn.",
 		"units": [["fire_golem", Vector3(9, 0, 0)]]},
 	{"title": "Chiến binh dung nham", "text": "ĐẤU TRƯỜNG: gầm thách đấu, dựng vòng lửa nhốt cáo với nó trong 9 giây (không về cứu thành được), rồi đánh chuỗi ba đòn.\nKhắc chế: né từng đòn; hạ được nó thì vòng lửa tắt ngay.",
+		"elite": "VÒNG LỬA KHÉP: đấu trường co dần, và sau ba đòn có thêm cú bổ thứ tư rất rộng.\nKhắc chế: giữ cú lướt cho cú cuối; hạ nó là vòng tắt.",
 		"units": [["lava_elemental", Vector3(5, 0, 0)], ["cinder_beetle", Vector3(11, 0, 2)]]},
 	{"title": "Golem bazan", "text": "CÒN GIÁP: chỉ ăn 20% sát thương; đập, cuộn tròn lăn, nhảy dậm. VỠ GIÁP (đá máy bắn đá): đỏ rực, nhanh hơn; hai cú móc, xoay đá rồi ném để lại vũng dung nham.\nTự diễn: đá rơi sau vài giây. Tự chơi (T): lại máy bắn đá, bấm E rồi bắn.",
+		"elite": "VĂNG GIÁP: vỡ giáp thì sáu mảnh bắn ra quanh nó, rơi đâu cháy đó.\nKhắc chế: phá giáp bằng máy bắn đá từ xa, hoặc đứng sát chân nó.",
 		"units": [["basalt_golem", Vector3(8, 0, 0)]], "home": THROWER_HOME, "stone": true},
 ]
 
 var index := 0
 var auto := true
+## Every monster of a fight comes out elite, as the wave spawner would make it.
+var elite := false
 
 var _level: Node3D
 var _units: Node3D
@@ -171,8 +190,8 @@ func show_entry(entry: int) -> void:
 	_lineup = false
 	_home = row.get("home", HOME)
 	_place_commander(_home)
-	for unit: Array in row.units:
-		spawn(unit[0], _home + unit[1])
+	for unit: Array in row.get("elite_units", row.units) if elite else row.units:
+		spawn(unit[0], _home + unit[1], elite and unit.size() < 3)
 	if row.get("towers", false):
 		_place_tower("W2")
 		_place_tower("W3")
@@ -182,7 +201,7 @@ func show_entry(entry: int) -> void:
 
 
 ## Puts one monster on the field, on the floor nearest at.
-func spawn(unit: String, at: Vector3) -> Enemy:
+func spawn(unit: String, at: Vector3, as_elite := false) -> Enemy:
 	var enemy := (load(UNITS % unit) as PackedScene).instantiate() as Enemy
 	var data := enemy.data.duplicate() as EnemyData
 	if not data.ignores_hero:
@@ -193,6 +212,10 @@ func spawn(unit: String, at: Vector3) -> Enemy:
 	enemy.data = data
 	enemy.position = at
 	enemy.rotation.y = -PI / 2.0
+	if as_elite:
+		var cfg := Enemy.DEFAULT_SCALE_CONFIG
+		enemy.apply_wave_scale(cfg.elite_hp_mult, cfg.elite_damage_mult, 1.0, 1, cfg)
+		enemy.make_elite(cfg.elite_size)
 	_units.add_child(enemy)
 	return enemy
 
@@ -253,6 +276,9 @@ func _place_commander(at: Vector3) -> void:
 	health.hp = health.max_hp
 	_commander.status.clear()
 	_commander.set(&"silenced_left", 0.0)
+	var venom := _commander.get_node_or_null(^"WaspVenom")
+	if venom != null:
+		venom.free()
 
 
 func _place_tower(slot_name: String) -> void:
@@ -361,10 +387,14 @@ func _update_text() -> void:
 		_title.text = "Cả đội"
 		_label.text = "Cả đội đứng hàng, tên ở dưới chân mỗi con.\n← → hoặc bấm tên bên trái để xem từng con đánh."
 		return
-	_title.text = "%d/%d  %s" % [index + 1, ROSTER.size(), ROSTER[index].title]
+	var row: Dictionary = ROSTER[index]
+	_title.text = "%d/%d  %s%s" % [index + 1, ROSTER.size(), row.title, "  [ELITE]" if elite else ""]
+	var about: String = row.text
+	if elite:
+		about = row.elite
 	var health: HealthComponent = _commander.health
-	_label.text = "%s\nCáo: %d/%d máu   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   Enter diễn lại   0 cả đội" % [
-			ROSTER[index].text, health.hp, health.max_hp,
+	_label.text = "%s\nCáo: %d/%d máu   |   %s   |   ← → đổi quái   T tự diễn / tự chơi   E thường / elite   Enter diễn lại   0 cả đội" % [
+			about, health.hp, health.max_hp,
 			"đang TỰ DIỄN" if auto else "BẠN ĐANG CHƠI (WASD, chuột, Space)"]
 
 
@@ -383,6 +413,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_lineup()
 		KEY_T:
 			auto = not auto
+		KEY_E:
+			elite = not elite
+			show_entry(index)
 		_:
 			return
 	get_viewport().set_input_as_handled()

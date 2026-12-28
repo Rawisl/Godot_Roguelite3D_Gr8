@@ -41,14 +41,6 @@ func _ready() -> void:
 	_glow.shader = GLOW
 	_line = Node3D.new()
 	add_child(_line)
-	for layer: Array in [[_mesh, _silk], [_core, _glow]]:
-		var strand := MeshInstance3D.new()
-		strand.mesh = layer[0]
-		strand.material_override = layer[1]
-		strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# The vertex shader moves it well outside the straight tube the mesh is.
-		strand.extra_cull_margin = 2.0
-		_line.add_child(strand)
 	_drips = Fx.rising(0.1, 14, Fx.FIRE, 0.45, 0.11)
 	_drips.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_drips.direction = Vector3.DOWN
@@ -58,29 +50,41 @@ func _ready() -> void:
 	_drips.local_coords = false
 	_drips.emitting = false
 	add_child(_drips)
+	_hang()
 	_stretch()
 
 
+## Hangs the silk on _line.
+func _hang() -> void:
+	for layer: Array in [[_mesh, _silk], [_core, _glow]]:
+		var strand := MeshInstance3D.new()
+		strand.mesh = layer[0]
+		strand.material_override = layer[1]
+		strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The vertex shader moves it well outside the straight tube the mesh is.
+		strand.extra_cull_margin = 2.0
+		_line.add_child(strand)
+
+
 ## One tube a strand, straight along x from -0.5 to 0.5; the shader shapes them.
-static func _strands(strands: Array) -> ArrayMesh:
+static func _strands(strands: Array, segments := SEGMENTS) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for strand: Vector3 in strands:
-		for i in SEGMENTS:
+		for i in segments:
 			for k in SIDES:
 				for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1),
 						Vector2i(0, 1)]:
 					var around := TAU * (k + corner.y) / SIDES
 					tool.set_uv2(Vector2(strand.x, strand.y))
-					tool.add_vertex(Vector3(float(i + corner.x) / SEGMENTS - 0.5, sin(around) * strand.z,
+					tool.add_vertex(Vector3(float(i + corner.x) / segments - 0.5, sin(around) * strand.z,
 							cos(around) * strand.z))
 	return tool.commit()
 
 
 func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
-	if not is_instance_valid(from) or not is_instance_valid(to) or from.is_dead or to.is_dead \
-			or from.mate != to or from.global_position.distance_to(to.global_position) > SNAP:
+	if not _holds():
 		_part()
 		return
 	_age += delta
@@ -96,13 +100,22 @@ func _physics_process(delta: float) -> void:
 	var hero: Node3D = from.hero()
 	if hero == null or _burn > 0.0 or hero.get(&"is_dodging") == true:
 		return
-	var a := Vector2(from.global_position.x, from.global_position.z)
-	var b := Vector2(to.global_position.x, to.global_position.z)
-	var at := Vector2(hero.global_position.x, hero.global_position.z)
-	if at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) <= TOUCH \
-			and from.hurt_hero(DAMAGE):
+	if _touches(hero.global_position) and from.hurt_hero(DAMAGE):
 		_burn = TICK
 		from.sfx(&"inf_burn", hero.global_position)
+
+
+## False once it has come apart.
+func _holds() -> bool:
+	return is_instance_valid(from) and is_instance_valid(to) and not from.is_dead and not to.is_dead \
+			and from.mate == to and from.global_position.distance_to(to.global_position) <= SNAP
+
+
+func _touches(point: Vector3) -> bool:
+	var a := Vector2(from.global_position.x, from.global_position.z)
+	var b := Vector2(to.global_position.x, to.global_position.z)
+	var at := Vector2(point.x, point.z)
+	return at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) <= TOUCH
 
 
 func _stretch() -> void:

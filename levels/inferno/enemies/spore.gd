@@ -2,6 +2,7 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Spore fiend. It gulps, swells and lobs a gob of spores ahead of a running commander, fast and wide:
 ## walking does not clear the splash in time, a dodge does. Caught in it, the spores cling: no skill
 ## for a few seconds. The sword still works.
+## An elite's gob bounces: it bursts again further along the way it flew.
 
 const Goo := preload("res://levels/inferno/enemies/spore_goo.gd")
 const SPIT := 1.3
@@ -16,6 +17,9 @@ const SPLASH := 2.2
 ## stopping or turning back is not enough either.
 const LEAD := 0.6
 const SPLASH_MULT := 0.6
+## The bounce: metres on, and seconds in the air.
+const BOUNCE := 4.0
+const BOUNCE_FLIGHT := 0.6
 const LOCKS := 4.0
 const SPORES := Color(0.92, 0.64, 0.1)
 const SAP := Color(1.0, 0.9, 0.48)
@@ -65,8 +69,10 @@ func _tick_skill(_delta: float) -> void:
 ## The gob carries its own flight, so it lands even if the fiend dies meanwhile.
 func _launch() -> void:
 	sfx(&"inf_spore_spit")
-	var from := ahead(0.9, 1.15)
-	var goal := Vector3(_target.x, global_position.y, _target.z)
+	_lob(ahead(0.9, 1.15), Vector3(_target.x, global_position.y, _target.z), FLIGHT, has_elite_skill())
+
+
+func _lob(from: Vector3, goal: Vector3, flight: float, bounces: bool) -> void:
 	var gob := Fx.Cave._root(holder(), from)
 	for i in 4:
 		var lump := SphereMesh.new()
@@ -87,12 +93,19 @@ func _launch() -> void:
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(u: float) -> void:
 		gob.global_position = from.lerp(goal + Vector3.UP * 0.4, u) + Vector3.UP * 1.8 * 4.0 * u * (1.0 - u)
-		gob.scale = Vector3.ONE * (1.0 + 0.2 * sin(u * 22.0)), 0.0, 1.0, FLIGHT)
+		gob.scale = Vector3.ONE * (1.0 + 0.2 * sin(u * 22.0)), 0.0, 1.0, flight)
 	tween.tween_callback(func() -> void:
 		_splash(parent, goal)
 		gob.queue_free()
-		if is_instance_valid(thrower) and not thrower.is_dead and thrower.strike_hero(goal, SPLASH, SPLASH_MULT, 0.0):
-			Goo.cling(thrower.hero(), LOCKS))
+		if not is_instance_valid(thrower) or thrower.is_dead:
+			return
+		if thrower.strike_hero(goal, SPLASH, SPLASH_MULT, 0.0):
+			Goo.cling(thrower.hero(), LOCKS)
+		if bounces:
+			var on := Vector3(goal.x - from.x, 0.0, goal.z - from.z).normalized()
+			var next := goal + on * BOUNCE
+			thrower.send_area_warning(&"inf_spit", next, SPLASH, BOUNCE_FLIGHT)
+			thrower._lob(goal + Vector3.UP * 0.4, next, BOUNCE_FLIGHT, false))
 
 
 ## A puddle of it where it burst.

@@ -2,6 +2,7 @@ extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Furnace golem. It raises both fists and splits the floor: a crack of fire runs straight out at the
 ## commander, or at the wall, and goes on burning there. Its fists stay wedged in the ground for a
 ## moment, and that is the time to hit it.
+## An elite's crack forks in three on its way to the commander, and its fists stay in for longer.
 
 const Fissure := preload("res://levels/inferno/enemies/fissure.gd")
 const SLAM := 1.2
@@ -17,11 +18,17 @@ const REACH := 13.0
 const RANGE := 12.0
 const WIDTH := 1.7
 const WEDGED_TAKES := 1.5
+## The fork: metres from the fists to it, and how far each side branch turns off.
+const FORK_AT := 2.5
+const FORK_TURN := 0.55
+const ELITE_WEDGED := 2.8
 
 var _way := Vector3.FORWARD
 var _at_fortress := false
 var _length := REACH
 var _reaches_wall := false
+## [way, length] of each side branch.
+var _branches: Array[Array] = []
 
 
 func _try_skill() -> void:
@@ -58,6 +65,9 @@ func _tick_skill(delta: float) -> void:
 				_way = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 				_measure()
 				warn_line(&"inf_fissure", _way, _length, WIDTH, IMPACT - AIMED)
+				for branch in _branches:
+					_warnings.append([&"inf_fissure_fork", _fork()])
+					send_swing_warning(&"inf_fissure_fork", _fork(), branch[0], branch[1], 0.0, WIDTH, IMPACT - AIMED)
 			if skill_time >= IMPACT:
 				_split()
 				skill = &"wedged"
@@ -66,7 +76,7 @@ func _tick_skill(delta: float) -> void:
 		&"wedged":
 			if fmod(skill_time, 0.6) < delta:
 				Fx.embers(holder(), ahead(FISTS, 0.2), 8, 3.0)
-			if skill_time >= WEDGED:
+			if skill_time >= (ELITE_WEDGED if has_elite_skill() else WEDGED):
 				skill = &"wrench"
 				skill_time = 0.0
 				play_timed(&"wrench", WRENCH)
@@ -83,8 +93,10 @@ func _tick_skill(delta: float) -> void:
 func _split() -> void:
 	_warnings.clear()
 	var from := ahead(FISTS)
-	Fissure.open(holder(), from, _way, maxf(_length - FISTS, Fissure.STEP), self,
+	var main := Fissure.open(holder(), from, _way, maxf(_length - FISTS, Fissure.STEP), self,
 			roundi(hit_damage() * 2.0) if _reaches_wall else 0)
+	for branch in _branches:
+		Fissure.open(holder(), _fork(), branch[0], branch[1], self, 0)._kin = main._kin
 	sfx(&"inf_fissure")
 	Fx.blast(holder(), from, 1.3)
 	Fx.cracks(holder(), from, 2.2, 2.6)
@@ -101,6 +113,18 @@ func _measure() -> void:
 	var keep := fortress()
 	if run[1] != null and keep != null and run[1] != keep and not keep.is_ancestor_of(run[1]):
 		_reaches_wall = false
+	_branches.clear()
+	if _at_fortress or not has_elite_skill() or _length < FISTS + FORK_AT:
+		return
+	for turn: float in [FORK_TURN, -FORK_TURN]:
+		var way := _way.rotated(Vector3.UP, turn)
+		var reach: float = clear_run(way, REACH - FISTS - FORK_AT, _fork())[0]
+		if reach >= Fissure.STEP:
+			_branches.append([way, reach])
+
+
+func _fork() -> Vector3:
+	return ahead(FISTS + FORK_AT)
 
 
 func is_steady() -> bool:

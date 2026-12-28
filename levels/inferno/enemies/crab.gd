@@ -1,7 +1,9 @@
 extends "res://levels/inferno/enemies/inferno_enemy.gd"
 ## Magma crab. It rears, lunges down a marked line and takes the commander in its claws, squeezing.
 ## Cut at it until it lets go; a stun frees at once.
+## An elite that is not made to let go hurls the commander off, onto ground it sets burning.
 
+const Pool := preload("res://levels/inferno/enemies/lava_pool.gd")
 const Pin := preload("res://levels/inferno/enemies/pin.gd")
 const WINDUP := 0.7
 const LUNGE := 0.35
@@ -15,6 +17,12 @@ const SQUEEZE_MULT := 0.45
 ## Share of its health that, taken while holding, makes it let go.
 const BREAK_SHARE := 0.22
 const RELEASE := 0.6
+## The throw: metres, the pool where it ends, and seconds before that burns.
+const THROW := 5.0
+const THROW_MULT := 0.8
+const POOL := 1.5
+const POOL_BURNS := 3.0
+const POOL_AFTER := 0.7
 
 var _way := Vector3.FORWARD
 var _grip: Node
@@ -72,8 +80,12 @@ func _tick_skill(delta: float) -> void:
 				hurt_hero(SQUEEZE_MULT)
 				sfx(&"inf_crab_squeeze")
 				Fx.Cave.bite(holder(), ahead(HELD_AT, 0.9), rotation.y, 1.0, Fx.FIRE)
-			if _hp_at_grab - health.hp >= health.max_hp * BREAK_SHARE or skill_time >= HOLD_MAX:
+			if _hp_at_grab - health.hp >= health.max_hp * BREAK_SHARE:
 				_let_go(7.0)
+			elif skill_time >= HOLD_MAX:
+				_let_go(7.0)
+				if has_elite_skill():
+					_hurl(target)
 		&"release":
 			if skill_time >= RELEASE:
 				end_skill(_rest)
@@ -107,8 +119,29 @@ func _let_go(cooldown: float) -> void:
 		end_skill(cooldown)
 
 
+func _hurl(target: Node3D) -> void:
+	var way := Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	var spot := target.global_position + way * float(clear_run(way, THROW, target.global_position)[0])
+	spot.y = global_position.y
+	# A knockback of f carries the commander f metres.
+	hurt_hero(THROW_MULT, THROW)
+	sfx(&"inf_crab_snap")
+	Fx.dust(holder(), global_position, 1.2, 12)
+	send_area_warning(&"inf_hurl", spot, POOL, POOL_AFTER)
+	var thrower: Node = self
+	var parent := holder()
+	var wait := parent.create_tween()
+	wait.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	wait.tween_interval(POOL_AFTER)
+	wait.tween_callback(func() -> void:
+		if is_instance_valid(thrower) and not thrower.is_dead:
+			Fx.blast(parent, spot, POOL)
+			Pool.pour(parent, spot, POOL, POOL_BURNS, thrower))
+
+
 func _drop() -> void:
 	if _grip != null and is_instance_valid(_grip):
+		_grip.set_physics_process(false)
 		_grip.queue_free()
 	_grip = null
 
