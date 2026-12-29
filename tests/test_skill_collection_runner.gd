@@ -92,7 +92,7 @@ func test_boost() -> void:
 
 func test_chests() -> void:
 	var ash := ChestData.load_chest(&"ash")
-	assert_true(ash.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and ash.shards_per_duplicate == 1, "ash numbers")
+	assert_true(ash.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and ash.shards_per_duplicate == 4, "ash numbers")
 
 
 func test_retired_chests() -> void:
@@ -109,7 +109,7 @@ func test_map_chests() -> void:
 	var homes: Dictionary[StringName, Array] = {}
 	for chest_id in MAP_CHESTS:
 		var chest := ChestData.load_chest(chest_id)
-		assert_true(chest.id == chest_id and chest.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and chest.shards_per_duplicate == 1, "%s has the odds of a map chest" % chest_id)
+		assert_true(chest.id == chest_id and chest.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and chest.shards_per_duplicate == 4, "%s has the odds of a map chest" % chest_id)
 		var own := chest.cards_from(all)
 		var counts := SkillCollection.tier_counts(own)
 		assert_true(counts[0] > 0 and counts[1] > 0 and counts[2] > 0 and counts[3] > 0, "%s has a card of each tier %s" % [chest_id, counts])

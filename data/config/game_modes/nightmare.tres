@@ -6,6 +6,7 @@
 script = ExtResource("1_script")
 id = &"nightmare"
 name_key = &"mode.nightmare"
+boss_chests_base = 2
 needs_campaign = true
 ends_at_victory = true
 xp_mult = 1.2

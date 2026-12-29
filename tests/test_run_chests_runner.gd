@@ -36,14 +36,19 @@ func test_boss_chests_by_mode() -> void:
 	var campaign := GameModeData.load_mode(GameModeData.CAMPAIGN)
 	var endless := GameModeData.load_mode(GameModeData.ENDLESS)
 	var nightmare := GameModeData.load_mode(GameModeData.NIGHTMARE)
-	assert_true(campaign.boss_chest_id == &"ash" and campaign.boss_chests(5) == 1 and campaign.boss_chests(30) == 1, "campaign: 1 ash chest, also at wave 30")
-	for map: StringName in [GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]:
+	assert_true(campaign.boss_chest_id == &"ash" and campaign.boss_chests(5) == 2 and campaign.boss_chests(15) == 2, "campaign: 2 ash chests from every boss on the way")
+	assert_true(campaign.boss_chests(GameConfig.victory_wave) == 4 and campaign.chests_of_hidden_boss() == 6, "campaign: 4 from the boss of the last wave, 6 from the hidden boss")
+	var last_boss: Dictionary[StringName, int] = {GameModeData.CAVE: 6, GameModeData.INFERNO: 8, GameModeData.DARK_POINT: 6}
+	for map in last_boss:
 		var mode := GameModeData.load_mode(map)
-		assert_true(mode.boss_chest_id == map and mode.boss_chests(18) == 1 and ChestData.load_chest(map).mode_key == mode.name_key, "%s: 1 chest of its own" % map)
-	assert_true(nightmare.boss_chest_id == &"ash" and nightmare.boss_chests(30) == 1, "nightmare: 1 ash chest")
-	assert_true(endless.boss_chest_id == &"ash" and endless.boss_chests(17) == 1, "endless: 1 ash chest before wave 18")
-	assert_true(endless.boss_chests(18) == 3 and endless.boss_chests(23) == 3 and endless.boss_chests(27) == 3, "endless: 3 from wave 18")
-	assert_true(endless.boss_chests(28) == 4 and endless.boss_chests(38) == 5, "endless: one more every 10 waves")
+		assert_true(mode.boss_chest_id == map and ChestData.load_chest(map).mode_key == mode.name_key, "%s: a chest of its own" % map)
+		assert_true(mode.boss_chests(3) == 4 and mode.boss_chests(15) == 4, "%s: 4 from every boss on the way" % map)
+		assert_true(mode.boss_chests(GameConfig.victory_wave) == last_boss[map], "%s: %d from the boss of the last wave" % [map, last_boss[map]])
+	assert_true(nightmare.boss_chest_id == &"ash" and nightmare.boss_chests(30) == 2 and nightmare.chests_of_hidden_boss() == 2, "nightmare: 2 ash chests, the hidden boss too")
+	assert_true(GameModeData.load_mode(GameModeData.DARK_POINT).chests_of_hidden_boss() == 6, "dark_point: 6 from the hidden boss")
+	assert_true(endless.boss_chest_id == &"ash" and endless.boss_chests(17) == 2, "endless: 2 ash chests before wave 18")
+	assert_true(endless.boss_chests(18) == 6 and endless.boss_chests(22) == 6, "endless: 6 from wave 18")
+	assert_true(endless.boss_chests(23) == 7 and endless.boss_chests(28) == 8 and endless.boss_chests(38) == 10, "endless: one more every 5 waves")
 
 
 func test_run_state_counts() -> void:

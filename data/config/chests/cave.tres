@@ -16,4 +16,5 @@ wood_tint = Color(0.62, 0.95, 1.7, 1)
 metal_tint = Color(0.8, 1.25, 1.55, 1)
 color = Color(0.45, 0.8, 1, 1)
 tier_weights = PackedFloat32Array(55, 30, 12, 3)
+shards_per_duplicate = 4
 cards = Array[StringName]([&"whirlwind:C", &"wind_step:C", &"ground_pound:C", &"whirlwind:B", &"ice_lotus:B", &"torrent:B", &"ground_pound:B", &"vortex_pull:B", &"triple_dash:B", &"mirror_fox:B", &"moon_beat:B", &"mirror_array:A", &"star_shower:A", &"star_chart:S", &"eclipse:S"])

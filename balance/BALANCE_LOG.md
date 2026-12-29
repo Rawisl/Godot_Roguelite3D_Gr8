@@ -1450,6 +1450,35 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 - Chưa chơi thử bằng tay. Các số né đòn tính theo tốc độ đi 6 m/s, dash 4 m.
 
+## 2026-12-29: số rương rơi theo từng map và mảnh của thẻ trùng
+
+### Lý do
+- Mỗi map có rương riêng nhưng boss nào cũng rơi 1 rương. Map 1 và 4 có boss ẩn nên một ván thắng được nhiều rương hơn map 2 và 3, dù map 2 và 3 khó hơn map 1 và rương của chúng có nhiều thẻ mới hơn.
+- Nâng cấp thẻ quá lâu: hơn 200 ván thắng một map mới đưa hết thẻ C/B của rương lên cấp 4 và A/S lên cấp 2.
+
+### Số đo (mô phỏng mở rương từ tài khoản mới, trung bình, ván thắng có 3 boss giữa đường, mỗi map tính riêng)
+| Map | Rương mỗi ván thắng, cũ | Mới | Rương cần để đủ thẻ | Số ván để đủ thẻ, cũ | Mới | Số ván để C/B cấp 4 và A/S cấp 2, cũ | Mới | Như trên, A/S cấp 3, cũ | Mới |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5 | 16 | 62 | 12,4 | 3,9 | 206 | 22 | 237 | 27 |
+| 2 | 4 | 18 | 88 | 22,4 | 4,9 | 260 | 20 | 297 | 24 |
+| 3 | 4 | 20 | 87 | 21,5 | 4,3 | 260 | 18 | 297 | 22 |
+| 4 | 5 | 24 | 63 | 13,0 | 2,6 | 207 | 15 | 233 | 18 |
+
+### Thay đổi
+| Chế độ | File (`data/config/game_modes/`) | Boss trước wave 18 | Boss wave 18 | Boss ẩn |
+| --- | --- | --- | --- | --- |
+| Map 1 | `campaign.tres` | 1 thành 2 | 1 thành 4 | 1 thành 6 |
+| Map 2 | `cave.tres` | 1 thành 4 | 1 thành 6 | không có |
+| Map 3 | `inferno.tres` | 1 thành 4 | 1 thành 8 | không có |
+| Map 4 | `dark_point.tres` | 1 thành 4 | 1 thành 6 | 1 thành 6 |
+| Ác mộng | `nightmare.tres` | 1 thành 2 | 1 thành 2 | 1 thành 2 |
+| Vô tận | `endless.tres` | 1 thành 2 | 3 thành 6, sau đó thêm 1 mỗi 10 wave thành mỗi 5 wave | như boss wave 18 |
+
+- Khóa: `boss_chests_base`, `boss_chests_from_wave`, `boss_chests_first`, `boss_chests_step_waves`, `hidden_boss_chests` (mới: số rương của boss ẩn, để trống thì bằng boss wave 18).
+- Mảnh mỗi thẻ trùng: `shards_per_duplicate` trong 4 file ở `data/config/chests/`, 1 thành 4. Tỉ lệ thẻ giữ nguyên.
+- `tests/cheat_profile.gd` cập nhật theo: 16 rương map 1 và 18 rương map 2.
+- Chưa chơi thử.
+
 ## 2026-12-29: Cửu Vĩ, giữa game map 2 và chiêu gọi của hai boss hang
 
 ### Lý do
