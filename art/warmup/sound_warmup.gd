@@ -10,7 +10,7 @@ extends Node
 ## Folders decoded besides the library, on a desktop only.
 const FOLDERS: Array[String] = ["res://audio/sfx/combat", "res://audio/sfx/enemy", "res://audio/sfx/skills"]
 ## Files a skill plays round and round, from the copy WebAudio.looped makes.
-const LOOPED: Array[String] = ["ice_idle", "line_hum", "soul_hum", "tails_burn", "talisman_idle"]
+const LOOPED: Array[String] = ["ice_idle", "soul_hum", "tails_burn", "talisman_idle"]
 const EXTENSIONS := ["wav", "ogg", "mp3"]
 ## Longest sound decoded, in seconds.
 const LONGEST := 8.0

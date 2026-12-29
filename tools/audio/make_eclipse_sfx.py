@@ -51,18 +51,13 @@ def close():
 
 
 def burst():
-    y = np.zeros(int(1.8 * SR))
+    y = np.zeros(int(0.85 * SR))
     add(y, 0.0, sweep(0.8, 90, 32, 0.5) * decay(0.8, 4.5, 0.004), 1.6)
     add(y, 0.0, lowpass(noise(0.5, 40, 1200), 900) * decay(0.5, 7), 1.2)
     add(y, 0.0, noise(0.12, 1500, 9000) * decay(0.12, 30), 0.7)
     # The wave going out.
     wave = np.sin(np.pi * np.minimum(times(0.5) / 0.5, 1.0) ** 0.6) ** 1.5
     add(y, 0.02, noise(0.5, 300, 4000) * wave, 0.6)
-    t = times(1.4)
-    add(y, 0.1, (np.sin(2 * np.pi * 98 * t) + 0.5 * np.sin(2 * np.pi * 147 * t)) * decay(1.4, 2.4, 0.15), 0.3)
-    for _ in range(40):
-        at = 0.45 + 1.1 * RNG.uniform() ** 1.4
-        add(y, at, noise(0.01, 2000, 9000) * decay(0.01, 350, 0.001), 0.2 * (1.0 - (at - 0.45) / 1.2))
     return y
 
 
@@ -71,14 +66,12 @@ def hit():
 
 
 def charged():
-    """The energy taken in and the ward closing: a short rising glow and a soft bell."""
+    """The energy taken in and the ward closing: a short rising glow, no bell."""
     # Over well before the burst, so the burst comes out of silence.
     y = np.zeros(int(0.27 * SR))
     rise = np.minimum(times(0.14) / 0.14, 1.0) ** 2
     add(y, 0.0, sweep(0.14, 400, 1200) * rise, 0.4)
     add(y, 0.0, noise(0.14, 2000, 7000) * rise, 0.2)
-    add(y, 0.13, sweep(0.14, 880, 880) * decay(0.14, 24), 0.5)
-    add(y, 0.13, sweep(0.14, 1320, 1320) * decay(0.14, 28), 0.3)
     return y
 
 
@@ -99,7 +92,7 @@ def main():
     save("eclipse_close", close(), 0.8)
     save("eclipse_burst", burst(), 0.97)
     save("eclipse_hit", hit(), 0.45)
-    save("eclipse_charged", charged(), 0.6)
+    save("eclipse_charged", charged(), 0.34)
     save("eclipse_ward_end", ward_end(), 0.45)
 
 
