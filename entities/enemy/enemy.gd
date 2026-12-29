@@ -2194,6 +2194,11 @@ func apply_laser_fire(per_second: float, duration: float, cannon_id: int, tower:
 	return apply_burn(total * duration, duration, Enums.DamageType.PHYSICAL, tower, 1.0, false, true)
 
 
+## True while the fire on it is the one of the laser cannons (Phao Laser): it is seen but makes no sound.
+func is_laser_burn() -> bool:
+	return burn_timer > 0.0 and burn_typeless and not _laser_fires.is_empty()
+
+
 func _laser_fire_total() -> float:
 	var strongest := 0.0
 	var sum := 0.0
