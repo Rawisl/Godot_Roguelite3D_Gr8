@@ -72,6 +72,7 @@ var _tray_taps: Dictionary[int, Vector2] = {}
 ## The finger the engine turns into the mouse: the first one down while no other is (-1 for none).
 var _mouse_finger := -1
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
+@onready var _passive: Control = $"../SkillBar/PassiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
 @onready var _battle_cry: Control = $"../BattleCryCell"
 @onready var _deck: WaveDeck = $"../WaveDeckSlot"
@@ -176,6 +177,8 @@ func _layout() -> void:
 	var swap_center := cry_center - Vector2(unit, 0)
 
 	_place(_weapon, swap_center, 0.89 * unit)
+	# Smaller than the buttons beside it: it is not one.
+	_place(_passive, swap_center - Vector2(0.86 * unit, 0), 0.6 * unit)
 	_weapon_scale = _weapon.scale
 	_weapon_position = _weapon.position
 	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
