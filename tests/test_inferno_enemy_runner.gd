@@ -106,6 +106,12 @@ func _with_script(script: Script) -> Array:
 	return bench._units.get_children().filter(func(node: Node) -> bool: return node.get_script() == script)
 
 
+## Whether a flash is burning at spot. Held tight: the spark of the blow itself sits 0.1 m under a burn's flash.
+func _flashes_at(spot: Vector3) -> bool:
+	return bench._units.find_children("*", "MeshInstance3D", true, false).any(func(node: MeshInstance3D) -> bool:
+		return node.mesh is QuadMesh and node.global_position.distance_to(spot) < 0.05)
+
+
 func _living(unit: String) -> Array:
 	return get_tree().get_nodes_in_group(&"enemy").filter(
 			func(node: Node) -> bool: return node.data.id == StringName(unit) and not node.is_dead)
@@ -418,7 +424,7 @@ func test_flame() -> void:
 	check(flame.balls.is_empty(), "The rest go out with it")
 
 
-## A burn that kills the commander leaves nobody to flash on.
+## A burn that kills the commander still flashes where they fell.
 func test_flame_kill() -> void:
 	await _field()
 	var flame := _put("flame_elemental", Vector3(3, 0, 0))
@@ -429,6 +435,7 @@ func test_flame_kill() -> void:
 	hero.health.hp = 1
 	hero.global_position = flame.global_position + Vector3(-2, 0, 0)
 	check(await _until(func() -> bool: return hero.is_dead, 4.0), "A burn can finish the commander off")
+	check(_flashes_at(hero.global_position + Vector3.UP), "The burn flashes on the commander it killed")
 	await _frames(5)
 	_hit(flame, 9999)
 
