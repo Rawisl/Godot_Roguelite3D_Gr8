@@ -3,8 +3,9 @@ extends Node
 ## - four lanes reach the round barrier on both navigation meshes, none leads into it, and each is joined
 ##   to the next one halfway out
 ## - units stand evenly round the barrier, wait outside it and hurt it
-## - the route hint of each lane goes straight to its own side of the barrier
+## - the crystals of a lane catch fire once a unit has spawned in it, one after another
 ## - the commander walks in and out on any side by the rules of the town gate
+## - in there a click opens a stall only on its own models, not anywhere inside the barrier
 ## - a wave comes through one lane or two neighbouring ones, the same for five waves, and its boss through one of them
 ## - an enemy outside every light shows only its eyes, a boss its silhouette and then nothing
 ## - auto-aim leaves the dark alone, area damage does not
@@ -46,6 +47,7 @@ func _ready() -> void:
 		if i >= 5 and _is_map_ready(map):
 			break
 	test_layout()
+	test_tower_card_effects()
 	test_ground()
 	test_paths()
 	test_crossways()
@@ -53,8 +55,8 @@ func _ready() -> void:
 	test_camera()
 	test_ring_slots()
 	test_clusters()
-	await test_route_hint()
 	await test_gate()
+	await test_stalls()
 	await test_dark_and_light()
 	await test_archer_goes_for_tower_ahead()
 	await test_boss_in_the_dark()
@@ -202,6 +204,18 @@ func test_ground() -> void:
 	GAME.look_into_cracks(true)
 
 
+## The card effects are drawn by a node of the level; without it the damage lands unseen.
+func test_tower_card_effects() -> void:
+	var fx := _level.get_node_or_null(^"TowerSkillFxManager")
+	assert_true(fx is TowerSkillFxManager, "the level draws the tower card effects")
+	var builder := load("res://levels/dark_point/build_dark_point.gd") as GDScript
+	var managers: Dictionary = builder.get_script_constant_map()["MANAGERS"]
+	var missing := managers.keys().filter(func(called: String) -> bool:
+		var node := _level.get_node_or_null(NodePath(called))
+		return node == null or node.get_script() != managers[called])
+	assert_true(missing.is_empty() and managers.has("TowerSkillFxManager"), "the scene has every manager of its builder (missing: %s)" % [missing])
+
+
 func test_layout() -> void:
 	assert_true(get_tree().get_nodes_in_group(&"spawn_zone").size() == LANES, "four spawn zones")
 	assert_true(get_tree().get_nodes_in_group(&"lane_curve").size() == LANES, "four lane curves")
@@ -236,10 +250,21 @@ func _guide(number: int) -> LaneGuide:
 
 
 func _awake() -> Array:
-	return range(1, LANES + 1).map(func(number: int) -> float: return _guide(number).wanted_level())
+	return range(1, LANES + 1).map(func(number: int) -> bool: return _guide(number).is_lit())
 
 
-## The lanes a wave uses wake along their whole length, and only those.
+## A demon of a wave comes in by a lane.
+func _spawn_in(lane: int, wave: int) -> void:
+	var unit := (preload("res://entities/enemy/demon/offerling.tscn") as PackedScene).instantiate() as Enemy
+	unit.lane_path = _lane(lane)
+	unit.spawn_wave = wave
+	unit.position = _lane(lane).curve.get_point_position(0)
+	add_child(unit)
+	EventBus.enemy_spawned.emit(unit)
+	unit.free()
+
+
+## The crystals of a lane catch fire once a unit has spawned in it, one after another, and only there.
 func test_lane_guides() -> void:
 	var laid := true
 	for i in LANES:
@@ -248,31 +273,39 @@ func test_lane_guides() -> void:
 			var way := _lane(i + 1).curve.get_closest_point(spot)
 			laid = laid and absf(Vector2(spot.x - way.x, spot.z - way.z).length() - _guide(i + 1).stone_out) < 0.05
 	assert_true(laid, "stones stand along both sides of every road")
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "every lane sleeps before a wave is announced")
 	EventBus.wave_lane_chosen.emit(1, &"Lane2")
 	EventBus.wave_lane_chosen.emit(1, &"Lane3")
-	assert_true(_awake() == [0.0, LaneGuide.COMING, LaneGuide.COMING, 0.0], "the lanes of the next wave wake halfway")
 	EventBus.wave_started.emit(1, false)
-	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "and fully once it starts")
-	EventBus.wave_lane_chosen.emit(2, &"Lane3")
-	EventBus.wave_lane_chosen.emit(2, &"Lane4")
-	assert_true(_awake() == [0.0, 1.0, 1.0, 0.0], "the lanes of the wave after it stay dark meanwhile")
+	assert_true(_awake() == [false, false, false, false], "a wave that is announced or started lights nothing yet")
+	_spawn_in(2, 1)
+	assert_true(_awake() == [false, true, false, false], "the first unit in a lane lights that lane alone")
+	var guide := _guide(2)
+	var steps: Array[int] = [guide._next]
+	var one_by_one := true
+	for i in 300:
+		guide._process(1.0 / 60.0)
+		one_by_one = one_by_one and guide._next - steps[-1] <= 1
+		steps.append(guide._next)
+	assert_true(one_by_one and guide._next == guide.stone_spots.size() and steps[20] < guide._next, "its crystals catch fire one after another, all of them in the end")
+	var nearer := true
+	for k in range(1, guide._order.size()):
+		nearer = nearer and guide._order[k].x > guide._order[k - 1].x
+	assert_true(nearer, "from the spawn zone toward the barrier")
+	_spawn_in(3, 2)
 	EventBus.wave_cleared.emit(1)
-	assert_true(_awake() == [0.0, 0.0, LaneGuide.COMING, LaneGuide.COMING], "a cleared wave lets go of its lanes, and the next ones wake")
-	EventBus.wave_lane_chosen.emit(9, &"Lane1")
-	assert_true(_awake() == [LaneGuide.COMING, 0.0, 0.0, 0.0], "a jump to another wave leaves no lane of the skipped one lit")
-	EventBus.wave_lane_chosen.emit(2, &"Lane3")
-	EventBus.wave_lane_chosen.emit(2, &"Lane4")
-	EventBus.wave_started.emit(2, false)
+	assert_true(_awake() == [false, false, true, false], "a cleared wave puts out its lane and leaves that of the next one")
+	_spawn_in(3, 3)
 	EventBus.wave_cleared.emit(2)
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again after the last one")
+	assert_true(_awake() == [false, false, true, false], "a lane two waves use burns until the later one falls")
+	EventBus.wave_cleared.emit(3)
+	assert_true(_awake() == [false, false, false, false], "and all sleep again after the last one")
 
 
 ## Comes after the test that starts the hidden wave.
 func test_hidden_lane() -> void:
-	assert_true(_awake() == [1.0, 0.0, 0.0, 0.0], "the hidden boss wakes the main lane")
+	assert_true(_awake() == [true, false, false, false], "the hidden boss lights the main lane")
 	EventBus.hidden_wave_ended.emit()
-	assert_true(_awake() == [0.0, 0.0, 0.0, 0.0], "and all sleep again when it falls")
+	assert_true(_awake() == [false, false, false, false], "and all sleep again when it falls")
 
 
 func test_camera() -> void:
@@ -366,6 +399,7 @@ func test_clusters() -> void:
 	add_child(_waves)
 	_waves._collect_spawn_zones()
 	var neighbours := true
+	var alone := true
 	var sizes: Dictionary[int, bool] = {}
 	var kept := true
 	var moved := true
@@ -374,14 +408,16 @@ func test_clusters() -> void:
 	var boss_lanes: Dictionary[StringName, bool] = {}
 	for run_seed in range(1, 30):
 		_waves.run_seed = run_seed
-		for wave in range(1, 31):
+		for wave in range(1, GameConfig.victory_wave + 1):
 			var zones := _waves.get_wave_zones(wave)
 			sizes[zones.size()] = true
+			if wave <= 6:
+				alone = alone and zones.size() == 1 and zones == _waves.get_wave_zones((wave - 1) / 3 * 3 + 1)
 			var block := _waves._block_lanes(wave)
 			for zone in zones:
 				straight = straight and block.has(String(zone.name))
 			var before := _waves._block_lanes(maxi(1, wave - 1))
-			if wave % 5 == 1 and wave > 1:
+			if wave % 3 == 1 and wave > 1:
 				moved = moved and before != block
 			else:
 				kept = kept and before == block
@@ -395,9 +431,14 @@ func test_clusters() -> void:
 				boss_right = boss_right and zones.has(boss_zone)
 	assert_true(neighbours, "a wave only uses lanes next to each other")
 	assert_true(sizes.size() == 2 and sizes.has(1) and sizes.has(2), "one or two of them")
-	assert_true(kept and straight, "five waves in a row keep to the same two lanes")
-	assert_true(moved, "and the next five come from another side")
+	assert_true(alone, "waves 1 to 6 come by one lane, the same for three waves")
+	assert_true(kept and straight, "three waves in a row keep to the same two lanes")
+	assert_true(moved, "and the next three come from another side")
 	assert_true(boss_right, "the boss comes through a lane of its wave")
+	var game := preload("res://levels/dark_point/dark_point_game.gd")
+	var faceless := (game.DEMONS.keys() + game.BOSSES.keys()).filter(func(id: StringName) -> bool:
+		return not ResourceLoader.exists("res://art/cards/portraits/%s.png" % id))
+	assert_true(faceless.is_empty(), "every demon and boss has a picture for its wave card %s" % [faceless])
 	assert_true(boss_lanes.size() == LANES, "every lane can bring a boss")
 	assert_true(_names(9) == _names(9), "the same seed gives the same lanes")
 	assert_true(not run.mode.has_hazard_trial, "the mode has no Hazard Trial")
@@ -414,39 +455,6 @@ func test_clusters() -> void:
 	assert_true(follows, "the boss marker, and so its intro camera, follows the boss to its lane")
 	_waves.free()
 	run.free()
-
-
-func test_route_hint() -> void:
-	var run := RunState.new()
-	run.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
-	add_child(run)
-	_waves = WaveManager.new()
-	add_child(_waves)
-	_waves._collect_spawn_zones()
-	var hint := EnemyRoute.new()
-	add_child(hint)
-	var seen: Dictionary[StringName, bool] = {}
-	var right := true
-	for wave in range(1, 25):
-		if seen.size() == LANES:
-			break
-		hint._wave = wave
-		hint._show_until = TimeManager.pausable_real_time + 60.0
-		hint.refresh()
-		var zones := _waves.get_wave_zones(wave)
-		right = right and hint.route_count() == zones.size()
-		for i in hint._routes.size():
-			seen[zones[i].name] = true
-			var points := hint._routes[i]
-			var end := points[-1] * Vector3(1.0, 0.0, 1.0)
-			var side := rad_to_deg(end.angle_to(zones[i].global_position * Vector3(1.0, 0.0, 1.0)))
-			var length := hint._route_lengths[i][-1]
-			right = right and side < 5.0 and length < points[0].distance_to(points[-1]) * 1.15
-	assert_true(right and seen.size() == LANES, "the route hint of every lane ends on its own side of the barrier, without a way round")
-	hint.free()
-	_waves.free()
-	run.free()
-	await _frames(1)
 
 
 func _names(wave: int) -> Array:
@@ -472,17 +480,77 @@ func _walk(degrees: float, outward: bool, frames: int = 100) -> void:
 
 
 func test_gate() -> void:
+	var run := RunState.new()
+	run.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
+	add_child(run)
 	for degrees: float in [-75.0, 0.0, 78.0, 180.0]:
-		EventBus.state_changed.emit(&"PREP", &"COMBAT")
+		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		_commander.town_state.reopen_left = 0.0
 		await _put_commander(_at(HOME + 1.5, degrees))
 		await _walk(degrees, false)
-		assert_true(_commander.is_in_town(), "between waves the commander walks in at %d degrees" % degrees)
-		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		assert_true(_commander.is_in_town(), "in a wave the commander walks in at %d degrees" % degrees)
 		await _walk(degrees, true)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME, "and out again in a wave at %d" % degrees)
+		assert_true(_commander.town_state.reopen_left > 4.0, "the gate stays shut for the 5 s of this mode (%.2f)" % _commander.town_state.reopen_left)
 		await _walk(degrees, false, 60)
-		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in while it runs at %d" % degrees)
+		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in right after at %d" % degrees)
+		await _check_curtain()
+	run.free()
+	_commander.town_state.reopen_left = 0.0
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+
+
+func test_stalls() -> void:
+	await _put_commander(_at(HOME + 1.5, 0.0))
+	await _walk(0.0, false)
+	var prompt := TownStallPrompt.new()
+	add_child(prompt)
+	await _frames(3)
+	var asked: Array[StringName] = []
+	var note := func(id: StringName) -> void: asked.append(id)
+	EventBus.town_stall_requested.connect(note)
+	var home := _level.get_node(^"Dressing/Home")
+	var spots: Dictionary[String, Vector3] = {
+		"the merchant": _middle_of(home.get_node(^"15_Merchant")), "his table": _middle_of(home.get_node(^"15_Merchant_Prop")),
+		"the anvil": _middle_of(home.get_node(^"14_Anvil")), "the crystal": Vector3.UP * 2.0,
+		"the floor": _at(4.0, 0.0), "the far side": _at(5.0, 60.0),
+	}
+	var wanted: Dictionary[String, Array] = {
+		"the merchant": [TownArea.STALL_SHOP], "his table": [TownArea.STALL_SHOP], "the anvil": [TownArea.STALL_SMITHY],
+		"the crystal": [], "the floor": [], "the far side": [],
+	}
+	for spot in spots:
+		asked.clear()
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = get_viewport().get_camera_3d().unproject_position(spots[spot])
+		prompt._unhandled_input(click)
+		assert_true(asked == wanted[spot], "a click on %s asks for %s (%s)" % [spot, wanted[spot], asked])
+	EventBus.town_stall_requested.disconnect(note)
+	prompt.queue_free()
+	await _frames(2)
+
+
+func _middle_of(pieces: KitPieces) -> Vector3:
+	return pieces.global_transform * pieces.box().get_center()
+
+
+## The curtain is red while the barrier keeps the commander out, and both changes take their time.
+func _check_curtain() -> void:
+	var gate := TownArea.find(get_tree()).gate as RingGate
+	var look := RingGate.CURTAIN
+	assert_true(gate.shut_spread == 1.0 and gate.open_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 1.0, "the curtain is red all round while shut")
+	_commander.town_state.reopen_left = 0.0
+	await _frames(12)
+	var from: Vector2 = look.get_shader_parameter(&"change_from")
+	var at := Vector2(_commander.global_position.x, _commander.global_position.z).normalized()
+	assert_true(gate.open_spread > 0.0 and gate.open_spread < 1.0 and from.dot(at) > 0.99, "the blue comes back from beside the commander (%.2f)" % gate.open_spread)
+	await _frames(ceili(gate.open_seconds * 60.0))
+	assert_true(gate.shut_spread == 0.0 and look.get_shader_parameter(&"shut_spread") == 0.0, "and takes the whole ring")
+	_commander.town_state.reopen_left = GameConfig.town_gate_cooldown
+	await _frames(12)
+	assert_true(gate.shut_spread > 0.0 and gate.shut_spread < 1.0, "the red spreads too (%.2f)" % gate.shut_spread)
 #endregion
 
 
@@ -568,7 +636,7 @@ func test_aim() -> void:
 	await _frames(4)
 	var aim := SkillAim.new()
 	aim.reach = 30.0
-	var reached := aim._in_reach(_commander)
+	var reached := aim.in_reach(_commander)
 	assert_true(reached.has(lit) and not reached.has(dark), "auto-aim only picks what is seen")
 	lit.global_position = _at(50.0, 79.0)
 	await _frames(4)
@@ -594,19 +662,18 @@ func test_tower() -> void:
 	var place := _at(33.0, 122.5)
 	var tower := _build_tower(place)
 	tower.apply_level(3)
-	assert_true(is_equal_approx(tower.get_attack_range(), 11.0), "a level 3 Arrow tower is held to eleven metres")
+	assert_true(_reaches(tower) == [14.0, 16.0, 20.0], "an Arrow tower shoots 14, 16 and 20 m by its level here %s" % [_reaches(tower)])
 	var cannon := CANNON.instantiate() as Tower
 	cannon.position = _at(33.0, 200.0)
 	add_child(cannon)
-	assert_true(is_equal_approx(cannon.get_attack_range(), 11.0) and _rule.data.tower_light == 11.0, "a Cannon tower too, and both light that far")
+	assert_true(_reaches(cannon) == [12.0, 14.0, 16.0] and _rule.data.tower_light == 11.0, "a Cannon tower 12, 14 and 16 m, and both light eleven")
 	cannon.queue_free()
 	var near := _stand(GRUNT, place + Vector3(9.0, 0, 0))
 	await _frames(4)
 	assert_true(tower._is_valid_target(near), "it shoots what stands in its light")
-	near.global_position = place + Vector3(11.4, 0, 0)
-	await _put_commander(place + Vector3(8, 0, 2))
-	assert_true(not near.in_dark and not tower._is_valid_target(near), "not what only another light shows")
-	await _put_commander(_at(12.0, -56.0))
+	near.global_position = place + Vector3(12.5, 0, 0)
+	await _frames(4)
+	assert_true(near.in_dark and tower._reach_distance_sq(near) >= 0.0, "and what stands in the dark beyond it")
 	var pillar := _level.get_node(^"NavigationRegion3D/Geometry/Rocks/Pillar8") as Node3D
 	var way := pillar.global_position - place
 	way.y = 0.0
@@ -614,6 +681,13 @@ func test_tower() -> void:
 	await _frames(4)
 	assert_true(way.length() < 6.0 and not near.in_dark and not tower._is_valid_target(near), "nor what stands behind a pillar")
 	await _remove([tower, near])
+
+
+## What a tower shoots at each level; it is left at the last one.
+func _reaches(tower: Tower) -> Array:
+	return range(1, 4).map(func(level: int) -> float:
+		tower.apply_level(level)
+		return tower._range if is_equal_approx(tower._range, tower.get_attack_range()) else -1.0)
 
 
 ## Eight pedestals stand on the islands of rock between the lanes.
@@ -697,13 +771,39 @@ func test_siege() -> void:
 		unit.is_in_spawn_zone = false
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		units.append(unit)
+	# Degrees from each ring of light on the dome to the nearest unit, seen from the middle.
+	var dome := _barrier.find_child("Blockout", true, false) as BarrierDome
+	var off: Array[float] = []
+	var measure := func(_share: float, _way: Vector3) -> void:
+		var ring := dome.to_global(dome._last_place) - _barrier.global_position
+		var least := 180.0
+		for unit: Enemy in units:
+			var stands := unit.global_position - _barrier.global_position
+			least = minf(least, rad_to_deg(absf(Vector2(ring.x, ring.z).angle_to(Vector2(stands.x, stands.z)))))
+		off.append(least)
+	_barrier.jarred.connect(measure)
 	Engine.time_scale = 4.0
-	for i in 600:
+	for i in 900:
 		await get_tree().physics_frame
-		if _barrier.health.hp < before:
+		if off.size() >= 6:
 			break
 	Engine.time_scale = 1.0
+	var rings := off.size()
+	var worst: float = off.max() if rings > 0 else 180.0
+	# One pushed aside of its place strikes toward that place, along the dome.
+	var pushed := units[0] as Enemy
+	off.clear()
+	_barrier.claim_melee_slot(pushed)
+	var place := _barrier.get_melee_slot_position(pushed)
+	var out := ((place - _barrier.global_position) * Vector3(1.0, 0.0, 1.0)).normalized()
+	pushed.global_position = place + out.cross(Vector3.UP) * 0.6
+	pushed.current_target = _barrier
+	pushed._execute_melee_strike()
+	var aside: Array[float] = off.duplicate()
+	_barrier.jarred.disconnect(measure)
 	assert_true(_barrier.health.hp < before, "units that reach the barrier hurt it")
+	assert_true(rings >= 6 and worst < 10.0, "and its dome rings where they stand (%.0f degrees off)" % worst)
+	assert_true(aside.size() == 1 and aside[0] < 10.0, "also for one pushed aside of its place %s" % [aside])
 	var outside := true
 	for unit: Enemy in units:
 		outside = outside and _flat(unit.global_position) > HOME
@@ -726,6 +826,6 @@ func test_lit_map() -> void:
 	await _frames(4)
 	assert_true(not late.in_dark and not late.has_node(^"DarkVeil"), "a unit that comes later has no veil")
 	assert_true(get_tree().root.find_children("*", "LightZone", true, false).is_empty(), "and no light is checked any more")
-	assert_true(is_equal_approx(tower.get_attack_range(), 11.0) and tower._is_valid_target(late), "a tower keeps its limit and still shoots")
+	assert_true(tower._is_valid_target(late), "a tower still shoots")
 	await _remove([tower, unit, late])
 #endregion

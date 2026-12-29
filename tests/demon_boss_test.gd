@@ -3,6 +3,7 @@ extends Node
 ## Base of the dark point boss runners: the real level with its rules, a commander, and the calls every boss test
 ## makes. A runner extends it, overrides run() and is started by its own scene; the summary and the exit code are here.
 
+const MemorySave := preload("res://tests/memory_save.gd")
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
 
 var passes := 0
@@ -15,6 +16,7 @@ var waves: WaveManager
 
 
 func _ready() -> void:
+	MemorySave.use()
 	TimeManager.reset()
 	var run_state := RunState.new()
 	run_state.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
@@ -100,6 +102,14 @@ func put_commander(point: Vector3) -> void:
 	await frames(3)
 
 
+## The hits the commander takes from now on. Its health cannot tell: a kill can level it up, which works its
+## health out again.
+func count_hits() -> Array[int]:
+	var hits: Array[int] = []
+	commander.health.damaged.connect(func(amount: int, _info: DamageInfo) -> void: hits.append(amount))
+	return hits
+
+
 ## A boss on the field, done with its entrance, that makes no move of its own until told (idle) or thinks at once.
 func spawn_boss(id: StringName, point: Vector3, idle: bool = true, notches: int = 0) -> DemonBoss:
 	rules._notches = notches
@@ -108,7 +118,8 @@ func spawn_boss(id: StringName, point: Vector3, idle: bool = true, notches: int 
 	boss.lane_path = level.get_node(^"LaneCurve3") as Path3D
 	boss.set_ai_seed(7)
 	level.add_child(boss)
-	boss.apply_wave_scale(1.0, 1.0, 1.0, 5)
+	# The hidden boss comes after the last wave, in its armour; the first boss waves have none.
+	boss.apply_wave_scale(1.0, 1.0, 1.0, GameConfig.victory_wave if id == DarkPointGame.HIDDEN_BOSS else 5)
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
 	boss.change_state(Enums.EnemyState.ADVANCE)

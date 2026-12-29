@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/rage_bar.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/frame.png" id="t_frame"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/medallion.png" id="t_medallion"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/skull.png" id="t_skull"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/skull_lit.png" id="t_skull_lit"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/fill.png" id="t_fill"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/orb.png" id="t_orb"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/glow.png" id="t_glow"]
+
+[sub_resource type="StyleBoxFlat" id="count"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+content_margin_top = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.051, 0.051, 0.071, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="RageBar" type="Control"]
+texture_filter = 4
+custom_minimum_size = Vector2(300, 92)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 300.0
+offset_bottom = 92.0
+mouse_filter = 2
+script = ExtResource("1")
+skull_cold = ExtResource("t_skull")
+skull_lit = ExtResource("t_skull_lit")
+
+[node name="Glow" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 320.0
+offset_bottom = 100.0
+mouse_filter = 2
+texture = ExtResource("t_glow")
+expand_mode = 1
+
+[node name="Frame" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 300.0
+offset_bottom = 80.0
+mouse_filter = 2
+texture = ExtResource("t_frame")
+expand_mode = 1
+
+[node name="Track" type="Control" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 26.0
+offset_right = 270.0
+offset_bottom = 46.0
+mouse_filter = 2
+
+[node name="Fill" type="TextureRect" parent="Track"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 20.0
+mouse_filter = 2
+texture = ExtResource("t_fill")
+expand_mode = 1
+
+[node name="Orb" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 22.0
+offset_right = 42.0
+offset_bottom = 50.0
+mouse_filter = 2
+texture = ExtResource("t_orb")
+expand_mode = 1
+
+[node name="Medallion" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 123.0
+offset_top = 7.0
+offset_right = 177.0
+offset_bottom = 61.0
+mouse_filter = 2
+texture = ExtResource("t_medallion")
+expand_mode = 1
+
+[node name="Skull" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 139.0
+offset_top = 23.0
+offset_right = 161.0
+offset_bottom = 45.0
+pivot_offset = Vector2(11, 11)
+mouse_filter = 2
+texture = ExtResource("t_skull")
+expand_mode = 1
+
+[node name="Count" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -17.0
+offset_top = 56.0
+offset_right = 17.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("count")
+
+[node name="Number" type="Label" parent="Count"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 20
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1

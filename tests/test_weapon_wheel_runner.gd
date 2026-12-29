@@ -1,5 +1,5 @@
 extends Node
-## The weapon wheel, the swap cell and the dropped weapon card, on the real HUD with a real RunState.
+## The weapon wheel, the swap cell and a new weapon in it, on the real HUD with a real RunState.
 
 const HUD := preload("res://ui/hud/hud.tscn")
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 	test_wheel_picks()
 	await test_cell()
 	await test_cell_fit()
-	await test_card()
+	await test_new_weapon()
 	print("TEST SUMMARY: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -96,26 +96,22 @@ func test_cell_fit() -> void:
 	var icon := _cell.get_node("%Icon") as TextureRect
 	var key_cap := _cell.get_node("KeyCap") as Control
 	var holder := icon.get_parent() as Control
-	_check(is_equal_approx(icon.rotation_degrees, -45.0) and icon.size.x > holder.size.x, "the sword stands upright and the art's rim falls outside the disc")
+	_check(is_zero_approx(icon.rotation) and icon.size.is_equal_approx(holder.size) and icon.texture == _cell.pictures[_cell._equipped],
+			"the sword stands upright, all of it on the disc")
+	_check(_cell.weapons.all(func(data: WeaponData) -> bool: return _cell.pictures.has(data.id)), "every weapon has a picture for the disc")
 	_check(not (_cell.get_node("%OldIcon") as Control).visible, "after the fade one icon is left")
 
-func test_card() -> void:
+## The scene of pulling a sword out has told of it, so the HUD only flashes the cell and says its name.
+func test_new_weapon() -> void:
 	_new_run([])
-	var card := _cell.get_node("%Card") as Button
-	var spark := _cell.get_node("%Spark") as Control
 	_rs.grant_weapon(&"burn")
-	_check(card.visible and _cell.is_card_shown(), "a gained weapon shows its card")
+	var content := _cell.get_node("%Content") as Control
+	_check(content.modulate.r > 1.0, "a gained weapon makes the cell flash")
+	_check(_cell.find_children("Card*", "", true, false).is_empty(), "with no card over the battle")
 	_check(_alerts == [int(Enums.AlertTier.T3)], "one tier 3 alert")
-	_check(not get_tree().paused, "the card does not pause")
-	await get_tree().create_timer(_cell.flip_time + _cell.card_hold - 0.4, true, false, true).timeout
-	_check(card.visible, "the card holds")
-	await get_tree().create_timer(0.4 + _cell.fly_time + 0.4, true, false, true).timeout
-	_check(not _cell.is_card_shown(), "then it flies into the cell and is gone")
-	_rs.grant_weapon(&"frost")
-	card.pressed.emit()
-	_check(not card.visible and spark.visible, "a click skips straight to the flight")
-	await get_tree().create_timer(_cell.fly_time + 0.4, true, false, true).timeout
-	_check(not _cell.is_card_shown(), "the spark lands")
+	_check(not get_tree().paused, "nothing pauses")
+	await get_tree().create_timer(_cell.flash_time + 0.2, true, false, true).timeout
+	_check(content.modulate == Color.WHITE, "then it is as before")
 
 func _check(ok: bool, what: String) -> void:
 	if ok:

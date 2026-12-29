@@ -87,7 +87,7 @@ func test_rules() -> void:
 	for map in CoopMaps.ALL:
 		var rules := GameModeData.load_mode(map)
 		var config := RunLoader.build_coop_config(77, map)
-		assert_true(config.mode.id == map and config.mode != rules and not config.mode.has_survival_challenge,
+		assert_true(config.mode.id == map and config.mode != rules,
 				"%s is played by its own rules, in a copy" % map)
 		var before := [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
 		var scaling := CoopScaling.load_default()
@@ -143,7 +143,7 @@ func test_blows_without_warning() -> void:
 	add_child(body)
 	run._physics_process(0.01)
 	run._lay(&"slam", Vector3(60.0, 0.0, 0.0), Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
-	var blow := {"flags": 0, "damage": 9, "damage_type": Enums.DamageType.PHYSICAL, "knockback": 0.0, "yaw": 0.0}
+	var blow := {"flags": 0, "damage": 9, "damage_type": Enums.DamageType.PHYSICAL, "knockback": 0.0, "yaw": 0.0, "hp_share": 0.0}
 	run.take_hurt(blow, null)
 	assert_true(body.hits == 1, "a blow with no warning hurts, whatever is full far away")
 	run._lay(&"slam", Vector3.ZERO, Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)

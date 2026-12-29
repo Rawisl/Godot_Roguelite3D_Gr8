@@ -2,7 +2,12 @@ extends "res://tests/test_abyss_duelist_runner.gd"
 ## How the heavy blows of the Abyss Duelist are felt: the shake of the camera and the hold of the game (BossFeel).
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/abyss_duelist_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	watch()
 	await test_impacts()
 

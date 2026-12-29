@@ -206,10 +206,9 @@ func _multi(node_name: String, mesh: Mesh, material: Material, count: int) -> Mu
 
 
 func _start_hum() -> void:
-	var stream := hum_sound.duplicate() as AudioStreamOggVorbis
+	var stream := WebAudio.looped(hum_sound)
 	if stream == null:
 		return
-	stream.loop = true
 	_hum = AudioStreamPlayer.new()
 	_hum.stream = stream
 	_hum.bus = &"SFX"

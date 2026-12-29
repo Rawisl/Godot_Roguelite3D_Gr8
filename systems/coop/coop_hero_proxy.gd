@@ -31,6 +31,8 @@ var weapon := 0
 var silent := 0.0
 ## Its player has voted for the next wave.
 var is_ready := false
+## The dead of this player's blows cannot be used again; read by Enemy as it dies.
+var cleanses_dead := false
 ## Reports that went further than a commander can.
 var strayed := 0
 var _stride := STRIDE_MAX

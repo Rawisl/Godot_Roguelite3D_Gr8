@@ -5,7 +5,7 @@ extends Node3D
 const BOSS := preload("res://entities/enemy/skeletal_centipede.tscn")
 const GRASS: Material = preload("res://art/materials/env_grass.tres")
 const BreakCutscene := preload("res://levels/cave/enemies/boss_break_cutscene.gd")
-const VARIANT_NAMES: Array[String] = ["1. Bạch Cốt (wave 10)", "2. Độc Vĩ (wave 20)", "3. Dạ Đao (wave 30)"]
+const VARIANT_NAMES: Array[String] = ["1. Bạch Cốt", "2. Độc Vĩ", "3. Dạ Đao"]
 const DUMMY_SPEED := 8.0
 const HELP := """1 / 2 / 3: đổi màu        Mũi tên: di chuyển hình nhân
 Q: chém    W: combo    E: phun độc    R: lăn    T: lăn đuổi    Y: lao tới    U: đâm đuôi (Độc Vĩ), ngoạm (Bạch Cốt), săn đêm (Dạ Đao)    J: chém để vùng ra    H: đánh boss

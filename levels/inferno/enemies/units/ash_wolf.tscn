@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/inferno/enemies/wolf.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/enemies/ash_wolf.tres" id="3_data"]
+[ext_resource type="Script" path="res://levels/inferno/enemies/inferno_model.gd" id="4_model"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.55
+height = 1.4
+
+[node name="AshWolf" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+attack_sfx = &"inf_atk_wolf"
+death_sfx = &"inf_die_beast"
+death_color = Color(0.6, 0.55, 0.52, 1)
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Capsule")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+monster = "ash_wolf"
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Capsule")

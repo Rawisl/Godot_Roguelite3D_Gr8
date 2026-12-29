@@ -1,6 +1,7 @@
 extends SkillEnemy
 ## The Bomber. With a skill it crouches, leaps onto its target and blows up where it lands; an elite
-## leaves the ground burning. Without one (the cave's bombers) it lights its fuse on contact as before.
+## leaves the ground burning. Without one (in the tutorial, a unit whose leap is for elites) it lights its fuse on
+## contact.
 
 const FirePool := preload("res://entities/enemy/skills/fire_pool.gd")
 const Fx := preload("res://art/vfx/enemy_move_fx.gd")
@@ -63,6 +64,11 @@ func _is_free_to_act() -> bool:
 
 func _counts_as_caster() -> bool:
 	return _leaps_at_hero
+
+
+## Only the leap at the commander is left to chance, not the one at a tower or the Fortress.
+func _rolls_for_skill() -> bool:
+	return super() and _is_hero(current_target)
 
 
 func is_steady() -> bool:
@@ -142,7 +148,7 @@ func _blow_up() -> void:
 	end_skill(numbers.cooldown)
 	if has_elite_skill():
 		var pool := FirePool.new()
-		pool.setup(self, numbers.fire_radius, numbers.fire_seconds, numbers.fire_tick,
+		pool.setup(self, sized(numbers.fire_radius), numbers.fire_seconds, numbers.fire_tick,
 				maxi(1, roundi(get_explode_damage() * numbers.fire_damage)))
 		get_parent().add_child(pool)
 		pool.global_position = global_position
@@ -158,3 +164,6 @@ func _on_skill_cancelled() -> void:
 	_airborne = false
 	set_model_height(0.0)
 	_set_model_flag(&"set_fuse", false)
+
+func is_lunging() -> bool:
+	return is_steady() or super()

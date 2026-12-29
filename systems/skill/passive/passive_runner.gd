@@ -46,6 +46,7 @@ func _ready() -> void:
 	EventBus.commander_hit_landed.connect(_on_hit_landed)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.commander_died.connect(_on_commander_died)
 
 
 ## Start of a run: no passive card.
@@ -83,6 +84,9 @@ func remove_card(card_id: StringName) -> void:
 		return
 	_effects.erase(card_id)
 	effect.on_removed()
+	# It lives until the end of the frame: without its runner a last tick or signal shows and does nothing any more.
+	effect.set_physics_process(false)
+	effect.runner = null
 	effect.queue_free()
 
 
@@ -93,6 +97,38 @@ func get_effect(card_id: StringName) -> PassiveEffect:
 
 func has_card(card_id: StringName) -> bool:
 	return _effects.has(card_id)
+
+
+## True when a held card keeps this blow off the commander.
+func parries(info: DamageInfo) -> bool:
+	for effect: PassiveEffect in _effects.values():
+		if effect.on_blow(info):
+			return true
+	return false
+
+
+func on_hit_dodged(info: DamageInfo) -> void:
+	for effect: PassiveEffect in _effects.values():
+		effect.on_dodged(info)
+
+
+## True when a held card keeps an ill effect off the commander.
+func blocks_debuff(from: Node3D) -> bool:
+	for effect: PassiveEffect in _effects.values():
+		if effect.on_debuff(from):
+			return true
+	return false
+
+
+## True while a held card burns what the commander's kills would do in death.
+static func cleanses_dead(tree: SceneTree) -> bool:
+	var runner := tree.get_first_node_in_group(&"passive_runner") as PassiveRunner if tree != null else null
+	if runner == null:
+		return false
+	for effect: PassiveEffect in runner._effects.values():
+		if effect.cleanses():
+			return true
+	return false
 
 
 func _find(card_id: StringName) -> SkillData:
@@ -112,6 +148,12 @@ func _on_skill_granted(card_id: StringName, _slot_kind: StringName, new_level: i
 
 func _on_skill_removed(card_id: StringName, _slot_kind: StringName) -> void:
 	remove_card(card_id)
+
+
+func _on_commander_died() -> void:
+	for effect: PassiveEffect in _effects.values():
+		effect.on_commander_died()
+	fx.clear_effects()
 
 
 func _on_swing_started(swing: Dictionary) -> void:

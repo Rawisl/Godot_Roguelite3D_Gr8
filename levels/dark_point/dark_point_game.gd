@@ -34,6 +34,8 @@ const BOSSES: Dictionary[StringName, PackedScene] = {
 }
 const HIDDEN_BOSS := &"demon_lord"
 const BOSS_DATA := "res://data/bosses/demon/%s.tres"
+## The end of the campaign: the whole way there and home again.
+const WIN_FILM := preload("res://ui/screens/journey_outro.tscn")
 ## The ground whose cracks can be looked into.
 const CRACKED: Array[ShaderMaterial] = [
 	preload("res://art/materials/dark_point_floor.tres"),
@@ -68,6 +70,10 @@ static func lay_level(main: Node) -> void:
 	holder.remove_child(arena)
 	arena.free()
 	look_into_cracks(not PhoneInput.enabled)
+	DemonScene.read_all()
+	# Named here, so they are read with the map and not as the run ends.
+	main.set_meta(GameState.DEFEAT_FILM, DarkFall)
+	main.set_meta(GameState.WIN_FILM, WIN_FILM)
 	var level := LEVEL.instantiate()
 	holder.add_child(level)
 	main.get_node(^"Gameplay/CommanderSpawner").set(&"deploy_point", level.get_node(^"Markers/DeployPoint"))
@@ -84,14 +90,18 @@ func _ready() -> void:
 	dress_hud(self)
 
 
-## The Dark Seals under the status plate, which carries them along on a phone; the names of this map's bosses for
-## the parts of the HUD that show one; and the smear of a blinded commander.
+## The Dark Seals and the black spots carried under the status plate, which carries them along on a phone; the names of this map's bosses for
+## the parts of the HUD that show one; and the smear of a blinded commander. The line that shows a wave's way on other maps
+## goes: here the roads and their crystals do (LaneGuide).
 static func dress_hud(main: Node) -> void:
 	main.add_child(BlindVeil.new())
 	var hud := main.find_child("Hud", true, false)
 	if hud == null:
 		return
+	for line in hud.find_children("*", "EnemyRoute", true, false):
+		line.queue_free()
 	hud.get_node(^"Root/StatusPlate").add_child(SealCounter.new())
+	hud.get_node(^"Root/StatusPlate").add_child(SparkCounter.new())
 	for node in hud.find_children("*", "Control", true, false):
 		if node.get(&"bosses") is Array[BossData]:
 			node.set(&"bosses", boss_list())
@@ -111,6 +121,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
-	# Behind the win of wave 30, as the Necromancer is on the arena.
+	# Behind the win of the last wave, as the Necromancer is on the arena.
 	waves.hidden_boss_id = HIDDEN_BOSS
 	waves.hidden_boss_scene = BOSSES[HIDDEN_BOSS]

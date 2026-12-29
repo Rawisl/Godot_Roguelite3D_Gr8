@@ -22,6 +22,12 @@ uniform float crossing_x = 24.0;
 uniform float crossing_half_width = 3.4;
 uniform vec2 cave_origin = vec2(45.275, -0.8);
 uniform vec2 cave_outward = vec2(-0.999796, 0.020197);
+// The lanes, dark inside and light outside, baked from ground_scatter.gd by tools/ground/bake_ground_maps.tscn: what
+// the picture covers (x, z, width, depth in metres) and the farthest distance it tells apart, as LANE_RECT and
+// LANE_REACH there.
+uniform sampler2D lane_map : filter_linear, repeat_disable;
+const vec4 LANE_RECT = vec4(-24.0, -41.0, 74.0, 82.0);
+const float LANE_REACH = 2.0;
 uniform vec4 soil : source_color = vec4(0.54, 0.40, 0.25, 1.0);
 uniform vec4 silt : source_color = vec4(0.72, 0.56, 0.36, 1.0);
 uniform vec4 grass : source_color = vec4(0.33, 0.49, 0.22, 1.0);
@@ -60,52 +66,17 @@ uniform float bump_strength : hint_range(0.0, 2.0) = 1.0;
 // shimmers.
 uniform float parallax_fade_distance = 30.0;
 
+#include "res://art/shaders/cell_noise.gdshaderinc"
+
 varying vec2 ground_position;
 
 float hash_cell(vec2 cell) {
 	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float value_noise(vec2 point) {
-	vec2 cell = floor(point);
-	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
-	return mix(
-		mix(hash_cell(cell), hash_cell(cell + vec2(1.0, 0.0)), blend.x),
-		mix(hash_cell(cell + vec2(0.0, 1.0)), hash_cell(cell + vec2(1.0, 1.0)), blend.x),
-		blend.y
-	);
-}
-
-float trail_segment(vec2 point, vec2 start, vec2 end, vec2 half_widths) {
-	vec2 segment = end - start;
-	float along = clamp(dot(point - start, segment) / dot(segment, segment), 0.0, 1.0);
-	return length(point - mix(start, end, along)) - mix(half_widths.x, half_widths.y, along);
-}
-
+// Metres to the edge of the nearest lane: below 0 on a lane, above 0 off it.
 float dirt_distance(vec2 point) {
-	// The main lane stays narrow between the gate and the clearing in front of the cave.
-	float cave_approach = smoothstep(19.0, 33.0, point.x) * (1.0 - smoothstep(38.0, 46.0, point.x));
-	float gate_approach = 1.0 - smoothstep(-15.0, -5.0, point.x);
-	float center = mix(0.0, cave_origin.y, smoothstep(20.0, 42.0, point.x)) + 0.37 * sin(point.x * 0.19);
-	float half_width = 5.3 + 2.9 * cave_approach + 0.8 * gate_approach + 0.35 * sin(point.x * 0.34);
-	float main_lane = max(abs(point.y - center) - half_width, max(-21.0 - point.x, point.x - cave_origin.x - 1.2));
-
-	// The side approaches fan out toward the fortress and taper into the causeways.
-	vec2 side = vec2(point.x, abs(point.y));
-	vec2 bank = vec2(crossing_x - 0.75, 22.0);
-	float crossing = trail_segment(side, vec2(crossing_x, 32.0), bank, vec2(crossing_half_width, crossing_half_width + 1.0));
-	float to_river = clamp((point.x + 21.0) / (crossing_x + 21.0), 0.0, 1.0);
-	float outer_edge = mix(point.y < 0.0 ? 11.1 : 12.5, 23.0, to_river);
-	outer_edge += 0.55 * sin(to_river * 3.14159);
-	float inner_edge = mix(3.1, 22.2, smoothstep(-1.0, crossing_x + 6.5, point.x));
-	float approach = max(side.y - outer_edge, inner_edge - side.y);
-	approach = max(approach, max(-21.0 - point.x, point.x - crossing_x - crossing_half_width));
-	float glade = length((side - vec2(crossing_x, 33.0)) / vec2(1.22, 1.0)) - 5.5;
-	float branch = min(min(crossing, glade), approach);
-
-	// Round the inside corners where the side trails meet the main lane.
-	float junction = max(1.6 - abs(main_lane - branch), 0.0) / 1.6;
-	return min(main_lane, branch) - junction * junction * 0.4;
+	return (textureLod(lane_map, (point - LANE_RECT.xy) / LANE_RECT.zw, 0.0).r * 2.0 - 1.0) * LANE_REACH;
 }
 
 vec3 street_stones(vec2 point, float grit, out float block_tone) {
@@ -181,8 +152,9 @@ struct Detail {
 
 Detail sample_detail(sampler2D map, sampler2D nmap, vec2 point, float tile, vec2 view_shift, vec2 dx, vec2 dy, vec3 mean) {
 	vec2 uv = point / tile;
-	float h = textureGrad(map, uv, dx / tile, dy / tile).a;
-	uv += view_shift * (h - 0.5) / tile;
+	if (view_shift != vec2(0.0)) {
+		uv += view_shift * (textureGrad(map, uv, dx / tile, dy / tile).a - 0.5) / tile;
+	}
 	vec4 c = textureGrad(map, uv, dx / tile, dy / tile);
 	Detail d;
 	vec3 tinted = c.rgb / mean;
@@ -225,16 +197,6 @@ void fragment() {
 		float lip = 1.0 - smoothstep(0.08, 0.31, rut);
 		float groove = 1.0 - smoothstep(0.03, 0.155, rut);
 		earth *= 1.0 + wear * (0.13 * lip - 0.53 * groove * (0.55 + grain * 0.55));
-
-		// Uneven ash patches along the shoulders, clear of the central path.
-		vec2 scar = point - vec2(-10.5, 3.4);
-		if (point.x > -5.0) scar = point - vec2(1.8, -3.3);
-		if (point.x > 8.0) scar = point - vec2(14.6, 3.25);
-		if (point.x > 21.0) scar = point - vec2(28.0, -4.3);
-		if (point.x > 33.0) scar = point - vec2(37.4, 3.7);
-		scar.x = scar.x * 0.69 + scar.y * sign(scar.y - point.y) * 0.32;
-		float ash = 1.0 - smoothstep(0.12, 1.95, length(scar) + edge_noise * 1.7 + (grit - 0.5) * 0.78);
-		earth = mix(earth, vec3(0.047, 0.038, 0.032), ash * (0.65 - grain * 0.24));
 	}
 	vec3 ground = mix(turf, earth, dirt);
 
@@ -321,6 +283,11 @@ void fragment() {
 	float total = 0.0;
 	vec2 dx = dFdx(point);
 	vec2 dy = dFdy(point);
+	// A shift of less than half a pixel cannot be seen: the game's own view, high over the ground, has none that is
+	// more and is spared the look at the height.
+	if (length(view_shift) < min(length(dx), length(dy))) {
+		view_shift = vec2(0.0);
+	}
 	float keep = 1.0 - no_detail;
 	if (w_dirt * keep > 0.01) {
 		Detail d = sample_detail(dirt_map, dirt_normal, point, dirt_tile, view_shift, dx, dy, max(dirt_mean.rgb, vec3(0.02)));

@@ -13,8 +13,14 @@ const PHASE_SLACK := 0.2
 ## Metres a second a demon's model walks at most: a leap or a jump of the line is no walk.
 const WALK_MAX := 12.0
 ## Effects a boss shrugs off.
-const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
-	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK]
+const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.SLOW, CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
+	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK, CoopProtocol.Effect.LAUNCH,
+	CoopProtocol.Effect.HEAL_CUT, CoopProtocol.Effect.LUNGE]
+## Seconds between two words of something that holds on to a unit every tick: a whirlwind, a seal on its healing.
+const HOLD_EVERY := 0.1
+const SEAL_EVERY := 0.4
+## Metres up a unit somebody else threw is shown to fly.
+const THROWN_UP := 1.6
 
 var id := 0
 var enemy: Enemy
@@ -25,6 +31,10 @@ var _taunt_left := 0.0
 ## Seconds until it can be stunned again, as far as this player's own stuns go.
 var _stun_rest := 0.0
 var _status := 0
+## What a whirlwind has dragged it since the last word, and seconds until the next.
+var _dragged := Vector3.ZERO
+var _drag_left := 0.0
+var _seal_left := 0.0
 ## Speed of the clip as last set here.
 var _clip_speed := 1.0
 
@@ -56,6 +66,8 @@ static func clip_names(player: AnimationPlayer) -> PackedStringArray:
 func _physics_process(delta: float) -> void:
 	_hold_left = maxf(0.0, _hold_left - delta)
 	_stun_rest = maxf(0.0, _stun_rest - delta)
+	_seal_left = maxf(0.0, _seal_left - delta)
+	enemy._tick_aloft(delta)
 	if enemy is DemonBoss and (enemy as DemonBoss).move != null:
 		(enemy as DemonBoss).move_time += delta
 	if _taunt_left > 0.0:
@@ -163,6 +175,8 @@ func _show_status(status: int) -> void:
 	if changed & CoopProtocol.UNIT_POISE_BROKEN:
 		enemy.poise_break_timer = 1.0 if status & CoopProtocol.UNIT_POISE_BROKEN else 0.0
 		enemy._markers.set_poise_broken(enemy.poise_break_timer > 0.0)
+	if changed & status & CoopProtocol.UNIT_ALOFT and not enemy.is_thrown_up():
+		enemy.fly_up(THROWN_UP)
 	if changed & CoopProtocol.UNIT_WARDED:
 		enemy.has_ward = status & CoopProtocol.UNIT_WARDED != 0
 		if enemy.has_ward:
@@ -176,7 +190,9 @@ static func status_of(unit: Enemy) -> int:
 	return int(not unit._slows.is_empty()) * CoopProtocol.UNIT_SLOWED | int(unit.burn_timer > 0.0) * CoopProtocol.UNIT_BURNING \
 			| int(unit.frozen_timer > 0.0) * CoopProtocol.UNIT_FROZEN | int(unit.is_long_stunned()) * CoopProtocol.UNIT_STUNNED \
 			| int(unit.is_poise_broken()) * CoopProtocol.UNIT_POISE_BROKEN | int(unit.wound_timer > 0.0) * CoopProtocol.UNIT_WOUNDED \
-			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED
+			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED \
+			| int(unit.is_lunging()) * CoopProtocol.UNIT_LUNGING | int(unit.is_channeling()) * CoopProtocol.UNIT_CHANNELING \
+			| int(unit.is_thrown_up()) * CoopProtocol.UNIT_ALOFT
 
 
 static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float) -> void:
@@ -205,10 +221,15 @@ func send_hit(info: DamageInfo) -> int:
 	if SkillActor.current != null:
 		return DamageCalc.resolve(info, enemy) if info != null and not enemy.is_dead and not enemy.spawn_grace else 0
 	# A tower's shot here is only for show: the server's own tower does the damage.
-	if info == null or enemy.is_dead or enemy.spawn_grace or not info.is_from_commander() or DamageCalc.resolve(info, enemy) <= 0:
+	if info == null or enemy.is_dead or enemy.spawn_grace:
+		return 0
+	# What a unit that fights for this player does counts as the player's.
+	info.hit_by_commander = info.hit_by_commander or BattleSide.is_ally(info.source)
+	if not info.is_from_commander() or DamageCalc.resolve(info, enemy) <= 0:
 		return 0
 	link.call(&"send_hit", id, info)
 	_hold_left = HOLD_HP
+	enemy.remember_blow(info)
 	var shown := enemy.health.take_damage(info)
 	enemy._notify_weapon_hit(info, shown)
 	return shown
@@ -222,13 +243,9 @@ func show_hit(row: Dictionary, by: Node3D) -> void:
 	var flags: int = row["flags"]
 	var info := DamageInfo.new(row["amount"], row["damage_type"], by)
 	info.hit_direction = Vector3(sin(row["yaw"]), 0.0, cos(row["yaw"]))
-	info.is_dot = flags & CoopProtocol.HIT_DOT != 0
-	info.is_weapon_effect = flags & CoopProtocol.HIT_WEAPON_EFFECT != 0
-	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
-	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
-	info.is_area = flags & CoopProtocol.HIT_AREA != 0
-	info.heavy_number = flags & CoopProtocol.HIT_HEAVY != 0
+	CoopProtocol.set_flags(info, flags)
 	info.resist = 0.5 if flags & CoopProtocol.HIT_RESISTED != 0 else 1.0
+	enemy.remember_blow(info)
 	enemy.health.damaged.emit(row["amount"], info)
 
 
@@ -243,6 +260,48 @@ func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.Z
 			return false
 		_stun_rest = minf(x, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
 	link.call(&"send_effect", CoopProtocol.effect(id, what, x, y, way, damage_type, source))
+	return true
+
+
+## Whether the server has it in the middle of a charge, or of a cast a blow can break off.
+func is_lunging() -> bool:
+	return _status & CoopProtocol.UNIT_LUNGING != 0
+
+
+func is_channeling() -> bool:
+	return _status & CoopProtocol.UNIT_CHANNELING != 0
+
+
+## Thrown up by this player: it flies here at once.
+func launch(height: float, stun: float, push: Vector3) -> bool:
+	if enemy.is_thrown_up():
+		_stun_rest = 0.0
+	if _stun_rest > 0.0 or not send_effect(CoopProtocol.Effect.LAUNCH, height, stun, push):
+		return false
+	_stun_rest = minf(stun, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
+	if not enemy.knockback_immune:
+		enemy.fly_up(height)
+	return true
+
+
+## A whirlwind of this player drags it by step, told anew each tick; the server hears of it now and then.
+func drag(step: Vector3, height: float, delta: float) -> void:
+	_dragged += step
+	_drag_left -= delta
+	if _drag_left > 0.0:
+		return
+	send_effect(CoopProtocol.Effect.PULL, HOLD_EVERY, height, _dragged)
+	_dragged = Vector3.ZERO
+	_drag_left = HOLD_EVERY
+
+
+## Told anew each tick as well.
+func seal_healing(pct: float, seconds: float, source: StringName) -> bool:
+	if _seal_left > 0.0:
+		return true
+	if not send_effect(CoopProtocol.Effect.HEAL_CUT, pct, maxf(seconds, SEAL_EVERY * 1.5), Vector3.ZERO, -1, source):
+		return false
+	_seal_left = SEAL_EVERY
 	return true
 
 
@@ -263,6 +322,8 @@ func die(how: StringName, by_ally: bool, by_hero: bool) -> void:
 	enemy.killer_source = how
 	enemy.killed_by_ally = by_ally
 	enemy.hit_by_commander = by_hero
+	if how != &"OTHER" and enemy.last_blow() != null:
+		EventBus.enemy_slain.emit(enemy, enemy.last_blow())
 	if how == &"OTHER":
 		enemy._emit_died_without_reward()
 	elif enemy.data != null:

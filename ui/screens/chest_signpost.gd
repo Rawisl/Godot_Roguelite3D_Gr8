@@ -20,7 +20,7 @@ const STONE := preload("res://contents/assets/environment/menu_room/mat_floor.tr
 
 ## Colour over the wood of the room, how many times its picture fits in a metre across the grain, and how
 ## rough it is.
-@export var wood_tint := Color(0.5, 0.8, 1.7)
+@export var wood_tint := Color(0.77, 1.17, 2.24)
 @export var wood_repeat := 1.1
 @export var wood_relief := 1.6
 @export var nail_color := Color("868b94")

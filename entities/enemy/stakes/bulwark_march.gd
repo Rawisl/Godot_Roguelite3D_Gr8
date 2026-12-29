@@ -229,7 +229,6 @@ func _advance(delta: float) -> void:
 		_dust_left = STEP_DUST
 		CentipedeFlair.burst(_boss.get_parent(), _boss.global_position + _boss._combo_forward() + Vector3.UP * 0.2, 10,
 				CentipedeFlair.DUST, 1.3, Vector2(1.0, 3.0), Vector3(0, -2, 0), 80.0, 0.6)
-		EventBus.screen_shake_requested.emit(0.1, &"stomp")
 		EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"block")
 
 
@@ -261,7 +260,6 @@ func _break() -> void:
 	_stars.position = Vector3(0.0, 2.9, 0.5)
 	CentipedeFlair.burst(_boss.get_parent(), _boss.global_position + _boss._combo_forward() * 1.4 + Vector3.UP * 2.0, 18,
 			SPARK, 0.2, Vector2(3.0, 7.0), Vector3(0, -12, 0), 80.0, 0.3)
-	EventBus.screen_shake_requested.emit(0.5, &"stomp")
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"shield_break")
 
 
@@ -356,7 +354,7 @@ func _tick_slam(into: float) -> void:
 		for target in _boss._query_stomp(at, d.march_slam_radius):
 			if not target.has_method(&"take_damage") or not _boss._is_target_valid(target):
 				continue
-			var damage := d.march_slam_damage if target.is_in_group(&"commander") else d.march_slam_structure_damage
+			var damage := d.march_slam_damage if _boss._is_hero(target) else d.march_slam_structure_damage
 			if _boss._apply_combo_hit(target, damage, d.march_slam_knockback):
 				hits.append(target)
 		_boss.regain_armor(d.march_armor_regain)

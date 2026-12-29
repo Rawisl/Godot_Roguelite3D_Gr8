@@ -2,6 +2,7 @@ extends Node3D
 ## Automated test runner for the units of a co-op fight, with the server's unit and the client's copy of it
 ## in one process and the packets passed by hand:
 ## - every effect of a skill, a card or a weapon reaches the server's unit, and shows on the copy
+## - so does what the passive cards and the swords of a boss do
 ## - a boss shrugs off what stuns or moves a regular unit, a tower's shot on a client does nothing
 ## - a skill hit out of reach or too strong is refused, one of several in a row is not
 ## - a clip the server holds still for a moment goes on afterwards, and a hit still stops one for a moment
@@ -17,6 +18,7 @@ var hero: CoopHeroProxy
 var commander: Node3D
 var _died: Array[Array] = []
 var _own_kills := 0
+var _by_sword := false
 
 
 func _ready() -> void:
@@ -28,8 +30,12 @@ func _ready() -> void:
 	add_child(commander)
 	EventBus.enemy_died.connect(func(_type: StringName, _wave: int, gold: int, _xp: float, _mithril: int, _pos: Vector3,
 			killer: StringName, by_hero: bool, _hazard: bool) -> void: _died.append([gold, killer, by_hero]))
-	EventBus.commander_enemy_killed.connect(func(_c: Node) -> void: _own_kills += 1)
+	EventBus.commander_enemy_killed.connect(func(_c: Node, by_sword: bool) -> void:
+		_own_kills += 1
+		_by_sword = by_sword)
 	test_effects()
+	test_card_effects()
+	test_sword_limits()
 	test_boss_and_towers()
 	test_skill_hits()
 	test_kills()
@@ -123,6 +129,67 @@ func test_effects() -> void:
 	_done(pair)
 
 
+## What the passive cards and the swords of a boss do besides damage.
+func test_card_effects() -> void:
+	var pair := _pair(GRUNT)
+	var unit: Enemy = pair[0]
+	var copy: Enemy = pair[1]
+	assert_true(copy.apply_launch(2.0, 0.5) and unit.is_thrown_up() and copy.is_thrown_up(), "a throw reaches the server's unit, and the copy flies at once")
+	assert_true(copy.apply_launch(2.0, 0.5), "one in the air can be thrown again")
+	copy.net_link.drag(Vector3(0.3, 0.0, 0.0), 1.5, 0.01)
+	assert_true(unit._pulled, "a whirlwind drags it")
+	unit._pulled = false
+	copy.net_link.drag(Vector3(0.3, 0.0, 0.0), 1.5, 0.01)
+	assert_true(not unit._pulled, "and does not send a packet each tick")
+	assert_true(copy.apply_heal_cut(1.0, 0.2, &"soul_harvest") and unit.is_heal_sealed(), "its healing is sealed")
+	_done(pair)
+
+	pair = _pair(GRUNT)
+	unit = pair[0]
+	copy = pair[1]
+	assert_true(not copy.seems_lunging() and not copy.break_lunge(1.0), "a unit that does not charge has no charge to stop")
+	unit.rush_active = true
+	_show(pair)
+	assert_true(copy.seems_lunging() and copy.break_lunge(1.0) and not unit.rush_active, "the copy knows a charge, and the server stops it")
+	unit.grant_ward()
+	var info := _skill_hit(10.0)
+	info.guard_break = 3.0
+	copy.take_damage(info)
+	assert_true(not unit.has_ward and unit.ward_off_left > 0.0 and unit.health.hp < unit.health.max_hp, "a blow that breaks guards does so on the server")
+	assert_true(HeroAlly.turn(copy, 5.0, 1.0) == null and not copy.is_ally, "a unit of the server does not change sides")
+	hero.cleanses_dead = true
+	unit.take_damage(DamageInfo.outgoing(99999.0, 1.0, Enums.DamageType.PHYSICAL, hero))
+	assert_true(unit.cleansed, "the dead of a player with the card cannot be used again")
+	hero.cleanses_dead = false
+	_done(pair)
+
+	pair = _pair(GRUNT)
+	var ally := GRUNT.instantiate() as Enemy
+	ally.is_ally = true
+	add_child(ally)
+	var before: int = (pair[0] as Enemy).health.hp
+	(pair[1] as Enemy).take_damage(DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, ally))
+	assert_true((pair[0] as Enemy).health.hp < before and (pair[0] as Enemy).health.hit_by_commander, "what fights for a player hurts the server's units, in the player's name")
+	ally.free()
+	_done(pair)
+
+
+## A sword may strike with two damage types at once and throw back farther than the plain one.
+func test_sword_limits() -> void:
+	var pair := _pair(GRUNT)
+	server.run = CoopHostRun.new()
+	var refused: int = server.stats["refused"]
+	for damage_type: Enums.DamageType in [Enums.DamageType.PHYSICAL, Enums.DamageType.MAGIC]:
+		var info := DamageInfo.outgoing(1.0, 1.0, damage_type, commander)
+		info.hit_by_commander = true
+		info.sword_knockback = CoopServer.STATS.sword_knockback_hit3 * 1.8
+		(pair[1] as Enemy).take_damage(info)
+	assert_true(server.stats["refused"] == refused, "both blows of one swing count (%s)" % [server.stats["refused_why"]])
+	server.run.free()
+	server.run = null
+	_done(pair)
+
+
 func test_boss_and_towers() -> void:
 	var pair := _pair(BULWARK)
 	assert_true(not (pair[1] as Enemy).apply_stun(1.0) and not (pair[1] as Enemy).apply_skill_slide(Vector3.RIGHT, 0.2),
@@ -161,6 +228,7 @@ func test_kills() -> void:
 	for who: Array in [[0, &"HERO"], [1, &"ALLY"]]:
 		_died.clear()
 		_own_kills = 0
+		_by_sword = false
 		var client := CoopClient.new()
 		client.slot = who[0]
 		client.commander = CharacterBody3D.new()
@@ -169,10 +237,10 @@ func test_kills() -> void:
 		var puppet := CoopPuppet.new()
 		puppet.setup(copy, 5, client)
 		client.units[5] = puppet
-		client._run_event(CoopProtocol.decode(CoopProtocol.death(1, 1.0, 5, 0, 0, true)), 0.0)
+		client._run_event(CoopProtocol.decode(CoopProtocol.death(1, 1.0, 5, 0, 0, true, true)), 0.0)
 		assert_true(_died.size() == 1 and _died[0][0] > 0 and _died[0][1] == who[1] and _died[0][2],
 				"player %d is paid for the kill of player 0, as %s" % [who[0], who[1]])
-		assert_true(_own_kills == int(who[0] == 0), "it is a kill of the commander only for the one who made it")
+		assert_true(_own_kills == int(who[0] == 0) and _by_sword == (who[0] == 0), "it is a kill of the commander only for the one who made it")
 		assert_true(copy.is_dead and copy.current_state == Enums.EnemyState.DEAD, "the copy falls")
 		client.commander.free()
 		client.transport.free()

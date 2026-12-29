@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/dark_point/journey_warmup.gd" id="1_warmup"]
+
+[node name="JourneyWarmup" type="Node3D"]
+script = ExtResource("1_warmup")

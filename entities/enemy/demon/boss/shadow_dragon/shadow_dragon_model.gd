@@ -366,7 +366,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if TimeManager.is_paused or (_boss != null and _boss.is_dead and not plays_dead) or (_double != null and _double.is_dead):
+	if _is_held() or (_boss != null and _boss.is_dead and not plays_dead) or (_double != null and _double.is_dead):
 		return
 	_move_on(delta * TimeManager.arena_scale_for(self))
 	_tend_aura()
@@ -646,6 +646,9 @@ func _measure(delta: float) -> void:
 
 ## Its feet are under it where it is now: it did not walk there.
 func stand_here() -> void:
+	super()
+	if _walker() != null and _walker().is_inside_tree():
+		_yaw = _walker().global_rotation.y
 	_behind = 0.0
 	rotation.y = 0.0
 	_going = Vector3.ZERO

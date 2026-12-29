@@ -1,11 +1,11 @@
 extends Node3D
-## Scatters small ground decoration over the arena at load time, so the floor reads less bare: grass
-## tufts on the turf, pebbles and a few half-sunk rocks along the edges of the dirt lanes, and bones
-## (skulls, arm bones) lying about the lanes and their edges. It is drawn only: nothing collides.
-## Placement follows the floor shader's zones (arena_ground.gdshader): the lane shape is the shader's
-## dirt_distance without its edge noise, and the rivers come from the floor material's courses.
-## Nothing lands in the fortress quarter, on a river, near a build slot, or (bones and rocks) in the
-## middle of the main lane where the fighting is.
+## Scatters small ground decoration over the arena at load time, so the grass reads less bare: grass
+## tufts on the turf, and pebbles, a few half-sunk rocks and old bones (skulls, arm bones) on the grass
+## beside the dirt lanes. Nothing is scattered on the lanes, where the monsters walk: they carry only the
+## floor shader's paving and wheel ruts. It is drawn only: nothing collides.
+## Placement follows the floor shader's zones (arena_ground.gdshader): the shader reads the lanes from a picture
+## baked from _dirt_distance here (lane_image), and the rivers come from the floor material's courses.
+## Nothing lands in the fortress quarter, on a river or near a build slot.
 ## Each model is one MultiMeshInstance3D over the whole area (about 14 draw calls in all): splitting it
 ## into cells for culling cost far more draw calls than the few small meshes it would skip.
 ## A fixed seed keeps the layout the same on every run.
@@ -17,9 +17,22 @@ const AREA := Rect2(-21.0, -38.0, 70.0, 76.0)
 const SLOT_CLEAR := 2.6
 const QUARTER_X := -19.5
 const CAVE_CLEAR := 5.0
-## Metres of the main lane's middle kept free of bones and rocks (dirt_distance below this).
-const LANE_CORE := -2.2
+## dirt_distance limits of the scatter, all past the shader's ragged edge so it sits on grass: the band
+## along a lane ("edge"), and the nearest an open-grass tuft comes to one ("turf").
+const EDGE_IN := 0.9
+const EDGE_OUT := 2.4
+const TURF_IN := 1.2
 const RIVER_CLEAR := 1.2
+## The side trails follow where the monsters walk from the causeways to the gate. Per point: x, metres from the middle
+## (both sides are alike) and half width there. After a change to the lanes run tools/ground/bake_ground_maps.tscn.
+const SIDE_TRAIL: Array[Vector3] = [Vector3(-12.0, 2.0, 2.6), Vector3(1.0, 10.1, 2.8),
+		Vector3(13.5, 17.7, 2.8), Vector3(20.5, 22.4, 3.0), Vector3(23.3, 27.0, 3.3)]
+
+## What the picture of the lanes covers, x and z in metres, how fine it is, and the farthest distance it tells apart
+## to either side of an edge. The floor shader has the same numbers: change both together.
+const LANE_RECT := Rect2(-24.0, -41.0, 74.0, 82.0)
+const LANE_PIXELS_PER_METRE := 4.0
+const LANE_REACH := 2.0
 
 const GRASS_DIR := "res://contents/assets/environment/bush/Grass_temp_climate/Fbx/"
 const STONE_DIR := "res://contents/assets/environment/stone/Fbx/"
@@ -30,7 +43,8 @@ const SKULL := preload("res://contents/assets/environment/battlefield_debris/ske
 const ARM_BONES := preload("res://contents/assets/environment/battlefield_debris/skeleton_arm_bones.res")
 
 ## Per kind: meshes, how many groups and how many in a group, how far a group spreads, scale range,
-## how deep it sinks into the ground (share of its height), where it goes ("turf", "edge", "lane").
+## how deep it sinks into the ground (share of its height), where it goes ("turf" anywhere on the grass,
+## "edge" on the grass along a lane).
 ## Grass keeps to the two lightest tufts (70 and 106 vertices; 006 and 007 have 170 and 180) and few
 ## groups, as it is most of the scatter's triangles and is drawn whole, off screen too.
 var kinds := [
@@ -44,9 +58,9 @@ var kinds := [
 		"groups": 16, "per_group": Vector2i(1, 2), "spread": 1.0, "scale": Vector2(0.35, 0.6), "sink": 0.45,
 		"zone": "edge", "tilt": 10.0},
 	{"name": "skulls", "mesh": SKULL, "groups": 14, "per_group": Vector2i(1, 1), "spread": 0.0,
-		"scale": Vector2(0.45, 0.6), "sink": 0.3, "zone": "lane", "tilt": 30.0},
+		"scale": Vector2(0.45, 0.6), "sink": 0.3, "zone": "edge", "tilt": 30.0},
 	{"name": "arm_bones", "mesh": ARM_BONES, "groups": 22, "per_group": Vector2i(1, 3), "spread": 0.6,
-		"scale": Vector2(1.0, 1.4), "sink": 0.25, "zone": "lane", "tilt": 12.0},
+		"scale": Vector2(1.0, 1.4), "sink": 0.25, "zone": "edge", "tilt": 12.0},
 ]
 
 var _rng := RandomNumberGenerator.new()
@@ -86,8 +100,8 @@ func _scatter_kind(kind: Dictionary) -> void:
 	var meshes := _meshes_of(kind)
 	if meshes.is_empty():
 		return
-	# Cell -> mesh index -> transforms.
-	var cells := {}
+	# Mesh index -> transforms.
+	var batches := {}
 	var placed := 0
 	var tries := 0
 	var groups: int = kind.groups
@@ -113,15 +127,11 @@ func _scatter_kind(kind: Dictionary) -> void:
 			var height: float = (local * entry.mesh.get_aabb()).size.y * s
 			var bottom: float = (local * entry.mesh.get_aabb()).position.y * s
 			var origin := Vector3(at.x, -bottom - height * float(kind.sink), at.y)
-			var cell := Vector2i.ZERO
-			if not cells.has(cell):
-				cells[cell] = {}
-			if not cells[cell].has(mesh_index):
-				cells[cell][mesh_index] = []
-			cells[cell][mesh_index].append(Transform3D(basis, origin) * local)
-	for cell in cells:
-		for mesh_index in cells[cell]:
-			_add_batch(kind.name, meshes[mesh_index], cells[cell][mesh_index])
+			if not batches.has(mesh_index):
+				batches[mesh_index] = []
+			batches[mesh_index].append(Transform3D(basis, origin) * local)
+	for mesh_index: int in batches:
+		_add_batch(kind.name, meshes[mesh_index], batches[mesh_index])
 
 
 ## The meshes of a kind with their placement inside their model and the material to draw them with.
@@ -178,8 +188,7 @@ func _add_batch(kind_name: String, entry: Dictionary, transforms: Array) -> void
 	add_child(batch)
 
 
-## True when point (x, z) suits the zone: "turf" on the grass, "edge" on either side of a lane's edge,
-## "lane" on the dirt and its edge but out of the main lane's middle.
+## True when point (x, z) suits the zone: "turf" on the grass, "edge" on the grass beside a lane.
 func _fits(point: Vector2, zone: String) -> bool:
 	if point.x < QUARTER_X or point.distance_to(_cave) < CAVE_CLEAR:
 		return false
@@ -191,11 +200,9 @@ func _fits(point: Vector2, zone: String) -> bool:
 	var d := _dirt_distance(point)
 	match zone:
 		"turf":
-			return d > 1.2
+			return d > TURF_IN
 		"edge":
-			return d > -1.0 and d < 1.6
-		"lane":
-			return d < 1.0 and _main_lane(point) > LANE_CORE
+			return d > EDGE_IN and d < EDGE_OUT
 	return false
 
 
@@ -220,7 +227,7 @@ func _main_lane(point: Vector2) -> float:
 	var cave_approach := smoothstep(19.0, 33.0, point.x) * (1.0 - smoothstep(38.0, 46.0, point.x))
 	var gate_approach := 1.0 - smoothstep(-15.0, -5.0, point.x)
 	var center := lerpf(0.0, _cave.y, smoothstep(20.0, 42.0, point.x)) + 0.37 * sin(point.x * 0.19)
-	var half_width := 5.3 + 2.9 * cave_approach + 0.8 * gate_approach + 0.35 * sin(point.x * 0.34)
+	var half_width := 3.8 + 2.9 * cave_approach + 1.9 * gate_approach + 0.35 * sin(point.x * 0.34)
 	return maxf(absf(point.y - center) - half_width, maxf(-21.0 - point.x, point.x - _cave.x - 1.2))
 
 
@@ -230,18 +237,33 @@ func _segment(point: Vector2, start: Vector2, end: Vector2, half_widths: Vector2
 	return point.distance_to(start.lerp(end, along)) - lerpf(half_widths.x, half_widths.y, along)
 
 
-## The floor shader's dirt_distance without its edge noise: below 0 on a lane, above 0 off it.
+## The lanes as the floor shader reads them: black LANE_REACH metres inside a lane, white as far outside it.
+static func lane_image() -> Image:
+	var scatter := new()
+	var size := Vector2i(LANE_RECT.size * LANE_PIXELS_PER_METRE)
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_L8)
+	for y in size.y:
+		for x in size.x:
+			var distance: float = scatter._dirt_distance(LANE_RECT.position + (Vector2(x, y) + Vector2.ONE * 0.5) / LANE_PIXELS_PER_METRE)
+			var shade := clampf(0.5 + 0.5 * distance / LANE_REACH, 0.0, 1.0)
+			image.set_pixel(x, y, Color(shade, shade, shade))
+	scatter.free()
+	return image
+
+
+## Metres to the edge of the nearest lane: below 0 on a lane, above 0 off it. The floor shader frays it with noise.
 func _dirt_distance(point: Vector2) -> float:
 	var main_lane := _main_lane(point)
 	var side := Vector2(point.x, absf(point.y))
 	var bank := Vector2(_crossing_x - 0.75, 22.0)
-	var crossing := _segment(side, Vector2(_crossing_x, 32.0), bank, Vector2(_crossing_half, _crossing_half + 1.0))
-	var to_river := clampf((point.x + 21.0) / (_crossing_x + 21.0), 0.0, 1.0)
-	var outer_edge := lerpf(11.1 if point.y < 0.0 else 12.5, 23.0, to_river) + 0.55 * sin(to_river * PI)
-	var inner_edge := lerpf(3.1, 22.2, smoothstep(-1.0, _crossing_x + 6.5, point.x))
-	var approach := maxf(side.y - outer_edge, inner_edge - side.y)
-	approach = maxf(approach, maxf(-21.0 - point.x, point.x - _crossing_x - _crossing_half))
-	var glade := ((side - Vector2(_crossing_x, 33.0)) / Vector2(1.22, 1.0)).length() - 5.5
-	var branch := minf(minf(crossing, glade), approach)
+	var crossing := _segment(side, Vector2(_crossing_x, 32.0), bank, Vector2(_crossing_half, _crossing_half + 0.3))
+	var trail := 1000.0
+	for i in SIDE_TRAIL.size() - 1:
+		var from := SIDE_TRAIL[i]
+		var to := SIDE_TRAIL[i + 1]
+		trail = minf(trail, _segment(side, Vector2(from.x, from.y), Vector2(to.x, to.y), Vector2(from.z, to.z)))
+	trail -= 0.35 * sin(point.x * 0.41 + (1.3 if point.y < 0.0 else 0.0))
+	var glade := ((side - Vector2(_crossing_x, 33.0)) / Vector2(1.22, 1.0)).length() - 5.0
+	var branch := minf(minf(crossing, glade), trail)
 	var junction := maxf(1.6 - absf(main_lane - branch), 0.0) / 1.6
 	return minf(main_lane, branch) - junction * junction * 0.4

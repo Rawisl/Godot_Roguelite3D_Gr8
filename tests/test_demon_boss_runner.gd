@@ -8,6 +8,7 @@ extends DemonBossTest
 
 func run() -> void:
 	test_waves()
+	test_who_shakes()
 	await test_plain_move()
 	await test_in_turn()
 	await test_surge_and_props()
@@ -27,22 +28,31 @@ func test_waves() -> void:
 	for run_seed in range(1, 40):
 		waves.run_seed = run_seed
 		var order: Array[StringName] = []
-		for wave in range(5, 31, 5):
-			order.append(waves.get_boss_id(wave))
+		for wave in range(1, GameConfig.victory_wave + 1):
+			if waves.is_boss_wave(wave):
+				order.append(waves.get_boss_id(wave))
 		orders[str(order)] = true
 		for id in GameModeData.of_run(get_tree()).boss_pool:
-			fair = fair and order.count(id) == 1
-	assert_true(fair, "each of the six bosses comes once in a run")
+			fair = fair and order.count(id) <= 1
+	assert_true(fair, "none of the six bosses comes twice in a run")
 	assert_true(orders.size() > 4, "in another order with another seed")
 	waves.run_seed = 5
-	assert_true(not waves.is_boss_wave(31) and waves.hidden_boss_id == &"demon_lord" and not waves.is_scripted_wave(31), "the map has thirty waves, and the Demon Lord behind them")
+	assert_true(not waves.is_boss_wave(GameConfig.victory_wave + 1) and waves.hidden_boss_id == &"demon_lord" and not waves.is_scripted_wave(GameConfig.victory_wave + 1), "the map ends on its victory wave, and the Demon Lord behind them")
 	waves.hidden_wave = WaveManager.HiddenWave.FIGHT
-	assert_true(waves.get_boss_id(30) == &"demon_lord" and waves.get_boss_scene(30) == DarkPointGame.BOSSES[&"demon_lord"], "WAVE ??? sends it with its own scene")
-	assert_true(waves.get_boss_zone(30).name == &"Lane1", "through lane 1")
+	assert_true(waves.get_boss_id(GameConfig.victory_wave) == &"demon_lord" and waves.get_boss_scene(GameConfig.victory_wave) == DarkPointGame.BOSSES[&"demon_lord"], "WAVE ??? sends it with its own scene")
+	assert_true(waves.get_boss_zone(GameConfig.victory_wave).name == &"Lane1", "through lane 1")
 	waves.hidden_wave = WaveManager.HiddenWave.NONE
-	assert_true(waves.get_boss_id(30) != &"demon_lord", "wave 30 itself has one of the six")
+	assert_true(waves.get_boss_id(GameConfig.victory_wave) != &"demon_lord", "the victory wave itself has one of the six")
 	var named: bool = DarkPointGame.boss_list().all(func(data: BossData) -> bool: return tr(StringName(data.display_name_key)) != data.display_name_key)
 	assert_true(DarkPointGame.boss_list().size() == 7 and named, "every boss has a name")
+
+
+## One or two moves of a boss move the camera; the rest of its fight only holds the game still.
+func test_who_shakes() -> void:
+	for data: DemonBossData in DarkPointGame.boss_list():
+		var moves := data.moves.filter(func(m: DemonBossMove) -> bool: return data.feel.moves_camera(m.cue if m.cue != &"" else m.id))
+		var known := data.feel.shaking.all(func(cue: StringName) -> bool: return data.feel.find_cue(cue) != null)
+		assert_true(not data.feel.shaking.is_empty() and moves.size() in [1, 2] and known, "%s: %d of its moves shake the camera" % [data.id, moves.size()])
 
 
 func _plain(id: StringName, ground: DemonBossMove.Ground) -> DemonBossMove:
@@ -169,7 +179,8 @@ func test_parts() -> void:
 		&"brood_queen": ["Skin", "BroodFull", "BroodOpen"] + BroodQueenModel.LIGHTS,
 		&"chained_dragon": ["Skin", "IronCollar", "IronCuffL", "IronCuffR", "IronMace", "IronWingChain", "CracksFace", "CracksBody", "HornGlow"],
 		&"shadow_dragon": ["Skin", "Eyes", "Gems", "Veins", "Ridge", "Claws", "Maw"],
-		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3"],
+		&"abyss_duelist": limbs + ["Weapon", "SecondSword", "BackSword1", "BackSword2", "BackSword3",
+				"Scarf", "ScarfTailL", "ScarfEndL", "ScarfTailR", "ScarfEndR"],
 		&"sacrifice_hierophant": ["Body", "Head", "Heap", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "HandR", "FingersL", "TipsL",
 				"ThumbL", "Weapon", "PrayL", "PrayR", "PrayForeL", "PrayHandL", "PrayFingersL", "PrayThumbL", "HandEyeL", "RibsL", "RibsR", "Basin",
 				"Spill", "Offering", "Face1", "Face5", "Reach1", "Reach8", "Hide1", "Hide5"],

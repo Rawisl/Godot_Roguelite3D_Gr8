@@ -74,6 +74,10 @@ func own() -> SacrificeHierophantData:
 	return mine if mine != null else SacrificeHierophantData.new()
 
 
+func speaker() -> Node:
+	return _voice if is_instance_valid(_voice) else null
+
+
 ## A sound of its own at a point of the world, at its breast when none is given.
 func sound(id: StringName, at: Vector3 = Vector3.INF, pitch: float = 1.0, louder: float = 0.0) -> void:
 	if is_instance_valid(_voice) and _voice.is_inside_tree():
@@ -116,7 +120,7 @@ func _may_use(m: DemonBossMove, gap: float) -> bool:
 
 ## In the first stage it keeps to its ring as long as the commander is within its reach.
 func _walk_to(target: Node3D) -> void:
-	if stage == 1 and _is_hero(target) and gap_to(target) <= own().stand_reach:
+	if stage == 1 and not is_ally and _is_hero(target) and gap_to(target) <= own().stand_reach:
 		_turn_toward_target(get_physics_process_delta_time())
 		return
 	super(target)
@@ -398,7 +402,7 @@ func blast(area: DemonArea, m: DemonBossMove, factor: float = 1.0) -> bool:
 	burst(area)
 	var bled := who != null and _hero_hp(who) < before
 	feel(m.id, bled, area.origin)
-	if bled:
+	if bled and not is_ally:
 		_afflict(who, m)
 	return bled
 
@@ -576,7 +580,7 @@ func _on_cut(cut: DemonBossMove) -> void:
 ## round it and take it down into its own blood. The blood stands up once more where it was.
 func _play_death_anim() -> void:
 	var model := find_children("*", "SacrificeHierophantModel", true, false)
-	if model.is_empty() or not is_inside_tree():
+	if is_ally or model.is_empty() or not is_inside_tree():
 		super()
 		return
 	var body := model[0] as SacrificeHierophantModel

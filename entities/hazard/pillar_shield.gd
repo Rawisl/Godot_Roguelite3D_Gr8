@@ -17,13 +17,15 @@ static var _meshes: Dictionary = {}  # height -> CapsuleMesh
 
 
 ## pillar_height: what the shield has to cover, floor to top.
-static func make(pillar_height: float) -> PillarShield:
+static func make(pillar_height: float, colour: Color = COLOR) -> PillarShield:
 	var shield := PillarShield.new()
 	shield.name = "Shield"
 	var height := maxf(pillar_height + HEADROOM, RADIUS * 2.0)
 	shield.mesh = _mesh_for(height)
 	shield.position.y = height * 0.5
 	shield.material_override = _shared_material()
+	# Shared by every shield, and kept between runs: the map's colour is set each time.
+	_material.albedo_color = colour
 	shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shield.visible = false
 	return shield

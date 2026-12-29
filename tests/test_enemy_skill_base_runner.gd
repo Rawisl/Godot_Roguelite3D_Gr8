@@ -35,6 +35,11 @@ class Caster extends SkillEnemy:
 
 
 func _ready() -> void:
+	var chance := GameConfig.enemy_skill_chance
+	GameConfig.enemy_skill_chance = 1.0
+	# The cases below are about who casts and what, not when: no holding back but in its own case.
+	var hesitation := GameConfig.enemy_skill_hesitation
+	GameConfig.enemy_skill_hesitation = Vector2.ZERO
 	test_who_may_cast()
 	test_caster_limit()
 	test_shapes()
@@ -45,6 +50,13 @@ func _ready() -> void:
 	test_elite_size()
 	test_frenzy_kept()
 	test_cull_ends_the_skill()
+	GameConfig.enemy_skill_chance = chance
+	test_skill_chance()
+	test_skill_scan()
+	test_skill_out_of_range_is_not_rolled()
+	test_always_used_skills()
+	GameConfig.enemy_skill_hesitation = hesitation
+	test_skill_hesitation()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -132,6 +144,104 @@ func test_caster_limit() -> void:
 	units.remove_at(0)
 	for unit in units:
 		unit.free()
+	hero.free()
+
+
+func test_skill_chance() -> void:
+	var hero := _hero()
+	var used := 0
+	for i in 400:
+		var unit := _caster(_skill(), false, hero)
+		unit.hero_rng.seed = hash([i, "skill"])
+		unit._update_state(STEP)
+		used += 1 if unit.skill != &"" else 0
+		unit.free()
+	assert_true(is_equal_approx(GameConfig.enemy_skill_chance, 0.7) and used > 250 and used < 310, "About 70%% use their skill (%d of 400)" % used)
+	hero.free()
+
+
+func test_skill_scan() -> void:
+	var hero := _hero()
+	var chance := GameConfig.enemy_skill_chance
+	var unit := _caster(_skill(), false, hero)
+	GameConfig.enemy_skill_chance = 0.0
+	unit._update_state(STEP)
+	assert_true(unit.skill == &"" and is_equal_approx(unit.skill_cooldown, 2.0), "One that does not use it decides again in 2 seconds")
+	GameConfig.enemy_skill_chance = 1.0
+	var waited := 0.0
+	while unit.skill == &"" and waited < 5.0:
+		unit.set_target(hero)
+		unit._update_state(STEP)
+		waited += STEP
+	assert_true(absf(waited - GameConfig.enemy_skill_scan_interval) < STEP * 1.5, "Then it does (%.2f s)" % waited)
+	GameConfig.enemy_skill_chance = chance
+	unit.free()
+	hero.free()
+
+
+## At distances where the skill cannot start nothing is decided yet.
+func test_skill_out_of_range_is_not_rolled() -> void:
+	var chance := GameConfig.enemy_skill_chance
+	GameConfig.enemy_skill_chance = 0.0
+	var hero := _hero()
+	var unit := _caster(_skill(), false, hero)
+	unit.data.skill.min_range = 2.0
+	for x: float in [6.0, 1.0]:
+		unit.global_position = Vector3(x, 0, 0)
+		unit._update_state(STEP)
+		assert_true(unit.skill == &"" and is_zero_approx(unit.skill_cooldown), "At %.0f m it has nothing to decide" % x)
+	unit.global_position = Vector3(4, 0, 0)
+	unit._update_state(STEP)
+	assert_true(unit.skill_cooldown > 0.0, "In between it decides")
+	GameConfig.enemy_skill_chance = chance
+	unit.free()
+	hero.free()
+
+
+## A unit that could use its skill holds back a moment first, and then does.
+func test_skill_hesitation() -> void:
+	var chance := GameConfig.enemy_skill_chance
+	var hesitation := GameConfig.enemy_skill_hesitation
+	assert_true(hesitation.x > 0.0 and hesitation.y <= 1.5, "It holds back, and not for long (%s)" % hesitation)
+	GameConfig.enemy_skill_chance = 1.0
+	var hero := _hero()
+	for i in 5:
+		var unit := _caster(_skill(), false, hero)
+		unit.hero_rng.seed = hash([i, "wait"])
+		var waited := 0.0
+		while unit.skill == &"" and waited < 3.0:
+			unit.set_target(hero)
+			unit._update_state(STEP)
+			waited += STEP
+		assert_true(waited > hesitation.x - STEP and waited < hesitation.y + STEP * 2.0, "Not at once, soon after (%.2f s)" % waited)
+		unit.free()
+	GameConfig.enemy_skill_chance = chance
+	hero.free()
+
+
+## Fighting for the commander, warding itself or leaping at a building, a unit does not leave it to chance.
+func test_always_used_skills() -> void:
+	var hero := _hero()
+	var unit := _caster(_skill(), false, hero)
+	assert_true(unit._rolls_for_skill(), "A unit against the commander decides")
+	unit.is_ally = true
+	assert_true(not unit._rolls_for_skill(), "One on their side does not")
+	unit.free()
+	var knight := (load("res://entities/enemy/knight.tscn") as PackedScene).instantiate() as SkillEnemy
+	add_child(knight)
+	assert_true(not knight._rolls_for_skill(), "The Knight's ward always comes")
+	knight.free()
+	var squad := (load("res://entities/enemy/suicide_squad.tscn") as PackedScene).instantiate() as SkillEnemy
+	add_child(squad)
+	squad.set_physics_process(false)
+	squad.current_target = hero
+	assert_true(squad._rolls_for_skill(), "The Bomber decides on a leap at the commander")
+	var tower := Node3D.new()
+	add_child(tower)
+	squad.current_target = tower
+	assert_true(not squad._rolls_for_skill(), "And never on one at a building")
+	squad.free()
+	tower.free()
 	hero.free()
 
 

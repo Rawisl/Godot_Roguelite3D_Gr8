@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Where a finger is the pointer, focus that code puts on a button is not drawn: see _hide_focus_from_finger.
 
 signal screen_changed(scene_path: String)
+## A screen change is over: the new screen is in full view and takes input.
+signal screen_opened
 signal dialog_context_changed
 ## The boot warm-up drew a batch: the share of it done, 0 to 1. Boot moves its bar with it on the Web.
 signal boot_warm_progress(ratio: float)
@@ -23,6 +25,8 @@ const BOOT_ITEMS_PER_FRAME := 4
 const MENU_ROOM_SCENE := "res://levels/menu_room/menu_room.tscn"
 ## Share of the Web boot bar the room's warm-up takes, from how long each took on WebGL.
 const MENU_ROOM_SHARE := 0.28
+## Share of that the chest screen's things take.
+const CHESTS_SHARE := 0.25
 ## Items the menu draws of its list in each batch: one, so the menu only ever waits for a quick one.
 const MENU_ITEMS_PER_FRAME := 1
 const HAZARD_SHADERS := [
@@ -35,8 +39,14 @@ const HAZARD_SHADERS := [
 
 ## Fade duration of each half (out, then in), in real time
 @export var fade_duration: float = 0.25
+## Each half of the way from the loading screen to a story, and from the story to the run, through black, in real time.
+@export var story_fade_duration: float = 0.5
 
 var _is_fading: bool = false
+## The story now shown by change_scene, null for none.
+var _opening: Control
+## On while a run that has just opened is to wait behind the loading screen (_hold_run).
+var _holding := false
 ## The next change_scene swaps straight to the new screen, without the fade. See cut_next_change().
 var _cut_next_change := false
 ## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
@@ -51,18 +61,28 @@ var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_
 var _shaders_warmed := false
 ## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
 var _boot_warmed_shadow := -1
+## Whether the 3D was drawn below the window's size then: that draws with other shader versions than full size.
+var _boot_warmed_scaled := false
 ## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
+## Decodes the run's sounds ahead of their first play, on the Web only. See SoundWarmup.
+var sound_warmup: SoundWarmup
 var _hazard_shaders_warmed := false
-## Draws the list's deferred files (what only shows from wave 6 on) later in the run. See LateWarmup.
+## Draws the list's deferred files (what only shows from wave 6 on) as a run opens. See LateWarmup.
 var late_warmup: LateWarmup
 ## On while the Web boot's menu list (ShaderWarmupList.menu_paths) is still to be drawn.
 var _menu_warm_left := false
 ## On while the Web boot's card list (ShaderWarmupList.card_paths) waits for the first run's fade.
 var _card_warm_left := false
 var _menu_view: SubViewport
+## Whether the menu may draw its list while the player uses it; a Callable for tests.
+var menu_can_warm := WarmupView.can_warm_in_use
+## Skills whose own shaders were drawn this launch (ShaderWarmupList.skill_files): id -> true.
+var _warmed_skills := {}
+## Maps whose own shaders were drawn this launch (ShaderWarmupList.map_files): map -> true.
+var _warmed_maps := {}
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 ## On from the start of the intro film until the player has woken up: no dialog opens, and notices
@@ -82,10 +102,8 @@ var _touch_page := false
 @onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
-	if RunPreload.is_phone_web():
-		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
-		# buffers to a quarter. The UI stays sharp.
-		get_viewport().scaling_3d_scale = 0.5
+	# The defaults of this machine; a value from settings.cfg applies itself as it is read.
+	QualitySettings.apply_render_scale()
 	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
 	if WebDiagnostics.wanted():
 		add_child(WebDiagnostics.new())
@@ -118,6 +136,9 @@ func _exit_tree() -> void:
 	_pending_notices.clear()
 
 func _input(event: InputEvent) -> void:
+	# The story reads its own, but not while it comes or goes.
+	if _opening != null and _opening.can_process():
+		return
 	# Lock all input while fading
 	if _is_fading:
 		get_viewport().set_input_as_handled()
@@ -146,7 +167,10 @@ func _input(event: InputEvent) -> void:
 func cut_next_change() -> void:
 	_cut_next_change = true
 
-func change_scene(scene_path: String, prepared_scene: PackedScene = null, already_black: bool = false) -> void:
+## opening is a story shown once the new scene is ready behind the loading screen, before it is seen: a
+## Control that sends `finished`. The run waits, paused, until then.
+func change_scene(scene_path: String, prepared_scene: PackedScene = null, already_black: bool = false,
+		opening: PackedScene = null) -> void:
 	if _is_fading:
 		return
 	_is_fading = true
@@ -168,7 +192,10 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		# Paint the spinner before instantiating the arena can block the next frame.
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
+	# Read now: the run takes its config as it opens.
+	var skills: Array[StringName] = []
 	if RunLoader.is_run_scene(scene_path):
+		skills = RunLoader.next_run_skills()
 		finish_preload()
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
@@ -179,10 +206,35 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		# glyph sizes the old screen drew, so the next screen reuses that memory.
 		FontCaches.clear()
 		screen_changed.emit(scene_path)
+		if RunLoader.is_run_scene(scene_path):
+			# After the run has started itself, which it does deferred as it enters the tree. Its opening
+			# countdown would otherwise run out behind the loading screen.
+			_holding = true
+			_hold_run.call_deferred()
+		# From here to the end of the warm-ups the loading screen covers all that a run draws. Not for the menu, whose
+		# lamps draw their shadows once.
+		var cover := Node.new()
+		add_child(cover)
+		if RunLoader.is_run_scene(scene_path):
+			WarmupView.allow_background(cover)
+			if sound_warmup != null:
+				sound_warmup.covered = true
+		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
+				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
+			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
+		var walked := not _shaders_warmed
 		await _warm_shaders(scene_path)
+		await _warm_map(scene_path, walked)
+		await _warm_skills(scene_path, skills)
 		await _warm_hazard(scene_path)
 		if late_warmup != null and RunLoader.is_run_scene(scene_path):
 			await late_warmup.on_map_opened()
+		if RunLoader.is_run_scene(scene_path):
+			await WarmupView.shaders_compiled(get_tree())
+			WarmupView.allow_background_effects(get_tree().current_scene)
+			if sound_warmup != null:
+				sound_warmup.finish()
+		cover.free()
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
@@ -191,14 +243,64 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	hide_loading()
 	if still != null:
 		still.queue_free()
+	var told := opening != null and err == OK
+	if told:
+		await _show_opening(opening)
+	_holding = false
+	TimeManager.release_pause(TimeManager.REASON_OPENING)
 	if not cut:
-		await _tween_fade(0.0)
+		await _tween_fade(0.0, story_fade_duration if told else fade_duration)
 
 	_fade.visible = false
 	_arena_loading_card.hide()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+	screen_opened.emit()
+
+func _hold_run() -> void:
+	if _holding:
+		TimeManager.request_pause(TimeManager.REASON_OPENING)
+
+
+## The story over the scene that is ready behind it. The loading screen goes to black and the story comes out of it;
+## it goes back to black, and the fade goes on from there. The story stands still and takes no input on the way.
+func _show_opening(opening: PackedScene) -> void:
+	_opening = opening.instantiate() as Control
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	_opening.modulate.a = 0.0
+	add_child(_opening)
+	# Building it may take a long frame, whose time the next one hands to every tween: the fade starts after both.
+	for i in 2:
+		await get_tree().process_frame
+	var coming := create_tween().set_ignore_time_scale(true)
+	if _arena_loading_card.visible:
+		_fade.color = Color.BLACK
+		coming.tween_property(_arena_loading_card, "modulate:a", 0.0, story_fade_duration)
+		coming.tween_callback(_arena_loading_card.hide)
+	else:
+		coming.tween_property(_fade, "color", Color.BLACK, story_fade_duration)
+	coming.tween_property(_opening, "modulate:a", 1.0, story_fade_duration)
+	await coming.finished
+	_opening.process_mode = Node.PROCESS_MODE_ALWAYS
+	await _opening.finished
+	_opening.process_mode = Node.PROCESS_MODE_DISABLED
+	# A comic hides itself as it ends.
+	_opening.show()
+	_opening.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	var going := create_tween().set_ignore_time_scale(true)
+	going.tween_property(_opening, "modulate:a", 0.0, story_fade_duration)
+	await going.finished
+	_opening.queue_free()
+	_opening = null
+
+
+## RunRehearsal with the run let go for as long as it takes: what it shows has to play.
+func _rehearse() -> void:
+	TimeManager.release_pause(TimeManager.REASON_OPENING)
+	await RunRehearsal.play(get_tree().current_scene)
+	_hold_run()
+
 
 ## A picture of the screen as it is, over everything: a cut has a frame with no screen at all between
 ## the old and the new one, which would show as a grey blink. Null when nothing is drawn.
@@ -227,10 +329,13 @@ func _warm_shaders(scene_path: String) -> void:
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
 	# Boot drew the list already in the run's light; the run only adds what lives in its own tree.
-	# A shadow row changed since boot asks for other shader versions, so the list is drawn again.
-	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality"))
-	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list
+	# A shadow row changed since boot asks for other shader versions, and so does a 3D resolution that went below
+	# 100% or back, so the list is drawn again.
+	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality")) \
+			and _boot_warmed_scaled == _is_scaled()
+	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list.shared_list()
 	warmup.live_root = get_tree().current_scene
+	warmup.items_per_frame = _covered_batch()
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
 	if not boot_matches:
@@ -238,6 +343,9 @@ func _warm_shaders(scene_path: String) -> void:
 		_stop_menu_warm()
 		_menu_warm_left = false
 		_card_warm_left = false
+		# The shadow row asks for other versions of the skills' and maps' shaders too.
+		_warmed_skills.clear()
+		_warmed_maps.clear()
 	if _card_warm_left or _menu_warm_left:
 		# The slow files the boot left to this fade, and what the menu did not get to. What the
 		# menu drew already costs only the draw.
@@ -249,14 +357,105 @@ func _warm_shaders(scene_path: String) -> void:
 			rest.shader_files.append_array(part.shader_files)
 		var held := ShaderWarmup.new()
 		held.list = rest
+		held.items_per_frame = _covered_batch()
 		get_tree().current_scene.add_child(held)
 		await held.finished
 		_card_warm_left = false
 		_menu_warm_left = false
 	# What the first fight shows the first time, played for real under the fade (RunRehearsal).
-	await RunRehearsal.play(get_tree().current_scene)
-	if late_warmup != null:
-		await late_warmup.on_run_opened()
+	await _rehearse()
+
+
+## Lets a scene that has just opened behind the loading screen be drawn a little at a time: what brings a
+## material not drawn yet waits its turn, `batch` of them a frame. Drawn whole, the first frame of a map
+## compiled everything in view at once and held the Web page for forty seconds, long enough for the browser
+## to offer to close it. Works on layers, not visible, which the scene's own scripts may be changing.
+func _reveal_in_steps(root: Node, batch: int) -> void:
+	var waiting: Array[Array] = []
+	var seen := {}
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		var item := node as GeometryInstance3D
+		if not item.is_visible_in_tree() or item.layers == 0:
+			continue
+		var mesh: Mesh = null
+		if item is MeshInstance3D:
+			mesh = (item as MeshInstance3D).mesh
+		elif item is MultiMeshInstance3D and (item as MultiMeshInstance3D).multimesh != null:
+			mesh = (item as MultiMeshInstance3D).multimesh.mesh
+		var fresh := mesh == null
+		if mesh != null:
+			for material: Material in ShaderWarmup._materials_of(item, mesh):
+				var key := [material, item.get_class(), item is MeshInstance3D and (item as MeshInstance3D).skin != null]
+				if not seen.has(key):
+					seen[key] = true
+					fresh = true
+		waiting.append([item, item.layers, fresh])
+		item.layers = 0
+	var shown := 0
+	for entry in waiting:
+		if entry[2]:
+			shown += 1
+			if shown > batch:
+				shown = 1
+				await WarmupView.frame_drawn(get_tree())
+		if is_instance_valid(entry[0]) and entry[0].layers == 0:
+			entry[0].layers = entry[1]
+	await WarmupView.frame_drawn(get_tree())
+
+
+## Draws the shaders of the run's map the first time it opens in a launch, while the fade still covers
+## the screen: in the map's own light, which picks the shader versions. walked is true when _warm_shaders
+## has just gone through this run's tree; a second map has a tree of its own still to go through.
+func _warm_map(scene_path: String, walked: bool) -> void:
+	if not warm_shaders_on_first_run or not RunLoader.is_run_scene(scene_path):
+		return
+	var map := RunLoader.map_of(scene_path)
+	if _warmed_maps.has(map):
+		return
+	var warmup := ShaderWarmup.new()
+	warmup.list = shader_warmup_list.map_list(map)
+	warmup.items_per_frame = _covered_batch()
+	if not walked:
+		warmup.live_root = get_tree().current_scene
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
+	if not walked:
+		await _rehearse()
+	_warmed_maps[map] = true
+
+
+## The skills of the list still to be drawn among these; no skills means every one.
+func _skills_to_warm(skills: Array[StringName]) -> Array[StringName]:
+	var left: Array[StringName] = []
+	if shader_warmup_list == null:
+		return left
+	for id: StringName in shader_warmup_list.skill_files:
+		if not _warmed_skills.has(id) and (skills.is_empty() or skills.has(id)):
+			left.append(id)
+	return left
+
+
+## Draws the shaders of the skills this run can offer (every skill when none is named), while the fade still covers the screen. Every
+## run asks, since the player can change the pool between two; a skill drawn once is done.
+func _warm_skills(scene_path: String, skills: Array[StringName]) -> void:
+	if not warm_shaders_on_first_run or not RunLoader.is_run_scene(scene_path):
+		return
+	var left := _skills_to_warm(skills)
+	if left.is_empty():
+		return
+	var warmup := ShaderWarmup.new()
+	warmup.list = shader_warmup_list.skill_list(left)
+	warmup.items_per_frame = _covered_batch()
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
+	for id in left:
+		_warmed_skills[id] = true
+
+
+## Items a warm-up under a loading screen draws in each batch. A few on the Web: all in one would hold the
+## page for a minute in a single frame, and the browser would offer to close it.
+func _covered_batch() -> int:
+	return BOOT_ITEMS_PER_FRAME if OS.has_feature("web") else 0
 
 
 func _warm_hazard(scene_path: String) -> void:
@@ -283,7 +482,7 @@ func warm_at_boot() -> void:
 	if not warm_shaders_on_first_run or _shaders_warmed or _boot_warmed_shadow >= 0:
 		return
 	var stage := WarmupStage.new()
-	stage.list = shader_warmup_list
+	stage.list = shader_warmup_list.shared_list()
 	stage.items_per_frame = BOOT_ITEMS_PER_FRAME
 	stage.grows = true
 	if OS.has_feature("web"):
@@ -302,12 +501,18 @@ func warm_at_boot() -> void:
 		await _warm_menu_room(func(ratio: float) -> void:
 			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
 	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+	_boot_warmed_scaled = _is_scaled()
+
+
+func _is_scaled() -> bool:
+	return not is_equal_approx(get_tree().root.scaling_3d_scale, 1.0)
 
 
 ## Builds the main menu's room in a hidden view with a world of its own and shows its meshes a few
 ## a frame, so the room's shaders compile under the boot screen in the room's own lights. Its many
 ## lamps and its environment ask for shader versions no warm-up list gives, and the menu's first
-## frame froze the page for fifteen seconds and more compiling them. progress gets 0 to 1.
+## frame froze the page for fifteen seconds and more compiling them. The chest screen's own things follow
+## in the same room (ChestWarmup). progress gets 0 to 1.
 func _warm_menu_room(progress: Callable) -> void:
 	var packed := load(MENU_ROOM_SCENE) as PackedScene
 	if packed == null:
@@ -318,23 +523,41 @@ func _warm_menu_room(progress: Callable) -> void:
 	var room := packed.instantiate()
 	room.set_process_unhandled_input(false)
 	view.add_child(room)
-	var shown: Array[GeometryInstance3D] = []
-	for node in room.find_children("*", "GeometryInstance3D", true, false):
-		var mesh := node as GeometryInstance3D
-		if mesh.visible:
-			mesh.visible = false
-			shown.append(mesh)
-	var done := 0
-	while done < shown.size():
-		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, shown.size())):
-			if is_instance_valid(shown[i]):
-				shown[i].visible = true
-		done = mini(done + BOOT_ITEMS_PER_FRAME, shown.size())
-		await WarmupView.frame_drawn(get_tree())
-		progress.call(float(done) / shown.size())
+	var in_room := _hidden_meshes(room)
+	var share := 1.0 - CHESTS_SHARE if room is MenuRoom else 1.0
+	await _show_in_steps(in_room, func(ratio: float) -> void: progress.call(ratio * share))
+	if room is MenuRoom:
+		# The chest screen stands in the same room.
+		ChestWarmup.set_up(room)
+		var chests := _hidden_meshes(room, in_room)
+		ChestWarmup.keep(chests)
+		await _show_in_steps(chests, func(ratio: float) -> void: progress.call(lerpf(share, 1.0, ratio)))
 	await WarmupView.frame_drawn(get_tree())
 	await WarmupView.shaders_compiled(get_tree())
 	view.queue_free()
+
+
+## Hides what is drawn under root, but for the ones in keep, and returns it, for _show_in_steps.
+func _hidden_meshes(root: Node, keep: Array[GeometryInstance3D] = []) -> Array[GeometryInstance3D]:
+	var hidden: Array[GeometryInstance3D] = []
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := node as GeometryInstance3D
+		if mesh.visible and not mesh in keep:
+			mesh.visible = false
+			hidden.append(mesh)
+	return hidden
+
+
+## Shows them again a few a frame. progress gets 0 to 1.
+func _show_in_steps(meshes: Array[GeometryInstance3D], progress: Callable) -> void:
+	var done := 0
+	while done < meshes.size():
+		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, meshes.size())):
+			if is_instance_valid(meshes[i]):
+				meshes[i].visible = true
+		done = mini(done + BOOT_ITEMS_PER_FRAME, meshes.size())
+		await WarmupView.frame_drawn(get_tree())
+		progress.call(float(done) / meshes.size())
 
 
 ## Draws the Web boot's held-back menu list (ShaderWarmupList.menu_paths) an item a frame while
@@ -343,11 +566,30 @@ func _warm_menu_room(progress: Callable) -> void:
 func _warm_in_menu() -> void:
 	if not _menu_warm_left or _menu_view != null or _shaders_warmed:
 		return
+	if not menu_can_warm.call():
+		# The first run draws them under its loading card (_warm_shaders, _warm_skills).
+		return
+	if _is_fading:
+		# The menu's own shaders come first: what it shows must not wait behind the hidden view's.
+		await screen_opened
+		if _menu_view != null or _shaders_warmed or GameState.current != GameState.AppState.MAIN_MENU:
+			return
 	var view := WarmupView.make("MenuWarmupView", get_viewport(), true)
 	add_child(view)
 	_menu_view = view
 	var stage := WarmupStage.new()
+	# With the skills the next run can offer, so its loading card has less left to do.
+	var skills := RunLoader.next_run_skills()
+	if not skills.is_empty():
+		skills = _skills_to_warm(skills)
 	stage.list = shader_warmup_list.menu_list()
+	stage.list.shader_files.append_array(shader_warmup_list.skill_list(skills).shader_files)
+	# The slow ones too, where they compile without stopping the menu.
+	var with_card := _card_warm_left and WarmupView.compiles_hidden_views()
+	if with_card:
+		var card := shader_warmup_list.card_list()
+		stage.list.scenes.append_array(card.scenes)
+		stage.list.shader_files.append_array(card.shader_files)
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
 	# The menu is on screen and in use while this draws. A view of this size lets the patched Web
 	# template compile these in the background rather than stop the menu at each.
@@ -361,6 +603,9 @@ func _warm_in_menu() -> void:
 		await get_tree().process_frame
 	if done[0]:
 		_menu_warm_left = false
+		_card_warm_left = _card_warm_left and not with_card
+		for id in skills:
+			_warmed_skills[id] = true
 		menu_warm_finished.emit()
 	_stop_menu_warm()
 
@@ -383,6 +628,10 @@ func start_preload() -> void:
 	run_preload = RunPreload.new()
 	run_preload.list = shader_warmup_list
 	add_child(run_preload)
+	if OS.has_feature("web"):
+		sound_warmup = SoundWarmup.new()
+		sound_warmup.library = AudioManager.library
+		add_child(sound_warmup)
 
 ## Loads what RunPreload has not reached yet, while the screen is covered before the run.
 func finish_preload() -> void:
@@ -411,14 +660,22 @@ func wait_for_arena_load(status: Callable) -> void:
 ## How long the arena card stays at least. None on the Web run that still has to warm its shaders:
 ## the card stays up through that wait, so there is time to read it without holding it first.
 func arena_hold_seconds() -> float:
-	if OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed:
+	if _run_still_warms():
 		return 0.0
 	return ARENA_LOADING_MINIMUM_SECONDS
+
+## True while the first Web run still has its shaders to compile under the opening fade.
+func _run_still_warms() -> bool:
+	return OS.has_feature("web") and warm_shaders_on_first_run and not _shaders_warmed
 
 func hide_arena_loading() -> void:
 	var fade_out := create_tween().set_ignore_time_scale(true)
 	fade_out.tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
 	await fade_out.finished
+	clear_arena_loading()
+
+## Takes the arena card and its spinner off at once, without the fade.
+func clear_arena_loading() -> void:
 	_arena_loading_card.hide()
 	hide_loading()
 
@@ -558,11 +815,11 @@ func _show_startup_load_failure(_scene_path: String) -> void:
 func _on_run_recovered(prestige_gain: int) -> void:
 	show_notice(&"dialog.run_recovered.title", &"dialog.run_recovered.body", {"value": prestige_gain})
 
-func _tween_fade(target_alpha: float) -> void:
+func _tween_fade(target_alpha: float, seconds := fade_duration) -> void:
 	# Real time: ignores Engine.time_scale (x2/x3) and keeps running while paused.
 	var tween := create_tween()
 	tween.set_ignore_time_scale(true)
-	tween.tween_property(_fade, "color:a", target_alpha, fade_duration)
+	tween.tween_property(_fade, "color:a", target_alpha, seconds)
 	if _arena_loading_card.visible and target_alpha == 0.0:
-		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
+		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, seconds)
 	await tween.finished

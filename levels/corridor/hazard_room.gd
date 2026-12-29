@@ -14,6 +14,7 @@ extends Node3D
 ## The meshes come from hazard_room_builder.gd; run it again to change the shape.
 ## While the commander is inside (hazard_trial_entered until hazard_trial_exited) the sun turns
 ## lavender to match it, and goes back on the way out.
+## A map with colours of its own sets theme: the same room, repainted.
 
 const RIM_SHADER := preload("res://art/shaders/hazard_realm_rim.gdshader")
 ## The floating rocks draw with the plain toon shader: realm_tint, light_sweep and rock_rise are
@@ -35,6 +36,9 @@ const ISLAND_TIP := Vector3(0.0, -18.7, 3.0)
 const ROCK_RISE_TIME := 2.6
 ## Reach of contains_point from the centre: the pads end near 20 m, the arena is 85 m away.
 const CONTAINS_RADIUS := 40.0
+
+## This map's colours; none keeps the violet the room was made in.
+@export var theme: HazardTheme
 
 ## Orthographic size after the crossing, wide enough to see the rim from the spawn.
 @export var camera_size: float = 31.0
@@ -72,6 +76,8 @@ var _kept_materials: Array[Material] = []
 var _tween: Tween
 var _rim: MeshInstance3D
 var _mountains: MOUNTAINS_SCRIPT
+## The theme's own things, shown with the room. Null with none.
+var _dressing: MeshInstance3D
 var _backdrop_materials: Array[ShaderMaterial] = []
 ## The floating rocks' shared material, whose rock_rise lifts them into place.
 var _rock_material: ShaderMaterial
@@ -105,7 +111,76 @@ func _ready() -> void:
 	_mountains.hide()
 	add_child(_mountains)
 	_make_rim()
+	if theme != null:
+		_paint_theme()
 	_remember_level_sun()
+
+
+## Repaints every part of the room with the theme's colours. Copies of the same materials, so no
+## new shader and nothing more to draw.
+func _paint_theme() -> void:
+	var floor_mesh := get_node(^"Geometry/Floor/Mesh") as MeshInstance3D
+	_recolour(floor_mesh, 0, theme.floor_color, theme.floor_shadow)
+	_recolour(floor_mesh, 1, theme.rock_color, theme.rock_shadow)
+	_recolour(_walls.get_node(^"Mesh") as MeshInstance3D, 0, theme.wall_color, theme.wall_shadow)
+	var marks := get_node(^"FloorMarks") as MeshInstance3D
+	_recolour(marks, 0, theme.path_color, theme.floor_shadow)
+	_recolour(marks, 1, theme.pad_color, theme.rock_shadow)
+	var glow := marks.get_active_material(2).duplicate() as StandardMaterial3D
+	glow.albedo_color = theme.glow_color
+	marks.set_surface_override_material(2, glow)
+
+	_rock_material.set_shader_parameter(&"albedo_color", theme.rock_color)
+	_rock_material.set_shader_parameter(&"shadow_tint", theme.rock_shadow)
+	_rock_material.set_shader_parameter(&"realm_tint", theme.rock_tint)
+	var sky := _sky.material_override as ShaderMaterial
+	sky.set_shader_parameter(&"upper_sky", theme.sky_upper)
+	sky.set_shader_parameter(&"lower_sky", theme.sky_lower)
+	sky.set_shader_parameter(&"cloud_glow", theme.sky_clouds)
+	var clouds := (_cloud_rings.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+	clouds.set_shader_parameter(&"cloud_color", theme.cloud_color)
+	clouds.set_shader_parameter(&"shade_color", theme.cloud_shade)
+	_mountains.paint(theme)
+	_add_set_dressing()
+	var rim := _rim.material_override as ShaderMaterial
+	rim.set_shader_parameter(&"rim_color", theme.rim_color)
+	rim.set_shader_parameter(&"rim_hot", theme.rim_hot)
+	sun_color = theme.sun_color
+
+
+## One mesh and no shader of its own: its surfaces use the materials of the room, repainted like the room's.
+func _add_set_dressing() -> void:
+	var mesh := theme.set_dressing
+	if mesh == null:
+		return
+	_dressing = MeshInstance3D.new()
+	_dressing.name = "SetDressing"
+	_dressing.mesh = mesh
+	# Off the island there is nothing to take a shadow, and on it the pieces lie flat.
+	_dressing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dressing.visible = false
+	add_child(_dressing)
+	var paints: Dictionary[String, Array] = {
+		"stone": [theme.wall_color, theme.wall_shadow],
+		"rock": [theme.rock_color, theme.rock_shadow],
+		"paving": [theme.pad_color, theme.rock_shadow],
+	}
+	for surface_name in paints:
+		var surface := mesh.surface_find_by_name(surface_name)
+		if surface >= 0:
+			_recolour(_dressing, surface, paints[surface_name][0], paints[surface_name][1])
+	var trim := mesh.surface_find_by_name("trim")
+	if trim >= 0:
+		var glow := mesh.surface_get_material(trim).duplicate() as StandardMaterial3D
+		glow.albedo_color = theme.glow_color
+		_dressing.set_surface_override_material(trim, glow)
+
+
+func _recolour(mesh: MeshInstance3D, surface: int, color: Color, shadow: Color) -> void:
+	var material := mesh.get_active_material(surface).duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"albedo_color", color)
+	material.set_shader_parameter(&"shadow_tint", shadow)
+	mesh.set_surface_override_material(surface, material)
 
 
 ## Samples for the shader warm-up at the start of the run (ShaderWarmup walks the run's tree and
@@ -118,11 +193,11 @@ func _ready() -> void:
 func get_warmup_nodes() -> Array[Node]:
 	var pillar := LaserPillar.new()
 	pillar.model_scale = LaserPillar.scale_for_orb(HazardPillar.CORE_HEIGHT)
+	if theme != null:
+		theme.dress(pillar)
 	pillar.build_for_warmup()
 	_kept_materials = pillar.get_materials()
-	var stars := MeshInstance3D.new()
-	stars.mesh = StunStars.star_mesh()
-	return [pillar, HazardPillar.make_dust(), stars]
+	return [pillar, HazardPillar.make_dust(theme.dust_color if theme != null else HazardPillar.DUST_COLOR), StunStars.new()]
 
 
 func get_commander_spawn() -> Marker3D:
@@ -280,6 +355,8 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_inside = true
 	_sky.visible = true
 	_mountains.show()
+	if _dressing != null:
+		_dressing.show()
 	_rim.visible = true
 	# The level's own light is read once, never in the middle of a fade back.
 	_remember_level_sun()
@@ -292,6 +369,8 @@ func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: 
 	_inside = false
 	_sky.visible = false
 	_mountains.hide()
+	if _dressing != null:
+		_dressing.hide()
 	_rock_rise_waiting = false
 	_rock_rise_elapsed = ROCK_RISE_TIME
 	_update_rock_motion()

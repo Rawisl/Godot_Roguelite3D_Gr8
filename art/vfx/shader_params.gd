@@ -19,7 +19,7 @@ static func set_param(geo: GeometryInstance3D, name: StringName, value: Variant)
 		return
 	for material in _owned(geo, name):
 		for pass_material in _passes(material):
-			if _declares(pass_material, name):
+			if declares(pass_material, name):
 				pass_material.set_shader_parameter(name, value)
 
 
@@ -28,7 +28,7 @@ static func get_param(geo: GeometryInstance3D, name: StringName) -> Variant:
 	if geo == null:
 		return null
 	for material in _materials(geo):
-		if _declares(material, name):
+		if declares(material, name):
 			var value: Variant = material.get_shader_parameter(name)
 			if value != null:
 				return value
@@ -47,11 +47,24 @@ static func _owned(geo: GeometryInstance3D, name: StringName) -> Array[ShaderMat
 			geo.material_override = override
 			owned[override] = true
 		result.append(override)
-	elif geo.material_override == null:
+	elif geo.has_meta(HitReactionManager.OWN_OVERRIDE_META) and geo.get_meta(HitReactionManager.OWN_OVERRIDE_META) != null:
+		# Something is painted over it for a while (the dark, a flash): what lies under that keeps up with the unit.
+		var under := geo.get_meta(HitReactionManager.OWN_OVERRIDE_META) as ShaderMaterial
+		if _declares_any_pass(under, name):
+			if not owned.has(under):
+				under = _copy_with_passes(under)
+				geo.set_meta(HitReactionManager.OWN_OVERRIDE_META, under)
+				owned[under] = true
+			result.append(under)
+	else:
+		# The surfaces of the mesh itself, also while an override that knows nothing of the value lies over them.
 		var mesh_instance := geo as MeshInstance3D
 		if mesh_instance != null and mesh_instance.mesh != null:
 			for i in mesh_instance.mesh.get_surface_count():
-				var active := mesh_instance.get_active_material(i) as ShaderMaterial
+				# Not get_active_material(): that gives the override that lies over the surface.
+				var active := mesh_instance.get_surface_override_material(i) as ShaderMaterial
+				if mesh_instance.get_surface_override_material(i) == null:
+					active = mesh_instance.mesh.surface_get_material(i) as ShaderMaterial
 				if not _declares_any_pass(active, name):
 					continue
 				if not owned.has(active):
@@ -87,7 +100,7 @@ static func _declares_any_pass(material: Material, name: StringName) -> bool:
 	if shader_material == null:
 		return false
 	for pass_material in _passes(shader_material):
-		if _declares(pass_material, name):
+		if declares(pass_material, name):
 			return true
 	return false
 
@@ -106,7 +119,8 @@ static func _materials(geo: GeometryInstance3D) -> Array[ShaderMaterial]:
 	return result
 
 
-static func _declares(material: Material, name: StringName) -> bool:
+## True when material is drawn by a shader that has a uniform of that name.
+static func declares(material: Material, name: StringName) -> bool:
 	var shader_material := material as ShaderMaterial
 	if shader_material == null or shader_material.shader == null:
 		return false

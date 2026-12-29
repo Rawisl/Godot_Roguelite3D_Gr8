@@ -21,6 +21,9 @@ func _on_died() -> void:
 	super()
 	if heir == null or not is_dead:
 		return
+	if is_heal_sealed():
+		health.heal_blocked.emit()
+		return
 	heir.health.set_max_hp(heir.health.max_hp + maxi(1, roundi(health.max_hp * demon().trade_share)), true)
 	_show_link(self, heir)
 
@@ -28,9 +31,9 @@ func _on_died() -> void:
 ## Never a boss: its HP is its own. Never the Living Altar, which is no fighter.
 func _strongest_near() -> Enemy:
 	var best: Enemy = null
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
-		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
+		if unit == null or unit == self or unit.is_dead or unit.is_boss() or unit is DemonProp or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue
 		if _flat_distance_to(unit) > demon().trade_radius:
 			continue
@@ -53,9 +56,9 @@ func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
 func _worst_hurt_near() -> Enemy:
 	var worst: Enemy = null
 	var most := 0
-	for node in get_tree().get_nodes_in_group(&"enemy"):
+	for node in get_tree().get_nodes_in_group(side_group()):
 		var unit := node as Enemy
-		if unit == null or unit.is_dead or unit.is_boss() or unit.is_in_group(DemonRules.LIVING_ALTAR):
+		if unit == null or unit.is_dead or unit.is_boss() or unit is DemonProp or unit.is_in_group(DemonRules.LIVING_ALTAR):
 			continue
 		var lost := unit.health.max_hp - unit.health.hp
 		if lost > most and _flat_distance_to(unit) <= demon().trade_radius:

@@ -1,94 +1,138 @@
 class_name KillStreakPassive
 extends PassiveEffect
-## Kill Streak: each kill of the commander that comes within `streak_gap` game seconds of the last one adds a
-## step, up to `max_stacks`; each step makes the sword `speed_per_stack` faster. A gap longer than that drops
-## every step at once.
-## Looks: each new step opens a ring at the feet and runs light up into the blade; while the streak lasts the
-## blade keeps an orange-gold glow that grows with the steps and the swing trail takes that colour; five step
-## marks over the head show the steps with a thin bar for the time left. In the last WARN_TIME seconds the blade
-## light flickers and dims; losing the streak puts it out and breaks the marks.
+## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run beside the commander. Each may
+## pounce on an enemy within `range` every `fox_rest` game seconds, one after the other with `hunt_time` between two of
+## them, and bites for `bite_damage` percent of a sword hit. Units that shoot, hide or sit up high go first: it pulls a bat off its tower and a stalker off its
+## pillar, and shows a hidden assassin. It stuns nobody. Each kill of the commander takes `kill_cut`
+## seconds off the rest of every fox.
+## Looks: SpiritFox, each grows brighter as its own hunt comes near. It shows no steps on the HUD.
 
-## Seconds before the streak runs out when the blade starts to flicker.
-const WARN_TIME := 0.6
-## The lasting blade glow: strength at one step, added per step, and its place among the cards' glows.
-const AURA_BASE := 0.25
-const AURA_PER_STEP := 0.1
-const AURA_PRIORITY := 35
-## The swing trail stays this long after the blade lands.
-const BLADE_AFTER := 0.1
+## Metres a unit is dragged from where it held on, and the seconds that takes.
+const DRAG := 3.0
+const DRAG_TIME := 0.35
+## Where each fox runs, seen from the commander: at its right, at its left, behind it.
+const PLACES: Array[Vector3] = [Vector3(1.35, 0.0, 0.25), Vector3(-1.35, 0.0, 0.25), Vector3(0.0, 0.0, 1.6)]
 
-var stacks := 0
-var _gap_left := 0.0
-
-
-func on_enemy_killed(_world_pos: Vector3) -> void:
-	var had := stacks
-	stacks = mini(stacks + 1, int(value(&"max_stacks"))) if _gap_left > 0.0 else 1
-	_gap_left = value(&"streak_gap")
-	_apply()
-	var look := fx()
-	if look != null and stacks > had:
-		look.streak_step(stacks, int(value(&"max_stacks")))
-	_show()
-
-
-func on_swing_started(swing: Dictionary) -> void:
-	var look := fx()
-	if look == null or stacks <= 0:
-		return
-	look.request_swing(look.streak_color, AURA_BASE + AURA_PER_STEP * stacks + 0.2, 25, 0.0,
-			float(swing.get("strike_in", 0.0)) + BLADE_AFTER)
-
-
-## Share faster the sword swings now (0.1 = 10% more swings per second).
-func speed_bonus() -> float:
-	return value(&"speed_per_stack") * stacks
+## Game seconds before another fox may go.
+var wait := 0.0
+## Game seconds each fox still rests.
+var _rests: Array[float] = []
+var _foxes: Array[SpiritFox] = []
+## Whose turn it is.
+var _next := 0
+## Foxes on their way: {fox, prey (untyped: it may be freed meanwhile), left (seconds until the bite)}.
+var _hunts: Array[Dictionary] = []
 
 
 func on_level_changed() -> void:
-	_apply()
+	var who := caster()
+	if not _foxes.is_empty() or who == null or who.get_parent() == null:
+		return
+	for i in int(value(&"foxes")):
+		var fox := SpiritFox.new()
+		fox.master = who
+		fox.side_offset = PLACES[i % PLACES.size()]
+		fox.step_ahead(i)
+		_foxes.append(fox)
+		# The first round comes in turn too.
+		_rests.append(value(&"fox_rest"))
+		add_child(fox)
+
+
+func on_enemy_killed(_world_pos: Vector3) -> void:
+	for i in _rests.size():
+		_rests[i] = maxf(0.0, _rests[i] - value(&"kill_cut"))
+
+
+func on_commander_died() -> void:
+	_hunts.clear()
 
 
 func on_removed() -> void:
-	stacks = 0
-	var block := stat_block()
-	if block != null:
-		block.clear_source(data.id)
+	super()
+	for fox in _foxes:
+		fox.queue_free()
+	_foxes.clear()
+	_rests.clear()
+	_hunts.clear()
+
+
+func fox_count() -> int:
+	return _foxes.size()
+
+
+## The enemy to hunt now: the nearest of those a sword has trouble with, else the nearest. One another fox is already
+## after is only taken when there is nobody else.
+func pick_prey() -> Enemy:
+	var near := seen_foes(value(&"range"))
+	var free := near.filter(func(enemy: Enemy) -> bool: return not _is_hunted(enemy))
+	if not free.is_empty():
+		near = free
+	for enemy in near:
+		if is_hard_to_reach(enemy):
+			return enemy
+	return near[0] if not near.is_empty() else null
+
+
+func _is_hunted(enemy: Enemy) -> bool:
+	return _hunts.any(func(run: Dictionary) -> bool: return is_instance_valid(run.prey) and run.prey == enemy)
+
+
+static func is_hard_to_reach(enemy: Enemy) -> bool:
+	return enemy.is_hidden_from_towers() or (enemy.data != null and enemy.data.is_ranged)
+
+
+## Sends the fox whose turn it is after prey.
+func hunt(prey: Enemy) -> void:
+	wait = value(&"hunt_time")
+	var fox := _foxes[_next]
+	_rests[_next] = value(&"fox_rest")
+	_next = (_next + 1) % _foxes.size()
+	_hunts.append({"fox": fox, "prey": prey, "left": fox.pounce(prey)})
+	EventBus.sfx_requested.emit(&"assassin_dash", caster().global_position, -1)
+
+
+func bite(prey: Enemy) -> void:
+	var way := way_to(prey)
+	var countered := is_hard_to_reach(prey)
+	if prey.net_link == null:
+		prey.reveal()
+	prey.take_damage(sword_hit_info(value(&"bite_damage"), way))
+	if not prey.is_dead and prey.bring_down():
+		prey.apply_skill_slide(-way * DRAG, DRAG_TIME, true)
 	var look := fx()
 	if look != null:
-		look.clear_aura_source(data.id)
-		look.clear_row(data.id)
+		look.fox_bite(prey.global_position + Vector3.UP, way)
+		if countered:
+			look.counter(prey)
+	EventBus.sfx_requested.emit(&"sword_hit_bone", prey.global_position, -1)
 
 
 func _physics_process(delta: float) -> void:
-	if _gap_left <= 0.0:
+	if caster() == null or data == null or _foxes.is_empty():
 		return
-	_gap_left -= delta
-	if _gap_left <= 0.0:
-		stacks = 0
-		_apply()
-		var look := fx()
-		if look != null:
-			look.streak_lost()
+	_tick_hunts(delta)
+	wait = maxf(0.0, wait - delta)
+	for i in _foxes.size():
+		_rests[i] = maxf(0.0, _rests[i] - delta)
+		_foxes[i].charge = 1.0 - _rests[i] / maxf(value(&"fox_rest"), 0.001)
+	if wait > 0.0 or _rests[_next] > 0.0 or _is_out(_foxes[_next]):
 		return
-	_show()
+	var prey := pick_prey()
+	if prey != null:
+		hunt(prey)
 
 
-## The swing interval divided by 1 + the bonus, through the stat block.
-func _apply() -> void:
-	var block := stat_block()
-	if block != null:
-		block.set_mul(&"attack_interval", data.id, 1.0 / (1.0 + speed_bonus()) - 1.0)
+func _is_out(fox: SpiritFox) -> bool:
+	return _hunts.any(func(run: Dictionary) -> bool: return run.fox == fox)
 
 
-## The blade glow and the step marks for the steps and the time left.
-func _show() -> void:
-	var look := fx()
-	if look == null or stacks <= 0:
-		return
-	var gap := maxf(value(&"streak_gap"), 0.001)
-	var warn := 1.0 - clampf(_gap_left / WARN_TIME, 0.0, 1.0)
-	var strength := (AURA_BASE + AURA_PER_STEP * stacks) * (1.0 - 0.5 * warn)
-	look.set_aura_source(data.id, look.streak_color, strength, AURA_PRIORITY, warn)
-	look.set_row(data.id, &"head", int(value(&"max_stacks")), stacks, look.streak_color, PassiveCardFx.SHAPE_DIAMOND,
-			_gap_left / gap)
+func _tick_hunts(delta: float) -> void:
+	for i in range(_hunts.size() - 1, -1, -1):
+		var run := _hunts[i]
+		run.left = float(run.left) - delta
+		if float(run.left) > 0.0:
+			continue
+		_hunts.remove_at(i)
+		if can_act() and is_instance_valid(run.prey) and not run.prey.is_dead:
+			bite(run.prey)

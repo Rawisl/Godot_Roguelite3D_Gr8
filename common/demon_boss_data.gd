@@ -10,6 +10,9 @@ extends BossData
 @export var moves: Array[DemonBossMove] = []
 ## A move used last is this much less likely to be picked again at once.
 @export_range(0.0, 1.0) var repeat_weight: float = 0.3
+## The moves it has when it fights for the commander (HeroAlly): blows that hurt whoever stands in them. The others are
+## made for the commander or call its own kind. It stays in its first stage then.
+@export var ally_moves: Array[StringName] = []
 
 @export_group("Looks")
 ## What its blows throw up, and the ground they leave behind.

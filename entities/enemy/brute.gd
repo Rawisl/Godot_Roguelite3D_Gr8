@@ -25,15 +25,16 @@ var _shield: Node3D
 var _smashing := false
 
 
-## The commander being near is enough: a Brute is on its way to the Fortress most of the time.
+## The commander being near is enough: a Brute is on its way to the Fortress most of the time. An ally has no time to
+## stand behind a shield.
 func _may_use_skill() -> bool:
-	return has_skill() and not in_hazard_room and not _holds_its_siege() and has_cast_room() \
+	return has_skill() and not is_ally and not in_hazard_room and not _holds_its_siege() and has_cast_room() \
 			and hero_within(data.skill.cast_range) != null
 
 
 func _try_skill() -> void:
 	# The Hazard room keeps its plain charge.
-	if not has_skill() or in_hazard_room:
+	if not has_skill() or in_hazard_room or is_ally:
 		return
 	var numbers := data.skill as BruteSkillData
 	var hero := hero_within(numbers.cast_range)
@@ -100,6 +101,14 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		return net_link.send_hit(damage_input as DamageInfo)
 	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
 	if not _guard_stops(info):
+		return super(damage_input, p_damage_type)
+	if info.guard_break > 0.0:
+		# Cut through: no shock answers it.
+		_shield.shatter()
+		_shield = null
+		_sound_attack(&"guard_break")
+		cancel_skill(skill_rest())
+		EventBus.enemy_guard_broken.emit(self)
 		return super(damage_input, p_damage_type)
 	_on_hit_by_hero()
 	EventBus.damage_immune.emit(self, info)

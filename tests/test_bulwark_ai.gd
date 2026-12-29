@@ -495,17 +495,13 @@ func _on_screen_shake_requested(intensity: float, _source: StringName) -> void:
 
 func _update_wave_info() -> void:
 	var wave := int(_wave_spin.value)
-	var interval := maxi(1, GameConfig.boss_wave_interval)
-	var wave_script := load(BossEnemy.WAVE_SCRIPT_PATH) as WaveScript
-	var appearance := maxi(1, wave / interval)
-	if wave_script != null:
-		appearance = maxi(1, wave_script.get_boss_appearance(&"bulwark", wave, interval))
+	var appearance := BossLooks.stage_of(wave)
 	var offset := 1
 	if _boss_alive() and _bulwark.data is BossData:
 		offset = (_bulwark.data as BossData).hazard_appearance_offset
 	var moveset := maxi(1, appearance - (offset if _hazard_check.button_pressed else 0))
-	_wave_info_label.text = "Wave %d%s -> appearance %d, moveset %d\nHP x%.2f | DMG x%.2f | SPD x%.2f" % [
-		wave, "" if wave % interval == 0 else " (not a boss wave)", appearance, moveset,
+	_wave_info_label.text = "Wave %d -> stage %d, moveset %d\nHP x%.2f | DMG x%.2f | SPD x%.2f" % [
+		wave, appearance, moveset,
 		SCALE_CONFIG.get_hp_mult(wave), SCALE_CONFIG.get_dmg_mult(wave), SCALE_CONFIG.get_speed_mult(wave)]
 
 

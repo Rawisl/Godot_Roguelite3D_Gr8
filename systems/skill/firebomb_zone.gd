@@ -4,9 +4,8 @@ extends Node3D
 ## with a damage-over-time hit from the caster, so the kill counts for the commander's XP. On the high
 ## tier each of those ticks also sets the enemy on fire (Enemy.apply_burn): burn_damage spread over
 ## burn_duration seconds, on top of the zone's own damage, so it keeps burning after it walks out.
-## Frees itself after the last tick. The flames are drawn by the VFX, not by this node.
+## Frees itself after the last tick, or at once when the commander dies. The flames are drawn by the VFX, not by this node.
 
-const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 const TICK_SECONDS := 1.0
 
 var caster: Node3D
@@ -40,12 +39,18 @@ func setup(p_caster: Node3D, data: SkillData, level: int, p_mult: float, high_ti
 	damage_type = data.damage_type
 
 
+func _ready() -> void:
+	EventBus.commander_died.connect(queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	SkillActor.play(caster, tick.bind(delta))
 
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).
 func tick(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	_clock += delta
 	while _clock >= TICK_SECONDS and ticks_done < tick_count:
 		_clock -= TICK_SECONDS
@@ -66,11 +71,12 @@ func _burn() -> void:
 	# Radius and height are plain fields, so rewrite the cached shape before every tick.
 	SkillGeometry.set_cylinder(_shape, radius, hit_height)
 	var found := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(global_position, hit_height))
-	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, source, SkillHitOrder.caster_aim(source))):
+	for enemy in SkillGeometry.damageable(found):
 		var offset := enemy.global_position - global_position
 		offset.y = 0.0
 		var direction := offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
-		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction, true))
+		enemy.call(&"take_damage", DamageInfo.skill_hit(damage_per_tick, damage_mult, damage_type, source, direction,
+				true, &"firebomb"))
 		if burn_total > 0.0 and burn_duration > 0.0 and enemy.has_method(&"apply_burn"):
 			var fire := DamageInfo.skill_hit(burn_total, damage_mult, damage_type, source, direction, true)
-			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult)
+			enemy.call(&"apply_burn", fire.raw, burn_duration, damage_type, source, fire.dealt_mult, true, false, &"firebomb")

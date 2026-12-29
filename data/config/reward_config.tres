@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_config")
 rarity_levels = PackedInt32Array(0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
-rarity_weights = Array[PackedFloat32Array]([PackedFloat32Array(100, 0, 0, 0), PackedFloat32Array(85, 15, 0, 0), PackedFloat32Array(75, 25, 0, 0), PackedFloat32Array(65, 32, 3, 0), PackedFloat32Array(55, 38, 7, 0), PackedFloat32Array(45, 43, 12, 0), PackedFloat32Array(38, 45, 17, 0), PackedFloat32Array(30, 45, 20, 5), PackedFloat32Array(25, 43, 25, 7), PackedFloat32Array(18, 40, 30, 12), PackedFloat32Array(12, 38, 35, 15), PackedFloat32Array(5, 25, 40, 30)])
+rarity_weights = Array[PackedFloat32Array]([PackedFloat32Array(100, 0, 0, 0), PackedFloat32Array(85, 15, 0, 0), PackedFloat32Array(75, 25, 0, 0), PackedFloat32Array(65, 32, 3, 0), PackedFloat32Array(55, 38, 7, 0), PackedFloat32Array(45, 43, 12, 0), PackedFloat32Array(38, 45, 17, 0), PackedFloat32Array(25, 45, 20, 10), PackedFloat32Array(17, 43, 25, 15), PackedFloat32Array(10, 40, 30, 20), PackedFloat32Array(2, 38, 35, 25), PackedFloat32Array(0, 20, 40, 40)])
 tier_cooldowns = PackedFloat32Array(6, 7, 8, 10)
 card_prices = PackedInt32Array(100, 250, 500, 1000)
+skill_card_prices = PackedInt32Array(200, 500, 1000, 2000)
 reroll_levels = PackedInt32Array(0, 20, 40, 60)
 reroll_prices = PackedInt32Array(50, 100, 150, 200)
 card_tiers = Dictionary[StringName, int]({
@@ -43,7 +44,13 @@ card_tiers = Dictionary[StringName, int]({
 &"spirit_shield": 2,
 &"sword_wave": 0,
 &"torrent": 1,
+&"tower_chain": 1,
 &"tower_frost": 1,
+&"tower_giant": 1,
+&"tower_gravity": 1,
+&"tower_laser": 2,
+&"tower_mark": 2,
+&"tower_smoke": 1,
 &"tower_upgrade_arrow": 0,
 &"tower_upgrade_cannon": 0,
 &"tower_wound": 2,

@@ -279,9 +279,9 @@ func take_hurt(event: Dictionary, unit: Enemy) -> void:
 		return
 	var way := Vector3(sin(event["yaw"]), 0.0, cos(event["yaw"]))
 	var info := DamageInfo.new(event["damage"], event["damage_type"], unit, event["knockback"], way)
-	info.is_area = event["flags"] & CoopProtocol.HIT_AREA != 0
-	info.is_dot = event["flags"] & CoopProtocol.HIT_DOT != 0
+	CoopProtocol.set_flags(info, event["flags"])
 	info.is_true = event["flags"] & CoopProtocol.HIT_TRUE != 0
+	info.hp_share = event["hp_share"]
 	commander.call(&"take_damage", info)
 
 

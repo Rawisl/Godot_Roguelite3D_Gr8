@@ -5,7 +5,10 @@
 [ext_resource type="PackedScene" uid="uid://bpb5b1no41d10" path="res://levels/cave/enemies/models/jade_guard_model.tscn" id="3_model"]
 [ext_resource type="Script" uid="uid://co3tgoykqtd0p" path="res://levels/cave/enemies/attack_flair.gd" id="9_flair"]
 
+[ext_resource type="Script" path="res://levels/cave/enemies/jade_guard.gd" id="2_script"]
+
 [node name="JadeGuard" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
 data = ExtResource("9_cavedata")
 
 [node name="Look" parent="Model" instance=ExtResource("3_model")]

@@ -250,6 +250,9 @@ func test_commander_rhythm() -> void:
 	c._interrupt_attack()
 	c._start_attack(2)
 	assert_true(is_equal_approx(c._attack_timer, interval), "Hit 2 keeps the full interval")
+	var length: float = c.COMBO_LIBRARY.get_animation(c.COMBO_ANIM_CLIPS[1]).length
+	assert_true(is_equal_approx(length / c._swing_speed * c.COMBO_PLAYBACK_SPEED, interval),
+			"Its clip plays %.2f times as fast, the interval stays" % c.COMBO_PLAYBACK_SPEED)
 	c._interrupt_attack()
 	# Hits 1 and 2 hold the commander still a moment, without blocking the next swing.
 	c.current_combo_hit = 1
@@ -347,8 +350,8 @@ func test_commander_rhythm() -> void:
 	c._try_dodge(cam)
 	c._update_cooldowns_and_timers(c.stats.dodge_iframe)
 	c._end_dodge()
-	assert_true(is_equal_approx(c._combo_reset_timer, 0.75), "Late dodge preserves a full combo window")
-	c._update_cooldowns_and_timers(0.55)
+	assert_true(is_equal_approx(c._combo_reset_timer, c.stats.combo_window), "Late dodge preserves a full combo window")
+	c._update_cooldowns_and_timers(c.stats.combo_window - 0.2)
 	c._try_attack()
 	assert_true(c.is_attacking and c.current_combo_hit == 6, "Resume hit 6 after dodge")
 	c._dodge_cooldown_timer = 0.0
@@ -361,7 +364,7 @@ func test_commander_rhythm() -> void:
 	c._try_dodge(cam)
 	assert_true(c.is_dodging and c.current_combo_hit == 7, "Dodge after contact keeps finisher ready")
 	c._end_dodge()
-	c._update_cooldowns_and_timers(0.8)
+	c._update_cooldowns_and_timers(c.stats.combo_window + 0.05)
 	assert_true(c.current_combo_hit == 1, "Combo still expires after dodge")
 	cam.free()
 	c.free()

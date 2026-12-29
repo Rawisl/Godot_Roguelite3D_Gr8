@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/thunder_sword_slash.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/sword_fx/sword_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/line_width = 0.085
+shader_parameter/wander = 0.3
+shader_parameter/glow_reach = 0.24
+shader_parameter/branches = 6

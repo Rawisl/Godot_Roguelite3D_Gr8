@@ -10,7 +10,8 @@ extends Node
 
 ## What a server has nobody to show to, or what belongs to a player's own machine.
 const NOT_HERE: Array[NodePath] = [^"Hud", ^"Gameplay/TutorialService", ^"Gameplay/BeginnerMarks", ^"Gameplay/BeginnerRun",
-	^"Gameplay/BeginnerStage", ^"Gameplay/CommanderSpawner", ^"Gameplay/RewardService", ^"Gameplay/RunStatsRecorder"]
+	^"Gameplay/BeginnerStage", ^"Gameplay/CommanderSpawner", ^"Gameplay/RewardService", ^"Gameplay/RunStatsRecorder",
+	^"Gameplay/BossWheelService"]
 const WORLD_EVERY := 0.25
 ## An emergency repair comes no sooner after the last one than this share of its cooldown: the players'
 ## clocks are not quite the server's.

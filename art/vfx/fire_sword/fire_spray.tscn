@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://art/vfx/sword_fx/sword_spray.gd" id="1"]
+[ext_resource type="Material" path="res://art/materials/fire_sword_bit.tres" id="2"]
+[ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="bits_motion"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/scatter = 0.24
+shader_parameter/throw = Vector2(0.6, 3.6)
+shader_parameter/rise = Vector2(0.4, 3.4)
+shader_parameter/lift = 3.0
+shader_parameter/spark_lift = -6.0
+shader_parameter/drag = 2.8
+shader_parameter/size = Vector2(0.55, 1.15)
+shader_parameter/tongues = 0.55
+shader_parameter/smoke = 0.08
+shader_parameter/coals = true
+shader_parameter/streak = 0.05
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1, 1)
+
+[node name="FireSpray" type="Node3D"]
+script = ExtResource("1")
+star_time = 0.18
+star_size = 3.0
+push = 10.0
+
+[node name="Star" type="MultiMeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+custom_aabb = AABB(-6, -6, -6, 12, 12, 12)
+
+[node name="Bits" type="GPUParticles3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+emitting = false
+amount = 76
+lifetime = 0.55
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-6, -6, -6, 12, 12, 12)
+process_material = SubResource("bits_motion")
+draw_pass_1 = SubResource("quad")

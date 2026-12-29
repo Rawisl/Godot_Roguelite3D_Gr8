@@ -37,6 +37,10 @@ func _ready() -> void:
 	await test_batches()
 	await test_open_again()
 	await test_collection_upgrade()
+	await test_upgrade_screen()
+	await test_upgrade_screen_on_phones()
+	test_removed_card_has_no_dot()
+	await test_upgrade_row()
 	await test_pool_moves()
 	await test_close_asks_to_save()
 	await test_auto_pick()
@@ -188,8 +192,24 @@ func test_panels() -> void:
 		elif seen_unowned:
 			owned_first = false
 	assert_true(grey_ok and owned_first, "cards not owned are grey and come after the owned ones")
+	var have := cards.filter(func(card: StringName) -> bool: return SkillCollection.is_owned(meta, card)).size()
+	assert_true(screen._owned.text.contains("%d/%d" % [have, cards.size()]), "the count of owned cards shows (%s)" % screen._owned.text)
 	assert_true(screen._hud.visible, "the panels show while choosing")
+	var first := screen._tiles.get_child(0) as ChestCardTile
+	var shown := first.card_id
+	first.card_id = &"as_it_was"
+	screen._refresh_pick()
+	assert_true(first.card_id == &"as_it_was", "the list is left alone while the owned cards are the same")
+	SkillCollection.add_shards(meta, shown, 9999)
+	screen._refresh_pick()
+	assert_true(screen._tiles.get_child(0) == first and first.card_id == shown and screen._tiles.get_child_count() == cards.size(),
+			"once they change it is filled again, in the same tiles")
+	assert_true(first._count.has_theme_constant_override(&"outline_size") and first._bar.has_theme_stylebox_override(&"fill"), "a card with enough shards has the orange bar")
+	SkillCollection.add_shards(meta, shown, -9999)
+	screen._refresh_pick()
+	assert_true(not first._bar.has_theme_stylebox_override(&"fill") and first._count.get_theme_color(&"font_color") == Color.WHITE, "and gives it back without them")
 	screen.open_chests(&"dusk", 1)
+	assert_true(screen._spare_cards.size() == 1, "a card is built while the chest shakes")
 	assert_true(not screen._hud.visible, "the panels are gone while the cards show")
 	screen.go_back()
 	assert_true(screen.phase == &"reveal" and screen.step == ChestScreen.Step.SHOWN, "back shows the cards first")
@@ -447,6 +467,141 @@ func test_collection_upgrade() -> void:
 	assert_true(not screen._detail.upgrade_button.visible, "a card not owned has no upgrade button")
 	screen._detail.close()
 	screen.queue_free()
+	await get_tree().process_frame
+
+
+## Five cards a row, the ones to upgrade first; a press opens the skill, and its Upgrade button spends the shards.
+func test_upgrade_screen() -> void:
+	print("\n[GROUP 3B] The upgrade screen shows the skill, then spends shards")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.add_shards(meta, &"sword_wave:C", 3)
+	SkillCollection.add_shards(meta, &"gravity_well:S", 62)
+	for i in SkillCollection.CONFIG.max_level():
+		SkillCollection.level_up(meta, &"gravity_well:S")
+	var screen: SkillUpgradeScreen = (load("res://ui/screens/skill_upgrade_screen.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var shown := screen._grid.get_children()
+	assert_true(shown.size() == SkillCollection.owned_cards(meta).size() and screen.card(&"phantom_echo:S") == null, "every card of the account, and no other (%d)" % shown.size())
+	assert_true((shown[4] as Control).position.y == (shown[0] as Control).position.y and (shown[5] as Control).position.y > (shown[0] as Control).position.y, "five cards stand in a row")
+	assert_true((shown[0] as Control).size.y > (shown[0] as Control).size.x, "a card is taller than it is wide")
+	var view := screen.card(&"sword_wave:C")
+	var top := screen.card(&"gravity_well:S")
+	assert_true(shown[0] == view and shown[-1] == top, "the card to upgrade stands first, the one at the top level last")
+	assert_true(view._badge.letter() == "C" and view._count.text.begins_with("3/2") and view._arrow.visible, "its tier, its shards and the arrow show")
+	assert_true(not top._arrow.visible and top._count.text == tr(&"collection.max"), "the top level says so")
+	var writes_before := _repo.writes
+	view.pressed.emit()
+	var panel := screen._detail
+	await get_tree().process_frame
+	assert_true(not panel.upgrade_button.disabled and panel._shards.text == "3 / 2", "a press opens the skill, with its shards")
+	var button_rect := panel.upgrade_button.get_global_rect()
+	var count_rect := panel._shards.get_global_rect()
+	assert_true(button_rect.end.y <= count_rect.position.y and is_equal_approx(button_rect.end.x, count_rect.end.x), "the Upgrade button stands right above the count")
+	assert_true(panel._text.get_child_count() >= 4 and panel._clip_holder.get_child_count() > 0, "over what the skill does, its numbers and its clip")
+	panel.close_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 0 and _repo.writes == writes_before, "Close spends nothing")
+	assert_true(not is_instance_valid(screen._detail) and view.has_focus(), "and leads back to the card")
+	view.pressed.emit()
+	screen._detail.upgrade_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 1 and SkillCollection.get_shards(meta, &"sword_wave:C") == 1, "Upgrade spends the shards on one level")
+	assert_true(_repo.writes == writes_before + 1 and view._count.text.begins_with("1/4") and not view._arrow.visible, "it is saved, and the card shows it")
+	assert_true(screen._grid.get_child(0) == view and is_instance_valid(screen._detail), "the card stays where it was, and the panel stays open")
+	assert_true(screen._detail._shards.text == "1 / 4" and screen._detail.upgrade_button.disabled, "it shows the new count: 1 shard is short of 4, Upgrade is off")
+	SkillCollection.add_shards(meta, &"sword_wave:C", 11)
+	screen._detail.show_card(&"sword_wave:C", meta, screen._skill(&"sword_wave:C"))
+	screen._detail.upgrade_button.pressed.emit()
+	screen._detail.upgrade_button.pressed.emit()
+	assert_true(SkillCollection.get_level(meta, &"sword_wave:C") == 3 and screen._detail._shards.text == "0 / 16", "with more shards it goes up level after level")
+	var outside := InputEventMouseButton.new()
+	outside.button_index = MOUSE_BUTTON_LEFT
+	outside.pressed = true
+	outside.position = Vector2(20.0, 300.0)
+	outside.global_position = outside.position
+	get_viewport().push_input(outside, true)
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(screen._detail), "a press outside the panel closes it")
+	top.pressed.emit()
+	assert_true(screen._detail._shards.text == tr(&"collection.max") and screen._detail.upgrade_button.disabled, "at the top level it says so")
+	screen.queue_free()
+	await get_tree().process_frame
+
+
+## The cards are larger on a phone: a 16:9 one has no room for five, a longer one does.
+func test_upgrade_screen_on_phones() -> void:
+	print("\n[GROUP 3B2] The upgrade cards fit the width of the phone")
+	_begin()
+	var phone_before := PhoneInput.enabled
+	PhoneInput.enabled = true
+	var phone := Control.new()
+	phone.size = Vector2(1920.0, 1080.0)
+	add_child(phone)
+	var screen: SkillUpgradeScreen = (load("res://ui/screens/skill_upgrade_screen.tscn") as PackedScene).instantiate()
+	phone.add_child(screen)
+	for shape: Array in [[1920.0, 4], [2160.0, 4], [2340.0, 5], [1920.0, 4]]:
+		phone.size.x = shape[0]
+		for i in 3:
+			await get_tree().process_frame
+		var first := (screen._grid.get_child(0) as Control).get_global_rect()
+		var last := (screen._grid.get_child(screen._grid.columns - 1) as Control).get_global_rect()
+		assert_true(screen._grid.columns == shape[1] and first.position.x >= 0.0 and last.end.x <= phone.size.x,
+			"%d wide: %d a row, from %d to %d" % [phone.size.x, screen._grid.columns, first.position.x, last.end.x])
+	phone.queue_free()
+	PhoneInput.enabled = phone_before
+	await get_tree().process_frame
+
+
+## A save can hold a card of a skill that is no longer in the game.
+func test_removed_card_has_no_dot() -> void:
+	print("\n[GROUP 3B3] A removed card does not light the red dot")
+	_begin()
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.unlock(meta, &"moon_stride:B")
+	SkillCollection.add_shards(meta, &"moon_stride:B", 50)
+	assert_true(SkillCollection.can_level_up(meta, &"moon_stride:B") and not SkillUpgradeScreen.shown_cards(meta).has(&"moon_stride:B"), "the save holds a removed card with enough shards")
+	assert_true(not SkillUpgradeScreen.has_upgrade(meta), "there is nothing to upgrade, so no dot")
+	SkillCollection.add_shards(meta, &"sword_wave:C", 2)
+	assert_true(SkillUpgradeScreen.has_upgrade(meta), "a card of the game with enough shards lights it")
+
+
+## The Cards row turns to a page with the deck and the upgrades, with a red dot while a card can go up;
+## leaderboard and credits are icons in the top right corner.
+func test_upgrade_row() -> void:
+	print("\n[GROUP 3C] The menu leads to the upgrade screen")
+	_begin()
+	UpdateLog.auto_opened_this_launch = true
+	var meta := SaveManager.get_section(SaveManager.META)
+	SkillCollection.add_shards(meta, &"sword_wave:C", 2)
+	var menu: Node = (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
+	add_child(menu)
+	for i in 10:
+		await get_tree().process_frame
+	assert_true(menu._cards_row.badge and menu._upgrade_row.badge, "both rows on the way have a dot while a card can be upgraded")
+	assert_true(not menu._collection_row.is_visible_in_tree() and not menu._upgrade_row.is_visible_in_tree(), "the deck and the upgrades are not on the first page")
+	menu._cards_row.pressed.emit()
+	assert_true(menu._upgrade_row.is_visible_in_tree() and not menu._cards_row.is_visible_in_tree() and menu._collection_row.has_focus(), "Cards turns to the page that has them")
+	menu._upgrade_row.pressed.emit()
+	await get_tree().process_frame
+	var screen: SkillUpgradeScreen = menu._upgrade_screen
+	assert_true(screen != null and screen.card(&"sword_wave:C") != null, "it opens the upgrade screen")
+	menu._open_collection()
+	assert_true(menu._collection_screen == null, "nothing else opens over it")
+	assert_true(not menu.go_back() and menu._card_page.visible, "Esc is left to the screen on top")
+	SkillCollection.level_up(meta, &"sword_wave:C")
+	screen.close()
+	await get_tree().process_frame
+	assert_true(menu._upgrade_screen == null and not menu._upgrade_row.badge and not menu._cards_row.badge and menu._upgrade_row.has_focus(), "closed: no dot any more, and the row has the focus")
+	assert_true(menu.go_back() and menu._menu_page.visible and not menu._card_page.visible and menu._cards_row.has_focus(), "Esc on the page goes back to the menu")
+	var corner: Array[Button] = [menu.get_node("%Leaderboard"), menu.get_node("%Credits"), menu.get_node("%Encyclopedia"), menu.get_node("%UpdateLog")]
+	var in_line := true
+	for i in range(1, corner.size()):
+		in_line = in_line and corner[i - 1].get_global_rect().end.x < corner[i].global_position.x and corner[i - 1].global_position.y == corner[i].global_position.y
+	assert_true(in_line and corner[0].icon != null and corner[1].icon != null and corner[1].tooltip_text == tr(&"menu.credits"), "leaderboard, credits, book and news stand in one line, named by their tooltips")
+	menu.queue_free()
 	await get_tree().process_frame
 
 

@@ -104,6 +104,11 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
 - Hiệu ứng của thẻ bị động bên đồng đội.
+- Map Inferno.
+- Map 3: đèn hồn và việc dựng lại trụ bằng linh hồn. Trong co-op các đèn nằm nghỉ.
+- Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
+- Cảnh boss ra sân, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
+- Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Màn 2 và 3: phần lớn đạn, xích, cổng và hiệu ứng riêng của boss chưa hiện trên máy người chơi. Vùng báo đỏ, dáng đánh và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
 
 ## Chưa chặn

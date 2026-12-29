@@ -65,6 +65,7 @@ func _hero(slot: int) -> CoopHeroProxy:
 
 func test_shared_run() -> void:
 	print("[TEST] what the party shares")
+	var hp_before := GameModeData.load_mode(GameModeData.CAMPAIGN).enemy_hp_mult
 	run = CoopHostRun.new()
 	add_child(run)
 	run.shown.connect(func(what: Array) -> void: _shown.append(what))
@@ -80,7 +81,7 @@ func test_shared_run() -> void:
 	var map_rules := GameModeData.load_mode(GameModeData.CAMPAIGN)
 	assert_true(run._run_state.mode.enemy_hp_mult > map_rules.enemy_hp_mult and run._run_state.mode.damage_to_commander_mult > map_rules.damage_to_commander_mult,
 			"units of a run for five have more HP and hit harder")
-	assert_true(map_rules == GameModeData.load_mode(GameModeData.CAMPAIGN) and is_equal_approx(map_rules.enemy_hp_mult, 0.7), "and the map's own rules stay as they are")
+	assert_true(map_rules == GameModeData.load_mode(GameModeData.CAMPAIGN) and is_equal_approx(map_rules.enemy_hp_mult, hp_before), "and the map's own rules stay as they are")
 
 	# Towers.
 	var free := get_tree().get_nodes_in_group(&"slot").filter(func(slot: Slot) -> bool: return slot.is_free()).map(func(slot: Slot) -> String: return slot.slot_id)

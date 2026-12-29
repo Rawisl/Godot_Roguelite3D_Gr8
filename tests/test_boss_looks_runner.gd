@@ -4,13 +4,18 @@ extends Node
 
 const CENTIPEDE := preload("res://entities/enemy/skeletal_centipede.tscn")
 const NECROMANCER := preload("res://entities/enemy/necromancer/necromancer.tscn")
-const WAVES := {5: &"gatebreaker", 10: &"white_bone", 15: &"iron_wall", 20: &"stinger", 25: &"butcher", 30: &"night_blade"}
+## The boss waves this test fixes: every look of campaign 1.
+const WAVES: Dictionary[int, StringName] = {3: &"gatebreaker", 6: &"white_bone", 9: &"iron_wall", 12: &"stinger", 15: &"butcher", 18: &"night_blade"}
 
 var passes := 0
 var fails := 0
 
 
 func _ready() -> void:
+	var manager := WaveManager.new()
+	manager.fixed_bosses = WAVES
+	add_child(manager)
+	manager.set_physics_process(false)
 	test_waves_and_names()
 	test_files()
 	test_centipedes()
@@ -84,11 +89,8 @@ func _all() -> Array[StringName]:
 
 
 func test_waves_and_names() -> void:
-	var script := load(BossEnemy.WAVE_SCRIPT_PATH) as WaveScript
 	for wave: int in WAVES:
-		var id: StringName = script.get_wave(wave).filter(func(entry: Variant) -> bool:
-			return entry.enemy_type in [&"bulwark", &"skeletal_centipede"] and not entry.is_escort)[0].enemy_type
-		assert_true(BossLooks.of(id, wave) == WAVES[wave], "Wave %d brings %s" % [wave, WAVES[wave]])
+		assert_true(BossLooks.of(BossLooks.body_of(WAVES[wave]), wave) == WAVES[wave], "Wave %d brings %s" % [wave, WAVES[wave]])
 	assert_true(BossLooks.of(&"bulwark", 45, 7) == BossLooks.of(&"bulwark", 45, 7), "An endless wave keeps its boss for a seed")
 	assert_true(BossLooks.of(&"cave_shield", 15) == &"", "A cave boss has none of these looks")
 	var names := {}
@@ -127,12 +129,12 @@ func _boss(scene: PackedScene, wave: int) -> BossEnemy:
 
 
 func test_centipedes() -> void:
-	for wave: int in [10, 20, 30]:
+	for wave: int in [6, 12, 18]:
 		var boss := _boss(CENTIPEDE, wave) as SkeletalCentipede
 		var body := boss._body_mesh
-		var cut := wave == 20
+		var cut := wave == 12
 		assert_true(boss.get_name_key() == BossLooks.look_name_key(WAVES[wave]), "Wave %d is called %s" % [wave, WAVES[wave]])
-		assert_true(boss.flair._worn.is_empty() == (wave == 10), "Wave %d and its decorations" % wave)
+		assert_true(boss.flair._worn.is_empty() == (wave == 6), "Wave %d and its decorations" % wave)
 		assert_true((boss.flair._tail != null) == cut and (body.mesh != boss.flair._whole) == cut, "Wave %d and the sting" % wave)
 		assert_true(body.get_blend_shape_count() == 1, "Wave %d can still draw in its ribs" % wave)
 		assert_true(boss._skeleton.find_bone("Body_01") >= 0 and boss.find_child("Skeleton3D", true, false) == boss._skeleton,
@@ -172,7 +174,7 @@ func test_wave_card_and_bar() -> void:
 	var bar := (load("res://ui/hud/parts/boss_bar.tscn") as PackedScene).instantiate()
 	add_child(bar)
 	await get_tree().process_frame
-	EventBus.boss_intro_started.emit(&"skeletal_centipede", 20)
+	EventBus.boss_intro_started.emit(&"skeletal_centipede", 12)
 	assert_true((bar.get_node(^"%BossName") as Label).text == tr("boss.look.stinger"), "The bar names the boss of the wave")
 	EventBus.boss_intro_started.emit(&"necromancer", 31)
 	EventBus.boss_phase_changed.emit(Necromancer.STAGE_2_PHASE)

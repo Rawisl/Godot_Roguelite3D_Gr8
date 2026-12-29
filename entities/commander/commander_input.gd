@@ -41,6 +41,14 @@ var _spot_taken := false
 ## Set by the beginner run to walk the commander somewhere: taken as the movement keys' vector.
 var guided_move := Vector2.ZERO
 
+## While valid, the attack key calls this instead of swinging the weapon: something the commander is
+## working by hand, such as a stone thrower.
+var attack_override := Callable()
+## Called when the attack key is let go, for what is worked by holding it (a winch drawn by hand).
+var attack_release := Callable()
+## The movement keys do nothing while set: the commander sits at something.
+var pinned := false
+
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
 var _buffered: StringName = &""
@@ -76,6 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_released(action):
 			var was_blocked := _blocked.has(action)
 			_blocked.erase(action)
+			if action == &"attack" and attack_release.is_valid() and not was_blocked:
+				attack_release.call()
 			if action == aiming:
 				cast_locked = aim_locked()
 				aiming = &""
@@ -111,11 +121,17 @@ func presses_again(action: StringName) -> bool:
 
 func register_press(action: StringName) -> void:
 	if COMMANDS.has(action) and not BeginnerRun.holds(get_tree(), action):
-		_presses.append(action)
+		if action == &"attack" and attack_override.is_valid():
+			attack_override.call()
+		else:
+			_presses.append(action)
 
 ## Movement vector from WASD with the same diagonal normalisation as Input.get_vector.
 func get_move_vector() -> Vector2:
-	if ScreenManager.has_dialog() or GameState.is_menu_over_run():
+	# Standing still in a conversation: W and S pick the reply then.
+	if ScreenManager.has_dialog() or DialogueBalloon.any_open(get_tree()) or GameState.is_menu_over_run():
+		return Vector2.ZERO
+	if pinned:
 		return Vector2.ZERO
 	if guided_move != Vector2.ZERO:
 		return guided_move

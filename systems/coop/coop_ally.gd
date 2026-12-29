@@ -119,7 +119,7 @@ func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
 	_ring.visible = not is_dead
 	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"])
 	if was_up and (is_dead or is_away):
-		fx.drop_carried()
+		fx.drop_carried(is_dead)
 	fx.follow(StringName(_player.assigned_animation), int(pose["flags"]) & CoopProtocol.HERO_DODGING != 0,
 			CoopProtocol.WEAPONS[pose["weapon"]] if int(pose["weapon"]) < CoopProtocol.WEAPONS.size() else &"sword_base")
 

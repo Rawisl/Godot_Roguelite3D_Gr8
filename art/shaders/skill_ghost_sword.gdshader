@@ -1,6 +1,6 @@
 shader_type spatial;
 // A longsword drawn on one quad in the ghost look: blade with a point, cross guard, grip and
-// pommel, a see-through body in the sword's colours with a bright outline and a light fuller down
+// pommel, a see-through body in the skill palette's colours with a bright outline and a light fuller down
 // the blade. The quad's +Y runs from the point (bottom edge) to the pommel (top edge); its width
 // is the guard. SkillAreaFx turns the quad about the sword's axis to face the camera and sets the
 // colours and fade.

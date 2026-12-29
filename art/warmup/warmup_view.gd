@@ -20,6 +20,8 @@ static var pending_source := Callable()
 static var _asking := 0
 ## Nodes now asking for them in hidden views only; see allow_background_hidden.
 static var _asking_hidden := 0
+## Runs in the tree that let effects come in late; see allow_background_effects.
+static var _asking_effects := 0
 
 
 ## A view not yet in the tree. `framed` keeps the window's aspect (at FRAMED_HEIGHT pixels high), so
@@ -70,6 +72,13 @@ static func compiles_hidden_views() -> bool:
 	return OS.has_feature("web") and bool(JavaScriptBridge.eval("window.godotShadersHiddenViews === true", true))
 
 
+## True where shaders can be drawn behind a screen the player is using without stopping it. On the stock
+## Web template each new shader freezes the page until it is compiled, so there they wait for a loading
+## screen.
+static func can_warm_in_use() -> bool:
+	return not OS.has_feature("web") or compiles_hidden_views()
+
+
 ## Lets that template compile in the background, for views of HIDDEN_SIZE only, for as long as owner
 ## is in the tree. The player may be using the game meanwhile: what they see compiles as usual and
 ## is never left out.
@@ -79,12 +88,31 @@ static func allow_background_hidden(owner: Node) -> void:
 	owner.tree_exiting.connect(_set_asking.bind(0, -1), CONNECT_ONE_SHOT)
 
 
-static func _set_asking(step: int, hidden_step := 0) -> void:
+## Lets an effect or a shadow that no warm-up drew compile while the game goes on, for as long as owner (the run) is in
+## the tree: it shows a few frames late instead of holding the page until its shader is ready. Solid things still wait.
+## On other builds it changes nothing.
+static func allow_background_effects(owner: Node) -> void:
+	assert(owner.is_inside_tree())
+	_set_asking(0, 0, 1)
+	owner.tree_exiting.connect(_set_asking.bind(0, 0, -1), CONNECT_ONE_SHOT)
+
+
+static func _set_asking(step: int, hidden_step := 0, effects_step := 0) -> void:
 	_asking += step
 	_asking_hidden += hidden_step
+	_asking_effects += effects_step
 	if OS.has_feature("web"):
-		var asked := "true" if _asking > 0 else ("2" if _asking_hidden > 0 else "false")
-		JavaScriptBridge.eval("window.godotShadersBackground = %s" % asked, true)
+		JavaScriptBridge.eval("window.godotShadersBackground = %s" % _asked(), true)
+
+
+## What the page is told: true for everything, 3 for effects, shadows and hidden views, 2 for hidden views alone.
+static func _asked() -> String:
+	if _asking > 0:
+		return "true"
+	# Only the project's own shader layer knows effects.
+	if _asking_effects > 0:
+		return "window.godotShadersEffects === true ? 3 : %s" % ("2" if _asking_hidden > 0 else "false")
+	return "2" if _asking_hidden > 0 else "false"
 
 
 ## Shader programs the browser is still compiling in the background. Only the project's patched Web

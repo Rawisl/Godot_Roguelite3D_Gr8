@@ -206,6 +206,11 @@ func _strike_hits(cmd: CharacterBody3D, lane_z: float, target: Enemy) -> bool:
 
 func test_sword_reach() -> void:
 	print("\n[GROUP 3] Sword reaches the hurt box edge")
+	var shakes: Array[float] = []
+	var record_shake := func(intensity: float, source: StringName) -> void:
+		if source in [&"sword_hit", &"sword_swing"]:
+			shakes.append(intensity)
+	EventBus.screen_shake_requested.connect(record_shake)
 	var cmd := COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(cmd)
 	cmd.set_physics_process(false)
@@ -214,12 +219,48 @@ func test_sword_reach() -> void:
 	var inside := _bulwark_with_edge(reach - 0.2, 100.0)
 	await _physics_frames()
 	assert_true(inside.global_position.x > reach, "Bulwark centre is outside the sword range")
+	TimeManager.reset()
 	assert_true(await _strike_hits(cmd, 100.0, inside), "Bulwark edge inside the range is hit")
+	assert_true(not TimeManager.is_hit_stopped(), "Hit 1 leaves time running")
+	assert_true(shakes.is_empty(), "Hit 1 leaves the camera steady")
+	var targets: Array[Node] = [inside]
+	for step in [2, 3, 5, 6]:
+		cmd._announce_sword_hit(step, targets)
+		assert_true(not TimeManager.is_hit_stopped(), "Hit %d leaves time running" % step)
+		assert_true(shakes.is_empty(), "Hit %d leaves the camera steady" % step)
+	cmd._announce_sword_hit(4, targets)
+	assert_true(TimeManager.is_hit_stopped(), "Hit 4 triggers hit stop")
+	assert_true(shakes.size() == 1 and shakes[0] > 0.0, "Hit 4 shakes once")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(TimeManager.is_hit_stopped(), "Sword hit stop survives the contact frame")
+	await TimeManager.wait_real(0.12)
+	assert_true(not TimeManager.is_hit_stopped(), "Sword hit stop releases automatically")
+	TimeManager.reset()
+	# The settings that calm the skills' and the screen's effects calm the sword too.
+	var whole_shake := shakes[0]
+	for setting: Array in [[&"reduce_flash", true], [&"reduced_motion", true], [&"combat_effects", QualitySettings.LOW]]:
+		var before: Variant = GameState.get_setting(setting[0])
+		GameState._settings[setting[0]] = setting[1]
+		shakes.clear()
+		cmd._announce_sword_hit(4, targets)
+		assert_true(not TimeManager.is_hit_stopped(), "No sword hit stop with %s = %s" % setting)
+		assert_true(shakes.size() == 1 and (shakes[0] < whole_shake) == (setting[0] == &"reduce_flash"),
+				"Its shake is %s with %s" % ["cut" if setting[0] == &"reduce_flash" else "whole", setting[0]])
+		if before == null:
+			GameState._settings.erase(setting[0])
+		else:
+			GameState._settings[setting[0]] = before
+		TimeManager.reset()
+	shakes.clear()
+	shakes.append(whole_shake)
 	_clear([inside])
 
 	var outside := _bulwark_with_edge(reach + 0.1, 200.0)
 	await _physics_frames()
 	assert_true(not await _strike_hits(cmd, 200.0, outside), "Bulwark edge 0.1 m outside the range is not hit")
+	assert_true(not TimeManager.is_hit_stopped(), "A missed swing leaves time running")
+	assert_true(shakes.size() == 1, "A miss adds no camera shake")
 	_clear([outside])
 
 	var radius: float = (_grunt_radius())
@@ -242,9 +283,32 @@ func test_sword_reach() -> void:
 	cmd.position = Vector3(0, 0, 600.0)
 	cmd._attack_strike_dir = Vector3.RIGHT
 	var side_hp := _hp(side)
+	var hit4_shake := shakes[0] if not shakes.is_empty() else 0.0
+	shakes.clear()
+	TimeManager.reset()
 	cmd._execute_sword_strike(7)
+	var miss_shake := shakes[0] if not shakes.is_empty() else 0.0
+	assert_true(shakes.size() == 1 and miss_shake > 0.0, "A missed finisher shakes once")
+	assert_true(not TimeManager.is_hit_stopped(), "A missed finisher leaves time running")
 	assert_true(_hp(side) == side_hp, "Grunt 100 degrees off is outside the 90 degree finisher")
 	_clear([behind, side])
+
+	var left := _grunt(Vector3(1.5, 0, 649.5))
+	var right := _grunt(Vector3(1.5, 0, 650.5))
+	cmd.position = Vector3(0, 0, 650.0)
+	await _physics_frames()
+	var left_hp := _hp(left)
+	var right_hp := _hp(right)
+	shakes.clear()
+	TimeManager.reset()
+	cmd._execute_sword_strike(7)
+	EventBus.screen_shake_requested.disconnect(record_shake)
+	assert_true(shakes.size() == 1 and shakes[0] > maxf(hit4_shake, miss_shake), "A two-target finisher gives one stronger shake")
+	assert_true(_hp(left) < left_hp and _hp(right) < right_hp, "Finisher hits both grunts")
+	assert_true(TimeManager.is_hit_stopped(), "Hit 7 triggers hit stop")
+	assert_true(is_equal_approx(TimeManager._stop_until - TimeManager.real_time, 0.14), "Two targets share one finisher stop")
+	TimeManager.reset()
+	_clear([left, right])
 
 	# A boss with several hurt parts is returned once.
 	var boss := _bulwark_with_edge(reach - 0.2, 700.0)

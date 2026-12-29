@@ -3,7 +3,8 @@ extends TimedSkill
 ## Wind Step: for DURATION seconds the caster runs faster (speed, a share added to its move speed) and
 ## every PULSE seconds a circle of wind round its feet hits every enemy in it with damage and slides
 ## it straight out by push metres (bosses and knockback-immune units stay put). The effect follows the
-## caster and gives the speed back when it ends, whatever ends it. A single tier skill.
+## caster and gives the speed back when it ends, whatever ends it. It is an instant skill (SkillData.instant): it starts
+## at the press, with no cast. A single tier skill.
 
 const DURATION := 3.0
 const PULSE := 0.5

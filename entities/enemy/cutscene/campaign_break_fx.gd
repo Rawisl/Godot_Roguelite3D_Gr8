@@ -70,6 +70,8 @@ func _chunk(size: Vector3, albedo: Color, metal := 0.6) -> Dictionary:
 
 ## Chunks of armour bursting out of at, all round.
 func _scatter(count: int, at: Vector3, size: Vector3, albedo: Color, out: float, up: float, metal := 0.6) -> void:
+	if lean:
+		count = maxi(1, count / 2)
 	for i in count:
 		var piece := _chunk(size * randf_range(0.6, 1.25), albedo, metal)
 		(piece.node as Node3D).position = at

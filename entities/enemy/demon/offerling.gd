@@ -25,6 +25,8 @@ const BOW_SPEED := 40.0
 const HUSK_TIME := 0.8
 const ANSWER_TIME := 0.7
 
+## In the hands of an elite, or on its way through the air.
+var is_held := false
 var _altar: Node3D
 var _trail: Mark
 var _rite: Mark
@@ -56,6 +58,16 @@ func _run_errand(_delta: float) -> bool:
 	return true
 
 
+## Taken off its feet by an elite of its kind, or put back on them.
+func hold_up(on: bool) -> void:
+	is_held = on
+	velocity = Vector3.ZERO
+	_drop_trail()
+	set_physics_process(not on)
+	if not on:
+		arrive()
+
+
 func _end_errand() -> void:
 	super()
 	_drop_trail()
@@ -70,13 +82,21 @@ func _on_cast_done() -> void:
 	var rules := DemonRules.find(get_tree())
 	if rules == null or not is_instance_valid(_altar):
 		return
-	rules.add_seal()
+	if is_heal_sealed():
+		health.heal_blocked.emit()
+	else:
+		rules.add_seal()
 	if cull(&"OFFERED"):
 		_show_offered()
 
 
 func _execute_attack_action() -> void:
 	pass
+
+
+## It never strikes, so it would be of no use to the commander.
+func can_change_sides() -> bool:
+	return false
 
 
 #region Its look
@@ -109,7 +129,7 @@ func start_cast() -> void:
 	_rite = Mark.lay(self, global_position + Vector3.UP * _floor_height(), RITE_REACH, RITE, look_of_fx(), cast_left) as Mark
 	_rite.quicken = 2.4
 	charge_on("Body", cast_left, 0.9, CHEST)
-	var chest := find_child("Body", true, false) as Node3D
+	var chest := part_of_model("Body")
 	var giver := _light_giver()
 	if chest == null or giver == null:
 		return

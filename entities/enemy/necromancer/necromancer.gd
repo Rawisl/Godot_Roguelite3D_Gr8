@@ -3,7 +3,7 @@ extends BossEnemy
 # TODO(Ender-Via): after the first playtest of WAVE ???, set the HP, damage and cooldowns in data/bosses/necromancer_boss.tres; they are placeholders at the Centipede's level.
 # TODO(kimvux): paint ui/screens/bulwark_intro/necromancer.png and necromancer_title.png (renders of the model for now).
 
-## The hidden boss after the wave 30 victory. A ranged caster that only ever hunts the commander:
+## The hidden boss after the last wave's victory. A ranged caster that only ever hunts the commander:
 ## staff laser, bubble shield, meteors from portals, star rain, a poison cloud, summons, Centipede and Bulwark phantoms,
 ## a black hole to slip away when crowded and a vortex to pull a commander that keeps away. Every move
 ## has a windup and a cooldown, and every area that hurts shows the game's warning first. Two stages
@@ -63,7 +63,7 @@ var cooldowns: Dictionary = {}
 var current_action: StringName = &""
 ## Off: the brain picks nothing and the boss only does what start_action asks (the boss lab).
 var brain_enabled: bool = true
-## Off: the brain never picks the step back and the boss does not wander (the boss lab's "attack only").
+## Off: the brain never picks the step back or the chase and the boss does not wander (the boss lab's "attack only").
 var ai_moves: bool = true
 
 ## Key in cooldowns of the shortest gap between two phantom moves.
@@ -86,7 +86,6 @@ func _ready() -> void:
 	_look = NecromancerLook.new(_model().get_child(0) as Node3D if _model() != null else null)
 	_look.wear(BossLooks.NECROMANCERS[0])
 	super._ready()
-	add_to_group(&"boss")
 	var d := _nd()
 	if d != null:
 		var model := _model()
@@ -193,8 +192,8 @@ func _init_boss_stats() -> void:
 	if health != null:
 		health.max_hp = max_core_hp
 		health.hp = max_core_hp
-	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
-	EventBus.boss_phase_changed.emit(_get_phase_name())
+	_tell_hp(0, current_core_hp, _get_phase_name())
+	_tell_phase(_get_phase_name())
 
 
 func _get_phase_name() -> StringName:
@@ -285,6 +284,11 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 	return mult
 
 
+func _cut_moves() -> void:
+	cancel_all_moves()
+	_release_souls()
+
+
 func _on_died() -> void:
 	if is_dead:
 		return
@@ -337,7 +341,6 @@ func _send_wave() -> void:
 	_wave_clock = 0.0
 	_report_ring(&"last_stand", global_position, d.last_stand_blast_radius)
 	_add_spell(NecroBurst.pop(1.4 * scale.x), global_position + Vector3.UP)
-	NecroFx.shake(0.3)
 	_spawn_wave(global_position, d.last_stand_blast_radius, d.last_stand_wave_speed, d.last_stand_wave_width,
 			d.last_stand_blast_damage, d.last_stand_wave_knockback)
 
@@ -358,6 +361,12 @@ func _spawn_wave(centre: Vector3, radius: float, speed: float, width: float, dam
 				Enums.DamageType.MAGIC, self, knockback, _away_from(centre, cmd)))
 		return true
 	_add_spell(wave, centre)
+
+
+## A spell that flies, falls or shines from where the boss stands.
+static func _from_afar(info: DamageInfo) -> DamageInfo:
+	info.is_ranged = true
+	return info
 
 
 ## Hurts the commander and resets the no-hit clock when its HP really went down (a dodge, an
@@ -411,8 +420,8 @@ func _begin_revive() -> void:
 	_add_spell(NecroBurst.soul_release(0.8 * scale.x), global_position)
 	_play_fit(CLIP_SPAWN_GROUND, d.revive_fall_time, true)
 	stage_changed.emit(stage)
-	EventBus.boss_phase_changed.emit(_get_phase_name())
-	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+	_tell_phase(_get_phase_name())
+	_tell_hp(0, current_core_hp, _get_phase_name())
 
 
 func _tick_revive(delta: float) -> void:
@@ -595,7 +604,7 @@ func _tick_revive_beam(delta: float) -> void:
 		NecroFx.shake(0.7)
 		var cmd := _get_valid_commander()
 		if cmd != null and _flat(cmd.global_position, centre) <= radius:
-			deal_commander_damage(cmd, DamageInfo.new(_scale_attack_damage(d.revive_beam_damage), Enums.DamageType.MAGIC, self))
+			deal_commander_damage(cmd, _from_afar(DamageInfo.new(_scale_attack_damage(d.revive_beam_damage), Enums.DamageType.MAGIC, self)))
 	_add_spell(pillar, global_position)
 #endregion
 
@@ -631,6 +640,7 @@ func build_situation() -> NecromancerBrain.Situation:
 	s.cd_teleport = cooldowns.get(NecromancerBrain.TELEPORT, 0.0)
 	s.cd_vortex = cooldowns.get(NecromancerBrain.VORTEX, 0.0)
 	s.cd_reposition = cooldowns.get(NecromancerBrain.REPOSITION, 0.0)
+	s.cd_chase = cooldowns.get(NecromancerBrain.CHASE, 0.0)
 	var cmd := _get_valid_commander()
 	s.commander_valid = cmd != null
 	if cmd != null:
@@ -646,6 +656,7 @@ func choose_action() -> StringName:
 	last_scores = NecromancerBrain.score_all(build_situation(), d)
 	if not ai_moves:
 		last_scores[NecromancerBrain.REPOSITION] = 0.0
+		last_scores[NecromancerBrain.CHASE] = 0.0
 	last_decision = NecromancerBrain.pick(last_scores, d, _ai_roll)
 	return last_decision
 
@@ -731,8 +742,9 @@ func _idle() -> void:
 		_play(CLIP_IDLE)
 
 
-## Between moves the boss circles the commander to one side (picked after each move), drifting back
-## toward the middle of the keep band, still facing it. Returns false when it does not move.
+## Between moves the boss circles the commander to one side, drifting toward _wander_range (both
+## picked after each move), still facing it; a commander out of chase_range is walked after instead.
+## Returns false when it does not move.
 func _wander(_delta: float) -> bool:
 	var d := _nd()
 	var cmd := _get_valid_commander()
@@ -743,21 +755,41 @@ func _wander(_delta: float) -> bool:
 	var dist := to_cmd.length()
 	if dist < 0.1:
 		return false
+	if dist > d.chase_range:
+		_walk_to(cmd.global_position, d.chase_speed_mult)
+		return true
 	var radial := to_cmd / dist
-	var mid := (d.keep_range_min + d.keep_range_max) * 0.5
-	var dir := (radial.cross(Vector3.UP) * _wander_side + radial * clampf((dist - mid) / mid, -1.0, 1.0)).normalized()
+	var drift := clampf((dist - _wander_range) / WANDER_EASE, -1.0, 1.0)
+	if drift < 0.0:
+		drift *= d.wander_back_share
+	var dir := (radial.cross(Vector3.UP) * _wander_side + radial * drift).normalized()
+	_walk_to(global_position + dir * 2.0, d.wander_speed_mult)
+	return true
+
+
+## Walks toward goal along the navmesh at speed_mult of the run speed, the clip in step with it.
+func _walk_to(goal: Vector3, speed_mult: float) -> void:
+	var dir := _way_to(goal)
+	var speed := _move_speed() * speed_mult
+	velocity.x = dir.x * speed
+	velocity.z = dir.z * speed
+	var pace := maxf(1.0, speed_mult)
+	if anim_player != null and (anim_player.current_animation != _clip(CLIP_WALK)
+			or not is_equal_approx(anim_player.get_playing_speed(), pace)):
+		_play(CLIP_WALK, pace)
+
+
+## Flat direction of the next step toward goal, along the navmesh when there is one; zero at the goal.
+func _way_to(goal: Vector3) -> Vector3:
+	var way := goal - global_position
 	if nav != null and _has_navmesh():
-		nav.target_position = global_position + dir * 2.0
+		nav.target_position = goal
 		var next := nav.get_next_path_position() - global_position
 		next.y = 0.0
 		if next.length_squared() > 0.0001:
-			dir = next.normalized()
-	var speed := _move_speed() * d.wander_speed_mult
-	velocity.x = dir.x * speed
-	velocity.z = dir.z * speed
-	if anim_player != null and anim_player.current_animation != _clip(CLIP_WALK):
-		_play(CLIP_WALK)
-	return true
+			way = next
+	way.y = 0.0
+	return way.normalized() if way.length_squared() > 0.0001 else Vector3.ZERO
 
 
 func _tick_clocks(delta: float) -> void:
@@ -788,6 +820,8 @@ func start_action(action: StringName) -> void:
 			cooldowns[action] = d.reposition_cooldown
 			_walked = 0.0
 			_play(CLIP_WALK)
+		NecromancerBrain.CHASE:
+			cooldowns[action] = d.chase_cooldown
 		NecromancerBrain.STAFF_LASER:
 			cooldowns[action] = d.staff_laser_cooldown
 			_start_staff_laser()
@@ -821,9 +855,9 @@ func start_action(action: StringName) -> void:
 			_start_vortex()
 		_:
 			current_action = &""
-	# A move that could not start has already ended; the black hole and the step have their own look.
+	# A move that could not start has already ended; the black hole and the walks have their own look.
 	if _aura != null and current_action == action and action != NecromancerBrain.REPOSITION \
-			and action != NecromancerBrain.TELEPORT:
+			and action != NecromancerBrain.CHASE and action != NecromancerBrain.TELEPORT:
 		_aura.begin(_cast_left)
 
 
@@ -832,6 +866,9 @@ func _tick_action(delta: float) -> void:
 	match current_action:
 		NecromancerBrain.REPOSITION:
 			_tick_reposition(delta)
+			return
+		NecromancerBrain.CHASE:
+			_tick_chase(delta)
 			return
 		NecromancerBrain.PHANTOM_COMBO, NecromancerBrain.PHANTOM_SLAM:
 			_tick_phantom(delta)
@@ -864,11 +901,13 @@ func _finish_action() -> void:
 	var d := _nd()
 	if d == null:
 		_think_timer = 0.0
-	elif stage >= 2:
+	elif stage >= 2 or is_ally:
 		_think_timer = lerpf(d.action_gap_min_phase2, d.action_gap_max_phase2, _ai_roll())
 	else:
 		_think_timer = lerpf(d.action_gap_min, d.action_gap_max, _ai_roll())
 	_wander_side = 1.0 if _ai_roll() < 0.5 else -1.0
+	if d != null:
+		_wander_range = lerpf(d.wander_range_min, d.wander_range_max, _ai_roll())
 
 
 ## Stops whatever runs: the move, its hit zones, phantoms, stars and meteors still on their way.
@@ -963,10 +1002,14 @@ func _cancel_cast() -> void:
 #endregion
 
 
-#region Reposition
+#region Reposition and chase
 var _walked: float = 0.0
 ## Side the boss circles to between moves: 1 or -1.
 var _wander_side: float = 1.0
+## Distance to the commander the boss drifts toward between moves.
+var _wander_range: float = 8.0
+## Metres off _wander_range at which the drift is at its strongest.
+const WANDER_EASE := 3.0
 
 
 ## A short step back into the keep band: at most reposition_max_distance, then the boss stops.
@@ -986,23 +1029,26 @@ func _tick_reposition(delta: float) -> void:
 		away = -_facing()
 	var goal := cmd.global_position + away.normalized() * (d.keep_range_min + d.keep_range_max) * 0.5
 	goal.y = global_position.y
-	var step_dir := goal - global_position
-	if nav != null and _has_navmesh():
-		nav.target_position = goal
-		var next := nav.get_next_path_position() - global_position
-		next.y = 0.0
-		if next.length_squared() > 0.0001:
-			step_dir = next
-	step_dir.y = 0.0
-	if step_dir.length_squared() < 0.0001:
+	var dir := _way_to(goal)
+	if dir == Vector3.ZERO:
 		_finish_action()
 		return
 	var speed := minf(_move_speed(), (d.reposition_max_distance - _walked) / maxf(0.0001, delta))
-	var dir := step_dir.normalized()
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 	_walked += speed * delta
 	# Walks backwards while it keeps facing the commander, so its casts never point away.
+	_face_commander(delta, d.ai_turn_rate_deg)
+
+
+## Walks after a commander that keeps away, until it is within chase_stop_range or time is up.
+func _tick_chase(delta: float) -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null or _action_time >= d.chase_max_time or _flat_distance(cmd.global_position) <= d.chase_stop_range:
+		_finish_action()
+		return
+	_walk_to(cmd.global_position, d.chase_speed_mult)
 	_face_commander(delta, d.ai_turn_rate_deg)
 
 
@@ -1054,13 +1100,13 @@ func _tick_spells(delta: float) -> void:
 
 ## The game's warning ring on the ground for duration seconds.
 func _warn_ring(pos: Vector3, radius: float, duration: float) -> void:
-	EventBus.telegraph_started.emit(TELEGRAPH_KIND, pos, radius, duration)
+	send_area_warning(TELEGRAPH_KIND, pos, radius, duration)
 	_remember_warning(pos, duration)
 
 
 ## The game's warning box (width > 0) or sector (arc_deg > 0) laid from origin along forward.
 func _warn_shape(origin: Vector3, forward: Vector3, reach: float, arc_deg: float, width: float, duration: float) -> void:
-	EventBus.melee_telegraph_started.emit(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
+	send_swing_warning(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
 	_remember_warning(origin, duration)
 
 
@@ -1189,7 +1235,7 @@ func _add_staff_beam(aim_time: float) -> void:
 		var cmd := _get_valid_commander()
 		return [cmd] if cmd != null else []
 	beam.on_hit = func(t: Node3D) -> void:
-		deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.staff_laser_damage), Enums.DamageType.MAGIC, self))
+		deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.staff_laser_damage), Enums.DamageType.MAGIC, self)))
 	beam.on_lock = func(origin: Vector3, forward: Vector3, reach: float, duration: float) -> void:
 		_warn_shape(origin, forward, reach, 0.0, d.staff_laser_width, duration)
 		_report_box(&"staff_laser", origin, forward, reach, d.staff_laser_width)
@@ -1228,8 +1274,8 @@ func _start_big_laser() -> void:
 			out.append(cmd)
 		return out
 	beam.on_hit = func(t: Node3D) -> void:
-		if t.is_in_group(&"commander"):
-			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.big_laser_commander_damage), Enums.DamageType.MAGIC, self))
+		if _is_hero(t):
+			deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.big_laser_commander_damage), Enums.DamageType.MAGIC, self)))
 			return
 		var hp_node := t.get(&"health") as HealthComponent
 		if hp_node == null or not t.has_method(&"take_damage"):
@@ -1307,14 +1353,13 @@ func _start_meteor() -> void:
 			sound_cue.emit(&"impact")
 			_report_ring(&"meteor", centre, radius)
 			_add_spell(NecroBurst.impact(radius, true), centre)
-			NecroFx.shake(0.22)
 			if fortress != null:
 				if is_instance_valid(fortress) and fortress.has_method(&"take_damage"):
 					fortress.take_damage(DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
 				return
 			var t := _get_valid_commander()
 			if t != null and Vector2(t.global_position.x - centre.x, t.global_position.z - centre.z).length() <= radius:
-				deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
+				deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self)))
 		_add_spell(meteor, portal)
 	_begin_cast(d.meteor_windup, CLIP_CAST, Callable(), interval * float(maxi(0, count - 1)) + 0.5)
 
@@ -1368,7 +1413,7 @@ func _tick_star_rain(delta: float) -> void:
 		star.setup(cmd, d, dir, speed * d.star_speed_mult, star_material)
 		star.on_hit = func(t: Node3D) -> void:
 			_add_spell(NecroBurst.pop(0.6 * scale.x), t.global_position + Vector3.UP)
-			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self))
+			deal_commander_damage(t, _from_afar(DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self)))
 		_add_spell(star, global_position + Vector3.UP * d.star_orb_height)
 		sound_cue.emit(&"star")
 
@@ -1471,7 +1516,7 @@ func _clamp_by_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3)
 
 ## True when the commander could walk to spot: a ray from it to the spot meets nothing that blocks
 ## the commander (its own collision mask), there is ground under the spot, and the spot is outside
-## every spawn zone (the commander never walks into one).
+## every spawn zone closed to the commander.
 func commander_can_reach(spot: Vector3) -> bool:
 	var cmd := _get_valid_commander()
 	if cmd == null:
@@ -1490,6 +1535,8 @@ func commander_can_reach(spot: Vector3) -> bool:
 	if space.intersect_ray(down).is_empty():
 		return false
 	for zone in get_tree().get_nodes_in_group(&"spawn_zone"):
+		if zone.get_meta(&"commander_may_enter", false):
+			continue
 		if zone is Area3D and WaveManager.is_in_zone(zone as Area3D, spot):
 			return false
 	return true
@@ -1552,7 +1599,6 @@ func _release_vortex() -> void:
 	sound_cue.emit(&"impact")
 	_report_ring(&"vortex", global_position, d.vortex_radius)
 	_add_spell(NecroBurst.collapse(d.vortex_radius), global_position)
-	NecroFx.shake(0.35)
 	if cmd == null or _flat_distance(cmd.global_position) > d.vortex_radius:
 		return
 	var travel := maxf(0.0, _flat_distance(cmd.global_position) - d.vortex_stop_distance)
@@ -1601,7 +1647,7 @@ func _tick_vortex(delta: float) -> bool:
 ## The summon rings show for the windup, then the units come out on them.
 func _start_summon() -> void:
 	var d := _nd()
-	var count := NecromancerRules.summon_count(summons_alive(), d)
+	var count := 0 if is_ally else NecromancerRules.summon_count(summons_alive(), d)
 	var ids := NecromancerRules.pick_summons(stage, count, d, _ai_roll)
 	if ids.is_empty():
 		_finish_action()
@@ -1795,7 +1841,6 @@ func _report_phantom_hit(hit: Dictionary, phantom: NecroPhantom) -> void:
 			sound_cue.emit(&"slam")
 			var reach := float(hit.radius)
 			_add_spell(NecroBurst.crown(reach), Vector3(_phantom_target.x, global_position.y, _phantom_target.z))
-			NecroFx.shake(0.3 if reach <= _nd().slam_small_radius else 0.55)
 			_report_ring(&"slam", _phantom_target, float(hit.radius))
 
 

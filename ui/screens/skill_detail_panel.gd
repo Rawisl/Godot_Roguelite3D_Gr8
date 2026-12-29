@@ -1,7 +1,7 @@
 class_name SkillDetailPanel
 extends Control
 ## The detail panel of one skill card, over the pool screen. Head: the icon, the name, the meta level
-## and the shard bar with the Upgrade button. Body: the description with the numbers of the card at its
+## and the shard bar with the Upgrade button above its count. Body: the description with the numbers of the card at its
 ## tier (damage as a share of the base damage, areas in metres, times in seconds), each with the number
 ## the next meta level gives, beside a clip of the skill when there is one. Closes on Esc or a click
 ## outside. Made of the wood of the pool screen, the iron of its corners in the colour of the tier. The upgrade itself is done by the screen that owns the save.
@@ -13,6 +13,8 @@ const BODY_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
 const HEAD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
 const DRAG_SCROLL := preload("res://ui/screens/drag_scroll.gd")
+## The one layout serves the phone too, this much larger.
+const PHONE_SCALE := 1.35
 const ROMAN: Array[String] = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 ## The rows shown, in this order: the keys of SkillData.values with a label (skill.stat.<key>).
 const DAMAGE_KEYS: Array[StringName] = [&"big_damage", &"damage", &"wave_damage", &"ring_damage", &"slash_damage", &"whirl_damage",
@@ -24,7 +26,9 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 		&"slow", &"push", &"burst_push", &"hit_interval", &"hits", &"cost_pct", &"soul_start", &"fuse", &"freeze", &"red_mult", &"perfect_mult", &"attack_speed"]
 
 @export var dim_color := Color(0.0, 0.0, 0.0, 0.7)
-@export var panel_size := Vector2(1036, 700)
+@export var panel_size := Vector2(1160, 820)
+## On a phone it takes nearly the whole height.
+@export var phone_size := Vector2(1640, 1020)
 @export var beam := 24.0
 @export var panel_margin := 46.0
 ## The rims of the head, the text and the clip.
@@ -39,10 +43,13 @@ const EFFECT_KEYS: Array[StringName] = [&"stun", &"duration", &"burn_duration", 
 @export var gain_color := Color(0.48, 0.83, 0.54, 1.0)
 @export var bar_color := Color(0.94, 0.64, 0.23, 1.0)
 @export var icon_size := 84.0
-@export var clip_size := Vector2(380, 380)
+@export var clip_size := Vector2(410, 410)
+## On a phone the clip is as wide as its picture is at that height, and the text has the rest.
+@export var phone_clip_size := Vector2(520, 520)
 
 var card_id: StringName
 var upgrade_button := Button.new()
+var close_button := Button.new()
 var bar := ProgressBar.new()
 
 var _panel: PanelContainer
@@ -53,6 +60,7 @@ var _level := Label.new()
 var _shards := Label.new()
 var _text := VBoxContainer.new()
 var _clip_holder := VBoxContainer.new()
+var _zoom := PHONE_SCALE if PhoneInput.enabled else 1.0
 
 
 func _ready() -> void:
@@ -67,7 +75,7 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = panel_size
+	_panel.custom_minimum_size = phone_size if PhoneInput.enabled else panel_size
 	_frame = ChestBoard.new()
 	_frame.beam = beam
 	_frame.bracket = beam * 2.6
@@ -98,14 +106,16 @@ func _ready() -> void:
 	_text.add_theme_constant_override(&"separation", 6)
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(_text)
-	_clip_holder.custom_minimum_size = clip_size
+	_clip_holder.custom_minimum_size = phone_clip_size if PhoneInput.enabled else clip_size
 	_clip_holder.size_flags_horizontal = Control.SIZE_SHRINK_END
 	body.add_child(_clip_holder)
-	upgrade_button.grab_focus.call_deferred()
+	stack.add_child(_build_close_button())
+	close_button.grab_focus.call_deferred()
 
 
 ## Shows the card of the account in meta (the "meta" save section); data is the skill of the card.
 func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> void:
+	var is_new_card := card_id != new_card_id
 	card_id = new_card_id
 	var config := SkillCollection.CONFIG
 	var tier := SkillCard.tier_of(card_id)
@@ -133,7 +143,9 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		upgrade_button.text = tr(&"collection.upgrade")
 		upgrade_button.disabled = not SkillCollection.can_level_up(meta, card_id)
 	_fill_text(data, tier, level, owned)
-	_fill_clip(data, tier)
+	# After an upgrade the clip plays on.
+	if is_new_card:
+		_fill_clip(data, tier)
 	CapsText.apply(_name)
 	CapsText.apply(upgrade_button)
 
@@ -172,7 +184,8 @@ func _box_style(wooden := false) -> ChestTile:
 	return style
 
 
-## Icon, name, the small level line, the shard bar with its count above its right end, and the button.
+## Icon, name and the small level line with the button beside them, then the shard bar with its count above its
+## right end, right under the button.
 func _build_head() -> Control:
 	var head := PanelContainer.new()
 	head.add_theme_stylebox_override(&"panel", _box_style(true))
@@ -183,7 +196,7 @@ func _build_head() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
 	margin.add_child(row)
-	_icon.custom_minimum_size = Vector2(icon_size, icon_size)
+	_icon.custom_minimum_size = Vector2(icon_size, icon_size) * _zoom
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(_icon)
@@ -192,21 +205,27 @@ func _build_head() -> Control:
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.add_theme_constant_override(&"separation", 2)
 	row.add_child(mid)
-	_name.add_theme_font_size_override(&"font_size", 32)
+	_name.add_theme_font_size_override(&"font_size", _px(32))
 	_name.add_theme_color_override(&"font_color", text_color)
-	mid.add_child(_name)
+	var top := HBoxContainer.new()
+	mid.add_child(top)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override(&"separation", 2)
+	top.add_child(words)
+	words.add_child(_name)
 	_level.add_theme_font_override(&"font", BODY_FONT)
-	_level.add_theme_font_size_override(&"font_size", 17)
+	_level.add_theme_font_size_override(&"font_size", _px(17))
 	_level.add_theme_color_override(&"font_color", dim_text_color)
 	_level.add_to_group(CapsText.KEEP_CASE)
-	mid.add_child(_level)
+	words.add_child(_level)
 	_shards.add_theme_font_override(&"font", HEAD_FONT)
-	_shards.add_theme_font_size_override(&"font_size", 17)
+	_shards.add_theme_font_size_override(&"font_size", _px(17))
 	_shards.add_theme_color_override(&"font_color", bar_color)
 	_shards.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mid.add_child(_shards)
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 14)
+	bar.custom_minimum_size = Vector2(0, 14) * _zoom
 	bar.theme_type_variation = &"ChestBar"
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = bar_color
@@ -214,12 +233,28 @@ func _build_head() -> Control:
 	bar.add_theme_stylebox_override(&"fill", fill)
 	mid.add_child(bar)
 	upgrade_button.theme_type_variation = &"ChestOpenSilver"
-	upgrade_button.add_theme_font_size_override(&"font_size", 24)
-	upgrade_button.custom_minimum_size = Vector2(200, 60)
+	upgrade_button.add_theme_font_size_override(&"font_size", _px(24))
+	upgrade_button.custom_minimum_size = Vector2(200, 60) * _zoom
 	upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit(card_id))
-	row.add_child(upgrade_button)
+	top.add_child(upgrade_button)
 	return head
+
+
+## In the bottom left corner, where the screens have their Back button.
+func _build_close_button() -> Button:
+	close_button.text = tr(&"dialog.close")
+	close_button.theme_type_variation = &"ChestPlainSilver"
+	close_button.add_theme_font_size_override(&"font_size", _px(24))
+	close_button.custom_minimum_size = Vector2(190, 60) * _zoom
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	close_button.pressed.connect(close)
+	CapsText.apply(close_button)
+	return close_button
+
+
+func _px(size: float) -> int:
+	return roundi(size * _zoom)
 
 
 func _fill_text(data: SkillData, tier: int, level: int, owned: bool) -> void:
@@ -282,7 +317,7 @@ func _add_tags(data: SkillData, tier: int) -> void:
 		var label := Label.new()
 		label.text = tag
 		label.add_theme_font_override(&"font", HEAD_FONT)
-		label.add_theme_font_size_override(&"font_size", 15)
+		label.add_theme_font_size_override(&"font_size", _px(15))
 		label.add_theme_color_override(&"font_color", dim_text_color)
 		label.add_to_group(CapsText.KEEP_CASE)
 		chip.add_child(label)
@@ -300,8 +335,8 @@ func _add_rich(text: String, colour: Color, size: int) -> void:
 	rich.scroll_active = false
 	rich.add_theme_font_override(&"normal_font", BODY_FONT)
 	rich.add_theme_font_override(&"bold_font", HEAD_FONT)
-	rich.add_theme_font_size_override(&"normal_font_size", size)
-	rich.add_theme_font_size_override(&"bold_font_size", size)
+	rich.add_theme_font_size_override(&"normal_font_size", _px(size))
+	rich.add_theme_font_size_override(&"bold_font_size", _px(size))
 	rich.add_theme_color_override(&"default_color", colour)
 	rich.text = UiFormat.marked(text, highlight_color)
 	rich.add_to_group(CapsText.KEEP_CASE)
@@ -328,7 +363,7 @@ func _add_group(title_key: StringName, keys: Array[StringName], data: SkillData,
 	var title := Label.new()
 	title.text = tr(title_key)
 	title.add_theme_font_override(&"font", HEAD_FONT)
-	title.add_theme_font_size_override(&"font_size", 19)
+	title.add_theme_font_size_override(&"font_size", _px(19))
 	title.add_theme_color_override(&"font_color", TierRing.color(tier))
 	title.add_to_group(CapsText.KEEP_CASE)
 	_text.add_child(title)
@@ -338,7 +373,7 @@ func _add_group(title_key: StringName, keys: Array[StringName], data: SkillData,
 		rich.fit_content = true
 		rich.scroll_active = false
 		rich.add_theme_font_override(&"normal_font", BODY_FONT)
-		rich.add_theme_font_size_override(&"normal_font_size", 18)
+		rich.add_theme_font_size_override(&"normal_font_size", _px(18))
 		rich.add_theme_color_override(&"default_color", text_color)
 		rich.text = row
 		rich.add_to_group(CapsText.KEEP_CASE)
@@ -368,7 +403,7 @@ func _fill_clip(data: SkillData, tier: int) -> void:
 	var clip := "%s_%s" % [data.id, "high" if not data.single_tier and tier > low else "low"]
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override(&"panel", _box_style())
-	frame.custom_minimum_size = clip_size
+	frame.custom_minimum_size = _clip_holder.custom_minimum_size
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_clip_holder.add_child(frame)
 	if CLIP.has_clip(clip):

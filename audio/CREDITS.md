@@ -42,8 +42,8 @@ a little under -12 rather than distort).
 | `impactWood_light_001.wav` | Impact Sounds (enemy hit) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/impact-sounds](https://kenney.nl/assets/impact-sounds) |
 | `maximize_006.wav` | Interface Sounds (heal start) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
 | `minimize_006.wav` | Interface Sounds (heal station drained) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
-| `level_up.wav` | Interface Sounds, `confirmation_002` (level up) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
-| `reward_cards.wav` | Interface Sounds, `glass_004` (reward cards) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
+| `level_up.wav`, `skill_cards.wav` | Soft mallet chimes for a level up and the skill cards on the table, synthesized with `tools/audio/soft_chimes.py`; quieter than the other effects on purpose | Team | - | - |
+| `reward_cards.wav` | Interface Sounds, `glass_004` (not played by itself; glass for `tools/audio/make_break_sfx.py`) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
 | `tower_destroyed.wav` | Sci-Fi Sounds, `explosionCrunch_000` (tower destroyed) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/sci-fi-sounds](https://kenney.nl/assets/sci-fi-sounds) |
 | `fortress_heavy_hit.wav` | Sci-Fi Sounds, `lowFrequency_explosion_001` (Fortress heavy hit) | Kenney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [kenney.nl/assets/sci-fi-sounds](https://kenney.nl/assets/sci-fi-sounds) |
 | `118649__pyzaist__bump.wav` | Bump (low HP heartbeat) | pyzaist | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/118649](https://freesound.org/s/118649/) |
@@ -86,6 +86,14 @@ swoosh-1 (lesaucisson), Fear Riser (NickSamples) and Flying Saucer fly-by (CCW35
 team's own: `table_collapse`, `bulwark/`, `centipede/`, `combat/`, `defeat/wall_crumble` and the
 `skills/` mixes (ground pound, mirror crack, torrent drip, moon beat, eclipse).
 
+## Inferno boss phase changes (also `audio/sfx/boss_break/`)
+
+Made by the team with `tools/audio/make_inferno_break_sfx.py`: sounds already in the project, slowed,
+reversed, filtered, stacked and given a room (the echo is filtered noise). CC0: the Monster Cry
+(algoto, 565954), `spray.mp3` (BernzSed, 53413), Kenney's `impactPunch_heavy_001` and
+`fortress_heavy_hit`, and the skill effects of `skills/License.txt`. The rest are the team's own, from
+`inferno/`, `black_dragon/`, `enemy/`, `bulwark/`, `centipede/`, `combat/`, `defeat/` and `table_collapse`.
+
 ## Combat and building (`audio/sfx/combat/`)
 
 Made by the team with `tools/audio/make_combat_sfx.py`: synthesized in Python (numpy). Its arrow takes
@@ -93,6 +101,34 @@ replace the slingshot fly-by as the tower arrow shot. `swing.wav` and `swing_fin
 layer under `skills/sword.ogg` and `skills/sword_long.ogg` (Merrick079, CC0, `skills/License.txt`);
 `commander_hit_*.wav` put one under Kenney's `impactPunch_heavy_001.wav` (CC0, listed above). The
 rest has no licence to credit.
+
+The boss swords have their own: `fire_*.wav`, `frost_*.wav` (ice), `thunder_*.wav` (lightning),
+`twin_*.wav` (the twin blades and their tornadoes) and `demon_*.wav` (Ma Kiếm). Made by the team with
+`tools/audio/make_sword_sfx.gd`: noise and sine waves, laid over sounds already in the project. The
+team's own: `swing.wav` and `skills/chain_zap_*`. CC0: Fire_Crackle_1 (KieranKeegan), Sword sound 1
+(Merrick079) and sfx_thunder blast (bajko) from `skills/License.txt`, the Monster Cry (algoto, 565954) and Kenney's `fortress_heavy_hit.wav`.
+
+The ice, the burning fire and the current of the lightning sword come from recordings, all
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The recordings themselves are not in the project;
+the tool reads them from a folder:
+
+| Title | Author | Used for | Source |
+|---|---|---|---|
+| Ice breaking/shattering | IgnasD | `frost_*` | [opengameart.org](https://opengameart.org/content/ice-breakingshattering) |
+| Ice cracking | timbreknight | `frost_*` | [freesound.org/s/342546](https://freesound.org/s/342546/) |
+| Break something (ice/glass/...) | Aurelon | `frost_*` | [freesound.org/s/422633](https://freesound.org/s/422633/) |
+| Ice break | humanoide9000 | `frost_*` | [freesound.org/s/329744](https://freesound.org/s/329744/) |
+| ice grinding cracking freezing designed.wav | kyles | `frost_*` | [freesound.org/s/452645](https://freesound.org/s/452645/) |
+| campfire in the open field 3 | Selector | `fire_wave`, `fire_burn` | [freesound.org/s/410736](https://freesound.org/s/410736/) |
+| Fire - Chimney / Stove | Vrymaa | `fire_wave`, `fire_burn` | [freesound.org/s/770108](https://freesound.org/s/770108/) |
+| Jacobs Ladder Climbing Arc | Qvantor | `thunder_swing_*` | [freesound.org/s/881280](https://freesound.org/s/881280/) |
+| Welding_Electric Sparks.wav | weaveofkev | `thunder_swing_*` | [freesound.org/s/396240](https://freesound.org/s/396240/) |
+
+`fire_hit_1..3.wav` (the fire sword touching an enemy) and
+`hero_kill_1..3.wav` (an enemy struck down by the commander) are made by the team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
+`parry_clash_1..2.wav` (two blades meeting, for the parry of the Riposte card) are made by the team with
+`tools/audio/make_parry_sfx.py`: synthesized in Python (numpy, scipy), no recordings and no licence needed.
 
 ## Skills of the arena's enemies (`audio/sfx/enemy/`)
 
@@ -109,6 +145,21 @@ and `centipede/death.wav` start from the Monster Cry (algoto, CC0) listed above,
 and `combat/boss_enraged.wav`, the last starting from the same Monster Cry. `make_combat_sfx.py` also
 writes `combat/enemy_hit_*`, `enemy_swing_*`, `enemy_bow_*` and `enemy_siege_*`.
 
+## Inferno monsters (`audio/sfx/inferno/`)
+
+Made by the team with `tools/audio/make_inferno_sfx.py`: each monster's blow, its skills, its steps
+and how it dies. Low blows, dull noise and wing hum are synthesized in Python (numpy); the rest is cut,
+pitched and layered from recordings listed on this page: the Monster Cry (565954, Algoto, CC0) for
+every throat, the skill effects `ground_pound_*`, `firebomb`, `sword_long` and `whirlwind`
+(`skills/License.txt`, CC0), Kenney's impact and sci-fi sounds (CC0), and the Necromancer mixes
+`charge`, `phantom` and `poison` below (CC0).
+
+## Siege engines (`audio/sfx/siege/`)
+
+Made by the team with `tools/audio/make_siege_sfx.py`: the inferno's stone thrower and siege wagons.
+Synthesized blows and ratchets under Kenney's impact and sci-fi sounds and the `ground_pound_*` and
+`firebomb` skill effects, all CC0 (listed on this page and in `skills/License.txt`).
+
 ## Shadow Dragon (`audio/sfx/shadow_dragon/`)
 
 Made by the team with `tools/audio/make_shadow_dragon_sfx.py`: synthesized in Python (numpy). `roar_short.wav`
@@ -123,8 +174,8 @@ partials and a noise reverb. The roars and the whelps' cries (`call_roar`, `clut
 ## Demon Lord (`audio/sfx/demon_lord/`)
 
 Made by the team with `tools/audio/make_demon_lord_sfx.py`: synthesized in Python (numpy) from struck-metal partials,
-filtered noise and a noise reverb. The roars (`dragon_cast`, `dragon_pass`, `dragon_end`, `gate_spawn`, `armour_burst`,
-`wings_out`, `ruin_start`, `ruin_last`, `fall`) layer the CC0 monster cry listed above (565954, Algoto), pitched down.
+filtered noise and a noise reverb. The roars (`armour_burst`, `plate_off`, `wings_out`, `ruin_start`, `ruin_last`,
+`maw_throws`, `fall`) layer the CC0 monster cry listed above (565954, Algoto), pitched down.
 
 ## The fall of the fortress (`audio/sfx/defeat/`)
 

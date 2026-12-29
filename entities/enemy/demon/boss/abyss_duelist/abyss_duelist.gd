@@ -13,7 +13,7 @@ const TRAP := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_tra
 const RING := preload("res://entities/enemy/demon/boss/abyss_duelist/duel_ring.tscn")
 const CAST_BAR := preload("res://entities/enemy/demon/demon_cast_bar.tscn")
 ## Metres above its feet the channel bar hangs, and how much bigger than a demon's it is.
-const BAR_HEIGHT := 6.0
+const BAR_HEIGHT := 7.1
 const BAR_SCALE := 1.7
 const ParryRipple := preload("res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd")
 const STEEL_GLOW := preload("res://art/materials/abyss_aura_blade.tres")
@@ -27,14 +27,14 @@ const BLADES: Dictionary[String, Array] = {
 	"SecondSword": [Vector3(-0.02, -0.16, 0.27), Vector3(-0.52, -1.28, 2.35)],
 }
 ## Metres over the ground its trails are drawn.
-const SWEEP_HEIGHT := 1.4
+const SWEEP_HEIGHT := 1.6
 ## Metres over a planted sword its thread starts, and how thick the threads are as the channel starts and ends.
 const POMMEL := 2.2
 const THREAD_THIN := 0.16
 const THREAD_THICK := 0.5
 ## Metres over its feet the middle of its body is, where the light of the planted swords runs, and that place in the
 ## space of the body.
-const HEART := 3.0
+const HEART := 3.6
 const BREAST := Vector3(0.0, 0.75, 0.3)
 ## Cuts of the hand that holds the second sword.
 const LEFT_HAND: Array[StringName] = [&"left_cut", &"cross_left"]
@@ -207,7 +207,7 @@ func _hand_pose(index: int) -> StringName:
 	return &"rise_cut" if index % 4 == 1 else &"back_cut"
 
 
-func _step_after(target: Node3D) -> Vector3:
+func _step_after(target: Variant) -> Vector3:
 	if not is_instance_valid(target):
 		return global_position
 	var way := _way_to(target)
@@ -881,6 +881,11 @@ func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bo
 		fire.charge(seconds, strength, runs_up)
 
 
+## The same for a staged scene: the fire runs up the blade.
+func show_blade_fire(part_name: String, seconds: float, strength: float) -> void:
+	_glow_blade(part_name, seconds, strength, true)
+
+
 func _trail_sword(on: bool) -> void:
 	var fire := _fire_of("Weapon")
 	if fire != null:
@@ -936,7 +941,7 @@ func _model() -> AbyssDuelistModel:
 func _start_armor_break_transition() -> void:
 	var breaks := not phase_broken
 	super()
-	if not breaks:
+	if not breaks or is_burst_due():
 		return
 	_model().stagger(_transition_timer)
 	feel(&"armour")
@@ -968,7 +973,7 @@ func _on_stage(new_stage: int) -> void:
 ## What comes when is told by DuelistFall, which also frees it.
 func _play_death_anim() -> void:
 	var model := _model()
-	if model == null or not is_inside_tree():
+	if is_ally or model == null or not is_inside_tree():
 		super()
 		return
 	_drop_charges()

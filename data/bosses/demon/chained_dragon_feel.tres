@@ -112,5 +112,6 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"stake_broken": SubResource("Cue_middling_none_on_ground"),
 &"strap_gives": SubResource("Cue_light")
 })
+shaking = Array[StringName]([&"dive", &"rush", &"death_irons", &"death_knees", &"death_body", &"death_head", &"death_ball"])
 near = 16.0
 ground_stop_reach = 16.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="KillFeelConfig" format=3]
+
+[ext_resource type="Script" path="res://common/kill_feel_config.gd" id="1_kill"]
+
+[resource]
+script = ExtResource("1_kill")
+per_sword_push = 1.9
+skill = 2.6
+heavy_skill = 3.8
+weapon_effect = 1.6
+shot = 0.8
+blast = 1.9
+heavy_share = 0.45
+scatter = 0.18
+time = 0.46
+hop_share = 0.3
+hop_most = 1.1

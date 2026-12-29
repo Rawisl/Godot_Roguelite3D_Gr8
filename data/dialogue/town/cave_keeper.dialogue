@@ -1,0 +1,88 @@
+~ hello_1
+Cô chủ quán: Chỉ huy! Ngạc nhiên chưa? Tôi gói cả sạp xuống theo thang máy.
+Cô chủ quán: Lính ở đâu thì người bán ở đó. Ai cũng cần thứ gì nóng.
+- Dưới này nguy hiểm.
+	Cô chủ quán: Ở trên thì ai pha trà cho ngài? Thôi, ngồi đi.
+	=> END
+- Cô liều thật.
+	Cô chủ quán: Liều vừa thôi. Tôi có hỏi giá thuê chỗ, không ai đòi.
+	=> END
+
+~ chat_1
+Cô chủ quán: Quầy là hai thùng gỗ, mái là tấm buồm vá. Vậy mà ngày nào cũng đông.
+=> END
+
+~ chat_2
+Cô chủ quán: Trà xuống dưới này nguội nhanh gấp đôi. Tôi tính bán một nửa chén cho đúng giá.
+- Đừng ép lính quá.
+	Cô chủ quán: Đùa thôi. Lính gác tôi rót đầy, khỏi ghi sổ.
+	=> END
+- Cô còn nhiều trà không?
+	Cô chủ quán: Đủ cho một trận dài. Trận dài hơn thì ngài lo mà thắng sớm.
+	=> END
+
+~ chat_3
+Cô chủ quán: Chú Cuốc đổi cho tôi một cục đá sáng lấy hai bát canh. Tôi lời hay lỗ đây?
+- Lỗ rồi.
+	Cô chủ quán: Ừ, mà nó soi được sổ nợ. Cũng đáng.
+	=> END
+- Giữ cẩn thận đấy.
+	Cô chủ quán: Tôi để dưới đáy thùng, đè bằng cái nồi.
+	=> END
+
+~ chat_4
+Cô chủ quán: Đội Hãn đứng ngay quầy mà bảo không khát. Đứng một khắc rồi. Tôi rót thì ông ấy uống.
+=> END
+
+~ chat_5
+Cô chủ quán: Tổ tiên mình phong thứ gì đó dưới này, ngài biết rồi chứ? Tôi mong các cụ khoá kỹ hơn cái rương của tôi.
+=> END
+
+~ chat_6
+Cô chủ quán: Tên với giáo nhờ thang máy đưa xuống đều đều. Đường thì chậm. Cái nào quan trọng hơn là tuỳ người hỏi.
+=> END
+
+~ chat_7
+Cô chủ quán: Lạnh quá thì tai tôi cụp hết xuống. Ngài đừng cười, tai ngài cũng đang cụp kìa.
+- Đâu có.
+	Cô chủ quán: Có. Cụp bên trái.
+	=> END
+- Uống trà cho dựng lên.
+	Cô chủ quán: Đó, biết nói chuyện buôn bán rồi đó.
+	=> END
+
+~ chat_8
+Cô chủ quán: Lính xuống đây ít nói hẳn. Tôi phải kể chuyện gấp đôi cho đỡ vắng.
+=> END
+
+~ war_1
+Cô chủ quán: Đi đi! Nồi tôi giữ, cổng ngài giữ.
+=> END
+
+~ war_2
+Cô chủ quán: Đánh xong về có canh. Đánh chưa xong đừng về.
+=> END
+
+~ low_1
+Cô chủ quán: Tôi gói đồ rồi... mà gói xong mới nhớ là không có chỗ nào để chạy.
+=> END
+
+~ boss_1
+Cô chủ quán: Con to nhất ngã rồi hả? Hôm nay trà miễn phí. Đúng một vòng thôi.
+=> END
+
+~ revived_1
+Cô chủ quán: Lần sau đừng nằm ra trước mặt người ta kiểu đó. Tôi làm đổ cả ấm.
+=> END
+
+~ rare_1
+Cô chủ quán: Ngài nghe tiếng đó không? Ai đó đang hát dưới vực. Điệu này bà tôi ru tôi ngủ.
+=> END
+
+~ busy_1
+Cô chủ quán: Nước đang sôi, lát nhé.
+=> END
+
+~ busy_2
+Cô chủ quán: Tôi đang kiểm thùng, mất một trái táo.
+=> END

@@ -1,0 +1,107 @@
+~ hello_1
+Cụ Sao: A, người có đôi tai. Lão đọc về dòng dõi của ngài nhiều hơn ngài tưởng đấy.
+Cụ Sao: Lão tên Sao. Giữ sách, và giữ những chuyện người ta muốn quên.
+- Cụ biết gì về tổ tiên tôi?
+	Cụ Sao: Rằng họ từng đóng một cánh cửa. Đóng bằng gì thì trang đó bị xé mất rồi.
+	=> END
+- Chuyện quên được thì nên quên.
+	Cụ Sao: Chuyện bị quên thường quay lại gõ cửa, chỉ huy ạ.
+	=> END
+
+~ chat_1
+Cụ Sao: Người trong thành bao đời chỉ nghe chuông lúc mở chợ và lúc chiều buông.
+Cụ Sao: Nên khi nó kêu giữa đêm, nửa thành tưởng người kéo chuông say rượu.
+=> END
+
+~ chat_2
+Cụ Sao: Ngài có để ý không, quân chết kia kéo đến từng đợt, như nghe ai gọi.
+- Ai gọi chúng?
+	Cụ Sao: Câu hỏi hay. Lão đang lật sách tìm, và lão sợ mình sẽ tìm ra.
+	=> END
+- Tôi chỉ cần biết cách hạ.
+	Cụ Sao: Hạ chúng thì ngài giỏi hơn lão. Chặn kẻ gọi chúng thì cần cả hai.
+	=> END
+
+~ chat_3
+Cụ Sao: Sách xưa nói trong lòng núi phía đông có hang băng, khắc đầy phù điêu.
+Cụ Sao: Kẻ khắc chúng có đôi tai giống hệt ngài.
+=> END
+
+~ chat_4
+Cụ Sao: Con bé Nấm hỏi lão sao trời sáng rồi tối.
+Cụ Sao: Lão giảng nửa canh giờ. Nó ngủ từ câu thứ hai.
+- Cụ giảng ngắn thôi.
+	Cụ Sao: Ngắn thì nó hỏi thêm câu nữa. Lão tính cả rồi.
+	=> END
+- Tôi cũng muốn nghe.
+	Cụ Sao: Ngồi xuống đây... à mà ngài còn thành phải giữ. Để hôm khác.
+	=> END
+
+~ chat_5
+Cụ Sao: Kẻ mặc giáp ấy, đòn đúng thứ nó kỵ thì nó chịu được. Đòn khác loại lại phá giáp nhanh.
+Cụ Sao: Đời cũng vậy. Cái gì người ta phòng kỹ quá thì đừng đập vào đó.
+=> END
+
+~ war_1
+Cụ Sao: Lúc này không phải giờ đọc sách. Đi đi, chuyện để sau vẫn còn nguyên.
+=> END
+
+~ war_2
+Cụ Sao: Lão nghe tiếng chúng rồi. Đợt này nhiều hơn đợt trước, phải không?
+=> END
+
+~ low_1
+Cụ Sao: Sách chép ba thành từng đứng trên mảnh đất này. Cả ba đều nói tường mình không thể đổ.
+Cụ Sao: Lão mong thành thứ tư biết khiêm tốn hơn và đi vá tường.
+=> END
+
+~ boss_1
+Cụ Sao: Một kẻ cầm đầu vừa ngã. Lão nghe cả dòng quân của nó khựng lại.
+- Vậy là xong chưa?
+	Cụ Sao: Kẻ cầm đầu cũng có kẻ cầm đầu, chỉ huy ạ.
+	=> END
+- Một tên bớt đi là một tên.
+	Cụ Sao: Đúng. Lão nghĩ nhiều quá, ngài nghĩ vừa đủ.
+	=> END
+
+~ revived_1
+Cụ Sao: Ngài ngã rồi lại đứng. Lạ thật, quân ngoài kia cũng thế.
+Cụ Sao: Khác nhau ở chỗ ngài còn nhớ mình đứng dậy vì ai. Đừng đánh mất chỗ khác ấy.
+=> END
+
+~ rare_1
+Cụ Sao: Lão tìm được một dòng ở mép trang cháy.
+Cụ Sao: "Khi viên đá cuối cùng vỡ tan..." Phần sau lão không đọc nổi.
+Cụ Sao: Nếu ngài thấy nó khắc ở đâu đó, đọc hết rồi hẵng làm gì.
+=> END
+
+~ chat_6
+Cụ Sao: Ngài nghĩ vì sao chuông trong thành chỉ có một hồi báo động?
+- Vì một hồi là đủ.
+	Cụ Sao: Sách cũ chép có hai. Hồi thứ hai là gì thì không ai còn dạy người kéo chuông.
+	=> END
+- Vì người ta lười kéo.
+	Cụ Sao: Cũng có lý. Lão hay tìm lý do sâu xa rồi bỏ sót lý do ấy.
+	=> END
+
+~ chat_7
+Cụ Sao: Lão chép lại tên những người đã ngã, mỗi người một dòng, kèm một chuyện vui về họ.
+Cụ Sao: Chuyện buồn thì ai cũng nhớ rồi.
+=> END
+
+~ chat_8
+Cụ Sao: Đôi tai của ngài dựng lên trước khi chuông kêu chừng [[ba|năm|bảy]] nhịp thở. Lão đếm mấy lần rồi.
+Cụ Sao: Ngài nghe được thứ tụi lão không nghe. Đừng gạt nó đi.
+=> END
+
+~ busy_1
+Cụ Sao: Lão đang đọc dở một trang. Mất dấu là đọc lại từ đầu.
+=> END
+
+~ busy_2
+Cụ Sao: Người già nói nhiều chóng khát. Hẹn ngài lúc khác.
+=> END
+
+~ busy_3
+Cụ Sao: Đợi lão nghĩ đã. Nghĩ của lão đi chậm lắm.
+=> END

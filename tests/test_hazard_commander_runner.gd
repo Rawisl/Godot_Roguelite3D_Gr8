@@ -277,16 +277,16 @@ func test_uncapped_room_damage() -> void:
 	boss.health.hp = 2100
 	_commander._apply_weapon(&"frost")
 	assert_true(boss.take_damage(DamageInfo.true_damage(500, _commander)) == 500, "Boss damage remains uncapped in the room")
-	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8), "Frost slows the armored boss")
+	assert_true(is_equal_approx(boss.get_slow_factor(), 1.0), "and Frost does not slow the boss")
 	_leave()
 	boss.free()
 
 
 func test_damage_sources() -> void:
 	var enemy := _enemy()
-	enemy.health.restore_state(10000.0, 10000, 0.0)
-	_commander.stat_block.set_add(&"sword_damage", &"room_damage_test", 1000.0)
-	_commander.stat_block.set_mul(&"skill_damage", &"room_damage_test", 100.0)
+	enemy.health.restore_state(1000000.0, 1000000, 0.0)
+	# The Attack raises the sword, the skills and the weapon effects alike.
+	_commander.stat_block.set_add(&"attack", &"room_damage_test", 1000.0)
 	_enter()
 	_commander.aim_dir = Vector3.RIGHT
 	await get_tree().physics_frame
@@ -311,10 +311,12 @@ func test_damage_sources() -> void:
 	if zone != null:
 		zone.set_physics_process(false)
 		_commander._apply_weapon(&"frost")
+		# The swing above has slowed it.
+		enemy._slows.clear()
 		before = enemy.health.hp
 		zone.tick(1.0)
 		assert_true(before - enemy.health.hp > 50, "Firebomb tick applies full damage in the room")
-		assert_true(is_equal_approx(enemy.get_slow_factor(), 0.8), "Firebomb ticks proc Frost")
+		assert_true(is_equal_approx(enemy.get_slow_factor(), 1.0), "Firebomb ticks do not carry the Frost of the sword")
 		zone.free()
 	before = enemy.health.hp
 	_commander._apply_weapon(&"burn")
@@ -323,7 +325,7 @@ func test_damage_sources() -> void:
 	assert_true(before - enemy.health.hp > 51 and enemy.burn_damage_type == Enums.DamageType.PHYSICAL,
 		"Burn inherits the triggering type and applies full damage")
 	_commander._apply_weapon(&"chain_lightning")
-	_run_state.chain_cd = 0.0
+	_commander._chain_spent = false
 	var second := _enemy()
 	second.position = Vector3(2.2, 0.0, 0.5)
 	var third := _enemy()
@@ -338,15 +340,13 @@ func test_damage_sources() -> void:
 	outsider.position = Vector3(1.3, 0.0, 0.0)
 	before = enemy.health.hp
 	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
-	assert_true(before - enemy.health.hp > 51 and _run_state.chain_cd > 0.0, "The first Chain Lightning bolt and its triggering hit deal damage")
+	assert_true(before - enemy.health.hp > 51, "The first Chain Lightning bolt and its triggering hit deal damage")
 	assert_true(second.health.hp < 450 and third.health.hp < 450 and fourth.health.hp == 500, "Chain visits three distinct targets with deterministic ties")
 	assert_true(outsider.health.hp == 500, "chain cannot jump across the room boundary")
 	outsider.free()
 	before = second.health.hp
 	second.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
-	assert_true(before - second.health.hp == 1, "chain shares its cooldown across targets and does not recurse")
-	_commander._update_cooldowns_and_timers(1.0)
-	assert_true(is_equal_approx(_run_state.chain_cd, 4.0), "chain cooldown advances in game time")
+	assert_true(before - second.health.hp == 1, "a swing opens one chain, whatever else it hits, and it does not recurse")
 	second.free()
 	third.free()
 	fourth.free()
@@ -371,13 +371,8 @@ func test_weapon_effects_outside_hazard() -> void:
 	var boss := _enemy(true) as Bulwark
 	_commander._apply_weapon(&"frost")
 	boss.take_damage(slash)
-	boss._tick_status(2.0)
-	boss.take_damage(slash)
-	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8) and is_equal_approx(boss.slow_timer, 3.0),
-		"an armored boss receives and refreshes Frost from SLASH hits")
-	boss._tick_status(3.0)
 	boss.take_damage(DamageInfo.new(20, Enums.DamageType.MAGIC, _commander))
-	assert_true(boss.slow_timer > 0.0, "a resisted hit still starts Frost: no immunity")
+	assert_true(is_equal_approx(boss.get_slow_factor(), 1.0) and boss.slow_timer == 0.0, "Frost never slows a boss")
 	boss.free()
 
 	_commander._apply_weapon(&"burn")
@@ -390,9 +385,9 @@ func test_weapon_effects_outside_hazard() -> void:
 	var starting_hp := burning.health.hp
 	# Level 30 sword damage: the base 20 grown by damage_growth_per_level each level.
 	var base: float = 20.0 * _level_30_scale()
-	assert_true(is_equal_approx(burning.burn_per_tick * 5.0, base * 0.5)
+	assert_true(is_equal_approx(burning.burn_per_tick, base * 0.5)
 		and is_equal_approx(burning.burn_dealt_mult, _commander.get_sword_dealt_mult()),
-		"Burn spreads half the level-scaled sword damage over five ticks")
+		"Each tick of Burn is half the level-scaled sword damage")
 	# Each tick adds raw x dealt to the carried fraction and removes the whole part, so the
 	# expected HP loss is the same floor-and-carry sum, compared exactly.
 	var expected_loss := 0
@@ -403,7 +398,7 @@ func test_weapon_effects_outside_hazard() -> void:
 		remainder = float(tick[1])
 	burning._tick_status(5.0)
 	assert_true(starting_hp - burning.health.hp == expected_loss,
-		"Burn deals half the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
+		"Burn deals two and a half times the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
 		return info.damage_type == Enums.DamageType.PHYSICAL and info.hit_by_commander) and burning.burn_timer == 0.0,
 		"Burn preserves the triggering type and credit without refreshing itself")
@@ -425,25 +420,16 @@ func test_weapon_effects_outside_hazard() -> void:
 		target.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
 			if info.is_weapon_effect:
 				chain_hits.append(target))
-	_run_state.chain_cd = 0.0
+	_commander._chain_spent = false
 	WhirlwindSkill.cast(_commander, preload("res://data/skills/whirlwind.tres"), 1)
-	assert_true(chain_hits == [nearer, farther], "Whirlwind starts the chain at the nearer enemy regardless of tree order")
-	chain_hits.clear()
-	_run_state.chain_cd = 0.0
 	SwordWaveSkill.cast(_commander, preload("res://data/skills/sword_wave.tres"), 1, 1.0, Vector3.RIGHT)
 	_fly_waves(_commander)
-	assert_true(chain_hits == [nearer, farther], "Sword Wave starts the chain at the nearer enemy")
-	chain_hits.clear()
-	_run_state.chain_cd = 0.0
 	var zone := FirebombZone.new()
 	zone.setup(_commander, preload("res://data/skills/firebomb.tres"), 1, 1.0)
 	add_child(zone)
 	zone.position = farther.position
 	zone.tick(1.0)
-	assert_true(chain_hits == [nearer, farther], "Firebomb ranks chain targets from the caster")
-	chain_hits.clear()
-	zone.tick(1.0)
-	assert_true(chain_hits.is_empty(), "another Firebomb tick cannot start a chain during cooldown")
+	assert_true(chain_hits.is_empty() and farther.health.hp < 500 and nearer.health.hp < 500, "Whirlwind, Sword Wave and Firebomb hit and open no chain")
 	zone.free()
 	for target in targets:
 		target.free()
@@ -453,7 +439,7 @@ func test_weapon_effects_outside_hazard() -> void:
 		var target := _enemy()
 		target.position = Vector3(index * 1.5, 0.0, 0.0)
 		line.append(target)
-	_run_state.chain_cd = 0.0
+	_commander._chain_spent = false
 	line[0].take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	var bolt := maxi(1, roundi(base * 0.2 * _commander.get_sword_dealt_mult()))
 	assert_true(line[0].health.hp == 499 - bolt and line[1].health.hp == 500 - bolt
@@ -470,9 +456,9 @@ func _level_30_scale() -> float:
 	return 1.0 + _commander.stats.damage_growth_per_level * 30
 
 
-## What one skill percent point deals at level 30: the level scale times the base sword damage over 100.
+## What one skill percent point deals at level 30: the level scale times the starting Attack over 100.
 func _skill_point_30() -> float:
-	return _level_30_scale() * _commander.stats.sword_damage / 100.0
+	return _level_30_scale() * _commander.stats.attack / 100.0
 
 
 func test_direct_skill_damage_at_commander_level() -> void:
@@ -538,14 +524,10 @@ func test_cooldowns_at_each_speed() -> void:
 		TimeManager.set_time_scale(speed)
 		await get_tree().process_frame
 		await get_tree().physics_frame
-		_run_state.chain_cd = 2.0
 		var skill_cooldown := runner.get_cooldown_left(slot)
 		for step in range(PHYSICS_STEPS):
 			await get_tree().physics_frame
 		var expected := float(PHYSICS_STEPS * speed) / Engine.physics_ticks_per_second
-		var elapsed := 2.0 - _run_state.chain_cd
-		assert_true(is_equal_approx(elapsed, expected),
-			"Chain cooldown in Hazard at x%d advances %.3f game seconds (expected %.3f)" % [speed, elapsed, expected])
 		assert_true(is_equal_approx(skill_cooldown - runner.get_cooldown_left(slot), expected),
 			"Whirlwind cooldown uses scaled gameplay time in Hazard at x%d" % speed)
 	_commander.set_physics_process(false)

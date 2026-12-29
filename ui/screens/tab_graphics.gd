@@ -2,10 +2,11 @@ extends Control
 ## Graphics tab: window mode, resolution, VSync and the FPS limit, applied at once. A new window
 ## mode or resolution must be kept within GameConfig.settings_keep_seconds of real time, or it
 ## goes back to the old one, so a size the screen cannot show never sticks.
-## Below them the quality rows (QualitySettings): a preset sets shadows and the particle limit,
+## Below them the quality rows (QualitySettings): a preset sets shadows, the 3D resolution and the particle limit,
 ## changing one of those by hand turns the preset to Custom. See-through is its own choice.
 
 const MODE_KEYS: Array[StringName] = [&"settings.gfx.windowed", &"settings.gfx.fullscreen"]
+const VSYNC_KEYS: Array[StringName] = [&"settings.gfx.vsync_on", &"settings.gfx.vsync_off"]
 const PRESET_KEYS: Array[StringName] = [&"settings.gfx.preset_low", &"settings.gfx.preset_medium",
 		&"settings.gfx.preset_high", &"settings.gfx.preset_custom"]
 const SHADOW_KEYS: Array[StringName] = [&"settings.gfx.shadow_off", &"settings.gfx.shadow_low", &"settings.gfx.shadow_high"]
@@ -19,7 +20,9 @@ var _revert: Dictionary = {}
 var _keep_until := 0.0
 var _preset: OptionButton
 var _shadow: OptionButton
+var _render_scale: OptionButton
 var _particles: OptionButton
+var _combat_effects: OptionButton
 var _see_through: OptionButton
 var _fullscreen_listener: JavaScriptObject
 
@@ -27,7 +30,8 @@ var _fullscreen_listener: JavaScriptObject
 @onready var _mode: OptionButton = %WindowMode
 @onready var _resolution_label: Label = %ResolutionLabel
 @onready var _resolution: OptionButton = %Resolution
-@onready var _vsync: CheckButton = %VSync
+@onready var _vsync_label: Label = %VSyncLabel
+@onready var _vsync: OptionButton = %VSync
 @onready var _fps_label: Label = %MaxFpsLabel
 @onready var _fps: OptionButton = %MaxFps
 @onready var _keep_panel: PanelContainer = %KeepPanel
@@ -41,7 +45,7 @@ func _ready() -> void:
 	add_to_group(&"pending_window_change")
 	_mode_label.text = tr(&"settings.gfx.window_mode")
 	_resolution_label.text = tr(&"settings.gfx.resolution")
-	_vsync.text = tr(&"settings.gfx.vsync")
+	_vsync_label.text = tr(&"settings.gfx.vsync")
 	_fps_label.text = tr(&"settings.gfx.max_fps")
 	_keep.text = tr(&"settings.gfx.keep")
 	_undo.text = tr(&"settings.gfx.revert")
@@ -49,6 +53,8 @@ func _ready() -> void:
 		_mode.add_item(tr(key))
 	for size in DisplaySettings.RESOLUTIONS:
 		_resolution.add_item(UiFormat.tr_fmt(&"settings.gfx.size", {"w": size.x, "h": size.y}))
+	for key in VSYNC_KEYS:
+		_vsync.add_item(tr(key))
 	for limit in DisplaySettings.FPS_LIMITS:
 		_fps.add_item(tr(&"settings.gfx.fps_none") if limit == 0 else UiFormat.tr_fmt(&"settings.gfx.fps", {"value": limit}))
 	_show_current()
@@ -70,11 +76,11 @@ func _ready() -> void:
 	# A page is as big as the browser makes it and is drawn at the screen's refresh rate: the size
 	# and VSync rows would do nothing there.
 	if OS.has_feature("web"):
-		for row: Control in [%ResolutionRow, %Sep2, _vsync, %Sep3]:
+		for row: Control in [%ResolutionRow, %Sep2, %VSyncRow, %Sep3]:
 			row.visible = false
 	_mode.item_selected.connect(func(i: int) -> void: _change_window(&"window_mode", i))
 	_resolution.item_selected.connect(func(i: int) -> void: _change_window(&"resolution", DisplaySettings.RESOLUTIONS[i]))
-	_vsync.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"vsync", on))
+	_vsync.item_selected.connect(func(i: int) -> void: EventBus.settings_changed.emit(&"settings", &"vsync", i == 0))
 	_fps.item_selected.connect(func(i: int) -> void: EventBus.settings_changed.emit(&"settings", &"max_fps", DisplaySettings.FPS_LIMITS[i]))
 	_add_quality_rows()
 	_keep.pressed.connect(keep_changes)
@@ -133,13 +139,25 @@ func _add_quality_rows() -> void:
 	var rows := _keep_panel.get_parent()
 	_preset = _add_row(rows, &"settings.gfx.preset", PRESET_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	_shadow = _add_row(rows, &"settings.gfx.shadows", SHADOW_KEYS.map(func(k: StringName) -> String: return tr(k)))
-	_particles = _add_row(rows, &"settings.gfx.particles",
-		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
+	_render_scale = _add_row(rows, &"settings.gfx.render_scale", QualitySettings.RENDER_SCALES.map(func(percent: int) -> String:
+		return UiFormat.tr_fmt(&"settings.gfx.percent", {"value": percent})))
+	# A phone browser keeps its own (QualitySettings.PHONE_SCALE).
+	if RunPreload.is_phone_web():
+		var row := _render_scale.get_parent() as Control
+		row.hide()
+		(rows.get_child(row.get_index() + 1) as Control).hide()
+	var level_names := PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k))
+	_particles = _add_row(rows, &"settings.gfx.particles", level_names)
+	_combat_effects = _add_row(rows, &"settings.gfx.combat_effects", level_names)
 	_see_through = _add_row(rows, &"settings.gfx.see_through", SEE_THROUGH_KEYS.map(func(k: StringName) -> String: return tr(k)))
+	rows.move_child(_keep_panel, -1)
 	_show_quality()
 	_preset.item_selected.connect(_on_preset_selected)
 	_shadow.item_selected.connect(func(i: int) -> void: _change_quality(&"shadow_quality", QualitySettings.SHADOW_LEVELS[i]))
+	_render_scale.item_selected.connect(func(i: int) -> void: _change_quality(&"render_scale", QualitySettings.RENDER_SCALES[i]))
 	_particles.item_selected.connect(func(i: int) -> void: _change_quality(&"particle_limit", QualitySettings.PARTICLE_LIMITS[i]))
+	_combat_effects.item_selected.connect(func(i: int) -> void:
+		EventBus.settings_changed.emit(&"settings", &"combat_effects", QualitySettings.COMBAT_LEVELS[i]))
 	_see_through.item_selected.connect(func(i: int) -> void:
 		EventBus.settings_changed.emit(&"settings", &"see_through", QualitySettings.SEE_THROUGH_STYLES[i]))
 
@@ -178,7 +196,8 @@ func _change_quality(key: StringName, value: int) -> void:
 	EventBus.settings_changed.emit(&"settings", key, value)
 	var shadow := int(QualitySettings.current(&"shadow_quality"))
 	var particles := int(QualitySettings.current(&"particle_limit"))
-	EventBus.settings_changed.emit(&"settings", &"graphics_preset", QualitySettings.preset_for(shadow, particles))
+	var scale_3d := int(QualitySettings.current(&"render_scale"))
+	EventBus.settings_changed.emit(&"settings", &"graphics_preset", QualitySettings.preset_for(shadow, particles, scale_3d))
 	_show_quality()
 
 func _show_quality() -> void:
@@ -186,7 +205,9 @@ func _show_quality() -> void:
 		return
 	_preset.select(QualitySettings.PRESET_IDS.find(StringName(QualitySettings.current(&"graphics_preset"))))
 	_shadow.select(QualitySettings.SHADOW_LEVELS.find(int(QualitySettings.current(&"shadow_quality"))))
+	_render_scale.select(QualitySettings.RENDER_SCALES.find(int(QualitySettings.current(&"render_scale"))))
 	_particles.select(QualitySettings.PARTICLE_LIMITS.find(int(QualitySettings.current(&"particle_limit"))))
+	_combat_effects.select(QualitySettings.COMBAT_LEVELS.find(StringName(QualitySettings.current(&"combat_effects"))))
 	_see_through.select(QualitySettings.SEE_THROUGH_STYLES.find(int(QualitySettings.current(&"see_through"))))
 
 func _web_window_mode() -> int:
@@ -199,5 +220,5 @@ func _set_web_fullscreen(mode: int) -> void:
 func _show_current() -> void:
 	_mode.select(_web_window_mode() if OS.has_feature("web") else int(DisplaySettings.current(&"window_mode")))
 	_resolution.select(maxi(DisplaySettings.RESOLUTIONS.find(DisplaySettings.current(&"resolution")), 0))
-	_vsync.set_pressed_no_signal(bool(DisplaySettings.current(&"vsync")))
+	_vsync.select(0 if DisplaySettings.current(&"vsync") else 1)
 	_fps.select(maxi(DisplaySettings.FPS_LIMITS.find(int(DisplaySettings.current(&"max_fps"))), 0))

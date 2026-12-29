@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/tower_laser_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/tower_laser_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"tower_laser"
+kind = 2
+name_key = &"skill.tower_laser.name"
+description_key = &"skill.tower_laser.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+tower_type = &"cannon"
+values = Dictionary[StringName, PackedFloat32Array]({
+&"burn_pct": PackedFloat32Array(0.5, 0.65, 0.8),
+&"damage_mult": PackedFloat32Array(1.2, 1.35, 1.5),
+&"fire_duration": PackedFloat32Array(5, 5, 5),
+&"fire_share": PackedFloat32Array(0.5, 0.5, 0.5),
+&"heal_cut": PackedFloat32Array(0.5, 0.5, 0.5),
+&"hole_duration": PackedFloat32Array(6, 7, 8),
+&"hole_every": PackedFloat32Array(3, 3, 3),
+&"hole_radius": PackedFloat32Array(2, 2.5, 3),
+&"hole_slow": PackedFloat32Array(0.2, 0.3, 0.4),
+&"interval": PackedFloat32Array(2, 2, 2)
+})

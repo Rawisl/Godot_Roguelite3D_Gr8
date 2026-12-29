@@ -562,7 +562,8 @@ func _enter_run() -> void:
 
 func send_hit(id: int, info: DamageInfo) -> void:
 	stats["hits_sent"] += 1
-	transport.send(CoopTransport.SERVER, CoopProtocol.hit(id, _shown, clock.server_now(), commander.global_position, info))
+	transport.send(CoopTransport.SERVER, CoopProtocol.hit(id, _shown, clock.server_now(), commander.global_position, info,
+			PassiveRunner.cleanses_dead(get_tree())))
 
 
 func send_effect(packet: PackedByteArray) -> void:
@@ -803,7 +804,7 @@ func _kill_unit(event: Dictionary) -> void:
 	var puppet := _remove_unit(event["id"])
 	puppet.die(how, how == &"HERO" and killer != slot, event["by_hero"])
 	if killer == slot:
-		EventBus.commander_enemy_killed.emit(commander)
+		EventBus.commander_enemy_killed.emit(commander, event["by_sword"])
 #endregion
 
 

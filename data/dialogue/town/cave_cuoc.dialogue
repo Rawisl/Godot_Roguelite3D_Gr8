@@ -1,0 +1,96 @@
+~ hello_1
+Chú Cuốc: Cậu là chỉ huy hả? Chú đào mỏ ở đây mười hai năm, chưa thấy ai xuống mà đem theo cả cái cổng.
+=> END
+
+~ hello_2
+Chú Cuốc: Tụi nhỏ bới đá kéo chú ra đó. Nằm ba ngày trong hốc, giờ nghe tiếng người vẫn còn mừng.
+=> END
+
+~ chat_1
+Chú Cuốc: Gõ vô vách mà nghe đục là đá chắc. Nghe bộp bộp thì xách đồ chạy, đừng hỏi.
+- Chỗ trại này sao?
+	Chú Cuốc: Nghe đục. Đục vừa vừa. Chú vẫn ngủ mang giày.
+	=> END
+- Chú dạy lính đi.
+	Chú Cuốc: Dạy rồi. Có đứa gõ lên đầu đứa kia, bảo nghe bộp.
+	=> END
+
+~ chat_2
+Chú Cuốc: Đường ray này chạy thẳng xuống tầng bảy. Tầng bảy là tầng tụi chú không nên đào.
+- Dưới đó có gì?
+	Chú Cuốc: Một sợi xích to bằng thân người. Ông đốc công bảo cưa đem bán sắt.
+	=> END
+- Giờ lấp được không?
+	Chú Cuốc: Lấp bằng gì? Cả núi nằm bên trên, chú không xin thêm đá đâu.
+	=> END
+
+~ chat_3
+Chú Cuốc: Mấy người bạn mỏ của chú đứng dậy đi lại ngoài kia. Chú nhận ra từng cái nón.
+- Chú ổn chứ?
+	Chú Cuốc: Không. Mà ngồi không còn tệ hơn, cậu có gì cho chú khuân không?
+	=> END
+- Ta sẽ cho họ được nghỉ.
+	Chú Cuốc: Ừ. Thằng đội nón vỡ còn thiếu chú hai đồng, khỏi đòi cũng được.
+	=> END
+
+~ chat_4
+Chú Cuốc: Đèn dầu dưới này hễ xanh lửa là hết khí. Đèn mà tự tắt thì đừng thắp lại, đi.
+=> END
+
+~ chat_5
+Chú Cuốc: Băng xanh đẹp vậy chứ trơn hơn lòng tốt. Chú té một phát gãy cái cán cuốc đời ông nội.
+=> END
+
+~ chat_6
+Chú Cuốc: Cái lò rèn mấy cậu dựng, chú ké được không? Cuốc cùn thì chú cũng cùn.
+=> END
+
+~ chat_7
+Chú Cuốc: Hồi trước hết ca là lên, tắm nước nóng, ăn tô mì. Giờ hết ca vẫn ở trong ca.
+- Ráng ít lâu nữa.
+	Chú Cuốc: Ráng. Dân mỏ giỏi nhất là ráng, với nói xấu đốc công.
+	=> END
+- Mì thì tôi chịu.
+	Chú Cuốc: Cậu giữ cổng, chú lo mì. Có bột là chú cán được.
+	=> END
+
+~ chat_8
+Chú Cuốc: Lính trẻ gác mà cứ ngửa cổ nhìn trần. Chú bảo trần sập thì nhìn cũng vậy, nhìn đằng trước đi.
+=> END
+
+~ war_1
+Chú Cuốc: Tới đó! Chú cầm cuốc đứng đây, con nào lọt vô là chú bổ!
+=> END
+
+~ war_2
+Chú Cuốc: Đất đang rung, chúng nó bò dưới chân mình đó. Coi chừng!
+=> END
+
+~ low_1
+Chú Cuốc: Cột chống mà nghiến kiểu đó là sắp chịu hết nổi. Cái cổng của cậu đang nghiến.
+=> END
+
+~ boss_1
+Chú Cuốc: Nó ngã mà đá không rơi cục nào. Ông nội phù hộ thiệt rồi.
+=> END
+
+~ revived_1
+Chú Cuốc: Chú tưởng cậu đi luôn, ai dè lồm cồm dậy. Dân mỏ tụi chú gọi là số cứng.
+=> END
+
+~ rare_1
+Chú Cuốc: Chú giữ cái này. Mẩu đá có khắc hình tai cáo, moi được hôm trước khi sập. Của tổ tiên cậu đó.
+- Chú giữ giùm đi.
+	Chú Cuốc: Ừ. Chú cất trong nón, mất nón mới mất đá.
+	=> END
+- Chú moi ở đâu?
+	Chú Cuốc: Ngay mặt sợi xích. Gỡ nó ra xong thì dưới đáy có tiếng thở dài.
+	=> END
+
+~ busy_1
+Chú Cuốc: Để chú nghe đá cái đã.
+=> END
+
+~ busy_2
+Chú Cuốc: Cái lưng đang biểu tình, lát nói.
+=> END

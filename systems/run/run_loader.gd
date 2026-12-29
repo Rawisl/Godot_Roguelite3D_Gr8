@@ -13,6 +13,8 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 ## The cave mode's run: the same run on the underground map.
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
+## The inferno mode's run: the same run on the ash plain.
+const INFERNO_SCENE := "res://levels/inferno/inferno_game.tscn"
 ## The co-op scenes, which hold the run scene as a child: a player's machine and the server.
 const COOP_SCENES: Array[String] = ["res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn"]
 ## The dark point map's own run scene.
@@ -66,13 +68,27 @@ static func scene_path() -> String:
 	match mode:
 		GameModeData.CAVE:
 			return CAVE_SCENE
+		GameModeData.INFERNO:
+			return INFERNO_SCENE
 		GameModeData.DARK_POINT:
 			return DARK_POINT_SCENE
 	return RUN_SCENE
 
 
+## The map a run scene plays on, by its name in ShaderWarmupList.map_files.
+static func map_of(path: String) -> StringName:
+	match path:
+		CAVE_SCENE:
+			return &"cave"
+		INFERNO_SCENE:
+			return &"inferno"
+		DARK_POINT_SCENE:
+			return &"dark_point"
+	return &"arena"
+
+
 static func is_run_scene(path: String) -> bool:
-	return path in [RUN_SCENE, CAVE_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE] or path in COOP_SCENES
+	return path in [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE] or path in COOP_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -93,11 +109,18 @@ static func wants_tutorial() -> bool:
 ## The campaign is always open; the other modes open once it was won. An account that cleared the
 ## victory wave before the modes existed has them open too: only endless runs count there now.
 static func mode_unlocked(id: StringName) -> bool:
-	if not GameModeData.load_mode(id).needs_campaign:
-		return true
+	return not GameModeData.load_mode(id).needs_campaign or campaign_done()
+
+
+static func campaign_done() -> bool:
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("campaign_done", false)):
 		return true
 	return int(SaveManager.get_section(SaveManager.PROFILE).get("max_wave_cleared", 0)) >= GameConfig.victory_wave
+
+
+## The smithy of the fortress opens with the campaign won: until then no sword wears out.
+static func smithy_open() -> bool:
+	return campaign_done()
 
 
 static func tutorial_done() -> bool:
@@ -186,7 +209,6 @@ static func build_player_config() -> RunConfig:
 static func build_coop_config(run_seed: int, map: StringName = GameModeData.CAMPAIGN) -> RunConfig:
 	var config := RunConfig.create_default(run_seed, MetaUpgrades.get_run_modifiers({}))
 	config.mode = GameModeData.load_mode(map).duplicate() as GameModeData
-	config.mode.has_survival_challenge = false
 	return config
 
 
@@ -195,6 +217,18 @@ static func snapshot_skill_collection(config: RunConfig) -> void:
 	var meta := SaveManager.get_section(&"meta")
 	config.skill_meta_levels = SkillCollection.meta_levels(meta)
 	config.skill_pool = SkillCollection.run_pool(meta)
+
+
+## The active skills the next run can offer, by its pool. Empty when it can offer every one: the
+## training room and the lessons take no pool.
+static func next_run_skills() -> Array[StringName]:
+	var pool := _pending.skill_pool if _pending != null else SkillCollection.run_pool(SaveManager.get_section(&"meta"))
+	var skills: Array[StringName] = []
+	for card_id in pool:
+		var id := SkillCard.skill_of(card_id)
+		if not skills.has(id):
+			skills.append(id)
+	return skills
 
 
 ## Keeps the config for the RunState of the next run scene. A second call replaces the first.

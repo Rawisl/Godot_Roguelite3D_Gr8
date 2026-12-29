@@ -59,6 +59,7 @@ const TURN_RADIUS := 1.5
 
 ## It goes on moving after its boss has died, for a fall of its own.
 var plays_dead := false
+var _is_filmed := false
 
 var _boss: DemonBoss
 var _parts: Dictionary[String, Node3D] = {}
@@ -110,14 +111,38 @@ func own_poses() -> Dictionary:
 	return {}
 
 
+#region For a stage
+## While a stage films it nothing moves it but film(): it keeps the stage's time.
+func be_filmed(on: bool) -> void:
+	set_process(not on)
+
+
+## Moves on by so many seconds although the battle stands still.
+func film(seconds: float) -> void:
+	_is_filmed = true
+	_process(seconds)
+	_is_filmed = false
+
+
+## It was put where it is and the way it faces: nothing of it is still on its way there. Override.
+func stand_here() -> void:
+	_last_place = Vector3.INF
+
+
+func _is_held() -> bool:
+	return TimeManager.is_paused and not _is_filmed
+#endregion
+
+
 func _process(delta: float) -> void:
-	if _boss != null and ((_boss.is_dead and not plays_dead) or TimeManager.is_paused):
+	if _boss != null and ((_boss.is_dead and not plays_dead) or _is_held()):
 		return
 	_clock += delta
 	_measure_speed(delta)
 	_phase += minf(_speed * _step_rate(), FASTEST_STEP) * delta
 	var walk := clampf(_speed / 1.5, 0.0, 1.0)
-	var height := _boss.lift if _boss != null else 0.0
+	# Metres of the world, whatever size the holder it stands in has.
+	var height := _boss.lift / (get_parent() as Node3D).global_basis.get_scale().y if _boss != null else 0.0
 	_lift = lerpf(_lift, height, minf(1.0, delta * (rise_rate if height > _lift else fall_rate)))
 	position.y = _lift + absf(sin(_phase)) * bob * walk
 	var wanted := _wanted_turns()

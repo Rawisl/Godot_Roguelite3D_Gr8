@@ -26,7 +26,8 @@ func _send_swing_telegraph(windup: float) -> void:
 		_head_height = _head_top()
 	charge_on("ArmL", windup, 0.8, HAND_L)
 	charge_on("ArmR", windup, 0.8, HAND_R)
-	var hand := find_child("ArmR", true, false) as Node3D
+	var hold := place_on("ArmR", HAND_R)
+	var hand: Node3D = hold[0] if not hold.is_empty() else null
 	if hand == null:
 		return
 	_sky_thread = DemonBeam.link(self, self, hand, look_of_fx(), windup, SKY_WIDTH)
@@ -65,3 +66,16 @@ func _call_meteor(at: Vector3, delay: float) -> void:
 	var meteor := METEOR.instantiate() as DemonMeteor
 	get_parent().add_child(meteor)
 	meteor.fall(at, demon().meteor_radius, delay, DemonStrike.new(self, hit_damage()))
+
+## Pulling a meteor down counts as casting.
+func is_channeling() -> bool:
+	return super() or (current_state == Enums.EnemyState.ATTACK and attack_windup_timer > 0.0 and not is_attacking_active)
+
+
+func interrupt_channel() -> void:
+	super()
+	_let_go()
+	_cancel_swing_mark()
+	attack_windup_timer = 0.0
+	is_attacking_active = true
+	attack_recovery_timer = _get_attack_interval()

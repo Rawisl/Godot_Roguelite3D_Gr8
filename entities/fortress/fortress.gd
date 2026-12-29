@@ -5,6 +5,9 @@ extends StaticBody3D
 
 ## A hit can land during practice even while the wall is invulnerable.
 signal struck(source: Node)
+## A blow landed on it in a fight: the share of its whole HP it took, 0 when it held, and the way the blow went over the
+## ground, zero when nobody knows.
+signal jarred(share: float, way: Vector3)
 
 ## Tolerance for float comparisons of HP percentages.
 const PCT_EPSILON := 0.000001
@@ -102,7 +105,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var final_amount := compute_damage(amount, info.is_true, stats.armor_pct)
 	if final_amount <= 0:
 		return
-	var final_info := DamageInfo.new(final_amount, info.damage_type, info.source, info.knockback_force, info.hit_direction)
+	var final_info := DamageInfo.new(final_amount, info.damage_type, info.source, info.knockback_force, info.hit_direction).caused_by(info.cause)
 	var taken := health.take_damage(final_info)
 	if taken <= 0:
 		return
@@ -110,6 +113,27 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info.source != null and is_instance_valid(info.source):
 		src_name = StringName(info.source.name)
 	EventBus.fortress_damaged.emit(taken, _damage_type_name(info.damage_type), src_name)
+	jarred.emit(float(taken) / health.max_hp, _way_of(info))
+
+
+## The aftershock of a blow meant for the commander: a share of max HP past armor, which never takes the HP below
+## floor_share. It is felt even when nothing is lost. Returns the HP taken.
+func take_aftershock(share: float, floor_share: float, way: Vector3, cause: StringName) -> int:
+	if _destroyed or not _can_take_damage():
+		return 0
+	var amount := mini(roundi(health.max_hp * share), health.hp - ceili(health.max_hp * floor_share))
+	var taken := health.take_damage(DamageInfo.true_damage(amount).caused_by(cause)) if amount > 0 else 0
+	if taken > 0:
+		EventBus.fortress_damaged.emit(taken, _damage_type_name(Enums.DamageType.PHYSICAL), cause)
+	jarred.emit(share, way)
+	return taken
+
+
+## From where its attacker stands. The direction of the hit is only for one that names nobody: a unit in a melee place
+## aims at that place, a step away from it on any side.
+func _way_of(info: DamageInfo) -> Vector3:
+	var from := info.source as Node3D if is_instance_valid(info.source) else null
+	return global_position - from.global_position if from != null else info.hit_direction
 
 
 ## The price of a commander's fall: a share of max HP, taken in every wave state and past armor.
@@ -118,7 +142,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 func apply_death_penalty(pct: float) -> int:
 	if _destroyed or pct <= 0.0 or CoopMode.is_client():
 		return 0
-	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)))
+	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)).caused_by(&"commander_fall"))
 
 
 ## True while every commander is down or inside the town, so nobody is out defending the walls.

@@ -53,7 +53,8 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 
 func _pick_move(cmd: Node3D, distance: float) -> StringName:
 	var size := _size()
-	if _call_left <= 0.0 and cocoons.is_empty():
+	# What hatches from a cocoon would be wild.
+	if _call_left <= 0.0 and cocoons.is_empty() and not is_ally:
 		return CALL
 	if _tide_left <= 0.0 and distance <= _priest_data().tide_reach * size:
 		return TIDE
@@ -90,7 +91,7 @@ func _begin(id: StringName, _target: Node3D) -> void:
 				at.y = global_position.y
 				_row.append(at)
 				_warnings.append([ROW, at])
-				EventBus.telegraph_started.emit(ROW, at, _priest_data().row_radius * _size(), _priest_data().row_warning + _priest_data().row_gap * i)
+				send_area_warning(ROW, at, _priest_data().row_radius * _size(), _priest_data().row_warning + _priest_data().row_gap * i)
 
 
 ## Half beat (0, 2...) belongs to the ice head on the boss's right, the odd ones to soul fire on its
@@ -144,7 +145,6 @@ func _land_pillar(at: Vector3, first: bool) -> void:
 	Fx.flash(holder, at + Vector3.UP * 1.2, FIRE, radius * 2.4, 0.3)
 	Fx.ring(holder, at, radius * 1.1, FIRE, 0.35)
 	Fx.stream(holder, at, at + Vector3.UP * 3.5, 12.0, 0.35, 18, 0.5, FIRE)
-	EventBus.screen_shake_requested.emit(0.15, &"cave_enemy")
 	if not _row_hit and _strike_hero(at, radius, _priest_data().row_damage, 3.0):
 		_row_hit = true
 
@@ -164,8 +164,8 @@ func _land_half(beat: int) -> void:
 			Fx.cloud(holder, at + Vector3.UP * 0.6, 0.9, 8, 1.1, FIRE)
 			Fx.flash(holder, at + Vector3.UP * 0.4, FIRE, 2.0, 0.3)
 	Fx.arc(holder, global_position + Vector3.UP * 0.6, atan2(way.x, way.z), reach, Fx.FROST if ice else FIRE, 180.0)
-	EventBus.screen_shake_requested.emit(0.35, &"cave_enemy")
-	if _strike_hero_arc(way, reach, 180.0, _priest_data().ice_damage if ice else _priest_data().fire_damage, 3.0) and ice:
+	EventBus.screen_shake_requested.emit(0.35, &"cave_boss")
+	if _strike_hero_arc(way, reach, 180.0, _priest_data().ice_damage if ice else _priest_data().fire_damage, 3.0) and ice and not was_parried:
 		var cmd := _get_valid_commander()
 		if cmd != null:
 			preload("res://levels/cave/enemies/cave_enemy.gd").slow_commander(cmd, _priest_data().ice_slow, _priest_data().ice_slow_seconds)

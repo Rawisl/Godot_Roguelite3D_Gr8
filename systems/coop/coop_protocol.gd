@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 7
+const VERSION := 8
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -87,6 +87,12 @@ const HIT_TRUE := 32
 ## Its number stays longer and bigger; the unit resists its type.
 const HIT_HEAVY := 64
 const HIT_RESISTED := 128
+## A blow from afar, which cannot be parried; a jump of the lightning sword's chain, and its first; the dead of this
+## player's blows cannot be used again (PassiveRunner.cleanses_dead).
+const HIT_RANGED := 256
+const HIT_CHAIN := 512
+const HIT_OPENS_CHAIN := 1024
+const HIT_CLEANSES := 2048
 
 ## What a player asks of the server: number, text and other as each needs them.
 enum Ask {
@@ -119,8 +125,9 @@ enum Ask {
 ## What a unit does to a commander besides damage.
 enum Grip { STUN, SLOW, PULL, STRONG_PULL }
 
-## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name.
-enum Effect { SLOW, WOUND, BURN, STUN, FREEZE, PUSH, SLIDE, PULL, KNOCK }
+## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name. The way of a BURN
+## points anywhere when it is the fire of a skill; the y of a PULL is the height the unit hangs at, 0 for the ground.
+enum Effect { SLOW, WOUND, BURN, STUN, FREEZE, PUSH, SLIDE, PULL, KNOCK, LAUNCH, HEAL_CUT, POISE, LUNGE, CHANNEL, DOWN }
 
 ## What a demon does, in place of the clip it does not have; how far it is into it goes as the phase. A boss tells the
 ## name of its pose by itself (CoopServer._tell_acts), with the phase for its wind-up and the speed for its blow.
@@ -136,6 +143,10 @@ const UNIT_WOUNDED := 32
 ## It takes no hit: it is still walking out of its spawn zone, getting up again or invulnerable.
 const UNIT_GUARDED := 64
 const UNIT_WARDED := 128
+## In the middle of a charge or a leap; of a cast or an aim a blow can break off; thrown up into the air.
+const UNIT_LUNGING := 256
+const UNIT_CHANNELING := 512
+const UNIT_ALOFT := 1024
 ## How a unit came out, in "look" of its row: an elite, and above it its curse card, 0 for none, by its
 ## place in WaveManager.curse_cards.
 const LOOK_ELITE := 1
@@ -164,7 +175,7 @@ static func hero(pose: Dictionary, ack: float) -> PackedByteArray:
 
 ## shown_at: the moment of the fight the player was looking at when the hit landed. struck_at: the server's
 ## time when it did; in a stall the picture stands still while the player's sword does not.
-static func hit(id: int, shown_at: float, struck_at: float, from: Vector3, info: DamageInfo) -> PackedByteArray:
+static func hit(id: int, shown_at: float, struck_at: float, from: Vector3, info: DamageInfo, cleanses := false) -> PackedByteArray:
 	var w := _start(Kind.HIT)
 	w.put_u16(id)
 	w.put_float(shown_at)
@@ -176,9 +187,31 @@ static func hit(id: int, shown_at: float, struck_at: float, from: Vector3, info:
 	w.put_u8(clampi(info.poise_damage, 0, 255))
 	w.put_float(info.sword_knockback)
 	w.put_u8(_pack_yaw(atan2(info.hit_direction.x, info.hit_direction.z)))
-	w.put_u8(int(info.is_dot) * HIT_DOT | int(info.is_weapon_effect) * HIT_WEAPON_EFFECT | int(info.is_skill) * HIT_SKILL
-			| int(info.is_passive) * HIT_PASSIVE | int(info.is_area) * HIT_AREA | int(info.heavy_number) * HIT_HEAVY)
+	# A unit that fights for the player strikes from where it stands, not from where the player does.
+	w.put_u16(flags_of(info) | int(BattleSide.is_ally(info.source)) * HIT_WEAPON_EFFECT | int(cleanses) * HIT_CLEANSES)
+	w.put_float(info.guard_break)
 	return w.data_array
+
+
+## What a hit is, as HIT_ flags.
+static func flags_of(info: DamageInfo) -> int:
+	return int(info.is_dot) * HIT_DOT | int(info.is_weapon_effect) * HIT_WEAPON_EFFECT | int(info.is_skill) * HIT_SKILL \
+			| int(info.is_passive) * HIT_PASSIVE | int(info.is_area) * HIT_AREA | int(info.heavy_number) * HIT_HEAVY \
+			| int(info.is_true) * HIT_TRUE | int(info.is_ranged) * HIT_RANGED | int(info.is_chain) * HIT_CHAIN \
+			| int(info.opens_chain) * HIT_OPENS_CHAIN
+
+
+## The other way round, all but resist.
+static func set_flags(info: DamageInfo, flags: int) -> void:
+	info.is_dot = flags & HIT_DOT != 0
+	info.is_weapon_effect = flags & HIT_WEAPON_EFFECT != 0
+	info.is_skill = flags & HIT_SKILL != 0
+	info.is_passive = flags & HIT_PASSIVE != 0
+	info.is_area = flags & HIT_AREA != 0
+	info.heavy_number = flags & HIT_HEAVY != 0
+	info.is_ranged = flags & HIT_RANGED != 0
+	info.is_chain = flags & HIT_CHAIN != 0
+	info.opens_chain = flags & HIT_OPENS_CHAIN != 0
 
 
 ## damage_type is -1 for an effect with no type. source keeps the slows of two cards apart.
@@ -276,7 +309,7 @@ static func snapshot(now: float, heroes: Array[Dictionary], enemies: Array[Dicti
 		w.put_u8(_pack_share(unit["phase"]))
 		w.put_u8(clampi(roundi(float(unit["speed"]) * 32.0), 0, 255))
 		w.put_u8(_pack_share(unit["hp"]))
-		w.put_u8(int(unit["status"]))
+		w.put_u16(int(unit["status"]))
 	return w.data_array
 
 
@@ -302,13 +335,14 @@ static func spawn(seq: int, now: float, unit: Dictionary) -> PackedByteArray:
 
 
 ## killer: slot of the player whose blow it was, 255 for none. how: index into DEATHS. by_hero: a player
-## hit it before, whoever ended it.
-static func death(seq: int, now: float, id: int, killer: int, how := 0, by_hero := true) -> PackedByteArray:
+## hit it before, whoever ended it. by_sword: that blow was one of the sword.
+static func death(seq: int, now: float, id: int, killer: int, how := 0, by_hero := true, by_sword := false) -> PackedByteArray:
 	var w := _start_event(Kind.DEATH, seq, now)
 	w.put_u16(id)
 	w.put_u8(killer)
 	w.put_u8(how)
 	w.put_u8(int(by_hero))
+	w.put_u8(int(by_sword))
 	return w.data_array
 
 
@@ -387,7 +421,8 @@ static func hurt(seq: int, now: float, id: int, target: int, info: DamageInfo) -
 	w.put_u8(info.damage_type)
 	w.put_float(info.knockback_force)
 	w.put_u8(_pack_yaw(atan2(info.hit_direction.x, info.hit_direction.z)))
-	w.put_u8(int(info.is_dot) * HIT_DOT | int(info.is_area) * HIT_AREA | int(info.is_true) * HIT_TRUE)
+	w.put_u16(flags_of(info))
+	w.put_float(info.hp_share)
 	return w.data_array
 
 
@@ -401,7 +436,7 @@ static func hits(seq: int, now: float, rows: Array) -> PackedByteArray:
 		w.put_u8(row["from"])
 		w.put_u16(clampi(row["amount"], 0, 65535))
 		w.put_u8(row["damage_type"])
-		w.put_u8(row["flags"])
+		w.put_u16(row["flags"])
 		w.put_u8(_pack_yaw(row["yaw"]))
 	return w.data_array
 
@@ -475,7 +510,8 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["poise"] = r.u8()
 			out["push"] = r.number()
 			out["yaw"] = r.yaw()
-			out["flags"] = r.u8()
+			out["flags"] = r.u16()
+			out["guard_break"] = r.number()
 		Kind.EFFECT:
 			out["id"] = r.u16()
 			out["what"] = r.u8()
@@ -536,7 +572,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 				unit["phase"] = r.share()
 				unit["speed"] = r.u8() / 32.0
 				unit["hp"] = r.share()
-				unit["status"] = r.u8()
+				unit["status"] = r.u16()
 				enemies.append(unit)
 			out["enemies"] = enemies
 		Kind.FULL:
@@ -562,6 +598,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["killer"] = r.u8()
 			out["how"] = mini(r.u8(), DEATHS.size() - 1)
 			out["by_hero"] = r.u8() == 1
+			out["by_sword"] = r.u8() == 1
 		Kind.SWING:
 			out["id"] = r.u16()
 			out["target"] = r.u8()
@@ -603,13 +640,14 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["damage_type"] = r.u8()
 			out["knockback"] = r.number()
 			out["yaw"] = r.yaw()
-			out["flags"] = r.u8()
+			out["flags"] = r.u16()
+			out["hp_share"] = r.number()
 		Kind.HITS:
 			var rows: Array[Dictionary] = []
 			for i in r.u8():
 				if r.failed:
 					break
-				rows.append({"id": r.u16(), "from": r.u8(), "amount": r.u16(), "damage_type": r.u8(), "flags": r.u8(), "yaw": r.yaw()})
+				rows.append({"id": r.u16(), "from": r.u8(), "amount": r.u16(), "damage_type": r.u8(), "flags": r.u16(), "yaw": r.yaw()})
 			out["rows"] = rows
 		Kind.ROOM:
 			out["owner"] = r.u8()

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bcv2mrnebaqef"
+path="res://.godot/imported/cave_soldier.dialogue-5db0ad63405b9634a46a58d145247048.tres"
+
+[deps]
+
+source_file="res://data/dialogue/town/cave_soldier.dialogue"
+dest_files=["res://.godot/imported/cave_soldier.dialogue-5db0ad63405b9634a46a58d145247048.tres"]
+
+[params]
+
+defaults=true

@@ -1,5 +1,5 @@
 shader_type spatial;
-// Ghost look of a skill: a see-through body in the sword's colours with a bright edge where it is
+// Ghost look of a skill: a see-through body in the skill palette's colours with a bright edge where it is
 // seen edge-on. Worn by the commander's afterimages as an override. SkillAreaFx sets the colours
 // and fade.
 render_mode unshaded, cull_back, shadows_disabled, depth_draw_never, blend_premul_alpha;

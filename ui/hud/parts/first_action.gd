@@ -151,8 +151,14 @@ func _show_card_preview() -> void:
 		card.scale = Vector2.ONE * (0.34 if i == 0 else 0.29)
 
 
+## The potion, then the scroll while it is in the game.
+func _supply_count() -> int:
+	return 2 if GameConfig.recall_scroll_enabled else 1
+
+
 func _supply_rect(index: int) -> Rect2:
-	return Rect2(_portrait.size * 0.5 + Vector2(-155 + index * 175, -68), Vector2(136, 136))
+	var left := -68 if _supply_count() == 1 else -155 + index * 175
+	return Rect2(_portrait.size * 0.5 + Vector2(left, -68), Vector2(136, 136))
 
 
 ## The card and the inventory are on different canvas layers. Use the live slot
@@ -174,7 +180,7 @@ func _flight_rect(index: int, progress: float) -> Rect2:
 
 func _draw_flight() -> void:
 	var progress := _run.supply_flight_progress()
-	for i in 2:
+	for i in _supply_count():
 		var rect := _flight_rect(i, progress)
 		var glow := sin(PI * progress)
 		_flight.draw_circle(rect.get_center(), rect.size.x * 0.62, Color(0.19, 0.1, 0.04, 0.62 * glow))
@@ -186,7 +192,7 @@ func _draw_art() -> void:
 	var center := _portrait.size * 0.5
 	match _custom_art:
 		S.BUY_POTIONS, &"stock":
-			for i in 2:
+			for i in _supply_count():
 				var icon: Texture2D = ICONS[S.DRINK if i == 0 else S.READ_SCROLL]
 				_portrait.draw_texture_rect(icon, _supply_rect(i), false)
 		&"afford", &"prepare":

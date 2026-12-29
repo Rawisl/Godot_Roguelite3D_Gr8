@@ -74,10 +74,10 @@ func cut(skill_id: StringName, is_release: bool) -> void:
 		_fx.cut_cast(skill_id, is_release))
 
 
-## The fox went down or into the quarter: what it carries on itself goes with it.
-func drop_carried() -> void:
+## The fox went down or into the quarter: what it carries on itself goes with it, and its death ends every skill.
+func drop_carried(is_dead: bool) -> void:
 	for skill in _skills():
-		if skill.ends_with_commander():
+		if is_dead or skill.ends_with_commander():
 			skill.queue_free()
 
 
@@ -129,7 +129,6 @@ func _hold(weapon_id: StringName) -> void:
 	if is_instance_valid(_weapon_model):
 		_weapon_model.free()
 	_weapon_model = null
-	_fx._on_weapon_equipped(weapon_id)
 	var palette: SkillPalette = COMMANDER.PALETTES.get(weapon_id, COMMANDER.PALETTES[&"sword_base"])
 	_trail.support_color = palette.band
 	_contact.sword_color = palette.band

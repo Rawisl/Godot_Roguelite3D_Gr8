@@ -2,9 +2,12 @@ extends Node3D
 ## Unit hits on the Fortress and the towers follow the structure damage curve of the WaveScript
 ## (structure_dmg_mult), not the commander one (dmg_mult), times the unit's structure_damage_mult.
 
+const BossWaves := preload("res://tests/boss_waves.gd")
+
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
+const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const ASSASSIN_SCENE: PackedScene = preload("res://entities/enemy/assassin.tscn")
 
 var passes := 0
@@ -14,14 +17,18 @@ var _wm: WaveManager
 
 func _ready() -> void:
 	_wm = WaveManager.new()
+	BossWaves.fix(_wm)
 	add_child(_wm)
 	_wm.set_physics_process(false)
 	test_factor_follows_the_script()
 	test_fortress_takes_the_structure_hit()
 	test_tower_takes_the_structure_hit()
 	test_other_hits_are_left_alone()
+	test_fortress_only_factor()
 	test_assassin_hits_walls_softer()
 	test_elite_hits()
+	test_boss_hits_the_fortress_softer()
+	test_demon_blow_of_a_boss()
 	test_fortress_softer_without_commander()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -53,12 +60,12 @@ func _expected(grunt: Enemy, wave: int) -> int:
 
 func test_factor_follows_the_script() -> void:
 	var script := _wm.wave_script
-	for wave in [1, 10, 30]:
+	for wave in [1, 10, 18]:
 		var want: float = script.get_structure_dmg_mult(wave) / script.get_dmg_mult(wave)
 		assert_true(is_equal_approx(StructureDamage.factor_for_wave(wave, get_tree()), want),
 			"Wave %d factor is the structure curve over the commander curve" % wave)
-	assert_true(StructureDamage.factor_for_wave(30, get_tree()) < 1.0, "Wave 30 units hit walls softer than the commander")
-	assert_true(is_equal_approx(StructureDamage.factor_for_wave(45, get_tree()), StructureDamage.factor_for_wave(30, get_tree())),
+	assert_true(StructureDamage.factor_for_wave(18, get_tree()) < 1.0, "Wave 18 units hit walls softer than the commander")
+	assert_true(is_equal_approx(StructureDamage.factor_for_wave(45, get_tree()), StructureDamage.factor_for_wave(18, get_tree())),
 		"Past the script the last wave's factor holds")
 
 
@@ -72,7 +79,7 @@ func test_fortress_takes_the_structure_hit() -> void:
 	var before := health.hp
 	fortress.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
 	assert_true(before - health.hp == _expected(grunt, 30),
-		"A wave 30 Grunt takes %d off the Fortress (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+		"A wave 18 Grunt takes %d off the Fortress (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
 	grunt.queue_free()
 	fortress.queue_free()
 
@@ -86,7 +93,7 @@ func test_tower_takes_the_structure_hit() -> void:
 	var before := health.hp
 	tower.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
 	assert_true(before - health.hp == _expected(grunt, 30),
-		"A wave 30 Grunt takes %d off a tower (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+		"A wave 18 Grunt takes %d off a tower (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
 	grunt.queue_free()
 	tower.queue_free()
 
@@ -101,6 +108,21 @@ func test_other_hits_are_left_alone() -> void:
 	var room_hit := DamageInfo.new(50, Enums.DamageType.PHYSICAL, grunt)
 	assert_true(StructureDamage.apply(room_hit, get_tree()).amount == 50, "A Hazard room unit is not rescaled")
 	grunt.queue_free()
+
+
+## fortress_damage_mult counts at the Fortress alone; a tower and the commander take the whole hit.
+func test_fortress_only_factor() -> void:
+	var unit := _grunt(6)
+	unit.data = unit.data.duplicate() as EnemyData
+	var hit := func() -> DamageInfo: return DamageInfo.new(200, unit.data.damage_type, unit)
+	var tower := StructureDamage.apply(hit.call(), get_tree()).amount
+	var gate := StructureDamage.apply_fortress(hit.call(), get_tree()).amount
+	unit.data.fortress_damage_mult = 0.6
+	assert_true(StructureDamage.apply(hit.call(), get_tree()).amount == tower, "The Fortress factor leaves a tower's hit alone")
+	assert_true(absi(StructureDamage.apply_fortress(hit.call(), get_tree()).amount - roundi(gate * 0.6)) <= 1, "The Fortress takes its share of it")
+	var strike := DemonStrike.new(unit, 100)
+	assert_true(is_equal_approx(strike.fortress_factor, strike.structure_factor * 0.6), "and so does a blow on the ground")
+	unit.queue_free()
 
 
 func test_assassin_hits_walls_softer() -> void:
@@ -157,6 +179,35 @@ func test_elite_hits() -> void:
 		fortress.queue_free()
 		normal.queue_free()
 		elite.queue_free()
+
+
+## A boss keeps its whole hit on a tower and the commander; the Fortress takes boss_fortress_damage_mult of it.
+func test_boss_hits_the_fortress_softer() -> void:
+	var boss := _grunt(18, BULWARK_SCENE)
+	var amount := 142
+	var factor := _wm.wave_script.get_structure_damage_factor(18) * boss.data.structure_damage_mult
+	var on_tower := StructureDamage.apply(DamageInfo.new(amount, Enums.DamageType.PHYSICAL, boss), get_tree()).amount
+	assert_true(GameConfig.boss_fortress_damage_mult < 1.0 and on_tower == roundi(amount * factor), "A tower takes a boss's whole hit (%d)" % on_tower)
+	var fortress := FORTRESS_SCENE.instantiate()
+	add_child(fortress)
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	var health := fortress.get(&"health") as HealthComponent
+	var before := health.hp
+	fortress.take_damage(DamageInfo.new(amount, Enums.DamageType.PHYSICAL, boss))
+	var want := roundi(amount * factor * GameConfig.boss_fortress_damage_mult)
+	assert_true(before - health.hp == want, "The Fortress takes %d of it (want %d)" % [before - health.hp, want])
+	boss.free()
+	fortress.free()
+
+
+## The dark point's blows carry their factors with them (DemonStrike).
+func test_demon_blow_of_a_boss() -> void:
+	for scene: PackedScene in [BULWARK_SCENE, GRUNT_SCENE]:
+		var unit := _grunt(18, scene)
+		var strike := DemonStrike.new(unit, 100)
+		var share := GameConfig.boss_fortress_damage_mult if unit.is_boss() else 1.0
+		assert_true(is_equal_approx(strike.fortress_factor, strike.structure_factor * share), "%s: a blow keeps %.1f on the Fortress" % [unit.data.id, share])
+		unit.free()
 
 
 func test_fortress_softer_without_commander() -> void:

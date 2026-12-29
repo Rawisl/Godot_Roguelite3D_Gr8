@@ -26,11 +26,19 @@ const REASON_GUIDE := &"GUIDE"
 const REASON_DEFEAT_OUTRO := &"DEFEAT_OUTRO"
 const REASON_HAZARD_OUTRO := &"HAZARD_OUTRO"
 const REASON_VICTORY_OUTRO := &"VICTORY_OUTRO"
-## LateWarmup draws shaders during a boss intro: the intro clock and its splash hold until it is done.
+## LateWarmup draws shaders during a boss intro: the intro clock and its scene hold until it is done.
 const REASON_WARMUP := &"WARMUP"
 ## A cave boss's armour giving way, staged (levels/cave/enemies/boss_break_cutscene.gd).
 const REASON_BOSS_BREAK := &"BOSS_BREAK"
-const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK]
+## The skill wheel after a boss (systems/reward/boss_wheel_service.gd).
+const REASON_BOSS_WHEEL := &"BOSS_WHEEL"
+## The commander pulling a sword out of the ground (systems/reward/sword_draw_scene.gd).
+const REASON_SWORD_DRAW := &"SWORD_DRAW"
+## The lesson about the armour of a boss (ui/hud/parts/boss_armor_intro.gd).
+const REASON_BOSS_ARMOR := &"BOSS_ARMOR"
+## A run that has opened behind the loading screen: held until its shaders are drawn and its story is read.
+const REASON_OPENING := &"OPENING"
+const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK, REASON_BOSS_WHEEL, REASON_SWORD_DRAW, REASON_BOSS_ARMOR]
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
@@ -47,6 +55,8 @@ var real_time: float = 0.0
 var _time_scale: int = SCALE_MIN
 ## Slows the whole game under the chosen speed; real time clocks do not follow it. 1.0 for none.
 var _slow: float = 1.0
+## Name -> most the game speed may be while that name holds it (see hold_speed).
+var _speed_holds: Dictionary[StringName, float] = {}
 ## Factor of a hit stop (see hit_stop): HIT_STOP_SCALE while one runs, 1.0 otherwise.
 var _stop: float = 1.0
 ## Real seconds (TimeManager.real_time) at which the running hit stop ends, and before which no new one starts.
@@ -150,6 +160,11 @@ func tick_boss_intro(real_delta: float) -> void:
 	release_pause(REASON_BOSS_INTRO)
 	boss_intro_finished.emit()
 
+## Ends a running intro on the next frame, or once nothing else pauses the game: there is nothing to show in it.
+func cut_boss_intro() -> void:
+	if _intro_left > 0.0:
+		_intro_left = INTRO_EPSILON
+
 ## Drops a running intro without sending boss_intro_finished, for a run that is left mid-intro.
 func cancel_boss_intro() -> void:
 	if _intro_left <= 0.0:
@@ -238,6 +253,7 @@ func reset() -> void:
 	_apply_pause(false)
 	_stop = 1.0
 	_stop_ready_at = 0.0
+	_speed_holds.clear()
 	set_slow(1.0)
 	_apply_time_scale(SCALE_MIN)
 	set_arena_scale(1.0)
@@ -261,6 +277,21 @@ func set_slow(factor: float) -> void:
 		factor = 1.0
 	_slow = factor
 	_apply_engine_scale()
+
+
+## Keeps the game at speed or slower, whatever speed the player chose, until release_speed; 1.0 is the normal
+## speed. The slowest hold counts. The chosen speed itself does not change, so it is back on release. Nothing slows a
+## co-op run.
+func hold_speed(holder: StringName, speed: float) -> void:
+	if CoopMode.is_on():
+		return
+	_speed_holds[holder] = speed
+	_apply_engine_scale()
+
+
+func release_speed(holder: StringName) -> void:
+	if _speed_holds.erase(holder):
+		_apply_engine_scale()
 
 
 ## A hit stop: the whole game all but stands still for seconds of real time (at most HIT_STOP_MAX), so a heavy
@@ -299,9 +330,12 @@ func _end_hit_stop_when_due() -> void:
 
 
 func _apply_engine_scale() -> void:
+	var speed := float(_time_scale) * _slow
+	for held: float in _speed_holds.values():
+		speed = minf(speed, held)
 	if _delta_scale <= 0.0 and _counted_frame != Engine.get_process_frames():
 		_delta_scale = Engine.time_scale
-	Engine.time_scale = float(_time_scale) * _slow * _stop
+	Engine.time_scale = speed * _stop
 
 func _apply_time_scale(level: int) -> void:
 	if level == _time_scale:

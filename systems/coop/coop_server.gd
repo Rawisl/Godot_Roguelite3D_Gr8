@@ -58,13 +58,19 @@ const HIT_GAP := 0.1
 const HITS_PER_SECOND := 700
 ## Farthest from the player a skill reaches, and the most one hit of it does, in swings of the bare sword.
 const SKILL_REACH := 40.0
-const SKILL_SWINGS_MAX := 120.0
+const SKILL_SWINGS_MAX := 240.0
 const EFFECT_TIME_MAX := 12.0
+## Seconds a unit in a whirlwind hangs on after the last word of it: a little more than between two of them.
+const HELD_ALOFT := 0.3
 const RUN_REACH_MAX := 2.0
+const RUN_PUSH_MAX := 2.0
 const RUN_DAMAGE_MAX := 30.0
 ## Damage of one player to one unit in a second, in swings of a plain sword: more than one full skill hit.
-const UNIT_SWINGS_PER_SECOND := 180.0
+const UNIT_SWINGS_PER_SECOND := 360.0
 const PUSH_MAX := 12.0
+## Most a hit keeps a unit from being warded again, and highest a player throws one up.
+const GUARD_BREAK_MAX := 10.0
+const LAUNCH_MAX := 6.0
 const RETARGET_EVERY := 0.5
 const TAUNT_TIME := 3.0
 const SPAWN_RADIUS := 12.0
@@ -671,7 +677,8 @@ func _take_hit(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	if packet["flags"] & (CoopProtocol.HIT_SKILL | CoopProtocol.HIT_PASSIVE | CoopProtocol.HIT_WEAPON_EFFECT | CoopProtocol.HIT_DOT) != 0:
 		_take_skill_hit(hero, unit, packet)
 		return
-	var key := Vector2i(hero.slot, id)
+	# A sword may strike twice at once, one blow of each damage type.
+	var key := Vector3i(hero.slot, id, packet["damage_type"])
 	# By the time it was struck, not the time of arrival: a stuck line delivers two swings at once.
 	# Each has to be later than the last and none lies ahead, so nobody gains swings by lying about it.
 	var struck_at := minf(packet["struck_at"], now + HIT_GAP)
@@ -693,9 +700,9 @@ func _take_hit(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	if gap.length() > reach_max() * stretch + REACH_SLACK + _girth(unit):
 		_refuse(&"out_of_reach")
 		return
-	var most := STATS.sword_damage * STATS.combo_hit3_mult * (1.05 if run == null else RUN_DAMAGE_MAX)
+	var most := STATS.attack * STATS.attack_pct_hit3 / 100.0 * (1.05 if run == null else RUN_DAMAGE_MAX)
 	if packet["raw"] <= 0.0 or packet["raw"] * packet["dealt_mult"] > most or packet["dealt_mult"] <= 0.0 \
-			or packet["push"] < 0.0 or packet["push"] > STATS.sword_knockback_hit3 + 0.01 or packet["poise"] > STATS.poise_hit3 \
+			or packet["push"] < 0.0 or packet["push"] > STATS.sword_knockback_hit3 * (1.0 if run == null else RUN_PUSH_MAX) + 0.01 or packet["poise"] > STATS.poise_hit3 \
 			or not packet["damage_type"] in Enums.DamageType.values():
 		_refuse(&"too_strong")
 		return
@@ -708,7 +715,7 @@ func _take_skill_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> vo
 		_refuse(&"out_of_reach")
 		return
 	var damage: float = packet["raw"] * packet["dealt_mult"]
-	if packet["raw"] <= 0.0 or packet["dealt_mult"] <= 0.0 or damage > STATS.sword_damage * SKILL_SWINGS_MAX \
+	if packet["raw"] <= 0.0 or packet["dealt_mult"] <= 0.0 or damage > STATS.attack * SKILL_SWINGS_MAX \
 			or packet["push"] < 0.0 or packet["push"] > PUSH_MAX or not packet["damage_type"] in Enums.DamageType.values():
 		_refuse(&"too_strong")
 		return
@@ -722,17 +729,15 @@ func _land_hit(hero: CoopHeroProxy, unit: Enemy, packet: Dictionary) -> void:
 			flags & CoopProtocol.HIT_DOT != 0)
 	info.poise_damage = packet["poise"]
 	info.sword_knockback = packet["push"]
-	info.is_weapon_effect = flags & CoopProtocol.HIT_WEAPON_EFFECT != 0
-	info.is_skill = flags & CoopProtocol.HIT_SKILL != 0
-	info.is_passive = flags & CoopProtocol.HIT_PASSIVE != 0
-	info.is_area = flags & CoopProtocol.HIT_AREA != 0
-	info.heavy_number = flags & CoopProtocol.HIT_HEAVY != 0
+	CoopProtocol.set_flags(info, flags)
+	info.guard_break = clampf(packet["guard_break"], 0.0, GUARD_BREAK_MAX)
+	hero.cleanses_dead = flags & CoopProtocol.HIT_CLEANSES != 0
 	# Many small hits add up to no more than a few big ones.
 	for client: Dictionary in _peers.values():
 		if client["proxy"] == hero:
 			var dealt: Dictionary = client["dealt"]
 			dealt[packet["id"]] = float(dealt.get(packet["id"], 0.0)) + info.raw * info.dealt_mult
-			if dealt[packet["id"]] > STATS.sword_damage * UNIT_SWINGS_PER_SECOND:
+			if dealt[packet["id"]] > STATS.attack * UNIT_SWINGS_PER_SECOND:
 				_refuse(&"too_much")
 				return
 	_landing = true
@@ -746,9 +751,7 @@ func _note_loss(amount: int, info: DamageInfo, id: int) -> void:
 	if info == null or amount <= 0:
 		return
 	var hero := info.source as CoopHeroProxy if is_instance_valid(info.source) else null
-	var flags := int(info.is_dot) * CoopProtocol.HIT_DOT | int(info.is_weapon_effect) * CoopProtocol.HIT_WEAPON_EFFECT \
-			| int(info.is_skill) * CoopProtocol.HIT_SKILL | int(info.is_passive) * CoopProtocol.HIT_PASSIVE | int(info.is_area) * CoopProtocol.HIT_AREA \
-			| int(info.heavy_number) * CoopProtocol.HIT_HEAVY | int(info.resist < 1.0) * CoopProtocol.HIT_RESISTED
+	var flags := CoopProtocol.flags_of(info) | int(info.resist < 1.0) * CoopProtocol.HIT_RESISTED
 	var from := hero.slot if hero != null and _landing else NO_TARGET
 	for row in _lost:
 		if row["id"] == id and row["from"] == from and row["flags"] == flags and row["damage_type"] == info.damage_type:
@@ -796,7 +799,8 @@ func _take_effect(hero: CoopHeroProxy, packet: Dictionary) -> void:
 		CoopProtocol.Effect.BURN:
 			var is_weaker: bool = unit.burn_timer > 0.0 and unit.burn_source != hero and x / maxf(seconds, 0.01) < unit.burn_per_tick
 			if damage_type != -1 and not is_weaker:
-				unit.apply_burn(minf(x, STATS.sword_damage * SKILL_SWINGS_MAX), seconds, damage_type, hero)
+				unit.apply_burn(minf(x, STATS.attack * SKILL_SWINGS_MAX), seconds, damage_type, hero, 1.0, way != Vector3.ZERO, false,
+						StringName(packet["source"]))
 		CoopProtocol.Effect.STUN:
 			unit.apply_stun(x)
 		CoopProtocol.Effect.FREEZE:
@@ -807,8 +811,24 @@ func _take_effect(hero: CoopHeroProxy, packet: Dictionary) -> void:
 			unit.apply_skill_slide(way, minf(x, EFFECT_TIME_MAX))
 		CoopProtocol.Effect.PULL:
 			unit.apply_skill_slide(way, minf(x, EFFECT_TIME_MAX), true)
+			if packet["y"] > 0.0:
+				unit.hold_aloft(minf(packet["y"], LAUNCH_MAX), HELD_ALOFT)
 		CoopProtocol.Effect.KNOCK:
 			unit.apply_knockback(way)
+		CoopProtocol.Effect.LAUNCH:
+			unit.apply_launch(minf(x, LAUNCH_MAX), seconds, way)
+		CoopProtocol.Effect.HEAL_CUT:
+			unit.apply_heal_cut(minf(x, 1.0), seconds, StringName("%s%d" % [packet["source"], hero.slot]))
+		CoopProtocol.Effect.POISE:
+			unit.break_poise(way, minf(x, PUSH_MAX))
+		CoopProtocol.Effect.LUNGE:
+			unit.break_lunge(minf(x, EFFECT_TIME_MAX))
+		CoopProtocol.Effect.CHANNEL:
+			if unit.is_channeling():
+				unit.interrupt_channel()
+		CoopProtocol.Effect.DOWN:
+			unit.reveal()
+			unit.pull_down()
 
 
 ## Longest a sword reaches: the finisher, to the far side of a unit's body.
@@ -923,7 +943,8 @@ func _on_unit_died(id: int, unit: Enemy) -> void:
 	_send_losses()
 	_forget(id)
 	var how := maxi(0, CoopProtocol.DEATHS.find(unit.killer_source))
-	_send_event(CoopProtocol.death.bind(id, killer, how, unit.health.hit_by_commander))
+	var by_sword := unit.last_blow() != null and not unit.last_blow().is_skill
+	_send_event(CoopProtocol.death.bind(id, killer, how, unit.health.hit_by_commander, by_sword))
 
 
 ## Slot of the player whose blow ended the unit, NO_TARGET for a tower's or its own end.
@@ -939,7 +960,8 @@ func _forget(id: int) -> void:
 	_acts.erase(id)
 	_forced.erase(id)
 	for slot in PLAYERS_MAX:
-		_last_hit.erase(Vector2i(slot, id))
+		for damage_type: int in Enums.DamageType.values():
+			_last_hit.erase(Vector3i(slot, id, damage_type))
 
 
 ## Nobody is connected: the next players start with fresh units, not with ones that wandered off.

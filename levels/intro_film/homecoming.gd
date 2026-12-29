@@ -74,8 +74,8 @@ const FIGHT_SIDE := 3.6
 const NECROMANCER := 26.0
 
 ## Camera shots: [from, seconds to come in, across, up the road, height, distance, yaw, pitch, up the road counted from the fox].
+## Before the first the camera is where the battle's left the fox.
 const SHOTS: Array[Array] = [
-	[STAGE_FROM, 0.0, 0.0, 1.4, 0.6, 15.0, YAW, PITCH, true],
 	[WALK + 0.2, 1.2, -1.2, 3.2, 0.6, 18.0, YAW, PITCH, true],
 	[7.7, 0.9, 1.2, 3.4, 0.6, 18.0, YAW, PITCH, true],
 	[10.2, 0.9, -1.2, 3.4, 0.6, 18.0, YAW, PITCH, true],
@@ -133,6 +133,8 @@ var _catcher: HomecomingActor
 var _bodies: Array[Dictionary] = []
 ## Where each body has stepped aside to, step by step through the film.
 var _tracks: Array[PackedVector3Array] = []
+## The same at the step _step_apart has come to.
+var _apart := PackedVector3Array()
 var _groups: Dictionary[StringName, Dictionary] = {}
 var _speakers: Dictionary[StringName, HomecomingActor] = {}
 var _hearts: Array[ShaderMaterial] = []
@@ -262,23 +264,34 @@ func _present(moment: float) -> Array[int]:
 ## Goes through the film once and notes where each who can give way has to step, so that no two
 ## stand in one another and nobody walks through anybody.
 func _keep_apart() -> void:
-	var steps := int((PARTING + 2.0 - STAGE_FROM) / STEP) + 2
-	var now := PackedVector3Array()
-	now.resize(_bodies.size())
+	_begin_apart()
+	_step_apart(0, _apart_steps())
+
+
+func _apart_steps() -> int:
+	return int((PARTING + 2.0 - STAGE_FROM) / STEP) + 2
+
+
+func _begin_apart() -> void:
+	_apart.resize(_bodies.size())
 	_tracks.resize(_bodies.size())
 	for index in range(_bodies.size()):
 		var track := PackedVector3Array()
-		track.resize(steps)
+		track.resize(_apart_steps())
 		_tracks[index] = track
+
+
+## The steps from the first to before the last, which go on from those before them.
+func _step_apart(first_step: int, last_step: int) -> void:
 	var places := PackedVector3Array()
 	places.resize(_bodies.size())
-	for step in range(steps):
+	for step in range(first_step, last_step):
 		var moment := STAGE_FROM + step * STEP
 		var here := _present(moment)
 		for index in here:
 			var actor: HomecomingActor = _bodies[index]["actor"]
 			# Back to its own way as soon as there is room.
-			places[index] = actor.position_at(moment) + now[index] * 0.85
+			places[index] = actor.position_at(moment) + _apart[index] * 0.85
 		for pass_count in range(12):
 			var moved := false
 			for first in range(here.size()):
@@ -304,8 +317,8 @@ func _keep_apart() -> void:
 				break
 		for index in here:
 			var actor: HomecomingActor = _bodies[index]["actor"]
-			now[index] = places[index] - actor.position_at(moment)
-			_tracks[index][step] = now[index]
+			_apart[index] = places[index] - actor.position_at(moment)
+			_tracks[index][step] = _apart[index]
 
 
 func _step_aside() -> void:
@@ -1152,34 +1165,27 @@ func _show_figure_light() -> void:
 
 
 func _place_camera() -> void:
-	var up_road := -_hero.position.dot(Vector3(sin(YAW), 0.0, cos(YAW)))
-	var view: Array[float] = []
-	for shot: Array in SHOTS:
+	var view: Array[float] = [0.0, _road_at(STAGE_FROM if still else time), OPENING_HEIGHT, OPENING_DISTANCE, YAW, opening_pitch]
+	_follow_shots(SHOTS, view, ROAD)
+
+
+## From this view, [across, up the road, height, distance, yaw, pitch], through the shots; way is the road the fox walks.
+func _follow_shots(shots: Array[Array], view: Array[float], way: Array[Array]) -> void:
+	for shot in shots:
 		var from: float = shot[0]
 		var blend: float = shot[1]
-		var weight := 0.0
-		if blend <= 0.0 or still:
-			weight = 1.0 if time >= from else 0.0
-		else:
-			weight = smoothstep(from, from + blend, time)
-		if weight <= 0.0 and not view.is_empty():
+		var weight := smoothstep(from, from + blend, time) if blend > 0.0 and not still else (1.0 if time >= from else 0.0)
+		if weight <= 0.0:
 			continue
 		var far: float = shot[3]
 		if shot[8]:
 			# A camera that does not travel waits where the fox was when the shot began.
-			far += _road_at(from) if still else up_road
+			far += _along(way, from if still else time)
 		var goal: Array[float] = [shot[2], far, shot[4], shot[5], shot[6], shot[7]]
-		if view.is_empty():
-			goal = [0.0, far - float(shot[3]), OPENING_HEIGHT, OPENING_DISTANCE, YAW, opening_pitch]
-		if view.is_empty():
-			view = goal
-			continue
 		for index in range(view.size()):
 			view[index] = lerpf(view[index], goal[index], weight)
 	var target := at(view[0], view[1]) + Vector3.UP * view[2]
-	var yaw := view[4]
-	var pitch := view[5]
-	var side := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var side := Vector3(sin(view[4]) * cos(view[5]), sin(view[5]), cos(view[4]) * cos(view[5]))
 	_camera.look_at_from_position(target + side * view[3], target)
 	var shake := 0.0
 	if not still and not calm:
@@ -1190,10 +1196,15 @@ func _place_camera() -> void:
 	_camera.v_offset = cos(time * 71.0) * 0.12 * shake
 
 
+## Where a road of [moment, metres up the road] is at a moment.
+static func _along(road: Array[Array], moment: float) -> float:
+	var far: float = road[0][1]
+	for index in range(road.size() - 1):
+		var from: float = road[index][0]
+		far = lerpf(far, road[index + 1][1], clampf((moment - from) / (float(road[index + 1][0]) - from), 0.0, 1.0))
+	return far
+
+
 ## Metres up the road the fox is at a moment.
 func _road_at(moment: float) -> float:
-	var far: float = ROAD[0][1]
-	for index in range(ROAD.size() - 1):
-		var from: float = ROAD[index][0]
-		far = lerpf(far, ROAD[index + 1][1], clampf((moment - from) / (float(ROAD[index + 1][0]) - from), 0.0, 1.0))
-	return far
+	return _along(ROAD, moment)

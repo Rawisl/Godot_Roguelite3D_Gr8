@@ -10,6 +10,8 @@ uniform vec4 rock_light : source_color = vec4(0.18, 0.219, 0.275, 1.0);
 uniform vec4 trail : source_color = vec4(0.3, 0.31, 0.365, 1.0);
 uniform vec4 vein : source_color = vec4(0.17, 0.504, 0.95, 1.0);
 uniform vec4 seal : source_color = vec4(1.0, 0.62, 0.2, 1.0);
+// Light thrown up the cliffs by what lies below them.
+uniform vec4 under_light : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 // Radii the worn trail runs between, round the mesh's own origin; an outer radius of 0 is a disc.
 uniform vec2 trail_band = vec2(0.0, 0.0);
 // A straight trampled road along x: from, to, half width; a width of 0 is none.
@@ -20,6 +22,8 @@ uniform sampler2D grain_map : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D glow_map : filter_linear, repeat_disable;
 uniform vec4 glow_rect = vec4(-56.0, -56.0, 112.0, 112.0);
 
+#include "res://art/shaders/cell_noise.gdshaderinc"
+
 varying vec3 local_position;
 varying vec3 world_position;
 varying float up;
@@ -28,26 +32,17 @@ float hash_cell(vec2 cell) {
 	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float value_noise(vec2 point) {
-	vec2 cell = floor(point);
-	vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
-	return mix(
-		mix(hash_cell(cell), hash_cell(cell + vec2(1.0, 0.0)), blend.x),
-		mix(hash_cell(cell + vec2(0.0, 1.0)), hash_cell(cell + vec2(1.0, 1.0)), blend.x),
-		blend.y
-	);
-}
-
 // Distance to the nearest edge between two random cells: cracks and broken slabs.
 float crack_distance(vec2 point) {
 	vec2 cell = floor(point);
-	float nearest = 8.0;
-	float second = 8.0;
+	// Compared squared, which spares nine roots.
+	float nearest = 64.0;
+	float second = 64.0;
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 at = cell + vec2(float(x), float(y));
-			vec2 centre = at + vec2(hash_cell(at), hash_cell(at + 19.7)) * 0.9;
-			float d = length(point - centre);
+			vec2 gap = point - at - cell_pair(at) * 0.9;
+			float d = dot(gap, gap);
 			if (d < nearest) {
 				second = nearest;
 				nearest = d;
@@ -56,7 +51,7 @@ float crack_distance(vec2 point) {
 			}
 		}
 	}
-	return second - nearest;
+	return sqrt(second) - sqrt(nearest);
 }
 
 void vertex() {
@@ -87,9 +82,11 @@ void fragment() {
 					* smoothstep(trail_road.x - 2.0, trail_road.x + 2.0, point.x) * (1.0 - smoothstep(trail_road.y - 3.0, trail_road.y, point.x));
 			worn = max(worn, road * (0.55 + 0.45 * patches));
 		}
-		vec3 path = trail.rgb * (0.75 + 0.45 * patches) * mix(1.0, grain, 0.55);
-		path *= mix(0.82, 1.0, smoothstep(0.01, 0.05, crack_distance(point * 1.1)));
-		color = mix(color, path, worn * 0.88);
+		if (worn > 0.0) {
+			vec3 path = trail.rgb * (0.75 + 0.45 * patches) * mix(1.0, grain, 0.55);
+			path *= mix(0.82, 1.0, smoothstep(0.01, 0.05, crack_distance(point * 1.1)));
+			color = mix(color, path, worn * 0.88);
+		}
 		float vein_field = smoothstep(0.55, 0.8, value_noise(point * 0.13 + 31.0));
 		shine = vein.rgb * (1.0 - smoothstep(0.0, 0.035, slab)) * vein_field * (1.0 - worn) * 0.65;
 		if (seal_radius > 0.0) {
@@ -112,7 +109,7 @@ void fragment() {
 		color *= 1.0 - 0.85 * smoothstep(-1.0, -7.5, height);
 		// A pale lip right under the edge, so every ledge reads from above.
 		color += rock_light.rgb * 0.7 * smoothstep(-0.4, 0.0, height);
-		shine = vein.rgb * smoothstep(-3.5, -8.0, height) * 0.16;
+		shine = vein.rgb * smoothstep(-3.5, -8.0, height) * 0.16 + under_light.rgb * smoothstep(-2.0, -9.0, height);
 	}
 
 	vec3 glow = texture(glow_map, (world_position.xz - glow_rect.xy) / glow_rect.zw).rgb

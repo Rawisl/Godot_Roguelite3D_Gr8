@@ -166,14 +166,6 @@ resource_name = "RidgeMossStone"
 albedo_color = Color(0.53, 0.64, 0.58, 1)
 albedo_texture = ExtResource("2_h81kv")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1asfw"]
-resource_name = "Material #27.030"
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.7905897, 0.7905897, 0.7905897, 1)
-emission_enabled = true
-emission = Color(0.7905897, 0.7905897, 0.7905897, 1)
-emission_energy_multiplier = 0.0
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0s1rt"]
 resource_name = "ForestScrub"
 cull_mode = 2
@@ -926,12 +918,6 @@ position = Vector3(18.2, -0.035, 31.85)
 rotation = Vector3(0, -1.81, 0)
 scale = Vector3(1.0197, 1.03, 0.9579)
 mesh = SubResource("ArrayMesh_84b0b")
-
-[node name="Tree10" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
-position = Vector3(21.575, -0.035, 27.95)
-rotation = Vector3(0, 1.48, 0)
-scale = Vector3(0.931, 0.98, 1.029)
-mesh = SubResource("ArrayMesh_s3q4f")
 
 [node name="Tree11" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
 position = Vector3(24.555, -0.035, 32.5)

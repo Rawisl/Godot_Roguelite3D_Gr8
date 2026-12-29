@@ -326,6 +326,9 @@ func _ring_rect(inside: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = RING_SHADER
 	material.set_shader_parameter(&"inside", inside)
+	var theme := HazardTheme.current(get_tree())
+	if theme != null:
+		material.set_shader_parameter(&"rim_color", theme.exit_ring)
 	rect.material = material
 	return material
 

@@ -33,6 +33,8 @@ const MODEL_X := -18.2
 const FORGE := Vector3(-45.6, 0.0, -6.0)
 const SHOP := Vector3(-39.1, 0.0, -11.2)
 const LIFT := Vector3(-48.0, 0.0, 4.5)
+## Where the shopkeeper stands: beside the pitch, out from under its tarp.
+const KEEPER_AT := Vector3(-35.2, 0.0, -9.2)
 const SACK := Color(0.52, 0.42, 0.28)
 const RUBBLE := Color(0.27, 0.325, 0.4)
 ## Stretches of the palisade that come down as the Fortress loses HP: {middle z: damage stage}. All
@@ -40,6 +42,8 @@ const RUBBLE := Color(0.27, 0.325, 0.4)
 const BREAKS: Dictionary[float, int] = {-13.0: 1, 14.0: 1, -18.5: 2, 19.0: 2, 22.3: 3, -22.3: 3}
 const BREAK_HALF := 1.4
 
+## False in the game, where the shopkeeper is one of CaveFolk and can be talked to.
+var with_keeper := true
 ## The gate's doors, laid out as GateDoors finds them; the level moves it beside the wall.
 var fortress_model: Node3D
 ## {whole, broken, stage} of each stretch of BREAKS.
@@ -51,8 +55,8 @@ func build() -> void:
 	rng.seed = 911
 	var first := get_child_count()
 	_wall()
-	for i in SLOTS.size():
-		_platform(SLOTS[i], "W%d" % (i + 1))
+	for i in slots().size():
+		_platform(slots()[i], "W%d" % (i + 1))
 	_gateway()
 	_doors()
 	_command_deck()
@@ -69,6 +73,11 @@ func build() -> void:
 	_quarters()
 	_stores()
 	_cook_fire(Vector3(-33.0, 0.0, 7.5))
+
+
+## The wall slots another camp on the same plan may move.
+func slots() -> Array[Vector3]:
+	return SLOTS
 
 
 ## The wall, platforms, gateway and deck join the gate's model, so all of it fades as one Fortress
@@ -190,7 +199,7 @@ func _log(holder: Node3D, from: Vector3, to: Vector3, thick: float, material: Ma
 
 
 func _behind_platform(z: float) -> bool:
-	for slot in SLOTS:
+	for slot in slots():
 		if absf(z - slot.z) < 1.9:
 			return true
 	return false
@@ -474,13 +483,15 @@ func _shop() -> void:
 	kit("dungeon/plate_food_A", SHOP + Vector3(0.35, 1.18, 0.1), 0.45, 0.0)
 	block(Vector3(3.3, 4.0, 1.2), SHOP + Vector3.UP * 2.0)
 
-	var keeper := KEEPER.instantiate() as Node3D
-	keeper.set_script(KEEPER_SCRIPT)
-	var size := _bounds(keeper)
-	var factor := 2.1 / maxf(size.size.y, 0.01)
-	keeper.transform = Transform3D(Basis().scaled(Vector3.ONE * factor),
-			SHOP + Vector3(0.0, -size.position.y * factor, -1.1))
-	add_child(keeper)
+	block(Vector3(0.9, 4.0, 0.9), KEEPER_AT + Vector3.UP * 2.0)
+	if with_keeper:
+		var keeper := KEEPER.instantiate() as Node3D
+		keeper.set_script(KEEPER_SCRIPT)
+		var size := _bounds(keeper)
+		var factor := 2.1 / maxf(size.size.y, 0.01)
+		keeper.transform = Transform3D(Basis().scaled(Vector3.ONE * factor),
+				KEEPER_AT + Vector3(0.0, -size.position.y * factor, 0.0))
+		add_child(keeper)
 
 	# The tarp: uneven strips of sailcloth, sagging between crooked poles.
 	var cloths: Array[Color] = [Color(0.13, 0.33, 0.36), Color(0.42, 0.33, 0.22), Color(0.17, 0.4, 0.42),

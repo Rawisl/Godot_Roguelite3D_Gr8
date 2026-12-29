@@ -73,6 +73,15 @@ func is_frozen(target: Node3D) -> bool:
 	return _hits.has(target) and _hits[target].freeze_until > TimeManager.pausable_real_time
 
 
+## target's body was swapped for another: the flash and the stop of a hit, which keep the one they first saw, take
+## the new one.
+func rebind(target: Node3D, player: AnimationPlayer) -> void:
+	var hit: Dictionary = _hits.get(target, {})
+	if not hit.is_empty():
+		hit.merge({"meshes": _flash_meshes(target), "player": player, "speed": 1.0, "before": {}, "flash_on": false,
+				"flash_until": 0.0, "freeze_until": 0.0}, true)
+
+
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
@@ -106,7 +115,9 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 			"player": _player_of(target), "speed": 1.0}
 		_hits[target] = hit
 		target.tree_exiting.connect(_forget.bind(target), CONNECT_ONE_SHOT)
-	EventBus.sfx_requested.emit(_hit_sound(target, info), target.global_position, -1)
+	var sound := _hit_sound(target, info)
+	if sound != &"":
+		EventBus.sfx_requested.emit(sound, target.global_position, -1)
 	_freeze(hit, now)
 	if not _reduce_flash and now - hit.last_flash >= 1.0 / maxf(max_flashes_per_second, 0.001):
 		hit.last_flash = now
@@ -120,6 +131,10 @@ func _hit_sound(target: Node3D, info: DamageInfo) -> StringName:
 		return commander_sound
 	if info == null or not info.is_from_commander() or info.is_skill or info.is_weapon_effect:
 		return enemy_sound
+	# Some swords are heard hitting by themselves (SwordFx).
+	var sword := SwordFx.held_by(info.source)
+	if sword != null and sword.hits_without_steel:
+		return &""
 	var plating: Variant = target.get(&"current_armor_hp")
 	if plating != null:
 		return armour_sound if plating > 0 else bone_sound

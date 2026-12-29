@@ -57,6 +57,9 @@ class Structure extends Node3D:
 
 
 func _ready() -> void:
+	# The chance of using a skill has cases of its own in test_enemy_skill_base_runner.
+	GameConfig.enemy_skill_chance = 1.0
+	GameConfig.enemy_skill_hesitation = Vector2.ZERO
 	EventBus.telegraph_started.connect(func(kind: StringName, at: Vector3, radius: float, _d: float) -> void:
 		_rings.append([kind, at, radius]))
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, at: Vector3, forward: Vector3, _r: float,
@@ -71,7 +74,7 @@ func _ready() -> void:
 	test_bomber_killed_before_landing()
 	test_bomber_stun()
 	test_bomber_falls_back_on_the_fuse()
-	test_cave_bomber_keeps_the_fuse()
+	test_cave_bomber_leaps()
 	test_captain_fire_bomb()
 	test_captain_cluster()
 	test_captain_killed_mid_flight()
@@ -277,14 +280,16 @@ func test_bomber_falls_back_on_the_fuse() -> void:
 	_clean([squad, structure, hero])
 
 
-func test_cave_bomber_keeps_the_fuse() -> void:
-	var structure := _structure(&"tower")
-	var bomber := _unit(CAVE_BOMBER_SCENE, Vector3(1.0, 0.0, 0.0), structure)
-	assert_true(bomber.data.skill == null, "The cave bomber has no skill")
-	bomber.change_state(Enums.EnemyState.ATTACK)
-	_step(bomber)
-	assert_true(bomber.is_fuse_lit() and bomber.skill == &"", "It lights the standing fuse as before")
-	_clean([bomber, structure])
+func test_cave_bomber_leaps() -> void:
+	for elite: bool in [false, true]:
+		var structure := _structure(&"tower")
+		var bomber := _unit(CAVE_BOMBER_SCENE, Vector3(4.0, 0.0, 0.0), structure, elite)
+		_step(bomber)
+		assert_true(bomber.skill == &"leap", "The cave's %s bomber leaps" % ("elite" if elite else "normal"))
+		_run(bomber, 2.0)
+		assert_true(bomber.self_destructed and structure.hits.size() == 1 and _pools() == (1 if elite else 0),
+				"It blows up on landing%s" % (" and leaves fire" if elite else ", with no fire"))
+		_clean([bomber, structure])
 
 
 func test_captain_fire_bomb() -> void:
