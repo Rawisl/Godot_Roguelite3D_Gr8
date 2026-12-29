@@ -254,10 +254,10 @@ func _show_burst(strength: float) -> void:
 
 
 ## The lamp is the source, so the demons do not all turn on the commander; the kill still counts as the commander's.
+## The hit on a boss is not typeless: that is a tower's, and a boss takes only a part of those.
 func _strike(enemy: Enemy, strength: float) -> void:
 	if enemy.is_boss():
 		var info := DamageInfo.new(maxi(1, roundi(enemy.health.max_hp * _data.burst_boss_share * strength)), Enums.DamageType.MAGIC, self, 0.0, Vector3.ZERO, true)
-		info.typeless = true
 		info.is_area = true
 		enemy.take_damage(info)
 		return

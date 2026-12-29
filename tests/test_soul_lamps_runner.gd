@@ -432,7 +432,8 @@ func test_burst() -> void:
 	assert_true(near.health.hit_by_commander, "it counts as the commander's hit")
 	assert_true(far.health.hp == far.health.max_hp and far.health.shell > 0, "nothing beyond the light is touched")
 	var boss_lost := boss_hp - boss.health.hp
-	assert_true(boss_lost > 0 and boss_lost <= ceili(boss.health.max_hp * _data.burst_boss_share), "a boss loses a small share (%d of %d)" % [boss_lost, boss.health.max_hp])
+	assert_true(is_equal_approx(_data.burst_boss_share, 0.03) and absi(boss_lost - roundi(boss.health.max_hp * 0.03)) <= 1,
+		"a boss loses 3%% of max HP at once (%d of %d)" % [boss_lost, boss.health.max_hp])
 	assert_true(boss.current_state != Enums.EnemyState.STAGGER and boss.burn_timer <= 0.0, "and is neither stunned nor set on fire")
 	lamp.add_fire(_data.burst_least - 1.0)
 	await _seconds(0.8)
