@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://levels/inferno/bosses/boss_model.gd" id="4_model"]
 [ext_resource type="Script" path="res://levels/inferno/bosses/moves_thiet_quyen.gd" id="5_moves"]
 [ext_resource type="Script" path="res://levels/inferno/bosses/breaks/thiet_quyen.gd" id="6_break"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/entrances/thiet_quyen.gd" id="7_entrance"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 1.15
@@ -15,6 +16,7 @@ height = 3.0
 script = ExtResource("2_script")
 moves_script = ExtResource("5_moves")
 break_script = ExtResource("6_break")
+entrance_script = ExtResource("7_entrance")
 data = ExtResource("3_data")
 
 [node name="CollisionShape3D" parent="." index="0"]

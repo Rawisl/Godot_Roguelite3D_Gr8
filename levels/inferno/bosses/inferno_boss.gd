@@ -17,6 +17,8 @@ const GAP_SHARE := 0.7
 @export var moves_script: GDScript
 ## Its armour break: one of breaks/.
 @export var break_script: GDScript
+## How it comes: one of entrances/.
+@export var entrance_script: GDScript
 
 var moves: Moves
 
@@ -129,6 +131,10 @@ func _sound(action: StringName) -> void:
 ## shows as the armour bursts is its own, in _burst().
 func wants_core_fx() -> bool:
 	return false
+
+
+func entrance() -> GDScript:
+	return entrance_script
 
 
 func break_style() -> StringName:

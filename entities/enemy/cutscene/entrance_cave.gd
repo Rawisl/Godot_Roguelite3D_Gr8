@@ -52,12 +52,20 @@ static func place(style: StringName, t: float) -> Transform3D:
 
 ## Whether player has every clip of the style's act.
 static func has_clips(player: AnimationPlayer, style: StringName) -> bool:
-	return player != null and ACTS[style].all(func(part: Array) -> bool: return player.has_animation(part[1]))
+	return can_act(player, ACTS[style])
+
+
+static func can_act(player: AnimationPlayer, parts: Array) -> bool:
+	return player != null and parts.all(func(part: Array) -> bool: return player.has_animation(part[1]))
 
 
 ## Puts the body in its pose at t seconds.
 static func pose(player: AnimationPlayer, skeleton: Skeleton3D, style: StringName, t: float) -> void:
-	var parts: Array = ACTS[style]
+	act(player, skeleton, ACTS[style], t)
+
+
+## The same for stretches laid out as those of ACTS.
+static func act(player: AnimationPlayer, skeleton: Skeleton3D, parts: Array, t: float) -> void:
 	var index := 0
 	while index < parts.size() - 1 and t > float(parts[index][0]):
 		index += 1
