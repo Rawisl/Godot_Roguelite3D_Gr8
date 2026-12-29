@@ -156,7 +156,6 @@ func _land_axe() -> void:
 	_mark = _ring((_boss.data as BossData).gore_axe_reach)
 	CentipedeFlair.burst(_boss.get_parent(), _axe_spot + Vector3.UP * 0.3, 16, CentipedeFlair.DUST, 0.9,
 			Vector2(2.0, 5.0), Vector3(0, -6, 0), 80.0, 0.5)
-	EventBus.screen_shake_requested.emit(0.35, &"stomp")
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"impact")
 
 

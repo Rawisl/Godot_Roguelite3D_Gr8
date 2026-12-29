@@ -8,7 +8,12 @@ const DEMONS := preload("res://levels/dark_point/dark_point_game.gd").DEMONS
 var marks := 0
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/chained_dragon_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	EventBus.telegraph_started.connect(func(_k: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += 1)
 	EventBus.melee_telegraph_started.connect(
 			func(_k: StringName, _o: Vector3, _w: Vector3, _r: float, _a: float, _b: float, _t: float) -> void: marks += 1)

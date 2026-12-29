@@ -91,7 +91,7 @@ const ISLAND_PEDESTAL_TOP := 3.7
 const ISLAND_PILLAR_GAP := 3.4
 ## Least metres from its middle to open ground: the pedestal stands on rock all round.
 const ISLAND_PEDESTAL_DEPTH := 2.9
-## What a tower on it reaches (DarknessData.tower_light); the spot is picked by how much of the units' way
+## What a tower on it lights (DarknessData.tower_light); the spot is picked by how much of the units' way
 ## lies inside.
 const TOWER_REACH := 11.0
 ## Inside this distance from the middle the lanes are narrower, which brings the islands up to them.
@@ -104,6 +104,12 @@ const ALTAR := Vector2(24.7, -49)
 ## A pedestal this near the altar reaches whoever kneels there, on any side of it. The islands with room for one
 ## that near take it.
 const ALTAR_WATCH := 9.5
+## The soul lamps: a pair for every lane, one on each side of it. How far along the lane they stand (0 to 1), where the
+## crossway leaves open ground, and how far from its middle, off the road.
+const LAMPS_ALONG := 0.46
+const LAMP_OUT := 6.2
+const LAMP_RADIUS := 1.2
+const LAMP_HEIGHT := 1.9
 ## Ground kept open where the crossway passes that opening: its middle and radius.
 const CLEARING := Vector2(33, -49)
 const CLEARING_RADIUS := 7.0
@@ -128,6 +134,8 @@ const CIRCLE_SCENE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn
 const BARRIER_SCENE := preload("res://levels/dark_point/barrier.tscn")
 const POOL_SCENE := preload("res://entities/projectile/projectile_pool.tscn")
 const ALTAR_SCENE := preload("res://systems/demon/demon_altar.tscn")
+const LAMP_SCENE := preload("res://systems/darkness/soul_lamp.tscn")
+const CORE_SCENE := preload("res://levels/dark_point/crystal_core.tscn")
 const EXPLOSION_FX := preload("res://art/vfx/enemy_explosion_fx_manager.tscn")
 const SLAM_FX := preload("res://art/vfx/boss_slam_fx_manager.tscn")
 ## Node name -> script of the plain nodes every level carries.
@@ -156,14 +164,12 @@ const MANAGERS: Dictionary[String, Script] = {
 const PLACES_PATH := "res://contents/assets/environment/dark_point/dark_point_places.json"
 ## Too far back in the rock, or too low, for their shadow to be seen.
 const UNSHADOWED: Array[StringName] = [&"Behind", &"Litter"]
-## Splinters that hang in the air by the crystal, and the seconds one round of their drift takes.
-const DRIFTING: Dictionary[String, float] = {"ENV_05_Crystal_Shard_A": 5.0, "ENV_05_Crystal_Shard_B": 6.3}
 
 const CHASE_CAMERA := preload("res://data/config/dark_point_chase_camera.tres")
 const ROAD_MAT := preload("res://art/materials/dark_point_road.tres")
 const LANE_GLOW_MAT := preload("res://art/materials/dark_point_lane_glow.tres")
 const LANE_RUNE_MAT := preload("res://art/materials/dark_point_lane_rune.tres")
-const LANE_SHAFT_MAT := preload("res://art/materials/dark_point_lane_shaft.tres")
+const LANE_FLAME_MAT := preload("res://art/materials/dark_point_lane_flame.tres")
 const FLOOR_MAT := preload("res://art/materials/dark_point_floor.tres")
 const CLAWS_MAT := preload("res://art/materials/dark_point_claws.tres")
 const PAVING_MAT := preload("res://art/materials/dark_point_paving.tres")
@@ -196,6 +202,7 @@ func _ready() -> void:
 	_build_managers()
 	_build_darkness()
 	_build_sacrifice()
+	_build_lamps()
 	_build_hazard_room()
 	_own(_level)
 	add_child(_level)
@@ -495,10 +502,8 @@ func _build_look() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 40, 0)
 	sun.light_color = Color(0.86, 0.86, 1.0)
-	sun.light_energy = 0.8
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 60.0
+	# No shadows on this map. Without them the same sun looks darker in the Compatibility renderer, so it burns brighter.
+	sun.light_energy = 1.5
 	_add(_level, sun, "DirectionalLight3D")
 	var bounds := CameraBounds.new()
 	bounds.size = Vector2(98, 98)
@@ -584,6 +589,15 @@ func _build_ground() -> void:
 		shape.height = _pedestal_spots[i].y
 		var place := _pedestal_spots[i] + Vector3.DOWN * shape.height * 0.5
 		_collision(pedestals, "Pedestal%d" % (i + 1), shape, place)
+
+	var lamps := StaticBody3D.new()
+	lamps.collision_mask = 0
+	_add(geometry, lamps, "LampPosts")
+	for spot in _lamp_spots():
+		var shape := CylinderShape3D.new()
+		shape.radius = LAMP_RADIUS
+		shape.height = LAMP_HEIGHT
+		_collision(lamps, "LampPost%d" % (lamps.get_child_count() + 1), shape, _beside_lane(spot, LAMP_OUT) + Vector3.UP * LAMP_HEIGHT * 0.5)
 
 	_add(geometry, _instance(BARRIER_SCENE), "Barrier")
 
@@ -712,7 +726,7 @@ func _build_dressing() -> void:
 	var dressing := _add(_level, Node3D.new(), "Dressing")
 	var groups: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLACES_PATH))
 	for group: String in groups:
-		var under := _add(dressing, Node3D.new(), group)
+		var under := _add(dressing, StonePillars.new() if group == "Pillars" else Node3D.new(), group)
 		for piece: String in groups[group]:
 			var plain: Array = []
 			var flipped: Array = []
@@ -720,6 +734,8 @@ func _build_dressing() -> void:
 				(flipped if _basis_of(spot.at).determinant() < 0.0 else plain).append(spot)
 			_lay_pieces(under, piece, plain, false)
 			_lay_pieces(under, piece, flipped, true)
+		if group == "Home":
+			_add(under, _instance(CORE_SCENE), "Core")
 
 
 ## Mirrored pieces hang under a mirrored node, which is what tells the engine to turn their faces round.
@@ -744,9 +760,6 @@ func _lay_pieces(under: Node, piece: String, spots: Array, mirrored: bool) -> vo
 		pieces.scale.x = -1.0
 	if under.name in UNSHADOWED:
 		pieces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if piece in DRIFTING:
-		pieces.drift = 0.12
-		pieces.drift_time = DRIFTING[piece]
 	_add(under, pieces, piece.trim_prefix("ENV_") + ("_Mirrored" if mirrored else ""))
 
 
@@ -788,7 +801,7 @@ func _build_lanes() -> void:
 		guide.is_main = i == 0
 		guide.glow_material = LANE_GLOW_MAT
 		guide.rune_material = LANE_RUNE_MAT
-		guide.shaft_material = LANE_SHAFT_MAT
+		guide.flame_material = LANE_FLAME_MAT
 		guide.road_half_width = ROAD_HALF_WIDTH
 		guide.mirrored = i % 2 == 1
 		_add(lane, guide, "Guide")
@@ -872,6 +885,10 @@ func _build_home() -> void:
 	town.camera_bounds = _add(town, bounds, "CameraBounds") as CameraBounds
 	town.smithy_point = _marker(town, "SmithyPoint", at(Vector2(3.0, 130)))
 	town.shop_point = _marker(town, "ShopPoint", at(Vector2(2.9, -140)))
+	# Named, as the tallest mesh by the two spots is the curtain of the barrier.
+	var stalls := _level.get_node(^"Dressing/Home")
+	town.shop_models = [stalls.get_node(^"15_Merchant_Prop"), stalls.get_node(^"15_Merchant")]
+	town.smithy_models = [stalls.get_node(^"14_Anvil")]
 
 	var home := StaticBody3D.new()
 	home.collision_mask = 0
@@ -915,6 +932,7 @@ func _build_darkness() -> void:
 	rule.data = load("res://data/config/darkness.tres") as DarknessData
 	rule.home_light = HOME_LIGHT
 	rule.silhouette = load("res://art/materials/dark_silhouette.tres") as Material
+	rule.shell_material = load("res://art/materials/dark_point_shell.tres") as ShaderMaterial
 	var eyes := QuadMesh.new()
 	eyes.size = Vector2(1.6, 0.8)
 	eyes.material = load("res://art/materials/dark_eyes.tres") as Material
@@ -948,6 +966,26 @@ func _build_sacrifice() -> void:
 	var altar := _instance(ALTAR_SCENE) as DemonAltar
 	altar.position = at(ALTAR)
 	_add(rules, altar, "Altar")
+
+
+## Lane, how far along it, side: as _beside_lane takes them.
+func _lamp_spots() -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for lane in range(1, LANES.size() + 1):
+		for side: float in [1.0, -1.0]:
+			spots.append(Vector3(lane, LAMPS_ALONG, side))
+	return spots
+
+
+func _build_lamps() -> void:
+	var lamps := SoulLamps.new()
+	lamps.data = load("res://data/config/darkness.tres") as DarknessData
+	_add(_level, lamps, "SoulLamps")
+	for spot in _lamp_spots():
+		var lamp := _instance(LAMP_SCENE) as SoulLamp
+		lamp.position = _beside_lane(spot, LAMP_OUT)
+		lamp.lane = StringName("LaneCurve%d" % int(spot.x))
+		_add(lamps, lamp, "Lamp%d" % (lamps.get_child_count() + 1))
 #endregion
 
 

@@ -14,7 +14,7 @@ uniform float edge_m = 1.6;
 // Extra dark at the edge of the screen.
 uniform float vignette : hint_range(0.0, 1.0) = 0.12;
 // Set by DarknessRule: x, z on the ground, radius.
-uniform vec4 lights[16];
+uniform vec4 lights[20];
 uniform int light_count = 0;
 uniform float strength = 1.0;
 // The middle of the commander, and the metres round it that are lit; 0 for none.

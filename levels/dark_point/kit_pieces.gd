@@ -11,6 +11,10 @@ const MATERIAL := preload("res://art/materials/dark_point_stone.tres")
 ## Numbers that say where one piece stands: its basis row by row, then its origin.
 const STRIDE := 12
 
+## The file the model is in.
+@export var kit: PackedScene = KIT
+## What it is drawn with.
+@export var material: Material = MATERIAL
 ## Name of the model in the kit.
 @export var piece: StringName
 @export var places: PackedFloat32Array
@@ -23,9 +27,9 @@ const STRIDE := 12
 var _drifted := 0.0
 
 
-## The mesh of a model of the kit, null when there is none of that name.
-static func mesh_of(called: StringName) -> Mesh:
-	var kit := KIT.get_state()
+## The mesh of a model of a kit, null when there is none of that name.
+static func mesh_of(called: StringName, from: PackedScene = KIT) -> Mesh:
+	var kit := from.get_state()
 	for i in kit.get_node_count():
 		if kit.get_node_name(i) != called:
 			continue
@@ -42,11 +46,11 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func _ready() -> void:
-	material_override = MATERIAL
+	material_override = material
 	var pieces := MultiMesh.new()
 	pieces.transform_format = MultiMesh.TRANSFORM_3D
 	pieces.use_colors = not tints.is_empty()
-	pieces.mesh = mesh_of(piece)
+	pieces.mesh = mesh_of(piece, kit)
 	pieces.instance_count = floori(places.size() / float(STRIDE))
 	for i in pieces.instance_count:
 		pieces.set_instance_transform(i, place(i))
@@ -59,6 +63,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_drifted = fmod(_drifted + delta / drift_time, 1.0)
 	position.y = sin(_drifted * TAU) * drift
+
+
+## The box round all the pieces, in the space of this node. get_aabb() asks the renderer for it, and there is none on a
+## headless run.
+func box() -> AABB:
+	var whole := AABB()
+	for i in multimesh.instance_count:
+		var one := place(i) * multimesh.mesh.get_aabb()
+		whole = one if i == 0 else whole.merge(one)
+	return whole
 
 
 func place(i: int) -> Transform3D:

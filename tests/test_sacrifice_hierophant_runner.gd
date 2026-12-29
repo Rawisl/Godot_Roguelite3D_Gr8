@@ -19,7 +19,12 @@ func watch() -> void:
 	EventBus.telegraph_cancelled.connect(func(kind: StringName, _p: Vector3) -> void: clears += 1 if DemonArea.is_mark(kind) else 0)
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/sacrifice_hierophant_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	watch()
 	await test_scythe_and_rain()
 	await test_orbs()

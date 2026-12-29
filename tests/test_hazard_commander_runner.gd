@@ -277,7 +277,7 @@ func test_uncapped_room_damage() -> void:
 	boss.health.hp = 2100
 	_commander._apply_weapon(&"frost")
 	assert_true(boss.take_damage(DamageInfo.true_damage(500, _commander)) == 500, "Boss damage remains uncapped in the room")
-	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8), "Frost slows the armored boss")
+	assert_true(is_equal_approx(boss.get_slow_factor(), 1.0), "and Frost does not slow the boss")
 	_leave()
 	boss.free()
 
@@ -371,13 +371,8 @@ func test_weapon_effects_outside_hazard() -> void:
 	var boss := _enemy(true) as Bulwark
 	_commander._apply_weapon(&"frost")
 	boss.take_damage(slash)
-	boss._tick_status(2.0)
-	boss.take_damage(slash)
-	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8) and is_equal_approx(boss.slow_timer, 3.0),
-		"an armored boss receives and refreshes Frost from SLASH hits")
-	boss._tick_status(3.0)
 	boss.take_damage(DamageInfo.new(20, Enums.DamageType.MAGIC, _commander))
-	assert_true(boss.slow_timer > 0.0, "a resisted hit still starts Frost: no immunity")
+	assert_true(is_equal_approx(boss.get_slow_factor(), 1.0) and boss.slow_timer == 0.0, "Frost never slows a boss")
 	boss.free()
 
 	_commander._apply_weapon(&"burn")

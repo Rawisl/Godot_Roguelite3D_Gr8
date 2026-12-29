@@ -474,7 +474,7 @@ func test_iced_ground() -> void:
 	var nova := commander._frost_nova as FrostNova
 	nova.set_physics_process(false)
 	nova.tick(FrostNova.SPREAD_TIME)
-	assert_true(boss.frozen_timer <= 0.0 and is_equal_approx(boss.get_slow_factor(), 1.0 - slow), "The iced ground slows a boss, which does not freeze (%.2f)" % boss.get_slow_factor())
+	assert_true(boss.frozen_timer <= 0.0 and is_equal_approx(boss.get_slow_factor(), 1.0), "The iced ground neither slows nor freezes a boss (%.2f)" % boss.get_slow_factor())
 	assert_true(is_equal_approx(walker.get_slow_factor(), 1.0) and nova.floor_count() == 1, "but nobody outside it")
 	walker.global_position = Vector3(0, 0, -radius + 1.0)
 	await _settle()

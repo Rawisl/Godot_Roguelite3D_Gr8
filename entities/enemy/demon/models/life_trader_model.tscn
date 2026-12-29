@@ -1,13 +1,15 @@
 [gd_scene format=3 uid="uid://fmegfk1wp1cj"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_ypecq"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_ypecq"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/life_trader.glb" id="2_0omlk"]
 
 [node name="LifeTraderModel" type="Node3D" unique_id=1301425408]
+transform = Transform3D(1.61, 0, 0, 0, 1.61, 0, 0, 0, 1.61, 0, 0, 0)
 script = ExtResource("1_ypecq")
-bob = 0.0
+walk_length = 2.4
+attack_strike = 0.4
+blow_strike = 0.8
 hover = 0.06
 hover_drift = 0.05
 
 [node name="Parts" parent="." unique_id=168054712 instance=ExtResource("2_0omlk")]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)

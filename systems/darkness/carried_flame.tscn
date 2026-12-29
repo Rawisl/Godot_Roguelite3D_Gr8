@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://dqswm114mm7pv"]
+
+[ext_resource type="Script" path="res://systems/darkness/carried_flame.gd" id="1_flame"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lamp_flame.tres" id="2_flame"]
+[ext_resource type="Resource" path="res://art/vfx/demon/looks/soul_lamp.tres" id="3_look"]
+
+[sub_resource type="QuadMesh" id="Flame"]
+size = Vector2(1.2, 1.44)
+center_offset = Vector3(0, 0.72, 0)
+
+[node name="CarriedFlame" type="Node3D" unique_id=900159309]
+visible = false
+script = ExtResource("1_flame")
+look = ExtResource("3_look")
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=475446914]
+unique_name_in_owner = true
+material_override = ExtResource("2_flame")
+cast_shadow = 0
+mesh = SubResource("Flame")

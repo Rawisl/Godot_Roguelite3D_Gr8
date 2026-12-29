@@ -4,5 +4,7 @@
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/swell_at = 0.93
-shader_parameter/crack_width = 0.22
+shader_parameter/open_width = 0.8
+shader_parameter/open_height = 0.86
+shader_parameter/ragged = 0.13
+shader_parameter/speed = 1.6

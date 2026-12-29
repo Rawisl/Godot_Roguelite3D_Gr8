@@ -2018,7 +2018,6 @@ func _tick_rush() -> void:
 		# The recovery starts here, however early a wall stopped the dash.
 		_charge_dash_time = _special_time - boss_data.rush_windup
 		EventBus.bulwark_sfx.emit(get_instance_id(), &"bash")
-		EventBus.screen_shake_requested.emit(0.35, &"stomp")
 		_play_special_clip(CLIP_BLOCK_ATTACK, _combo_speed())
 	if _special_time >= boss_data.rush_windup + _charge_dash_time + boss_data.rush_recovery:
 		_finish_special()
@@ -2289,7 +2288,6 @@ func _tick_bash() -> void:
 	if _special_hits_done == 0 and _special_time >= boss_data.bash_windup:
 		_special_hits_done = 1
 		EventBus.bulwark_sfx.emit(get_instance_id(), &"bash")
-		EventBus.screen_shake_requested.emit(0.35, &"stomp")
 		attack_hit.emit(BASH_ID, &"SHIELD_BASH", _hit_sector(boss_data.bash_range, boss_data.bash_arc_deg,
 				boss_data.bash_damage, boss_data.bash_knockback))
 		if _special != MOVE_BASH:
