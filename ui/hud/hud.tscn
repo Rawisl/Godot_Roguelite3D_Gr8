@@ -438,8 +438,9 @@ stall = &"SMITHY"
 [node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
 layout_mode = 1
 
-[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar") instance=ExtResource("18_rwpck")]
+[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "passive_slots", "avatar") instance=ExtResource("18_rwpck")]
 active_slots = NodePath("../SkillBar/ActiveRow")
+passive_slots = NodePath("../SkillBar/PassiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
 

@@ -283,6 +283,10 @@ func show_card(card: Dictionary) -> void:
 	tooltip_text = _tip(card, data, _desc.text)
 	visible = true
 
+## Where the icon is on the screen.
+func icon_rect() -> Rect2:
+	return _icon.get_global_rect()
+
 ## Gives the description the largest font size with which all of it shows.
 func _fit_desc() -> void:
 	if not described or _desc.size.x <= 0.0:

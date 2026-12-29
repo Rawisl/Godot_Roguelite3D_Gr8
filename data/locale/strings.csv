@@ -2238,6 +2238,8 @@ chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
 wheel.title,Vòng quay kỹ năng
 wheel.swap,Có muốn thay thế kỹ năng hiện tại?
+swap.lesson,"Ba ô kỹ năng đã đầy. Bấm vào kỹ năng muốn bỏ, {skill} sẽ vào đúng ô đó."
+swap.passive,"Chỉ có 1 ô bị động. Bấm vào kỹ năng đang mang để thay bằng {skill}."
 wheel.free_slot,Kỹ năng vào ngay ô còn trống
 wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
 wheel.held,Bạn đang dùng kỹ năng này rồi

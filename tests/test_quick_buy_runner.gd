@@ -396,20 +396,34 @@ func test_swap() -> void:
 	_click(_tray.risen_rects()[0].get_center())
 	await _frames(2)
 	assert_true(card.get("needs_slot", false) and _tray._swap_index == 0 and _tray.get_swap_choices().size() == _service.state.active.size(), "the held skills are shown to give one up")
-	var row: Rect2 = _tray._swap_row.get_global_rect()
-	assert_true(row.end.y <= _tray.risen_rects()[0].position.y, "over the risen cards")
 	var before := _risen.moment
-	await _frames(5)
-	assert_true(_risen.moment == before and is_equal_approx(Engine.time_scale, 1.0), "the cards wait until one is chosen, the game goes on")
-	_tray._cancel_swap()
-	await _frames(3)
+	await _wait_for_choice()
+	assert_true(_risen.moment == before and TimeManager.is_paused, "the game and the cards wait until one is chosen")
+	_tray._swap.choose(-1)
+	await _wait_for_game()
 	assert_true(_risen.moment > before and _risen.can_choose() and _picked.is_empty(), "dropping the choice leaves the cards up")
 	_click(_tray.risen_rects()[0].get_center())
-	await _frames(1)
-	_tray._on_swap_slot(1)
-	await _frames(1)
+	await _wait_for_choice()
+	_tray._swap.choose(1)
+	assert_true(_picked.is_empty(), "the card is taken once the icons are back")
+	await _wait_for_game()
 	assert_true(_picked == [&"spirit_line"] and is_equal_approx(Engine.time_scale, 1.0), "choosing a slot buys the card")
 	await _close()
+
+
+func _wait_for_choice() -> void:
+	for i in 300:
+		if _tray._swap._swap.is_waiting():
+			return
+		await _frames(1)
+
+
+func _wait_for_game() -> void:
+	for i in 300:
+		if not TimeManager.is_paused:
+			break
+		await _frames(1)
+	await _frames(3)
 
 
 func test_what_takes_them_away() -> void:

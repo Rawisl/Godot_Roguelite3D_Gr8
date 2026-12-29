@@ -506,10 +506,11 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | wood_controls | công tắc và thanh trượt đang bật `#D9973A`, rãnh `#0E0906`, núm sắt `#8E857B` | Công tắc và thanh trượt màn Cài đặt (`art/ui/chest/switch_*.svg`, `knob*.svg`, `rough_wood_theme.tres`) |
 | wood_line | `#8A6540` 70% | Đường kẻ giữa các dòng Cài đặt |
 | wheel_dim | `#090604` 80% | Nền tối sau vòng quay kỹ năng (`ui/hud/parts/boss_wheel.tscn`) |
+| swap_dim | `#090604` 90% | Nền tối khi mua kỹ năng lúc đã đầy ô (`ui/hud/parts/skill_swap_screen.tscn`) |
 | wheel_tongue | `#D9A441`, đinh `#A39A90` | Kim đồng chỉ thẻ của vòng quay (`boss_wheel_pointer.gd`) |
 | wheel_line | giữa `#FFEDAD`, mép `#FFCC5C` mờ về 0 | Vạch sáng giữa dải thẻ của vòng quay (`boss_wheel.tscn`) |
 | wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền là ảnh xám `art/ui/chest/wheel_rim.png` nhân màu bậc (`TierRing.color`), thanh dưới cùng màu (`boss_wheel_card.gd`) |
-| wheel_swap_title | `#FFE196`, viền `#0E0906`; tên kỹ năng `#E8D8B7` | Câu hỏi thay kỹ năng và tên dưới ba icon sau vòng quay (`boss_wheel_swap.tscn`, `boss_wheel_swap.gd`) |
+| wheel_swap_title | `#FFE196`, viền `#0E0906`; tên kỹ năng `#E8D8B7` | Câu hỏi thay kỹ năng, dòng hướng dẫn và tên dưới các icon, sau vòng quay và khi mua thẻ (`boss_wheel_swap.tscn`, `boss_wheel_swap.gd`) |
 | gold_choice_ring | vàng `#D9941F`, vệt sáng `#FFF6C8`, viền sậm `#241205` | Viền vàng chạy quanh icon kỹ năng đang chờ bấm (`art/materials/gold_choice_ring.tres`) |
 | wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
 | risen_shine | `#FFF5D1` 60% | Vệt sáng quét qua thẻ khi vừa xoay xong (`ui/screens/risen_cards.gd`) |
@@ -567,7 +568,6 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | Neon tab ngăn kéo thưởng (đủ vàng mua một lá) | `@export` `neon_*` (`ui/screens/reward_drawer.gd`) | viền tab `#C99450` và mũi tên `#FFDB8A` phát sáng bằng chính màu của chúng: quầng 16 px, đậm 35% đến 80% theo nhịp 1.6 s, nét luôn pha trắng 25% và lên tới 75% ở đỉnh nhịp; Reduced motion thì đứng ở giữa nhịp |
 | Bóng tối quanh viền tab ngăn kéo thưởng | `@export` `tab_shadow_*` (`ui/screens/reward_drawer.gd`) | đen 50% chia 3 lớp, rộng 14 px thu dần về 5.6 px, dưới viền và mũi tên tab, luôn có để tab tách khỏi nền đất |
 | Chấm than đỏ cạnh mũi tên tab ngăn kéo thưởng (đủ vàng mua cả ba lá) | `@export` `alert_color`, `alert_mark_color`, `alert_center`, `alert_radius`, `alert_beat_*`, `alert_wave_*` (`ui/screens/reward_drawer.gd`) | nền `#D8262B`, dấu `#FFFFFF`, tâm (182, 24), bán kính 12; đập nhịp 1.2 s phồng tới x1.25 kèm vòng sóng cùng màu loang tới x2.3 rồi mờ; Reduced motion thì đứng yên |
-| Ô chọn skill để swap (ngăn kéo thưởng) | `@export` `swap_icon_tint`, `swap_back_color`, `swap_border_color`, `swap_hover_border_color`, `swap_name_color`, `swap_name_outline_color` của `RewardTray` | icon làm tối `#8C8C8C`, nền `#1F140F` 90%, viền `#C99450`, rê chuột `#FFDE91`, tên trắng viền đen |
 | round_icon.tres (`art/materials/`) | ShaderMaterial | icon gợi ý công thức trên thẻ cắt tròn có viền: `ring_color` = `ui_text`, `ring_width` 0.08 (tỉ lệ bán kính); chỉnh ở material |
 | skill_ring_progress.tres (`art/materials/`) | ShaderMaterial | ba cung tiến trình phủ lên icon skill ở thẻ ghép: nền trắng, viền đen, viền ngoài trắng; `fill_color` `#E8501A` (đỏ cam, hợp viền lửa của icon Bão Kiếm: #3A0814, #8E161E, #D2371A, #F06E14, #FAA822, #FCE67A) là màu duy nhất cho đốm và cung đã đầy; `glow_strength` 0.35 và `glow_width` 0.05 là quầng nhẹ quanh cung đã đầy; `ring_center` 0.881, `ring_width` 0.168, `gap_deg` 10, `outline_width` 0.02 (khớp viền icon 256 px) |
 | RewardCard `@export` (gợi ý) | RewardCard | `hint_icon_size` 48x48 (icon tròn), `tip_icon_size` 48x48, `tip_dot_radius` 4, `tip_dot_gap` 6, `tip_dot_color` trắng (chấm trong tooltip), `merge_result_size` 104x104 (icon kết quả trên thẻ ghép), `merge_ingredient_size` 36x36 (giới hạn trên, tự thu nhỏ để hai nguyên liệu và dấu + vừa chiều cao icon lớn) |

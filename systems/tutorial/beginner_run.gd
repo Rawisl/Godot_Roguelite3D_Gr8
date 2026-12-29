@@ -562,15 +562,17 @@ static func refuses_reroll(tree: SceneTree) -> bool:
 
 
 ## The drawer tells this as it asks for the skill a card takes the place of.
-static func notice_swap_open(tree: SceneTree, card: Dictionary) -> void:
+static func notice_swap_open(tree: SceneTree) -> void:
 	var run := find(tree)
-	if run == null:
-		return
-	run._swapping = true
-	if run.practice != &"":
-		return
-	if card.get("kind") == &"ACTIVE" and not is_learned(BeginnerSteps.LESSON_SWAP) and run._can_teach():
-		run._start_aside(BeginnerSteps.SWAP_PICK)
+	if run != null:
+		run._swapping = true
+
+
+## The screen on which a held skill is given up also says how: until the account has done it once, and in the practice
+## about it. It stops the game itself, so the lesson needs no step of its own.
+static func teaches_swap(tree: SceneTree) -> bool:
+	var run := find(tree)
+	return not is_learned(BeginnerSteps.LESSON_SWAP) or (run != null and run.practice == &"skills")
 
 
 static func notice_swap_shut(tree: SceneTree) -> void:
@@ -1011,16 +1013,16 @@ func allows_speed() -> bool:
 			or BeginnerSteps.ASIDES.has(step)
 
 
-## The Recall Scroll, the potion, the Mithril and a skill swap of a real run let the fight and the break's
+## The Recall Scroll, the potion and the Mithril of a real run let the fight and the break's
 ## clock go on. The cards stop both: a player who reads them slowly, or left the game alone, is not killed meanwhile.
 func _stops_fight(lesson: StringName) -> bool:
 	return not (practice.is_empty() and (lesson in BeginnerSteps.HAND_STEPS or lesson in [BeginnerSteps.GIFT_SCROLL,
-			BeginnerSteps.GIFT_POTION, BeginnerSteps.SWAP_PICK]))
+			BeginnerSteps.GIFT_POTION]))
 
 
 ## True while a step of a real run lets the commander act as in any fight.
 func _plays_on() -> bool:
-	return practice.is_empty() and (step in BeginnerSteps.ON_THE_MOVE or step == BeginnerSteps.SWAP_PICK)
+	return practice.is_empty() and step in BeginnerSteps.ON_THE_MOVE
 
 
 func _start_aside(lesson: StringName) -> void:
@@ -1601,8 +1603,6 @@ func _finish_step(left: StringName, next: StringName) -> void:
 		BeginnerSteps.CALL_WAVE:
 			if _weapon != &"":
 				mark_learned(BeginnerSteps.LESSON_WEAPON)
-		BeginnerSteps.SWAP_PICK:
-			mark_learned(BeginnerSteps.LESSON_SWAP)
 	if run_state.is_beginner and left in BeginnerSteps.ONCE_STEPS and not _quiet:
 		mark_learned(_once_key(left))
 	if left in [BeginnerSteps.GIFT_MITHRIL, BeginnerSteps.GIFT_POTION, BeginnerSteps.GIFT_SMITHY]:
