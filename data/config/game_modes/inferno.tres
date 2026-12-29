@@ -6,6 +6,7 @@
 script = ExtResource("1_script")
 id = &"inferno"
 name_key = &"mode.inferno"
+boss_chest_id = &"inferno"
 campaign_map = true
 needs_campaign = true
 ends_at_victory = true

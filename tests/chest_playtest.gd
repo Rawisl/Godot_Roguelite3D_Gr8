@@ -33,8 +33,8 @@ func _ready() -> void:
 	SaveManager.load_save()
 	SaveManager.can_write = true
 	var meta := SaveManager.get_section(SaveManager.META)
-	SkillCollection.add_chests(meta, &"ash", 150)
-	SkillCollection.add_chests(meta, &"dusk", 150)
+	for chest_id in ChestScreen.CHEST_IDS:
+		SkillCollection.add_chests(meta, chest_id, 150)
 	for card_id: StringName in [&"whirlwind:C", &"sword_wave:C", &"firebomb:B", &"blade_rain:S"]:
 		SkillCollection.add_shards(meta, card_id, 6)
 	# The real menu: the Chests row, a click away, glides the camera to the chest spot.

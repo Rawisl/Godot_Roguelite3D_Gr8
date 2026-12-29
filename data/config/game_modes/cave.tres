@@ -6,6 +6,7 @@
 script = ExtResource("1_script")
 id = &"cave"
 name_key = &"mode.cave"
+boss_chest_id = &"cave"
 campaign_map = true
 needs_campaign = true
 locked_key = &"mode.cave_locked"

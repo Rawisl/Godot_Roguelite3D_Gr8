@@ -101,7 +101,7 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_size: float = 1.0
 
 @export_group("Chests")
-## The chest type a boss drops, and how many: boss_chests_base, or from boss_chests_from_wave on
+## The chest type a boss drops (each map of the campaign has its own), and how many: boss_chests_base, or from boss_chests_from_wave on
 ## boss_chests_first, one more every boss_chests_step_waves waves. 0 for the wave keeps the base.
 @export var boss_chest_id: StringName = &"ash"
 @export var boss_chests_base: int = 1

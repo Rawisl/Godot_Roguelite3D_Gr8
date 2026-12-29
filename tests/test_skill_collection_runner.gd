@@ -2,6 +2,8 @@ extends Node
 ## Acceptance runner for the skill card collection: card ids, the meta level numbers, the save keys,
 ## the chest opening. Prints PASS/FAIL then quits.
 
+const MAP_CHESTS: Array[StringName] = [&"ash", &"cave", &"inferno", &"dark_point"]
+
 var passes: int = 0
 var fails: int = 0
 
@@ -27,6 +29,9 @@ func _ready() -> void:
 	test_cards_and_config()
 	test_boost()
 	test_chests()
+	test_retired_chests()
+	test_map_chests()
+	test_map_chest_draws_its_own()
 	test_collection_defaults()
 	test_unlock_and_pool()
 	test_level_up()
@@ -87,9 +92,54 @@ func test_boost() -> void:
 
 func test_chests() -> void:
 	var ash := ChestData.load_chest(&"ash")
-	var dusk := ChestData.load_chest(&"dusk")
 	assert_true(ash.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and ash.shards_per_duplicate == 1, "ash numbers")
-	assert_true(dusk.tier_weights == PackedFloat32Array([35, 35, 22, 8]) and dusk.shards_per_duplicate == 2, "dusk numbers")
+
+
+func test_retired_chests() -> void:
+	var data := {"meta": {"cards": {}, "chests": {"ash": 2, "dusk": 5}}}
+	SaveManager._clamp_values(data)
+	assert_true(data["meta"]["chests"] == {"ash": 7}, "the special chests of an old save become chests of the first map")
+	SaveManager._clamp_values(data)
+	assert_true(data["meta"]["chests"] == {"ash": 7}, "once only")
+
+
+func test_map_chests() -> void:
+	var all := _all_cards()
+	assert_true(ChestData.new().cards_from(all) == all, "a chest with no list holds every card")
+	var homes: Dictionary[StringName, Array] = {}
+	for chest_id in MAP_CHESTS:
+		var chest := ChestData.load_chest(chest_id)
+		assert_true(chest.id == chest_id and chest.tier_weights == PackedFloat32Array([55, 30, 12, 3]) and chest.shards_per_duplicate == 1, "%s has the odds of a map chest" % chest_id)
+		var own := chest.cards_from(all)
+		var counts := SkillCollection.tier_counts(own)
+		assert_true(counts[0] > 0 and counts[1] > 0 and counts[2] > 0 and counts[3] > 0, "%s has a card of each tier %s" % [chest_id, counts])
+		assert_true(own.size() == chest.cards.size(), "every card of %s is a real one, none twice" % chest_id)
+		for card in own:
+			homes[card] = homes.get(card, []) + [chest_id]
+	var low_ok := true
+	var high_ok := true
+	for card in all:
+		var where: Array = homes.get(card, [])
+		if SkillCard.tier_of(card) <= RewardConfig.Tier.B:
+			low_ok = low_ok and (where == [&"ash", &"inferno"] or where == [&"cave", &"dark_point"])
+		else:
+			high_ok = high_ok and where.size() == 1
+	assert_true(low_ok, "a C or B card is in the chests of maps 1 and 3, or of maps 2 and 4")
+	assert_true(high_ok, "an A or S card is in one map chest only")
+
+
+func test_map_chest_draws_its_own() -> void:
+	for chest_id in MAP_CHESTS:
+		var chest := ChestData.load_chest(chest_id)
+		var meta := _meta()
+		meta["chests"] = {String(chest_id): 600}
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var got: Dictionary[StringName, bool] = {}
+		for result in ChestOpener.open(meta, {"prestige_balance": 0}, chest, 600, rng, _all_cards()):
+			got[result["card"]] = true
+		var own := chest.cards_from(_all_cards())
+		assert_true(got.size() == own.size() and own.all(func(card: StringName) -> bool: return got.has(card)), "%s gives all of its cards and no other" % chest_id)
 
 
 func _meta() -> Dictionary:
@@ -208,9 +258,9 @@ func test_tier_odds() -> void:
 func test_unowned_weight_and_maxed() -> void:
 	# Tier S has eight cards: Blade Rain S and Gravity Well S are owned (weight 1), the six others are
 	# not (weight 2 each), so Blade Rain S comes up 1 time in 14.
-	var meta := {"cards": {"blade_rain:S": {"level": 5, "shards": 3}}, "skill_pool": [], "chests": {"dusk": 1}}
+	var meta := {"cards": {"blade_rain:S": {"level": 5, "shards": 3}}, "skill_pool": [], "chests": {"cave": 1}}
 	var chest := ChestData.new()
-	chest.id = &"dusk"
+	chest.id = &"cave"
 	chest.tier_weights = PackedFloat32Array([0, 0, 0, 1])
 	chest.shards_per_duplicate = 2
 	var hits := 0
@@ -227,7 +277,7 @@ func test_unowned_weight_and_maxed() -> void:
 	var got := {}
 	for seed_value in 200:
 		rng2.seed = seed_value
-		m2["chests"]["dusk"] = 1
+		m2["chests"]["cave"] = 1
 		var r := ChestOpener.open(m2, profile, chest, 1, rng2, _all_cards())[0]
 		if r["card"] == &"blade_rain:S":
 			got = r
@@ -235,9 +285,9 @@ func test_unowned_weight_and_maxed() -> void:
 	assert_true(not got.is_empty() and got["prestige"] == 20 and got["shards"] == 0, "maxed duplicate pays prestige, no shards")
 	assert_true(SkillCollection.get_shards(m2, &"blade_rain:S") == 3 and int(profile["prestige_balance"]) % 20 == 5, "shards kept, prestige added")
 	# A duplicate below the top level pays the shards of the chest.
-	var m3 := {"cards": {"fox_fire:C": {"level": 1, "shards": 1}}, "skill_pool": [], "chests": {"dusk": 1}}
+	var m3 := {"cards": {"fox_fire:C": {"level": 1, "shards": 1}}, "skill_pool": [], "chests": {"cave": 1}}
 	var c := ChestData.new()
-	c.id = &"dusk"
+	c.id = &"cave"
 	c.tier_weights = PackedFloat32Array([1, 0, 0, 0])
 	c.shards_per_duplicate = 2
 	var only: Array[StringName] = [&"fox_fire:C"]

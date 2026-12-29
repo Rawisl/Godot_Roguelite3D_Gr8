@@ -37,8 +37,11 @@ func test_boss_chests_by_mode() -> void:
 	var endless := GameModeData.load_mode(GameModeData.ENDLESS)
 	var nightmare := GameModeData.load_mode(GameModeData.NIGHTMARE)
 	assert_true(campaign.boss_chest_id == &"ash" and campaign.boss_chests(5) == 1 and campaign.boss_chests(30) == 1, "campaign: 1 ash chest, also at wave 30")
+	for map: StringName in [GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]:
+		var mode := GameModeData.load_mode(map)
+		assert_true(mode.boss_chest_id == map and mode.boss_chests(18) == 1 and ChestData.load_chest(map).mode_key == mode.name_key, "%s: 1 chest of its own" % map)
 	assert_true(nightmare.boss_chest_id == &"ash" and nightmare.boss_chests(30) == 1, "nightmare: 1 ash chest")
-	assert_true(endless.boss_chest_id == &"dusk" and endless.boss_chests(17) == 1, "endless: 1 dusk chest before wave 18")
+	assert_true(endless.boss_chest_id == &"ash" and endless.boss_chests(17) == 1, "endless: 1 ash chest before wave 18")
 	assert_true(endless.boss_chests(18) == 3 and endless.boss_chests(23) == 3 and endless.boss_chests(27) == 3, "endless: 3 from wave 18")
 	assert_true(endless.boss_chests(28) == 4 and endless.boss_chests(38) == 5, "endless: one more every 10 waves")
 
@@ -52,9 +55,9 @@ func test_run_state_counts() -> void:
 	EventBus.chest_collected.connect(on_chest)
 	run_state.add_chest(&"ash")
 	run_state.add_chest(&"ash")
-	run_state.add_chest(&"dusk", 3)
+	run_state.add_chest(&"cave", 3)
 	assert_true(run_state.get_chest_total() == 5 and totals == [1, 2, 5], "the total grows with each chest and is announced")
-	assert_true(run_state.build_summary(&"ABANDONED", &"DEFEAT")["chests"] == {"ash": 2, "dusk": 3}, "the summary carries the chests with String keys")
+	assert_true(run_state.build_summary(&"ABANDONED", &"DEFEAT")["chests"] == {"ash": 2, "cave": 3}, "the summary carries the chests with String keys")
 	EventBus.chest_collected.disconnect(on_chest)
 	run_state.free()
 
@@ -86,7 +89,7 @@ func test_pickup_flow() -> void:
 	print("\n[GROUP 3] A chest is thrown, lands, waits and is picked up")
 	_commander_at(Vector3(30, 0, 30))
 	var got: Array[StringName] = []
-	var pickup := _new_pickup(&"dusk", Vector3(4, 0, 0))
+	var pickup := _new_pickup(&"cave", Vector3(4, 0, 0))
 	pickup.collected.connect(func(id: StringName) -> void: got.append(id))
 	_step(pickup, 0.3)
 	assert_true(pickup.phase == ChestPickup.Phase.FLYING and pickup.global_position.y > 1.5, "in the air on an arc")
@@ -101,7 +104,7 @@ func test_pickup_flow() -> void:
 	while is_instance_valid(pickup) and guard < 400:
 		_step(pickup, 0.05)
 		guard += 1
-	assert_true(got == [&"dusk"], "it reaches the commander and is picked up once")
+	assert_true(got == [&"cave"], "it reaches the commander and is picked up once")
 	# Walking over it picks it up at once.
 	_commander_at(Vector3(4.0 + 1.2, 0, 0))
 	var near := _new_pickup(&"ash", Vector3(4, 0, 0))

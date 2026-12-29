@@ -2,7 +2,7 @@ class_name ChestWarmup
 extends RefCounted
 ## Everything the chest screen puts into the menu room, standing there at once in a room of its own behind the boot
 ## screen (ScreenManager._warm_menu_room), so the browser compiles its shaders there: the planks, the iron and the
-## broken floor of the signpost, both chests with their light and name, the portal and the dust each take a version for
+## broken floor of the signpost, the chests with their light and name, the portal and the dust each take a version for
 ## the lamps of the room. Drawn first as the chest fell, they froze the page for three seconds.
 
 ## The screen and the board the signpost is built for. Only its materials matter here.
