@@ -92,12 +92,12 @@ CHART_STARS = 2
 # Eclipse (EclipseSkill): a normal play hits an enemy on both passes, the closing one and the bursting one; the whole cast is over at the press for the cooldown (nothing keeps it).
 # Share of its rank's DPS target a skill is asked to reach, for every rank or by rank: a defensive skill hits for less, Mirror Array's second lap
 # makes it hit for more, and so do the bonuses of Eclipse's centre and charge.
-# Nine Tails, Celestial Rupture and Arcane Lance hit harder than their rank on purpose (x2, x1.2 and x1.3), as they
+# Nine Tails, Celestial Rupture and Arcane Lance hit harder than their rank on purpose (x1.3, x1.2 and x1.3), as they
 # reach fewer enemies than the other skills of it. Phantom Echo's faster swings (attack_speed 0.5) add half again,
 # and its damage is x1.5 on top: 1.5 x 1.5.
 # The second block is a pass on single skills, off their rank on purpose: Mirror Fox has three more cuts than its rank asks
 # for, and Chain Bolt keeps its full strikes on a lone enemy, which is the case the model counts.
-TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25, "nine_tails": 2.0, "celestial_rupture": 1.2,
+TARGET_SHARE = {"spirit_shield": 0.85, "mirror_array": 1.6, "eclipse": 1.25, "nine_tails": 1.3, "celestial_rupture": 1.2,
                 "arcane_lance": 1.3, "phantom_echo": 2.25,
                 "gravity_well": 0.6, "blade_rain": {"S": 0.7}, "blade_tempest": {"A": 0.8}, "vortex_pull": 0.9,
                 "spirit_talisman": 1.5, "star_shower": 1.2, "blood_pact": 1.4, "mirror_fox": 1.35, "chain_bolt": 1.9}

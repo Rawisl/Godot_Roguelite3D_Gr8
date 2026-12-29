@@ -18,6 +18,8 @@ var tick_interval := 0.5
 var damage := 0
 ## Left by a unit that fights for the commander: it burns the wild units.
 var for_ally := false
+## Id of the unit behind it, which may be gone by the time it hits.
+var unit_id: StringName = &""
 
 var _source: Node = null
 var _age := 0.0
@@ -29,6 +31,7 @@ var _material: ShaderMaterial
 func setup(source: Node, p_radius: float, p_seconds: float, p_tick_interval: float, p_damage: int) -> void:
 	_source = source
 	for_ally = BattleSide.is_ally(source)
+	unit_id = DamageInfo.enemy_id_of(source)
 	radius = p_radius
 	seconds = p_seconds
 	tick_interval = maxf(p_tick_interval, 0.05)
@@ -75,4 +78,4 @@ func _burn() -> void:
 		var away := foe.global_position - global_position
 		away.y = 0.0
 		if away.length() <= radius and foe.get(&"is_dodging") != true:
-			SkillEnemy.hurt_commander(foe, damage, Enums.DamageType.MAGIC, from, 0.0, away, true)
+			SkillEnemy.hurt_commander(foe, damage, Enums.DamageType.MAGIC, from, 0.0, away, true, false, unit_id)

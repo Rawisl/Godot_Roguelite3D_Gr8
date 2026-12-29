@@ -26,6 +26,8 @@ var skill_time := 0.0
 var skill_cooldown := OPENING_DELAY
 ## The unit has decided to use its skill and only waits for it to start.
 var _skill_chosen := false
+## Game seconds still to hold back before that decision (GameConfig.enemy_skill_hesitation); below 0 while none is drawn.
+var _hesitation := -1.0
 ## True while the unit keeps a place of its own near the commander instead of walking its lane.
 var holding_ground := false
 
@@ -56,6 +58,8 @@ func _update_state(delta: float) -> void:
 		_tick_skill(delta)
 		return
 	skill_cooldown = maxf(0.0, skill_cooldown - delta)
+	if _hesitation > 0.0:
+		_hesitation = maxf(0.0, _hesitation - delta)
 	# A skill leaves the unit in ADVANCE; one in frenzy goes back to it.
 	if is_frenzied and current_state == Enums.EnemyState.ADVANCE:
 		change_state(Enums.EnemyState.FRENZY)
@@ -91,13 +95,19 @@ func _may_use_skill() -> bool:
 	return is_after_hero() and (data.skill == null or (has_skill() and has_cast_room()))
 
 
-## Decides whether the unit uses the skill it could use on the commander now (GameConfig.enemy_skill_chance). When
-## it does not, it fights on without it for enemy_skill_scan_interval.
+## Decides whether the unit uses the skill it could use on the commander (GameConfig.enemy_skill_chance), once it has
+## held back a moment. When it does not, it fights on without it for enemy_skill_scan_interval.
 func _chooses_skill() -> bool:
 	if _skill_chosen or not _rolls_for_skill():
 		return true
 	if not _is_hero_in_skill_range():
 		return false
+	if _hesitation < 0.0:
+		var wait := GameConfig.enemy_skill_hesitation
+		_hesitation = hero_rng.randf_range(wait.x, wait.y)
+	if _hesitation > 0.0:
+		return false
+	_hesitation = -1.0
 	_skill_chosen = hero_rng.randf() < GameConfig.enemy_skill_chance
 	if not _skill_chosen:
 		skill_cooldown = GameConfig.enemy_skill_scan_interval
@@ -123,14 +133,6 @@ func has_skill() -> bool:
 	if not data.skill.elite_only:
 		return true
 	return has_elite_skill()
-
-
-## True for an elite outside the tutorial: it has the elite part of its skill.
-func has_elite_skill() -> bool:
-	if not is_elite:
-		return false
-	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
-	return run_state == null or not run_state.is_tutorial
 
 
 func skill_size_mult() -> float:
@@ -432,6 +434,16 @@ func turn_warning(kind: StringName, forward: Vector3) -> void:
 			EventBus.telegraph_turned.emit(kind, warning[1], forward)
 
 
+## Carries the running skill's strip along with the unit, for one that moves as it aims. elapsed: the seconds the
+## strip has filled.
+func move_warning(kind: StringName, elapsed: float) -> void:
+	_blow_from = global_position
+	for warning in _warnings:
+		if warning[0] == kind:
+			EventBus.telegraph_updated.emit(kind, warning[1], global_position, elapsed)
+			warning[1] = global_position
+
+
 ## The commander when it is on the field and within range metres, else null.
 func hero_within(distance: float) -> Node3D:
 	var hero := _get_valid_commander()
@@ -533,9 +545,9 @@ static func in_strip(offset: Vector3, forward: Vector3, reach: float, width: flo
 
 
 ## One hit on the commander from a skill or from something a skill left in the world, whose source may
-## be gone by then. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
+## be gone by then; unit_id then names the unit it was. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
 static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, from: Variant, knockback: float,
-		away: Vector3, is_dot := false, is_ranged := false) -> bool:
+		away: Vector3, is_dot := false, is_ranged := false, unit_id: StringName = &"") -> bool:
 	if hero == null or not is_instance_valid(hero) or not hero.has_method(&"take_damage") or amount <= 0:
 		return false
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
@@ -544,6 +556,7 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	var direction := away.normalized() if away.length_squared() > 0.001 else Vector3.FORWARD
 	var info := DamageInfo.new(amount, type, from, knockback, direction)
 	info.is_dot = is_dot
+	info.unit_id = unit_id
 	info.is_area = true
 	# What a unit that shoots does is always from afar: an aimed shot, a rain of arrows.
 	info.is_ranged = is_ranged or (is_instance_valid(from) and from is Enemy and from.data != null and from.data.is_ranged)

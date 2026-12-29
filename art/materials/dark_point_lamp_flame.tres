@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://rco2sg1n8wi6"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_lamp_flame.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+resource_name = "dark_point_lamp_flame"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/core_color = Color(0.93, 1, 1, 1)
+shader_parameter/edge_color = Color(0.25, 0.81, 1, 1)
+shader_parameter/halo_color = Color(0.16, 0.5, 0.75, 1)
+shader_parameter/strength = 1.0
+shader_parameter/rise = 0.7
+shader_parameter/falter = 0.0

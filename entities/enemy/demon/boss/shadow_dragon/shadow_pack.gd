@@ -49,12 +49,20 @@ func tick(delta: float) -> void:
 		_share_out(who)
 	_to_slip -= delta
 	for copy in _sides:
-		if not is_instance_valid(copy) or copy.is_under():
+		if copy.is_under():
 			continue
 		_goals[copy] = _place(copy, who, _sides[copy])
 		if _to_slip <= 0.0 and copy.may_slip() and _is_left_behind(copy, who):
 			_to_slip = _dragon.own().slip_gap
 			copy.slip()
+
+
+## Takes a copy out of the pack. It has to be told before the copy is freed: a freed key can neither be erased nor
+## walked past, and the others would get no place any more.
+func forget(copy: ShadowDouble) -> void:
+	_sides.erase(copy)
+	_goals.erase(copy)
+	_bearings.erase(copy)
 
 
 ## Where a copy is to walk to; where it stands when it has no side yet.
@@ -125,11 +133,9 @@ func _way(side: int) -> Vector3:
 #region Sharing out
 func _share_out(who: Node3D) -> void:
 	var copies := _dragon.copies()
-	for copy: Variant in _sides.keys():
-		if not is_instance_valid(copy) or not copies.has(copy):
-			_sides.erase(copy)
-			_goals.erase(copy)
-			_bearings.erase(copy)
+	for copy in _sides.keys():
+		if not copies.has(copy):
+			forget(copy)
 	if copies.is_empty():
 		return
 	var sides := _pick_sides(who, copies)

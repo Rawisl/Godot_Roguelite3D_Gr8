@@ -112,7 +112,7 @@ func _test_table() -> void:
 		var enter := DemonScene.shot(id, &"ENTER_SHOT")
 		var turn := DemonScene.shot(id, &"TURN_SHOT")
 		_check(DemonScene.has(id) and enter.has_all(ENTER_WORDS) and turn.has_all(TURN_WORDS), "%s: has a scene and both its shots" % id)
-		_check(ResourceLoader.exists(Entrance.BossIntro.title_art(id)), "%s: has its name lettered" % id)
+		_check(ResourceLoader.exists(Entrance.title_art(id)), "%s: has its name lettered" % id)
 	_check(is_equal_approx(DemonScene.LAND, Entrance.LAND), "the scenes land when the stage does")
 
 
@@ -124,7 +124,7 @@ func _test_comes(id: StringName) -> void:
 	_waves.enemy_container.add_child(boss)
 	EventBus.enemy_spawned.emit(boss)
 	var body := boss.body_model()
-	var rates := Vector2(body.rise_rate, body.fall_rate) if not _stage.playing else _stage._scene._rates
+	var rates := Vector2(body.rise_rate, body.fall_rate) if not _stage.playing else (_stage._scene as DemonScene)._rates
 	await get_tree().process_frame
 	var veil := _veil(boss)
 	_check(_stage.playing and _stage._scene != null and _stage._title.texture != null, "%s: comes by a scene of its own" % id)

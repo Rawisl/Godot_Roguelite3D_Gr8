@@ -197,6 +197,17 @@ func _enter_stage(new_stage: int) -> void:
 	_on_stage(stage)
 
 
+## Share of its HP a stage begins at, 1 for the first and for one that begins some other way.
+func stage_line(number: int) -> float:
+	var lines := boss().stages
+	return lines[number - 2] if number >= 2 and lines.size() >= number - 1 else 1.0
+
+
+## Puts it into a stage that does not begin by its HP, for the lab and the tests. Override.
+func put_in_stage(_number: int) -> void:
+	pass
+
+
 ## The fight enters a stage. The running move goes on. Override.
 func _on_stage(_new_stage: int) -> void:
 	pass
@@ -456,6 +467,11 @@ func slide(start: float, seconds: float, goal: Callable) -> void:
 	hold(start + seconds)
 
 
+## On its way somewhere with its move (slide).
+func is_sliding() -> bool:
+	return _slide_end >= 0.0
+
+
 func take_pose(pose_name: StringName, windup: float) -> void:
 	pose = pose_name
 	_pose_from = move_time
@@ -624,6 +640,9 @@ func raise(scene: PackedScene, at: Vector3) -> Enemy:
 ## One with HP of its own gets the strength of the boss's wave.
 func place(thing: Node3D, at: Vector3) -> void:
 	thing.position = Vector3(at.x, 0.0, at.z)
+	# In the Hazard room it has to be a thing of the room, or the commander cannot hit it.
+	if thing is Enemy:
+		(thing as Enemy).in_hazard_room = in_hazard_room
 	var rules := DemonRules.find(get_tree())
 	if thing is DemonProp and rules != null and rules.waves() != null:
 		rules.waves().apply_wave_scale_to(thing as DemonProp, spawn_wave)
@@ -664,7 +683,7 @@ func _set_core(amount: int) -> void:
 	current_core_hp = amount
 	health.hp = current_core_hp
 	health.hp_changed.emit(health.hp, health.max_hp)
-	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 
 
 ## What place() put down that is still there.
@@ -691,6 +710,11 @@ func _sound_blow() -> void:
 #region The turn of its fight
 func break_style() -> StringName:
 	return data.id if data != null else &""
+
+
+## Which shot of its scene its turn is taken with. Override for one that turns more than once.
+func turn_shot() -> StringName:
+	return &"TURN_SHOT"
 
 
 func break_burst_at() -> float:

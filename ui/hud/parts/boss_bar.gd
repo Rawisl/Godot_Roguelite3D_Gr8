@@ -1,6 +1,8 @@
 extends Control
 
 const Feedback := preload("res://ui/hud/parts/health_feedback.gd")
+## Phases that name the stage a boss has risen into, and the text of its tag.
+const RISEN := {&"STAGE_2": "II", &"STAGE_3": "III"}
 
 @export var bosses: Array[BossData] = []
 ## The rounded frame behind the HP; the enraged one has the dark red rim and the red glow.
@@ -75,7 +77,7 @@ func _on_boss_spawned() -> void:
 
 ## A boss that rose into its second stage: the tag reads II and it goes by its new name.
 func _on_boss_phase_changed(phase: StringName) -> void:
-	_stage_text = "II" if phase == &"STAGE_2" else ""
+	_stage_text = RISEN.get(phase, "")
 	if visible:
 		_show_name()
 	if visible and _stage_text != "":

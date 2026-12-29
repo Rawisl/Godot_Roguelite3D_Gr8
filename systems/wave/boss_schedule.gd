@@ -2,7 +2,8 @@ class_name BossSchedule
 extends RefCounted
 ## Which waves of a run bring a boss, and which one. Between the start and the victory wave a run meets
 ## GameConfig.mid_boss_min to mid_boss_max bosses, on waves drawn for that run and never closer than
-## boss_min_gap; each is another one of the mode's pool, so no boss comes twice and some do not come at all. The
+## boss_min_gap; each is another one of the mode's pool (of the wave's
+## own stretch of the map, where the mode splits it), so no boss comes twice and some do not come at all. The
 ## victory wave always has the last boss. Past it a boss comes every boss_wave_interval waves.
 ## Worked out from the seed alone, so the preview, the spawn and a replay of the seed agree.
 ##
@@ -42,9 +43,23 @@ static func build(run_seed: int, mode: GameModeData, first_wave := 0, first_entr
 			break
 		waves = _pick_waves(count, from, GameConfig.mid_boss_last_wave, rng)
 	for wave in waves:
-		result[wave] = pool.pop_front()
-	result[GameConfig.victory_wave] = mode.final_boss if mode.final_boss != &"" else pool.pop_front()
+		result[wave] = _draw(pool, mode, wave)
+	result[GameConfig.victory_wave] = mode.final_boss if mode.final_boss != &"" else _draw(pool, mode, GameConfig.victory_wave)
 	return result
+
+
+## Takes the next boss for wave out of the shuffled pool: one of the wave's stretch (GameModeData.boss_pool_from), or any
+## when the mode has no stretches or that one has nobody left.
+static func _draw(pool: Array[StringName], mode: GameModeData, wave: int) -> StringName:
+	var stretch := 0
+	for from in mode.boss_pool_from:
+		if from <= wave:
+			stretch = maxi(stretch, from)
+	for i in pool.size():
+		var place := mode.boss_pool.find(pool[i])
+		if place >= 0 and place < mode.boss_pool_from.size() and mode.boss_pool_from[place] == stretch:
+			return pool.pop_at(i)
+	return pool.pop_front()
 
 
 static func _has_sure_boss(waves: Array[int], first_wave: int, mode: GameModeData) -> bool:

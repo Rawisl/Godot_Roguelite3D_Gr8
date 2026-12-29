@@ -1004,6 +1004,14 @@ func flat_hit_reach() -> float:
 	return reach
 
 
+## True for an elite outside the tutorial: it has the elite part of its skill.
+func has_elite_skill() -> bool:
+	if not is_elite:
+		return false
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	return run_state == null or not run_state.is_tutorial
+
+
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
 func skill_size_mult() -> float:
 	return 1.0
@@ -1951,11 +1959,11 @@ func _shake_off_effects() -> void:
 
 
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
-## the slow, it never adds up. Refused for dead or spawning units and when the hit cannot hurt the
-## unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
+## the slow, it never adds up. Refused for bosses, so no ice shows on them either (WeaponFxManager), for dead or
+## spawning units and when the hit cannot hurt the unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
 ## get_untyped_resist.
 func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
-	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
 		return false
 	var resist := get_untyped_resist() if damage_type < 0 else float(call(&"get_resist", damage_type))
 	if resist <= 0.0:
@@ -2914,6 +2922,13 @@ func _get_valid_hero() -> Node3D:
 	if cmd != null and _is_target_valid(cmd):
 		return cmd
 	return null
+
+
+## Lets go of a unit a mode made work at a spot (the Inferno's sappers): the hold ends and it picks a target again.
+func release_hold() -> void:
+	_clear_taunt_flags()
+	taunt_timer = 0.0
+	_find_best_target()
 
 
 ## The nearest one of the other side. The one it already goes for counts as FOE_KEEP_MARGIN nearer, so a unit
@@ -3935,6 +3950,17 @@ func apply_stun(duration: float) -> bool:
 	# Like a poise break, the stun sets no knockback immunity when it ends.
 	_poise_push = true
 	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	return true
+
+
+## A stun that may last longer than enemy_stun_max_time. Refused when a stun is.
+func apply_long_stun(duration: float) -> bool:
+	if not apply_stun(duration):
+		return false
+	if duration > stagger_timer:
+		stagger_timer = duration
+		_show_stun_halo(duration)
+		stun_immunity_timer = duration + GameConfig.enemy_stun_immunity_time
 	return true
 
 

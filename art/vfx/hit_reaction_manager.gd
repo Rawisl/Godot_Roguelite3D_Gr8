@@ -73,6 +73,15 @@ func is_frozen(target: Node3D) -> bool:
 	return _hits.has(target) and _hits[target].freeze_until > TimeManager.pausable_real_time
 
 
+## target's body was swapped for another: the flash and the stop of a hit, which keep the one they first saw, take
+## the new one.
+func rebind(target: Node3D, player: AnimationPlayer) -> void:
+	var hit: Dictionary = _hits.get(target, {})
+	if not hit.is_empty():
+		hit.merge({"meshes": _flash_meshes(target), "player": player, "speed": 1.0, "before": {}, "flash_on": false,
+				"flash_until": 0.0, "freeze_until": 0.0}, true)
+
+
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true

@@ -339,7 +339,6 @@ func _send_wave() -> void:
 	_wave_clock = 0.0
 	_report_ring(&"last_stand", global_position, d.last_stand_blast_radius)
 	_add_spell(NecroBurst.pop(1.4 * scale.x), global_position + Vector3.UP)
-	NecroFx.shake(0.3)
 	_spawn_wave(global_position, d.last_stand_blast_radius, d.last_stand_wave_speed, d.last_stand_wave_width,
 			d.last_stand_blast_damage, d.last_stand_wave_knockback)
 
@@ -1348,7 +1347,6 @@ func _start_meteor() -> void:
 			sound_cue.emit(&"impact")
 			_report_ring(&"meteor", centre, radius)
 			_add_spell(NecroBurst.impact(radius, true), centre)
-			NecroFx.shake(0.22)
 			if fortress != null:
 				if is_instance_valid(fortress) and fortress.has_method(&"take_damage"):
 					fortress.take_damage(DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
@@ -1595,7 +1593,6 @@ func _release_vortex() -> void:
 	sound_cue.emit(&"impact")
 	_report_ring(&"vortex", global_position, d.vortex_radius)
 	_add_spell(NecroBurst.collapse(d.vortex_radius), global_position)
-	NecroFx.shake(0.35)
 	if cmd == null or _flat_distance(cmd.global_position) > d.vortex_radius:
 		return
 	var travel := maxf(0.0, _flat_distance(cmd.global_position) - d.vortex_stop_distance)
@@ -1838,7 +1835,6 @@ func _report_phantom_hit(hit: Dictionary, phantom: NecroPhantom) -> void:
 			sound_cue.emit(&"slam")
 			var reach := float(hit.radius)
 			_add_spell(NecroBurst.crown(reach), Vector3(_phantom_target.x, global_position.y, _phantom_target.z))
-			NecroFx.shake(0.3 if reach <= _nd().slam_small_radius else 0.55)
 			_report_ring(&"slam", _phantom_target, float(hit.radius))
 
 

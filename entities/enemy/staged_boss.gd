@@ -38,6 +38,16 @@ func break_burst_at() -> float:
 	return 0.0
 
 
+## Its shot, for a boss whose camera is its own; empty, the stage has it by style.
+func break_shot() -> Dictionary:
+	return {}
+
+
+## Where the lens is in a shot that is "directed": {eye, at, fov, shake}.
+func break_view() -> Dictionary:
+	return {}
+
+
 ## Plays the break clip, named "<library>/Break".
 func _play_break() -> void:
 	pass
@@ -249,6 +259,12 @@ func break_effect() -> Node3D:
 
 # --- For a stage, which runs while the battle stands still ---------------------------------------
 
+## The way it is seen to face, which may trail behind the way it is turned.
+func shown_yaw() -> float:
+	var model := get_node_or_null(^"Model") as Node3D
+	return rotation.y + (model.rotation.y if model != null else 0.0)
+
+
 ## Stands the body straight and faces it to yaw, at once.
 func snap_pose(yaw: float) -> void:
 	rotation.y = yaw
@@ -272,6 +288,12 @@ func pace_break(speed: float) -> void:
 ## So many seconds of its break have gone by on a stage. For a boss whose break is no clip that runs by itself.
 func run_break(_seconds: float) -> void:
 	pass
+
+
+## How it comes, for a boss with a scene of its own that is not one of the dark point's: a script with TITLE,
+## SHOT and STYLE (levels/inferno/bosses/entrances/). Null, boss_entrance.gd has its way by its id.
+func entrance() -> GDScript:
+	return null
 
 
 ## A stage takes it, or gives it back. For a boss that has more to it than a clip and a model.

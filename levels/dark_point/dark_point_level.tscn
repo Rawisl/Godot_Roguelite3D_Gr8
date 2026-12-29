@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://levels/dark_point/barrier.tscn" id="10_hpw1c"]
 [ext_resource type="NavigationMesh" path="res://levels/dark_point/dark_point_navmesh_large.tres" id="11_36go4"]
 [ext_resource type="Script" path="res://levels/dark_point/kit_pieces.gd" id="8_r7xch"]
+[ext_resource type="Script" path="res://levels/dark_point/stone_pillars.gd" id="58_pillars"]
+[ext_resource type="PackedScene" uid="uid://beqowp41jk1tu" path="res://levels/dark_point/crystal_core.tscn" id="8_core"]
 [ext_resource type="Material" path="res://art/materials/dark_point_paving.tres" id="12_hm71y"]
 [ext_resource type="Material" path="res://art/materials/dark_point_claws.tres" id="13_7ay2k"]
 [ext_resource type="Material" path="res://art/materials/dark_point_drag.tres" id="14_d4s3d"]
@@ -16,7 +18,7 @@
 [ext_resource type="Script" path="res://levels/dark_point/lane_guide.gd" id="14_cpobd"]
 [ext_resource type="Material" path="res://art/materials/dark_point_lane_glow.tres" id="15_hm71y"]
 [ext_resource type="Material" path="res://art/materials/dark_point_lane_rune.tres" id="16_7ay2k"]
-[ext_resource type="Material" path="res://art/materials/dark_point_lane_shaft.tres" id="17_d4s3d"]
+[ext_resource type="Material" path="res://art/materials/dark_point_lane_flame.tres" id="17_d4s3d"]
 [ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="14_e3g07"]
 [ext_resource type="Script" path="res://systems/build/slot_manager.gd" id="15_5jv7l"]
 [ext_resource type="PackedScene" path="res://systems/build/slot.tscn" id="16_ie425"]
@@ -48,10 +50,14 @@
 [ext_resource type="Resource" path="res://data/config/darkness.tres" id="45_vv835"]
 [ext_resource type="Material" path="res://art/materials/dark_eyes.tres" id="46_ymb8c"]
 [ext_resource type="Material" path="res://art/materials/dark_silhouette.tres" id="47_pep22"]
+[ext_resource type="Material" path="res://art/materials/dark_point_shell.tres" id="48_t0184"]
 [ext_resource type="Material" path="res://art/materials/darkness.tres" id="48_pkt7d"]
 [ext_resource type="Script" path="res://systems/demon/demon_rules.gd" id="49_wgu76"]
 [ext_resource type="Resource" path="res://data/config/demon_rules.tres" id="50_kmle2"]
 [ext_resource type="PackedScene" path="res://systems/demon/demon_altar.tscn" id="51_t0184"]
+[ext_resource type="Script" path="res://systems/darkness/soul_lamps.gd" id="53_nlxyn"]
+[ext_resource type="PackedScene" path="res://systems/darkness/soul_lamp.tscn" id="54_v8ugb"]
+[ext_resource type="PackedScene" path="res://levels/corridor/hazard_room.tscn" id="55_hazard"]
 
 [sub_resource type="Environment" id="Environment_d156d"]
 background_mode = 1
@@ -2183,6 +2189,10 @@ radius = 1.5
 height = 3.7
 radius = 1.5
 
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_aypsh"]
+height = 1.9
+radius = 1.2
+
 [sub_resource type="PlaneMesh" id="PlaneMesh_wfrj6"]
 material = ExtResource("12_hm71y")
 size = Vector2(30, 30)
@@ -2320,11 +2330,7 @@ environment = SubResource("Environment_d156d")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2013126260]
 transform = Transform3D(0.76604444, -0.54511476, 0.34062552, 0, 0.52991927, 0.8480481, -0.6427876, -0.6496425, 0.4059417, 0, 0, 0)
 light_color = Color(0.86, 0.86, 1, 1)
-light_energy = 0.8
-shadow_enabled = true
-directional_shadow_mode = 0
-directional_shadow_max_distance = 60.0
-metadata/scene_shadow = true
+light_energy = 1.5
 
 [node name="CameraBounds" type="Node3D" parent="." unique_id=1164587247]
 script = ExtResource("1_o5ckb")
@@ -4564,6 +4570,41 @@ shape = SubResource("CylinderShape3D_msmxt")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 1.85, -20.25)
 shape = SubResource("CylinderShape3D_m56fx")
 
+[node name="LampPosts" type="StaticBody3D" parent="NavigationRegion3D/Geometry" unique_id=628937619]
+collision_mask = 0
+
+[node name="LampPost1" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1401616050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.376582, 0.95, -31.653845)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost2" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1674092707]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0168831, 0.95, -31.251352)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost3" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=979197686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.527348, 0.95, -7.336872)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost4" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=278124613]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.65077, 0.95, 4.879964)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost5" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=2124558833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.164326, 0.95, 30.275204)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost6" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=912486384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8141866, 0.95, 31.386082)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost7" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=1589390924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.52735, 0.95, 7.3368754)
+shape = SubResource("CylinderShape3D_aypsh")
+
+[node name="LampPost8" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/LampPosts" unique_id=164923303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.650764, 0.95, -4.8799605)
+shape = SubResource("CylinderShape3D_aypsh")
+
 [node name="Barrier" parent="NavigationRegion3D/Geometry" unique_id=1699724659 instance=ExtResource("10_hpw1c")]
 
 [node name="NavigationRegionLarge" type="NavigationRegion3D" parent="." unique_id=25867062]
@@ -4579,28 +4620,7 @@ script = ExtResource("8_r7xch")
 piece = &"ENV_04_Barrier_Floor"
 places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="06_Central_Pedestal" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=1873195563]
-script = ExtResource("8_r7xch")
-piece = &"ENV_06_Central_Pedestal"
-places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-
-[node name="05_Energy_Crystal" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=2005454269]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Energy_Crystal"
-places = PackedFloat32Array(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-
-[node name="05_Crystal_Shard_A" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=2146509168]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Crystal_Shard_A"
-places = PackedFloat32Array(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, 1.05, 3.3, 0.45)
-drift = 0.12
-
-[node name="05_Crystal_Shard_B" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=1665394687]
-script = ExtResource("8_r7xch")
-piece = &"ENV_05_Crystal_Shard_B"
-places = PackedFloat32Array(-0.3233, 0, 0.9463, 0, 1, 0, -0.9463, 0, -0.3233, -1.25, 2.9, 0.2)
-drift = 0.12
-drift_time = 6.3
+[node name="Core" parent="Dressing/Home" unique_id=781862920 instance=ExtResource("8_core")]
 
 [node name="14_Anvil" type="MultiMeshInstance3D" parent="Dressing/Home" unique_id=909315463]
 script = ExtResource("8_r7xch")
@@ -4672,6 +4692,7 @@ piece = &"ENV_08_Tower_Pedestal"
 places = PackedFloat32Array(0.0875, 0, -0.9962, 0, 1, 0, 0.9962, 0, 0.0875, 8.25, 2.6, -21.75, 0.6084, 0, 0.7937, 0, 1, 0, -0.7937, 0, 0.6084, 18.75, 2.6, -9.75, -0.9847, 0, -0.1743, 0, 1, 0, 0.1743, 0, -0.9847, 20.25, 2.6, 5.25, 0.8439, 0, -0.5366, 0, 1, 0, 0.5366, 0, 0.8439, 11.25, 2.6, 20.25, -0.2598, 0, 0.9657, 0, 1, 0, -0.9657, 0, -0.2598, -3.75, 2.6, 21.75, -0.4607, 0, -0.8876, 0, 1, 0, 0.8876, 0, -0.4607, -24.75, 2.6, 8.25, 0.9392, 0, 0.3433, 0, 1, 0, -0.3433, 0, 0.9392, -21.75, 2.6, -5.25, -0.9245, 0, 0.3813, 0, 1, 0, -0.3813, 0, -0.9245, -8.25, 2.6, -20.25)
 
 [node name="Pillars" type="Node3D" parent="Dressing" unique_id=1005774440]
+script = ExtResource("58_pillars")
 
 [node name="11_Stone_Pillar_A" type="MultiMeshInstance3D" parent="Dressing/Pillars" unique_id=437715836]
 script = ExtResource("8_r7xch")
@@ -5050,7 +5071,7 @@ lane = &"Lane1"
 is_main = true
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 
 [node name="Lane1" type="Area3D" parent="." unique_id=222116275 groups=["level", "spawn_zone", "spawn_zone_main"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6273365, 2, -51.873333)
@@ -5081,7 +5102,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane2"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 mirrored = true
 
 [node name="Lane2" type="Area3D" parent="." unique_id=1930074827 groups=["spawn_zone"]]
@@ -5112,7 +5133,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane3"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 
 [node name="Lane3" type="Area3D" parent="." unique_id=1623179811 groups=["spawn_zone"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.922068, 2, 51.044613)
@@ -5143,7 +5164,7 @@ script = ExtResource("14_cpobd")
 lane = &"Lane4"
 glow_material = ExtResource("15_hm71y")
 rune_material = ExtResource("16_7ay2k")
-shaft_material = ExtResource("17_d4s3d")
+flame_material = ExtResource("17_d4s3d")
 mirrored = true
 
 [node name="Lane4" type="Area3D" parent="." unique_id=420495423 groups=["spawn_zone"]]
@@ -5238,7 +5259,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.678806, 0, 0.6068812)
 
 [node name="FortressSpawn" type="Marker3D" parent="." unique_id=535794532]
 
-[node name="TownArea" type="Node3D" parent="." unique_id=555711170 node_paths=PackedStringArray("revive_point", "entry_point", "gate", "camera_bounds", "shop_point", "smithy_point")]
+[node name="TownArea" type="Node3D" parent="." unique_id=555711170 node_paths=PackedStringArray("revive_point", "entry_point", "gate", "camera_bounds", "shop_point", "smithy_point", "shop_models", "smithy_models")]
 script = ExtResource("17_bbb22")
 boundary = PackedVector2Array(7.5, 0, 7.435837, 0.9789465, 7.2444434, 1.9411428, 6.929096, 2.870126, 6.4951906, 3.75, 5.95015, 4.5657105, 5.303301, 5.303301, 4.5657105, 5.95015, 3.7499998, 6.4951906, 2.8701258, 6.929096, 1.941143, 7.2444434, 0.9789468, 7.4358363, -3.278354e-07, 7.5, -0.9789466, 7.435837, -1.9411428, 7.2444434, -2.8701255, 6.9290967, -3.7500005, 6.4951906, -4.5657105, 5.95015, -5.303301, 5.303301, -5.95015, 4.5657105, -6.4951906, 3.7500005, -6.929096, 2.8701262, -7.2444434, 1.9411435, -7.435837, 0.9789456, -7.5, -6.556708e-07, -7.4358363, -0.9789469, -7.2444434, -1.941143, -6.929096, -2.8701258, -6.4951906, -3.7499998, -5.9501505, -4.56571, -5.3033013, -5.3033004, -4.565711, -5.9501495, -3.7499993, -6.4951906, -2.8701267, -6.929096, -1.9411423, -7.244444, -0.97894794, -7.4358363, 8.9436604e-08, -7.5, 0.97894806, -7.4358363, 1.9411426, -7.2444434, 2.870127, -6.9290957, 3.7499993, -6.4951906, 4.5657115, -5.9501495, 5.3033, -5.303302, 5.9501505, -4.56571, 6.49519, -3.7500014, 6.9290967, -2.8701258, 7.244444, -1.9411412, 7.435837, -0.97894675)
 revive_point = NodePath("RevivePoint")
@@ -5249,6 +5270,8 @@ outside_gate_range = 8.5
 camera_bounds = NodePath("CameraBounds")
 shop_point = NodePath("ShopPoint")
 smithy_point = NodePath("SmithyPoint")
+shop_models = [NodePath("../Dressing/Home/15_Merchant_Prop"), NodePath("../Dressing/Home/15_Merchant")]
+smithy_models = [NodePath("../Dressing/Home/14_Anvil")]
 
 [node name="Gate" type="Node3D" parent="TownArea" unique_id=637717949]
 script = ExtResource("18_cpobd")
@@ -5367,6 +5390,7 @@ data = ExtResource("45_vv835")
 home_light = 15.0
 eyes_mesh = SubResource("QuadMesh_o0stf")
 silhouette = ExtResource("47_pep22")
+shell_material = ExtResource("48_t0184")
 overlay = NodePath("Overlay")
 
 [node name="Overlay" type="MeshInstance3D" parent="Darkness" unique_id=1245529355]
@@ -5382,3 +5406,43 @@ data = ExtResource("50_kmle2")
 
 [node name="Altar" parent="DemonRules" unique_id=1785398220 instance=ExtResource("51_t0184")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.204659, 0, -18.641327)
+
+[node name="SoulLamps" type="Node3D" parent="." unique_id=2020496155]
+script = ExtResource("53_nlxyn")
+data = ExtResource("45_vv835")
+
+[node name="Lamp1" parent="SoulLamps" unique_id=1302102105 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.376582, 0, -31.653845)
+lane = &"LaneCurve1"
+
+[node name="Lamp2" parent="SoulLamps" unique_id=459095547 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0168831, 0, -31.251352)
+lane = &"LaneCurve1"
+
+[node name="Lamp3" parent="SoulLamps" unique_id=1279661758 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.527348, 0, -7.336872)
+lane = &"LaneCurve2"
+
+[node name="Lamp4" parent="SoulLamps" unique_id=908669483 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.65077, 0, 4.879964)
+lane = &"LaneCurve2"
+
+[node name="Lamp5" parent="SoulLamps" unique_id=878998396 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.164326, 0, 30.275204)
+lane = &"LaneCurve3"
+
+[node name="Lamp6" parent="SoulLamps" unique_id=373739000 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8141866, 0, 31.386082)
+lane = &"LaneCurve3"
+
+[node name="Lamp7" parent="SoulLamps" unique_id=1179045923 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.52735, 0, 7.3368754)
+lane = &"LaneCurve4"
+
+[node name="Lamp8" parent="SoulLamps" unique_id=311451420 instance=ExtResource("54_v8ugb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.650764, 0, -4.8799605)
+lane = &"LaneCurve4"
+
+[node name="HazardRoom" parent="." unique_id=121629625 node_paths=PackedStringArray("sun") instance=ExtResource("55_hazard")]
+transform = Transform3D(0.8290376, 0, -0.5591929, 0, 1, 0, 0.5591929, 0, 0.8290376, 0, 0, 150)
+sun = NodePath("../DirectionalLight3D")

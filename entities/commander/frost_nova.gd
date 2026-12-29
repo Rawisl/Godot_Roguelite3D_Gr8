@@ -4,7 +4,7 @@ extends Node3D
 ## (FrostBurst), and every enemy whose hurt box it reaches is frozen for the weapon's freeze_duration seconds
 ## (Enemy.apply_freeze_anew: bosses are not; no freeze or stun before it keeps it off, so every last blow freezes) and stands in a block of ice
 ## until it thaws or dies. The ground it ran over stays iced for floor_duration seconds more and slows whatever stands
-## on it, a boss too, the way a hit of the sword does. It does no damage; the blow itself hits what it always did.
+## on it, but no boss, the way a hit of the sword does. It does no damage; the blow itself hits what it always did.
 ## The numbers are WeaponData params: freeze_radius, freeze_duration, floor_duration, and the sword's frost_slow_pct and
 ## frost_duration.
 

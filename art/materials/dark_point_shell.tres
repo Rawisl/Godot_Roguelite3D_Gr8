@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dxlehi4mq0m2n"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_shell.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/abyss_grain.png" id="2_grain"]
+
+[resource]
+resource_name = "dark_point_shell"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grain = ExtResource("2_grain")
+shader_parameter/smoke_color = Color(0.04, 0.02, 0.08, 1)
+shader_parameter/rim_color = Color(0.36, 0.2, 0.58, 1)
+shader_parameter/thickness = 0.72
+shader_parameter/drift = 0.12
+shader_parameter/torn = 0.0

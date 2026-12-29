@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+; Viêm Long (levels/inferno/bosses/dragon_boss.gd). Its health is set by GameConfig.boss_hp_by_look, its blows take a share of the commander's health.
+
+[ext_resource type="Script" path="res://common/boss_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://common/hurt_part.gd" id="2_part"]
+
+[sub_resource type="Resource" id="Body"]
+script = ExtResource("2_part")
+size = Vector3(1.7, 1.9, 3)
+center = Vector3(0, 1.1, -0.1)
+
+[sub_resource type="Resource" id="Head"]
+script = ExtResource("2_part")
+size = Vector3(1.1, 2, 1.3)
+center = Vector3(0, 2.4, 1.3)
+bone = &"head"
+
+[resource]
+script = ExtResource("1_data")
+id = &"viem_long"
+display_name_key = "enemy.viem_long"
+armor_hp = 900
+core_hp = 700
+base_hp = 1600
+base_damage = 18
+structure_damage_mult = 1.4
+hurt_parts = Array[ExtResource("2_part")]([SubResource("Body"), SubResource("Head")])
+nav_layers = 0
+attack_range = 3.9
+agent_radius = 1.2
+move_speed = 2.6
+knockback_immune = true
+anim_walk = &"walk"
+anim_attack = &"attack"
+target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
+elite_aura_size = Vector2(2.0, 3.6)
+has_hazard_trial = false
+xp_value = 30

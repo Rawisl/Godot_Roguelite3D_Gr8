@@ -1,4 +1,6 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://b5lo4tietpip2"]
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="uid://b5lo4tietpip2"]
+
+[ext_resource type="Texture2D" uid="uid://uvpodwykn27t" path="res://art/materials/soft_dot.tres" id="1_dot"]
 
 [resource]
 resource_name = "weapon_particle_add"
@@ -7,3 +9,4 @@ blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 billboard_mode = 3
+albedo_texture = ExtResource("1_dot")

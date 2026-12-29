@@ -21,7 +21,8 @@ extends "res://tests/cheat_main.gd"
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
 ##   --game-mode=ID    rules, waves and map of the run: endless (default), campaign, nightmare,
-##                     cave (the underground map) or dark_point (the map in the dark). A mode that
+##                     cave (the underground map), dark_point (the map in the dark) or inferno
+##                     (its stone throwers are left alone). A mode that
 ##                     ends at the victory wave stops there
 ##   --bosses=W:ID,... the boss waves of the run and their bosses instead of the ones its seed draws, such as
 ##                     3:gatebreaker,9:iron_wall,18:night_blade: to compare a boss wave with its neighbours
@@ -52,6 +53,8 @@ extends "res://tests/cheat_main.gd"
 ## Test rules, not game rules: a fall costs the Fortress nothing, the commander comes back at once, and
 ## a commander stuck off the mesh on its way is put back on it.
 ## In the campaign a fall still costs the Fortress the share the mode sets.
+## The bot does not aim the inferno's stone throwers. Only their stones hurt Viêm Long in the air, so there a stone
+## counts as landed every STONE_EVERY seconds it can be hit, about what a player on a thrower manages.
 ## The Hazard Trial is skipped, and so is what follows the victory wave of the campaign and the dark point.
 ## On the dark point the bot goes for units in the dark as well, and gives no blood at the Living Altar.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
@@ -65,12 +68,13 @@ extends "res://tests/cheat_main.gd"
 
 const CaveGame := preload("res://levels/cave/cave_game.gd")
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
+const InfernoGame := preload("res://levels/inferno/inferno_game.gd")
 
 ## The modes the bot can play as they are in the game. A mode with its own map belongs here only once
 ## _set_up_mode lays that map.
 const GAME_MODES: Array[StringName] = [
 	GameModeData.CAMPAIGN, GameModeData.ENDLESS, GameModeData.NIGHTMARE, GameModeData.CAVE,
-	GameModeData.DARK_POINT,
+	GameModeData.DARK_POINT, GameModeData.INFERNO,
 ]
 
 const HANG_MARGIN := 60.0
@@ -97,6 +101,8 @@ const DODGE_MARGIN := 0.5
 const QUICK_SWING := 0.6
 ## Share of max health under which the bot drinks a potion.
 const POTION_AT := 0.4
+## Seconds between two stones on the inferno's dragon while it can be hit.
+const STONE_EVERY := 5.0
 ## Units this close to the Fortress are fought first, the boss too.
 const DEFEND_RADIUS := 12.0
 ## A unit that got past the commander is chased once it is this close to the Fortress.
@@ -149,6 +155,7 @@ var _stuck_culls := 0
 var _hard_cap_culls := 0
 var _cannon_turn := false
 var _boss_assists := 0
+var _stone_wait := STONE_EVERY
 var _started := false
 var _retreats := 0
 var _skill_casts := 0
@@ -233,6 +240,8 @@ func _set_up_mode() -> bool:
 			CaveGame.dress_run(self)
 		GameModeData.DARK_POINT:
 			DarkPointGame.lay_level(self)
+		GameModeData.INFERNO:
+			InfernoGame.dress_run(self)
 	return true
 
 
@@ -326,6 +335,7 @@ func _physics_process(delta: float) -> void:
 		_keep_alive()
 	if soak:
 		_assist_enraged_boss()
+	_throw_stones(delta)
 	match _wm.wave_state:
 		Enums.WaveState.PREP:
 			_play_prep()
@@ -498,6 +508,16 @@ func _assist_enraged_boss() -> void:
 		if boss != null and not boss.is_dead and bool(boss.get(&"is_enraged")):
 			_boss_assists += 1
 			boss.health.take_damage(DamageInfo.true_damage(boss.health.max_hp * 10))
+
+
+## A stone on the inferno's dragon now and then while it flies (see the rules at the top).
+func _throw_stones(delta: float) -> void:
+	for node in get_tree().get_nodes_in_group(&"boss"):
+		if node.get(&"flying") == true and node.get(&"untouchable") == false and node.has_signal(&"stone_hit"):
+			_stone_wait -= delta
+			if _stone_wait <= 0.0:
+				_stone_wait = STONE_EVERY
+				node.emit_signal(&"stone_hit")
 
 
 func _keep_alive() -> void:

@@ -51,6 +51,10 @@ func _ready() -> void:
 	test_code_built_scripts()
 	await test_ui_scene_built_under_the_fade()
 	await test_ui_parts_in_the_run_only()
+	await test_effects_asked_for_in_a_run()
+	test_library_sounds()
+	await test_sounds_decoded_ahead()
+	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
@@ -430,6 +434,83 @@ func _preload_list() -> ShaderWarmupList:
 	return list
 
 
+## The page is told of the run's effects only while nothing asks for more, and no longer once the run is gone.
+func test_effects_asked_for_in_a_run() -> void:
+	# The warm-up of the test before goes at the end of its frame, and asks until then.
+	await get_tree().process_frame
+	var run := Node.new()
+	var hidden := Node.new()
+	var cover := Node.new()
+	for node: Node in [run, hidden, cover]:
+		add_child(node)
+	_check(WarmupView._asked() == "false", "nothing asked for: every shader compiles as it is drawn")
+	WarmupView.allow_background_effects(run)
+	_check(WarmupView._asked() == "window.godotShadersEffects === true ? 3 : false", "a run lets its effects come in late")
+	WarmupView.allow_background_hidden(hidden)
+	_check(WarmupView._asked().ends_with("? 3 : 2"), "a hidden view of the run keeps its own way on an older page")
+	WarmupView.allow_background(cover)
+	_check(WarmupView._asked() == "true", "a loading screen covers everything")
+	cover.free()
+	hidden.free()
+	run.free()
+	_check(WarmupView._asked() == "false", "the run takes it with it")
+
+
+func test_library_sounds() -> void:
+	var library := AudioManager.library
+	var sounds := SoundWarmup.library_sounds(library)
+	var entry: SfxEntry = library.entries[0]
+	_check(entry.stream in sounds, "the library's sounds are decoded")
+	var takes := library.entries.filter(func(one: SfxEntry) -> bool: return not one.variants.is_empty())
+	_check(takes.is_empty() or takes[0].variants.all(func(take: AudioStream) -> bool: return take in sounds), "with their other takes")
+	_check(SoundWarmup.library_sounds(null).is_empty(), "no library, no sounds")
+	for file in SoundWarmup.LOOPED:
+		_check(ResourceLoader.exists("res://audio/sfx/skills/%s.ogg" % file), "looped sound %s is there" % file)
+
+
+## Each sound is decoded once, long ones not at all, and finish() leaves none.
+func test_sounds_decoded_ahead() -> void:
+	for phone: bool in [false, true]:
+		var decoded: Array[AudioStream] = []
+		var warmup := SoundWarmup.new()
+		warmup.library = AudioManager.library
+		warmup.on_phone = phone
+		warmup.decode = func(sound: AudioStream) -> void: decoded.append(sound)
+		add_child(warmup)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var in_menu := decoded.size()
+		_check(in_menu > 0 and not warmup.is_done(), "a few sounds in the first frames (phone: %s)" % phone)
+		warmup.covered = true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(decoded.size() - in_menu > in_menu, "more behind a loading screen: %d, then %d (phone: %s)" % [in_menu, decoded.size() - in_menu, phone])
+		warmup.finish()
+		_check(warmup.is_done(), "finish() leaves none (phone: %s)" % phone)
+		var once := {}
+		var longest := 0.0
+		for sound in decoded:
+			once[sound] = true
+			longest = maxf(longest, sound.get_length())
+		_check(once.size() == decoded.size(), "each once, %d in all (phone: %s)" % [decoded.size(), phone])
+		_check(longest <= (SoundWarmup.LONGEST_ON_PHONE if phone else SoundWarmup.LONGEST), "none too long (phone: %s)" % phone)
+		var of_skills := decoded.any(func(sound: AudioStream) -> bool: return sound.resource_path.begins_with("res://audio/sfx/skills/whirlwind"))
+		_check(of_skills != phone, "the skills' sounds on a desktop only (phone: %s)" % phone)
+		var hum := load("res://audio/sfx/skills/tails_burn.ogg") as AudioStream
+		_check(not hum in decoded and (WebAudio.looped(hum) in decoded) != phone, "a hum in its looping form (phone: %s)" % phone)
+		warmup.free()
+
+
+func test_looping_sound_is_shared() -> void:
+	var ogg := load("res://audio/sfx/skills/tails_burn.ogg") as AudioStreamOggVorbis
+	var copy := WebAudio.looped(ogg) as AudioStreamOggVorbis
+	_check(copy != ogg and copy.loop and not ogg.loop, "a looping copy, the sound itself untouched")
+	_check(WebAudio.looped(ogg) == copy, "the same copy for the next cast")
+	var wav := WebAudio.looped(PoisonPool.SIZZLE) as AudioStreamWAV
+	_check(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_end == int(wav.get_length() * wav.mix_rate), "a wav loops to its end")
+	_check(WebAudio.looped(null) == null, "no sound, no copy")
+
+
 func test_preload_paths() -> void:
 	_check(RunPreload.paths_of(null).is_empty(), "preload_paths: no list loads nothing")
 	var paths := RunPreload.paths_of(_preload_list())
@@ -709,6 +790,26 @@ func test_warm_menu_room() -> void:
 	_check(steps.size() > 1 and is_equal_approx(steps[-1], 1.0) and seen[0] == steps.size(),
 			"warm_menu_room: %d steps in a view of its own, up to all shown" % steps.size())
 	_check(ScreenManager.get_node_or_null("MenuRoomWarmupView") == null, "warm_menu_room: the view goes once drawn")
+	var room := (load(ScreenManager.MENU_ROOM_SCENE) as PackedScene).instantiate() as MenuRoom
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	add_child(view)
+	view.add_child(room)
+	var before := room.find_children("*", "GeometryInstance3D", true, false)
+	ChestWarmup.set_up(room)
+	var added := room.find_children("*", "GeometryInstance3D", true, false).filter(func(node: Node) -> bool: return not node in before)
+	var hidden := added.filter(func(node: Node) -> bool: return not (node as Node3D).is_visible_in_tree())
+	_check(added.size() > 20 and hidden.is_empty(), "the chest screen's things all stand in the room: %d, hidden %s" % [added.size(), hidden])
+	_check(room.find_children("*", "ChestSignpost", true, false).size() == 1 and room.find_children("*", "ChestPortal", true, false).size() == 1,
+			"the signpost and the portal among them")
+	var meshes: Array[GeometryInstance3D] = []
+	meshes.assign(added)
+	ChestWarmup.keep(meshes)
+	var post := room.find_children("*", "ChestSignpost", true, false)[0] as Node
+	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.kept.has(part.material_override)),
+			"the signpost's materials are held, with their shaders")
+	_check(room.find_children("Lid", "", true, false).size() == ChestScreen.CHEST_IDS.size(), "and a chest of each type")
+	view.free()
 
 
 ## A scene is shown a few new materials a frame, what shares one along with it, and ends as it was.
@@ -921,6 +1022,20 @@ func test_bosses_drawn_ahead() -> void:
 	await late.on_map_opened()
 	_check(drawn.size() == count, "bosses_ahead: a second run draws nothing again")
 	late.queue_free()
+	var whole := PoolLateWarmup.new()
+	whole.all_at_once = true
+	whole.list = list
+	whole.view_parent = self
+	whole.waves_cleared_override = 0
+	add_child(whole)
+	drawn.clear()
+	whole.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	await whole.on_map_opened()
+	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.has("res://art/materials/knight_glow.tres")
+			and drawn.count("res://art/materials/necro_star.tres") == 1, "bosses_ahead: off the web the map opens with every boss, each file once")
+	count = drawn.size()
+	_check(not await _intro_was_held(&"third", 15) and drawn.size() == count, "bosses_ahead: and no intro is held for one")
+	whole.queue_free()
 
 
 ## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
@@ -983,8 +1098,14 @@ func _end_intro() -> void:
 
 ## A late warm-up of a run whose bosses come in a set order.
 class PoolLateWarmup extends LateWarmup:
+	## As off the web.
+	var all_at_once := false
+
 	func _boss_after(wave: int) -> StringName:
 		return {0: &"first", 5: &"second"}.get(wave, &"")
+
+	func _opens_with_every_boss() -> bool:
+		return all_at_once
 
 
 ## A late warm-up whose parts never finish drawing.

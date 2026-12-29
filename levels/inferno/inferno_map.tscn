@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://levels/inferno/inferno_sky.gdshader" id="sky_shader"]
+[ext_resource type="Script" path="res://levels/inferno/inferno_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://levels/inferno/inferno_scenery.gd" id="2_scenery"]
+[ext_resource type="Script" path="res://levels/inferno/inferno_camp.gd" id="3_camp"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/preview_player.tscn" id="4_player"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("sky_shader")
+
+[sub_resource type="Sky" id="Sky_inferno"]
+sky_material = SubResource("ShaderMaterial_sky")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_inferno"]
+background_mode = 2
+sky = SubResource("Sky_inferno")
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.62, 0.52, 1)
+ambient_light_energy = 0.6
+reflected_light_source = 1
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.3, 0.08, 0.038, 1)
+fog_density = 0.75
+fog_sky_affect = 0.0
+fog_depth_curve = 1.0
+fog_depth_begin = 48.0
+fog_depth_end = 190.0
+
+[sub_resource type="WorldBoundaryShape3D" id="Floor_shape"]
+
+[node name="InfernoMap" type="Node3D"]
+script = ExtResource("1_map")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_inferno")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7866973, 0.5121828, -0.34463918, -0.104683675, 0.6608595, 0.74317294, 0.60839844, -0.5485741, 0.5735136, 0, 0, 0)
+light_color = Color(1.0, 0.81, 0.66, 1)
+light_energy = 0.8
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 110.0
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("2_scenery")
+
+[node name="Camp" type="Node3D" parent="."]
+script = ExtResource("3_camp")
+
+[node name="Floor" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Floor_shape")
+
+[node name="Rig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 1)
+
+[node name="Camera3D" type="Camera3D" parent="Rig"]
+unique_name_in_owner = true
+transform = Transform3D(0.8290376, 0.3442739, -0.4406539, 0, 0.7880108, 0.6156615, 0.5591929, -0.5104071, 0.6532907, -17.6, 24.6, 26.1)
+projection = 1
+current = true
+size = 18.0
+far = 240.0
+
+[node name="Overview" type="Camera3D" parent="."]
+transform = Transform3D(0.9832475, -0.1429283, 0.11311842, 0, 0.6205911, 0.7841343, -0.18227528, -0.7709981, 0.6101947, 10, 70, 54)
+projection = 1
+size = 72.0
+far = 260.0
+
+[node name="PreviewPlayer" parent="." instance=ExtResource("4_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.05, 1)

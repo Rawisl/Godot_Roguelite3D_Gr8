@@ -1,8 +1,7 @@
 class_name DarknessRule
 extends Node3D
 ## The dark of a map. A level that holds this node hides every enemy outside the light of the
-## commander, the towers and the home zone (DarkVeil) and keeps tower range down to a tower's own
-## light. Terrain stays readable: the dark laid over the picture is only a look, drawn from the same
+## commander, the towers and the home zone (DarkVeil). Towers shoot into the dark as well. Terrain stays readable: the dark laid over the picture is only a look, drawn from the same
 ## lights by art/shaders/darkness.gdshader, before every transparent effect, so telegraphs, fire and
 ## eyes keep their full colour.
 ##
@@ -11,13 +10,15 @@ extends Node3D
 
 const GROUP := &"darkness"
 ## Lights the shader can take; the array in darkness.gdshader has the same size.
-const MAX_LIGHTS := 16
+const MAX_LIGHTS := 20
 
 @export var data: DarknessData
 ## Metres around this node that are always lit (the barrier zone).
 @export var home_light: float = 10.0
 @export var eyes_mesh: Mesh
 @export var silhouette: Material
+## The smoke round a demon in its dark shell.
+@export var shell_material: ShaderMaterial
 ## The full-screen mesh the dark is drawn on.
 @export var overlay: MeshInstance3D
 ## Real seconds the dark takes to lift when the whole map lights up.
@@ -31,6 +32,7 @@ var _veils: Array[DarkVeil] = []
 var _commander: Node3D
 var _strength := 1.0
 var _commander_zone: LightZone
+var _room_zone: LightZone
 ## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
 var _dim_left := 0.0
 var _dim_to := 0.0
@@ -47,6 +49,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	# WAVE ??? is fought with the whole map in sight.
 	EventBus.hidden_wave_started.connect(light_map.unbind(1))
+	EventBus.hazard_trial_entered.connect(_light_hazard_room.unbind(2))
+	EventBus.hazard_trial_exited.connect(_darken_hazard_room.unbind(5))
 	_add_light(self, home_light)
 
 
@@ -54,11 +58,12 @@ static func find(tree: SceneTree) -> DarknessRule:
 	return tree.get_first_node_in_group(GROUP) as DarknessRule if tree != null else null
 
 
-## Range of a tower that would reach base metres: no farther than its own light on a dark map, also
+## Metres a tower of this type and level shoots: the map's own number where it has one (DarknessData.tower_ranges), also
 ## once the whole map is lit.
-static func cap_range(tree: SceneTree, base: float) -> float:
+static func tower_range(tree: SceneTree, tower: TowerData, level: int) -> float:
 	var rule := find(tree)
-	return minf(base, rule.data.tower_light) if rule != null else base
+	var own := rule.data.tower_ranges.get(tower.id, PackedFloat32Array()) as PackedFloat32Array if rule != null else PackedFloat32Array()
+	return own[level - 1] if level <= own.size() else tower.levels[level - 1].attack_range
 
 
 func is_lit() -> bool:
@@ -79,6 +84,12 @@ func watch(unit: Node3D) -> void:
 ## Lights the ground round a tower. Called by the tower itself. Null once the whole map is lit.
 func light_tower(tower: Node3D) -> LightZone:
 	return _add_light(tower, data.tower_light)
+
+
+## Lights the ground round a soul lamp, which sets how far and whether it burns shells. Called by the lamp itself. Null
+## once the whole map is lit.
+func light_lamp(lamp: Node3D) -> LightZone:
+	return _add_light(lamp, data.lamp_rest)
 
 
 ## Holds the commander's light down to a radius for some game seconds. Nothing on a map that is lit.
@@ -134,8 +145,22 @@ func light_map() -> void:
 	for zone in _zones.duplicate():
 		zone.queue_free()
 	for veil in _veils.duplicate():
+		veil.burn_shell()
 		veil.refresh()
 		veil.queue_free()
+
+
+## The Hazard Trial room is off the map and has no towers: it is lit whole while the fight is in it.
+func _light_hazard_room() -> void:
+	var room := get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
+	if room != null and not is_instance_valid(_room_zone):
+		_room_zone = _add_light(room.get_commander_spawn(), HazardRoom.CONTAINS_RADIUS)
+
+
+func _darken_hazard_room() -> void:
+	if is_instance_valid(_room_zone):
+		_room_zone.queue_free()
+	_room_zone = null
 
 
 func _add_light(source: Node3D, light_radius: float) -> LightZone:
@@ -159,6 +184,21 @@ func _process(delta: float) -> void:
 	_draw_dark()
 
 
+## The four side planes of what the camera sees; empty without a camera.
+func _sides_of_view() -> Array[Plane]:
+	var camera := get_viewport().get_camera_3d()
+	return camera.get_frustum().slice(2) if camera != null else ([] as Array[Plane])
+
+
+## A light wholly outside the picture is not worth a look at every pixel.
+func _in_view(zone: LightZone, sides: Array[Plane]) -> bool:
+	var middle := zone.global_position * Vector3(1.0, 0.0, 1.0)
+	for side in sides:
+		if side.distance_to(middle) > zone.radius:
+			return false
+	return true
+
+
 func _draw_dark() -> void:
 	if overlay == null:
 		return
@@ -168,8 +208,9 @@ func _draw_dark() -> void:
 	if not overlay.visible or material == null:
 		return
 	var lights := PackedVector4Array()
+	var sides := _sides_of_view()
 	for zone in _zones:
-		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS:
+		if zone.radius > 0.0 and lights.size() < MAX_LIGHTS and _in_view(zone, sides):
 			lights.append(Vector4(zone.global_position.x, zone.global_position.z, zone.radius, 0.0))
 	var count := lights.size()
 	lights.resize(MAX_LIGHTS)

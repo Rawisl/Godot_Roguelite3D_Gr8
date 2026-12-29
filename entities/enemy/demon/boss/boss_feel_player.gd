@@ -48,19 +48,24 @@ func play(cue_id: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, 
 	if reach <= 0.0:
 		return
 	var force := share * reach * (1.0 if has_hit else cue.miss_share) * _calmness()
+	if feel.moves_camera(cue_id):
+		_move_camera(cue, force, share * reach, way)
+	_stop_after(cue.stop_after, cue.stop_hit if has_hit else cue.stop_ground if gap <= feel.ground_stop_reach else 0.0)
+
+
+func _move_camera(cue: BossFeelCue, force: float, pulse_share: float, way: Vector3) -> void:
 	for i in cue.shakes.size():
 		_shake_after(cue.shake_times[i] if i < cue.shake_times.size() else 0.0, cue.shakes[i] * force, HEAVY if cue.heavy else LIGHT, i == 0)
 	if cue.push != 0.0 or cue.lift != 0.0:
 		_shove((way.normalized() * cue.push + Vector3.UP * cue.lift) * force)
 	if cue.pulse_for > 0.0:
-		_start_pulses(cue, cue.pulse_gap, share * reach)
-	_stop_after(cue.stop_after, cue.stop_hit if has_hit else cue.stop_ground if gap <= feel.ground_stop_reach else 0.0)
+		_start_pulses(cue, cue.pulse_gap, pulse_share)
 
 
 ## A tremor that goes on, stronger as it does if the cue says so, until calm().
 func rumble(cue_id: StringName) -> void:
 	var cue := feel.find_cue(cue_id) if feel != null else null
-	if cue != null:
+	if cue != null and feel.moves_camera(cue_id):
 		_start_pulses(cue, 0.0, _share_at(_gap_to(Vector3.INF)))
 
 

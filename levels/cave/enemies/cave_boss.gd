@@ -331,6 +331,11 @@ func break_style() -> StringName:
 	return &"golem"
 
 
+func shown_yaw() -> float:
+	var look := get_node_or_null(^"Model/Look") as Node3D
+	return super() + (look.rotation.y if look != null else 0.0)
+
+
 ## For a stage, which runs while the battle, and so the easing in _pose_body, stands still: the body
 ## stands straight and faces yaw, look and all, at once.
 func snap_pose(yaw: float) -> void:

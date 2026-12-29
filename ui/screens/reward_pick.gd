@@ -6,13 +6,13 @@ extends "res://ui/screens/reward_drawer.gd"
 ## shows its rarity on its icon and its price, and greys out while the gold cannot pay it. A click
 ## takes the card: an active card flies into its skill slot, a passive or stat card into the avatar,
 ## and the new set takes its place. A card whose slot group is full shows the held skills of that group
-## above the drawer: a click on one swaps it out, a click anywhere else cancels; a slot whose skill
-## still has its effect on the field is locked. The run never pauses for the drawer; while it is paused
+## above the drawer: a click on one swaps it out, a click anywhere else cancels; a skill can be swapped
+## out while it casts or its effect runs. The run never pauses for the drawer; while it is paused
 ## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
 ## least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
 ## for a quick buy (RisenCards), once for each set; they never cut into a fight, where the mark on the tab is all.
-## Talks to RewardService through EventBus only; the swap icons read the skill runner to lock a slot.
+## Talks to RewardService through EventBus only.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const RISEN_SCENE := preload("res://ui/screens/risen_cards.tscn")
@@ -46,8 +46,6 @@ const CARD_SIZE := Vector2(340, 440)
 @export var swap_name_size := 18
 @export var swap_name_color := Color.WHITE
 @export var swap_name_outline_color := Color.BLACK
-## Strength of a locked swap choice.
-@export var locked_tint := Color(1, 1, 1, 0.35)
 ## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
 @export var swap_canvas_layer := 20
 @export_group("Quick buy")
@@ -248,7 +246,7 @@ func _use_shortcut(event: InputEvent) -> bool:
 		return false
 	if _swap_index >= 0:
 		var choices := get_swap_choices()
-		if index < choices.size() and not (choices[index] as Button).disabled:
+		if index < choices.size():
 			_on_swap_slot(index)
 	elif (opened or _risen.is_out()) and index < mini(CARDS, _offer.size()) and not _cards[index].disabled:
 		if opened or _risen.can_choose():
@@ -509,7 +507,7 @@ func _check_answered(i: int) -> void:
 	_refresh_enabled()
 
 
-## The held skills of the card's group in a row above the drawer; a locked one cannot be chosen.
+## The held skills of the card's group in a row above the drawer.
 func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
@@ -518,12 +516,9 @@ func _open_swap(i: int) -> void:
 		child.queue_free()
 	var active: bool = card.get("kind", &"") == ACTIVE
 	var ids: Array = _active_ids if active else _passive_ids
-	var runner := get_tree().get_first_node_in_group(&"skill_runner")
 	for slot in ids.size():
 		var data := pool.find_skill(ids[slot]) if pool != null else null
-		var locked: bool = active and runner != null and runner.has_method(&"is_effect_running") \
-				and runner.is_effect_running(slot)
-		var button := _swap_choice(data, locked)
+		var button := _swap_choice(data)
 		button.pressed.connect(_on_swap_slot.bind(slot))
 		_swap_row.add_child(button)
 	var width := ids.size() * swap_icon_size.x + maxi(0, ids.size() - 1) * swap_icon_gap
@@ -539,14 +534,12 @@ func _open_swap(i: int) -> void:
 
 
 ## One held skill to swap out: a framed button with the darkened icon and the skill name over it.
-func _swap_choice(data: SkillData, locked: bool) -> Button:
+func _swap_choice(data: SkillData) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = swap_icon_size
 	button.focus_mode = Control.FOCUS_NONE
-	button.disabled = locked
-	button.modulate = locked_tint if locked else Color.WHITE
 	button.tooltip_text = tr(data.name_key) if data != null else ""
-	for state in ["normal", "hover", "pressed", "disabled"]:
+	for state in ["normal", "hover", "pressed"]:
 		var box := StyleBoxFlat.new()
 		box.bg_color = swap_back_color
 		box.border_color = swap_hover_border_color if state == "hover" else swap_border_color

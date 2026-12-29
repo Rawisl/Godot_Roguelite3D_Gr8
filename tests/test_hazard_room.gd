@@ -28,9 +28,37 @@ func _ready() -> void:
 	_test_scenic_portal()
 	await _test_room_light()
 	_test_room_sky()
+	_test_set_dressing()
 
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
+
+
+## The first map has a theme of its own, whose ruins stand only while the fight is in the room.
+func _test_set_dressing() -> void:
+	var arena := (load("res://levels/arena/arena_level.tscn") as PackedScene).instantiate()
+	var theme := (arena.get_node(^"HazardRoom") as HazardRoom).theme
+	arena.free()
+	_check("the first map's room has a theme with set dressing", theme != null and theme.set_dressing != null)
+	var room := (load("res://levels/corridor/hazard_room.tscn") as PackedScene).instantiate() as HazardRoom
+	room.theme = theme
+	room.position = Vector3(500.0, 0.0, 0.0)
+	add_child(room)
+	var ruins := room.get_node_or_null(^"SetDressing") as MeshInstance3D
+	_check("the theme adds its ruins as one mesh", ruins != null and ruins.mesh == theme.set_dressing)
+	if ruins == null:
+		room.free()
+		return
+	var painted := 0
+	for surface in ruins.mesh.get_surface_count():
+		painted += 1 if ruins.get_surface_override_material(surface) != null else 0
+	_check("its stone, rock, paving and trim take the theme's colours", painted == 4)
+	_check("the ruins are hidden outside the room", not ruins.visible)
+	EventBus.hazard_trial_entered.emit(1, [])
+	_check("entering shows the ruins", ruins.visible)
+	EventBus.hazard_trial_exited.emit(&"BOSS_DIED", 0, 0, 0.0, 0)
+	_check("leaving hides them", not ruins.visible)
+	room.free()
 
 
 ## The first map sync can hold the regions without polygons, so wait until a point in the spawn

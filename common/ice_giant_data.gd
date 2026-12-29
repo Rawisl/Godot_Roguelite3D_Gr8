@@ -35,3 +35,23 @@ extends EnemyData
 @export var shatter_at_hp: float = 0.5
 @export var enrage_speed: float = 1.4
 @export var enrage_interval: float = 0.7
+
+@export_group("Elite: both heads at once")
+## With both heads on it slams and sweeps its breath over a fan in one go.
+@export var sweep_range: float = 7.5
+@export var sweep_reach: float = 9.5
+@export var sweep_arc_deg: float = 100.0
+@export var sweep_warning: float = 1.4
+@export var sweep_seconds: float = 0.9
+@export var sweep_damage: float = 0.7
+@export var sweep_cooldown: float = 11.0
+
+@export_group("Elite: the lost head")
+## Seconds the head lies there before it blows up, and the swings that break it first.
+@export var head_fuse: float = 3.0
+@export var head_cuts: int = 2
+@export var head_radius: float = 3.6
+@export var head_damage: float = 1.5
+@export var head_knockback: float = 5.0
+## Metres beside the giant it falls.
+@export var head_throw: float = 3.0

@@ -212,27 +212,24 @@ func test_burn_refresh_and_clock() -> void:
 
 
 func test_bulwark_status() -> void:
-	print("\n[GROUP 5] Bulwark takes Slow and Burn, still ignores knockback")
+	print("\n[GROUP 5] Bulwark takes Burn, is never slowed, still ignores knockback")
 	var boss := _new_enemy(BULWARK) as Bulwark
 	boss.current_phase = Enums.BossPhase.ARMORED
 	var base := _walk_speed(boss)
-	assert_true(boss.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL), "slow by a Physical hit is accepted in phase 1")
-	assert_true(is_equal_approx(_walk_speed(boss), base * 0.8), "boss speed is x0.8")
+	assert_true(not boss.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL) and not boss.apply_slow(0.2, 3.0), "a boss refuses every slow")
+	assert_true(is_equal_approx(_walk_speed(boss), base) and boss.slow_timer == 0.0, "and keeps its speed")
 	boss.velocity = Vector3.ZERO
 	boss.apply_knockback(Vector3.RIGHT * 5.0)
 	assert_true(boss.velocity == Vector3.ZERO, "knockback is still ignored")
 	boss.apply_commander_taunt(null, 4.0)
 	assert_true(not boss.taunted_by_player, "taunt is still ignored")
-	boss._slows.clear()
-	assert_true(boss.apply_slow(0.2, 3.0, Enums.DamageType.MAGIC), "slow by a resisted Magic hit is accepted too: no immunity")
 	assert_true(boss.apply_burn(10.0, 5.0, Enums.DamageType.MAGIC), "burn by a resisted Magic hit is accepted too")
 
 	boss.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL)
-	boss.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL)
 	boss.current_phase = Enums.BossPhase.TRANSITION
 	boss._transition_timer = 10.0
 	boss._physics_process(1.0)
-	assert_true(is_equal_approx(boss.burn_timer, 4.0) and is_equal_approx(boss.slow_timer, 2.0), "both clocks run during TRANSITION")
+	assert_true(is_equal_approx(boss.burn_timer, 4.0), "its clock runs during TRANSITION")
 	boss.free()
 
 

@@ -5,7 +5,7 @@ extends Node
 ##
 ##   godot --path . --rendering-driver opengl3_angle --disable-vsync res://tests/perf_map.tscn -- --map=arena
 ##
-## --map=arena|cave|dark_point   the map
+## --map=arena|cave|inferno|dark_point   the map
 ## --shots=<folder>              saves a picture of each place and view there, to lay two versions side by side
 ## --parts=<place number>        lists the parts of the map by what they cost at that place
 ## --view=top|chase              the view the parts are listed in: from above, or behind the commander
@@ -14,6 +14,7 @@ extends Node
 const MAPS := {
 	"arena": "res://levels/arena/arena_level.tscn",
 	"cave": "res://levels/cave/cave_level.tscn",
+	"inferno": "res://levels/inferno/inferno_level.tscn",
 	"dark_point": "res://levels/dark_point/dark_point_level.tscn",
 }
 const CHASE := preload("res://data/config/corridor_chase_camera.tres")

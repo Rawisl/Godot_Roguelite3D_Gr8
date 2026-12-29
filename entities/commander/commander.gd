@@ -234,6 +234,8 @@ var _pull_stop: float = 0.0
 var _pull_point: Vector3 = Vector3.ZERO
 ## What holds the commander in its jaws, null when free. It carries him; sword presses go to it.
 var _grabber: Node = null
+## The web the commander is stuck in, null when free (snare).
+var _snared_by: Node3D = null
 # True if knockback was applied to velocity during this physics frame
 var _was_pushed: bool = false
 var _hit_reaction_timer: float = 0.0
@@ -313,6 +315,8 @@ var _spin_loop_left: float = 0.0
 
 # Dodge state
 var is_dodging: bool = false
+## Seconds left in which no skill can be cast (the spore fiend's cloud).
+var silenced_left := 0.0
 var _dodge_timer: float = 0.0
 ## Seconds the dodge or dash that runs takes from start to end.
 var _dodge_time: float = 0.3
@@ -642,6 +646,11 @@ func _is_leaping() -> bool:
 	return _blow_leaps and is_attacking and not _has_struck
 
 
+## Locks the skills for seconds (the spore fiend). A shorter lock never cuts a longer one short.
+func silence(seconds: float) -> void:
+	silenced_left = maxf(silenced_left, seconds)
+
+
 ## Nothing outside can hurt or target the commander in the fortress quarter.
 func is_untouchable() -> bool:
 	return is_in_town()
@@ -803,6 +812,7 @@ func _physics_process(delta: float) -> void:
 		_recover_from_fall()
 
 	_update_cooldowns_and_timers(delta)
+	silenced_left = maxf(0.0, silenced_left - delta)
 	_refresh_aura()
 
 	if is_in_town():
@@ -868,6 +878,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _shift_velocity.x * share / delta
 		velocity.z += _shift_velocity.z * share / delta
 
+	if is_snared():
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var before_move := global_position
 	move_and_slide()
 	_keep_out_of_spawn_zones(before_move)
@@ -950,6 +963,27 @@ func release_grab(fling: Vector3 = Vector3.ZERO) -> void:
 
 func is_grabbed() -> bool:
 	return _grabber != null
+
+
+## A web catches the commander: it cannot walk or dodge until by lets go (free_from_snare) or is gone, but it can
+## turn, strike and cast. False when it does not hold.
+func snare(by: Node3D) -> bool:
+	if is_dead or is_untouchable() or has_iframe() or is_snared() or is_grabbed():
+		return false
+	if shield.guards_control() or resists_debuff():
+		return false
+	_snared_by = by
+	_stop_shift()
+	return true
+
+
+func free_from_snare(by: Node3D) -> void:
+	if _snared_by == by:
+		_snared_by = null
+
+
+func is_snared() -> bool:
+	return is_instance_valid(_snared_by) and not _snared_by.is_queued_for_deletion()
 
 
 ## The part of velocity that is not the commander's own doing: a shove or a pull.
@@ -1270,7 +1304,7 @@ func auto_skill_spot(slot: int) -> Vector3:
 func can_cast_skill(slot: int, early_by := 0.0) -> bool:
 	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog() or is_hazard_held():
 		return false
-	if skill_runner == null or not skill_runner.can_use(slot):
+	if silenced_left > 0.0 or skill_runner == null or not skill_runner.can_use(slot):
 		return false
 	return _command_busy_left(SkillRunner.SLOT_IDS[slot]) <= early_by
 
@@ -1283,7 +1317,7 @@ func cast_phone_skill(slot: int, point: Vector3) -> void:
 	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 
 func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3.INF) -> void:
-	if is_dodging or is_using_skill or is_stunned:
+	if is_dodging or is_using_skill or is_stunned or silenced_left > 0.0:
 		return
 	if health != null and health.hp <= 0:
 		return
@@ -1640,7 +1674,7 @@ func _keep_channel_spin_playing() -> void:
 
 
 func _try_dodge(camera: Camera3D) -> void:
-	if is_dodging or _dodge_cooldown_timer > 0.0:
+	if is_dodging or _dodge_cooldown_timer > 0.0 or is_snared():
 		return
 	if is_attacking:
 		_interrupt_attack(true)
@@ -1740,7 +1774,7 @@ func _dodge_clip() -> StringName:
 ## Starts a dash along dir for a skill (After Image): as long and with the invulnerability of a dodge, but it
 ## does not use the dodge cooldown. False when the commander cannot dash now.
 func start_skill_dash(dir: Vector3) -> bool:
-	if is_dodging or is_dead or is_stunned or dir.is_zero_approx():
+	if is_dodging or is_dead or is_stunned or is_snared() or dir.is_zero_approx():
 		return false
 	if is_attacking:
 		_interrupt_attack(true)
@@ -1962,7 +1996,7 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	else:
-		var input := _move_input()
+		var input := Vector2.ZERO if is_snared() else _move_input()
 		var speed := get_move_speed()
 
 		var cam_basis := camera.global_transform.basis
@@ -2285,7 +2319,7 @@ func _start_attack(hit_index: int) -> void:
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
 
-	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed())
+	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed()) / (1.0 - status.strength(StatusComponent.ATTACK_SLOW))
 	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
@@ -3048,7 +3082,7 @@ func take_damage(damage_input: Variant) -> void:
 	if not info.is_true and shield.absorb(info, self):
 		return
 
-	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_commander_mult)
+	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).commander_hit_mult(info))
 	if not info.is_true and amount > 0 and is_instance_valid(info.source) and info.source is Enemy:
 		amount = maxi(1, roundi(float(amount) * (info.source as Enemy).get_weaken_mult()))
 	var final_amount: int = amount
@@ -3063,6 +3097,8 @@ func take_damage(damage_input: Variant) -> void:
 			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
 		if is_using_skill:
 			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
+	if info.hp_share > 0.0 and final_amount > 0:
+		final_amount = maxi(1, roundi(health.max_hp * info.hp_share))
 
 	if not info.is_true and _ward_left > 0:
 		var soaked := mini(_ward_left, final_amount)
@@ -3149,6 +3185,20 @@ func apply_slow_status() -> bool:
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
 	return status.apply(StatusComponent.SLOW, pct, max_dur, max_dur)
+
+
+## Slower feet and slower swings for as long as a source renews it. A stronger slow already on it stays as it is; a
+## weaker one gives way, so that its time left does not draw this one out.
+func weigh_down(slow: float, attack_slow: float, seconds: float) -> void:
+	if is_untouchable() or is_dead or (health != null and health.hp <= 0) or resists_debuff():
+		return
+	var held := status.strength(StatusComponent.SLOW)
+	if held <= slow:
+		var longest := maxf(seconds, status.time_left(StatusComponent.SLOW)) if is_equal_approx(held, slow) else seconds
+		# Announced at every renewal, so its icon on the HUD stays lit.
+		status.apply(StatusComponent.SLOW, slow, seconds, longest)
+	if status.strength(StatusComponent.ATTACK_SLOW) <= attack_slow:
+		status.hold(StatusComponent.ATTACK_SLOW, attack_slow, seconds)
 
 
 func get_move_speed() -> float:

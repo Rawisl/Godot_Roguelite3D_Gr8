@@ -49,6 +49,10 @@ const MAX_BODIES := 12
 @export var charge_color := Color("#ff4d6d")
 @export var body_tint := Color(0.78, 0.74, 0.92)
 @export var inner_color := Color("#2a2340")
+## Replaces the model's own texture when set (a map's colours).
+@export var diffuse: Texture2D
+@export var smoke_light := Color(0.85, 0.8, 0.95, 0.95)
+@export var smoke_dark := Color(0.45, 0.4, 0.6, 0.0)
 ## Glow of the orb and eyes when idle, and at the peak of the charge.
 @export var idle_glow := 1.2
 @export var charged_glow := 9.0
@@ -219,9 +223,9 @@ func make_smoke() -> CPUParticles3D:
 	grow.add_point(Vector2(1.0, 1.6))
 	smoke.scale_amount_curve = grow
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.85, 0.8, 0.95, 0.95))
-	ramp.set_color(1, Color(0.45, 0.4, 0.6, 0.0))
-	ramp.add_point(0.15, Color(0.75, 0.68, 0.9, 0.9))
+	ramp.set_color(0, smoke_light)
+	ramp.set_color(1, smoke_dark)
+	ramp.add_point(0.15, Color(smoke_light.lerp(smoke_dark, 0.25), 0.9))
 	smoke.color_ramp = ramp
 	return smoke
 
@@ -368,6 +372,7 @@ func _tinted(source: Material) -> ShaderMaterial:
 		_tint_material.shader = TOON_SHADER
 		var standard := source as StandardMaterial3D
 		if standard != null:
-			_tint_material.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
+			_tint_material.set_shader_parameter(&"albedo_texture",
+					diffuse if diffuse != null else standard.albedo_texture)
 		_tint_material.set_shader_parameter(&"albedo_color", body_tint)
 	return _tint_material

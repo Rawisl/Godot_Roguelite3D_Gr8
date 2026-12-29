@@ -154,10 +154,9 @@ func _build_balls(flicker: float) -> void:
 
 
 func _start_burn() -> void:
-	var stream := burn_sound.duplicate() as AudioStreamOggVorbis
+	var stream := WebAudio.looped(burn_sound)
 	if stream == null:
 		return
-	stream.loop = true
 	_burn = AudioStreamPlayer.new()
 	_burn.stream = stream
 	_burn.bus = &"SFX"

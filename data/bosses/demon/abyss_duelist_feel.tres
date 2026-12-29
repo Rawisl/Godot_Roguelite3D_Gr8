@@ -149,5 +149,6 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"swords_gone": SubResource("Cue_swords_gone"),
 &"swords_planted": SubResource("Cue_duel")
 })
+shaking = Array[StringName]([&"sky_cleave", &"final_duel", &"armour", &"rage", &"death_blow", &"death_plant", &"death_apart"])
 far = 26.0
 far_share = 0.0

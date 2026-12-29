@@ -29,6 +29,8 @@ var _cut_back: Array[Node3D] = []
 ## Those the blade is still in after it cut them: turning at the far end, it does not cut them again.
 var _in_hero: Array[Node3D] = []
 var _for_ally := false
+## Id of the unit behind it, which may be gone by the time it hits.
+var _unit_id: StringName = &""
 var _spinner: Node3D
 
 
@@ -39,6 +41,7 @@ func _ready() -> void:
 func launch(source: Node3D, from: Vector3, to: Vector3, scythe: Node3D) -> void:
 	_source = weakref(source)
 	_for_ally = BattleSide.is_ally(source)
+	_unit_id = DamageInfo.enemy_id_of(source)
 	_from = from
 	_to = to
 	_hand = from
@@ -133,7 +136,7 @@ func _cut(at: Vector3) -> void:
 		_in_hero.append(foe)
 		# A dodge through the blade spends this half's cut too.
 		spent.append(foe)
-		SkillEnemy.hurt_commander(foe, damage, damage_type, source, 0.0, away, false, true)
+		SkillEnemy.hurt_commander(foe, damage, damage_type, source, 0.0, away, false, true, _unit_id)
 
 
 func _finish() -> void:

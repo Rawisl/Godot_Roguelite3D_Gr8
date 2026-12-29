@@ -141,7 +141,8 @@ func _process(delta: float) -> void:
 	_measure_speed(delta)
 	_phase += minf(_speed * _step_rate(), FASTEST_STEP) * delta
 	var walk := clampf(_speed / 1.5, 0.0, 1.0)
-	var height := _boss.lift if _boss != null else 0.0
+	# Metres of the world, whatever size the holder it stands in has.
+	var height := _boss.lift / (get_parent() as Node3D).global_basis.get_scale().y if _boss != null else 0.0
 	_lift = lerpf(_lift, height, minf(1.0, delta * (rise_rate if height > _lift else fall_rate)))
 	position.y = _lift + absf(sin(_phase)) * bob * walk
 	var wanted := _wanted_turns()

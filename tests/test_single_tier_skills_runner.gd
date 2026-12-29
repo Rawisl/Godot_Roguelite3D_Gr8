@@ -51,6 +51,7 @@ func _ready() -> void:
 	await test_mirror_fox_chase()
 	await test_spirit_shield()
 	await test_phantom_echo()
+	await test_cast_again_while_running()
 	await test_arcane_lance()
 	await test_celestial_rupture()
 	await test_hit_stop()
@@ -504,6 +505,94 @@ func test_phantom_echo() -> void:
 		node.free()
 
 
+## A skill swapped out and bought back can be cast again while its last effect is still on the field.
+func test_cast_again_while_running() -> void:
+	print("\n[GROUP 7] The same skill cast again while its effect runs")
+	await _cast_shield_again()
+	await _cast_wind_step_again()
+	await _cast_phantom_echo_again()
+
+
+func _cast_shield_again() -> void:
+	var data := _skill("spirit_shield")
+	var commander := _new_commander()
+	var attacker := _new_enemy(GRUNT, Vector3(2, 0, 0))
+	await _settle()
+	var runner: SkillRunner = commander.skill_runner
+	runner.set_skill_level(&"spirit_shield", 1)
+	var events: Array[StringName] = []
+	var on_moment := func(_id: StringName, moment: StringName, _point: Vector3) -> void: events.append(moment)
+	var on_cast := func(_id: StringName, _slot: int, _level: int, _origin: Vector3, _radius: float) -> void: events.append(&"cast")
+	EventBus.skill_moment.connect(on_moment)
+	EventBus.skill_cast.connect(on_cast)
+	var hits := roundi(data.get_value(&"hits", 1))
+	var blast := DamageInfo.skill_hit(data.get_value(&"burst_damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	runner.activate(0)
+	await _wait_game(1.0)
+	runner.reset_cooldowns()
+	runner.activate(0)
+	assert_true(events == [&"cast", &"break", &"cast"], "the first shield bursts before the second goes up, so each burst breaks its own shell (%s)" % [events])
+	assert_true(attacker.health.max_hp - attacker.health.hp == blast, "the first shield's burst hurts once (%d vs %d)" % [attacker.health.max_hp - attacker.health.hp, blast])
+	await _wait_game(SpiritShieldSkill.DURATION - 0.5)
+	assert_true(commander.shield.active and commander.shield.hits_left == hits, "the second shield stands with all its blows past the first one's time")
+	assert_true(events.count(&"break") == 1, "nothing bursts again while it stands")
+	await _wait_game(0.8)
+	assert_true(not commander.shield.active and events.count(&"break") == 2, "it ends with its own burst when its own time is up")
+	# The first shield runs out in the very frame of the second cast: it is freed after the second one is up.
+	var first := TimedSkill.spawn(SpiritShieldSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	first.queue_free()
+	var bursts := events.count(&"break")
+	var second := TimedSkill.spawn(SpiritShieldSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	await _settle()
+	assert_true(not is_instance_valid(first) and commander.shield.active, "a shield freed after the next cast leaves the new shield up")
+	assert_true(events.count(&"break") == bursts, "a shield that was already over does not burst again")
+	second.free()
+	assert_true(not commander.shield.active, "a shield taken away still ends")
+	EventBus.skill_moment.disconnect(on_moment)
+	EventBus.skill_cast.disconnect(on_cast)
+	for node: Node in [commander, attacker]:
+		node.free()
+
+
+func _cast_wind_step_again() -> void:
+	var data := _skill("wind_step")
+	var commander := _new_commander()
+	var near := _new_enemy(GRUNT, Vector3(data.get_value(&"radius", 1) - 1.0, 0, 0))
+	await _settle()
+	var stats: StatBlock = commander.stat_block
+	var base_speed := stats.get_value(&"move_speed")
+	var fast := base_speed * (1.0 + data.get_value(&"speed", 1))
+	var first := TimedSkill.spawn(WindStepSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	await _wait_game(1.0)
+	var second := TimedSkill.spawn(WindStepSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	assert_true(is_equal_approx(stats.get_value(&"move_speed"), fast), "two winds at once do not add up their speed")
+	await _wait_game(WindStepSkill.DURATION - 0.5)
+	assert_true(not is_instance_valid(first) and is_instance_valid(second), "the first wind is over and the second still blows")
+	assert_true(is_equal_approx(stats.get_value(&"move_speed"), fast), "the speed stays while the second wind blows")
+	await _wait_game(0.8)
+	assert_true(is_equal_approx(stats.get_value(&"move_speed"), base_speed), "the speed is given back when the second wind ends")
+	var per := DamageInfo.skill_hit(data.get_value(&"damage", 1), 1.0, data.damage_type, commander, Vector3.FORWARD).amount
+	assert_true(near.health.max_hp - near.health.hp == 12 * per, "both winds made all their pulses (%d vs %d)" % [near.health.max_hp - near.health.hp, 12 * per])
+	for node: Node in [commander, near]:
+		node.free()
+
+
+func _cast_phantom_echo_again() -> void:
+	var data := _skill("phantom_echo")
+	var commander := _new_commander()
+	await _settle()
+	var interval: float = commander.get_stat(&"attack_interval", 0.45)
+	var first := TimedSkill.spawn(PhantomEchoSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	first.elapsed = data.get_value(&"duration", 1) - 0.1
+	var second := TimedSkill.spawn(PhantomEchoSkill.new(), commander, data, 1, 1.0, commander.global_position, true)
+	await _wait_game(0.3)
+	assert_true(not is_instance_valid(first) and is_equal_approx(commander.get_stat(&"attack_interval", 0.45), interval / (1.0 + data.get_value(&"attack_speed", 1))),
+			"the faster swings stay with the second echo when the first ends")
+	second.free()
+	assert_true(is_equal_approx(commander.get_stat(&"attack_interval", 0.45), interval), "the swing speed is given back when the second echo ends")
+	commander.free()
+
+
 func test_arcane_lance() -> void:
 	print("\n[GROUP 8] Arcane Lance")
 	var data := _skill("arcane_lance")
@@ -871,8 +960,8 @@ func _tick_steps(effect: TimedSkill, seconds: float, step := 0.02) -> void:
 func test_nine_tails() -> void:
 	print("\n[GROUP 11c] Nine Tails")
 	var data := _skill("nine_tails")
-	assert_true(data.get_value(&"damage", 1) == 52.0
-			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "52 percent a fireball, 6 s, fireballs look 12 m round them")
+	assert_true(data.get_value(&"damage", 1) == 34.0
+			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "34 percent a fireball, 6 s, fireballs look 12 m round them")
 	var commander := _new_commander()
 	commander.face_toward(Vector3.FORWARD)
 	commander.aim_dir = Vector3.FORWARD

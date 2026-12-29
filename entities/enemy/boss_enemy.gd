@@ -396,7 +396,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var actual_damage := 0
 	match current_phase:
 		Enums.BossPhase.ARMORED:
-			if effective_damage >= current_armor_hp:
+			var cost := _armor_cost(effective_damage, info)
+			if cost >= current_armor_hp:
 				actual_damage = current_armor_hp
 				current_armor_hp = 0
 				if health != null:
@@ -407,7 +408,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 				_start_armor_break_transition()
 			else:
 				actual_damage = effective_damage
-				current_armor_hp -= actual_damage
+				current_armor_hp -= cost
 				if health != null:
 					health.hp = current_core_hp + current_armor_hp
 					health.hp_changed.emit(health.hp, health.max_hp)
@@ -426,6 +427,11 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 			_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
 	_notify_weapon_hit(info, actual_damage)
 	return actual_damage
+
+
+## What a hit on the armour takes off its HP. Override for armour that is not worn down by every hit.
+func _armor_cost(dealt: int, _info: DamageInfo) -> int:
+	return dealt
 
 
 func _start_armor_break_transition() -> void:

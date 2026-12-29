@@ -26,6 +26,8 @@ var _look: DemonFxLook
 var _bearer: Node3D
 var _age := 0.0
 var _dusted := 0
+## How large the body stands that wore them.
+var _big := 1.0
 
 
 ## In the tree already. Takes a copy of each plate, which stays on the lord until its turn comes.
@@ -43,6 +45,7 @@ func throw_off(plates: Array[MeshInstance3D], bearer: Node3D, look: DemonFxLook)
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(piece)
 		piece.global_transform = plate.global_transform
+		_big = piece.global_basis.get_scale().y
 		_pieces.append(piece)
 		_facts.append({"plate": plate, "when": SPREAD * i / maxf(order.size() - 1, 1.0), "way": Vector3.ZERO, "turn": Vector3.ZERO, "lies": false})
 
@@ -65,7 +68,7 @@ func _process(delta: float) -> void:
 	var size := clampf((LIFE - _age) / SHRINK_TIME, 0.01, 1.0)
 	if size < 1.0:
 		for piece in _pieces:
-			piece.global_basis = piece.global_basis.orthonormalized() * size
+			piece.global_basis = piece.global_basis.orthonormalized() * size * _big
 
 
 ## Its own middle, wherever the mesh was made round.

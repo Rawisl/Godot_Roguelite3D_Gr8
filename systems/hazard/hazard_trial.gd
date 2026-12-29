@@ -142,8 +142,9 @@ func roll_event(wave: int) -> void:
 	if not wave_manager.is_boss_wave(wave):
 		return
 	# The hidden boss has no room copy: no event, and the wave does not count as missed.
-	# Nor has a mode without the trial.
-	if wave_manager.is_hidden_boss_wave(wave) or not GameModeData.of_run(get_tree() if is_inside_tree() else null).has_hazard_trial:
+	# Nor has a mode without the trial, or a boss that fights over the whole field.
+	var boss := BossData.find(wave_manager.get_boss_id(wave))
+	if wave_manager.is_hidden_boss_wave(wave) or (boss != null and not boss.has_hazard_trial) or not GameModeData.of_run(get_tree() if is_inside_tree() else null).has_hazard_trial:
 		event_wave = 0
 		_rolled_wave = wave
 		_rolled_chance = 0.0
@@ -635,6 +636,11 @@ func _clear_room() -> void:
 			_room_boss.state_changed.disconnect(_on_room_boss_state_changed)
 		_room_boss.queue_free()
 	_room_boss = null
+	# What the room boss raised or put down goes with it: nothing is left fighting off the map.
+	if is_inside_tree():
+		for unit in get_tree().get_nodes_in_group(&"enemy"):
+			if unit is Enemy and (unit as Enemy).in_hazard_room:
+				unit.queue_free()
 
 
 func _on_fortress_hp_changed(hp: int, _max_hp: int, delta: int) -> void:

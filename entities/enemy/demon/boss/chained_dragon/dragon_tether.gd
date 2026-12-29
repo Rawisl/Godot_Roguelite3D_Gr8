@@ -51,6 +51,8 @@ func _ready() -> void:
 		links.stout = THICK
 		add_child(links)
 		_links.append(links)
+		if _dragon != null:
+			_dragon.hide_with_me(links)
 
 
 ## One tick between two moves. target is null while the dragon hunts nobody.

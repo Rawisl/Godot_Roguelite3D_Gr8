@@ -52,7 +52,7 @@ extends Node
 @export var cycle_call_left: int = 5
 ## Warning before a flag that comes early, and before the boss once the last flag is cleared. As long as the first
 ## units need to reach the fight while the last ones die.
-@export var cycle_early_warning: float = 3.0
+@export var cycle_early_warning: float = 6.0
 @export var cycle_boss_warning: float = 5.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
@@ -78,7 +78,7 @@ extends Node
 @export var boss_hp_scale: Array[float] = [0.6476, 0.6476, 0.4404, 0.4533, 0.5181, 0.7966, 0.7966, 0.7869, 0.816, 0.8743, 0.952, 1.9024, 1.8278, 2.891, 2.3128, 2.3314, 2.9842, 4.2525, 1.8133]
 ## HP factor of one boss next to the others on the same wave: the ones that play harder or easier than their health
 ## says, measured on bot runs. 1 when it is not listed.
-@export var boss_hp_by_look: Dictionary[StringName, float] = {&"butcher": 0.85, &"iron_wall": 1.15}
+@export var boss_hp_by_look: Dictionary[StringName, float] = {&"butcher": 0.85, &"iron_wall": 1.15, &"viem_long": 0.4264}
 ## Damage factor of a boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
@@ -273,6 +273,9 @@ extends Node
 ## it and decides again after enemy_skill_scan_interval game seconds.
 @export_range(0.0, 1.0) var enemy_skill_chance: float = 0.7
 @export var enemy_skill_scan_interval: float = 2.0
+## Game seconds, fewest and most, such a unit holds back once it could use its skill on the commander, so a skill does
+## not start the instant they come into reach. Kept short: a unit that dies first never shows its skill.
+@export var enemy_skill_hesitation: Vector2 = Vector2(0.3, 1.0)
 ## An elite's skill reaches this many times as wide as the same skill of a normal unit: radii, widths and
 ## the reach of a swing. How far a dash or a charge travels is not changed.
 @export var enemy_elite_skill_size: float = 1.3
@@ -410,7 +413,7 @@ extends Node
 
 @export_group("Town Gate")
 ## Game seconds the gate stays shut each time the commander has gone out of the quarter.
-@export var town_gate_cooldown: float = 5.0
+@export var town_gate_cooldown: float = 1.0
 
 @export_group("Town Shop")
 @export var potion_price: int = 200

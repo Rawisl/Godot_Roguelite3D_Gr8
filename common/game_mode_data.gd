@@ -7,6 +7,7 @@ const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
+const INFERNO := &"inferno"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
 
@@ -27,6 +28,10 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var has_win_film: bool = false
 ## Bosses that can come before the victory wave, each at most once in a run (BossSchedule).
 @export var boss_pool: Array[StringName] = [&"gatebreaker", &"iron_wall", &"butcher", &"white_bone", &"stinger"]
+## Splits boss_pool by stretches of the map: for each boss of it, in the same order, the first wave of its stretch, which
+## runs to the next one named here. Bosses with the same wave share a pool, and a boss wave draws from the pool of its
+## stretch. Empty keeps one pool for the whole map.
+@export var boss_pool_from: Array[int] = []
 ## The boss of the victory wave; empty takes one of the pool that has not come.
 @export var final_boss: StringName = &"night_blade"
 ## Waves of which at least one always has a boss, first and last; 0 leaves the draw as it falls. It moves the bosses of a
@@ -35,6 +40,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_range(0, 30) var sure_boss_to: int = 0
 ## Boss waves can pull the fight into the Hazard Trial room.
 @export var has_hazard_trial: bool = true
+## Game seconds the town gate stays shut after the commander walks out; below 0 keeps GameConfig.town_gate_cooldown.
+@export var town_gate_cooldown: float = -1.0
 
 @export_group("Lanes")
 ## Neighbouring spawn zones the waves come out of, by node name and in order round the map. A block of
@@ -44,6 +51,8 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export_range(1, 30) var lane_block_waves: int = 1
 ## Chance of a wave to use only one lane of its cluster.
 @export_range(0.0, 1.0) var single_lane_chance: float = 0.0
+## Up to this wave a wave has one lane, the same for its whole block of waves.
+@export var single_lane_last_wave: int = 0
 
 @export_group("Rewards")
 ## Gold of kills, bosses and early clear bonuses.
@@ -68,8 +77,21 @@ const PATH := "res://data/config/game_modes/%s.tres"
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
+## Extra HP factor of the ordinary units by wave (entry 0 is wave 1), on top of enemy_hp_mult; 1 past the end.
+## Bosses have boss_hp_scale. A unit that is harder by this pays no more gold, unlike a heavier wave.
+@export var unit_hp_by_wave: Array[float] = []
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
+## The same for the hits of ordinary units alone, on top of damage_to_fortress_mult: a boss keeps its own.
+@export var unit_damage_to_fortress_mult: float = 1.0
+## Units whose hits on the commander are scaled by softer_units_mult, by EnemyData id; the others keep theirs.
+@export var softer_units: Array[StringName] = []
+@export var softer_units_mult: float = 1.0
+## Hits of a boss on the commander until it enrages. The bosses named in calm_boss_exempt keep theirs.
+@export var calm_boss_damage_mult: float = 1.0
+@export var calm_boss_exempt: Array[StringName] = []
+## Game seconds of fight until a boss enrages; below 0 keeps GameConfig.get_boss_timer.
+@export var enrage_time: float = -1.0
 ## Share of its max HP the Fortress loses when the commander falls; below 0 keeps
 ## GameConfig.revive_fortress_cost_pct.
 @export var commander_fall_cost_pct: float = -1.0
@@ -158,6 +180,29 @@ func speed_limit(unit_id: StringName, grunt_speed: float) -> float:
 ## Share of its max HP the Fortress loses when the commander falls.
 func get_fall_cost() -> float:
 	return commander_fall_cost_pct if commander_fall_cost_pct >= 0.0 else GameConfig.revive_fortress_cost_pct
+
+
+## Factor of a hit on the Fortress in this mode.
+func fortress_hit_mult(info: DamageInfo) -> float:
+	var unit := info.source as Enemy if is_instance_valid(info.source) else null
+	if unit != null and unit.is_boss():
+		return damage_to_fortress_mult
+	return damage_to_fortress_mult * unit_damage_to_fortress_mult
+
+
+## Factor of a hit on the commander in this mode: some units, and a boss that has not enraged, can hit softer.
+func commander_hit_mult(info: DamageInfo) -> float:
+	var boss := info.source as BossEnemy if is_instance_valid(info.source) else null
+	if boss != null:
+		var is_calm := not boss.is_enraged and not DamageInfo.enemy_id_of(boss) in calm_boss_exempt
+		return damage_to_commander_mult * (calm_boss_damage_mult if is_calm else 1.0)
+	var id := info.unit_id if info.unit_id != &"" else DamageInfo.enemy_id_of(info.source)
+	return damage_to_commander_mult * (softer_units_mult if id in softer_units else 1.0)
+
+
+## Game seconds of fight until the boss enrages; order is which boss of the run it is, 1 for the first.
+func get_enrage_time(order: int) -> float:
+	return enrage_time if enrage_time >= 0.0 else GameConfig.get_boss_timer(order)
 
 
 ## A hit of an enemy scaled for its target. True damage only counts when a unit dealt it: a fall or a

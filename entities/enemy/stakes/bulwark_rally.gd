@@ -247,7 +247,6 @@ func _meet(cmd: Node3D, apart: float) -> bool:
 	_hurt = true
 	if _boss._apply_combo_hit(cmd, d.rally_damage, d.rally_knockback):
 		_boss.attack_hit.emit(RALLY_ID, &"RALLY", [cmd])
-	EventBus.screen_shake_requested.emit(0.4, &"stomp")
 	_go_home()
 	return true
 
@@ -271,7 +270,6 @@ func _send_back(cmd: Node3D) -> void:
 	if _meter != null:
 		_meter.set_fill(float(deflects) / d.rally_volleys)
 	_spark(_axe_at, 22)
-	EventBus.screen_shake_requested.emit(0.25, &"stomp")
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"block")
 	_boss.attack_step_started.emit(RALLY_ID, &"RALLY_DEFLECT", CLIP_STAND, 0.3)
 
@@ -339,7 +337,6 @@ func _hit_himself() -> void:
 	_stars = BulwarkStakes.daze(_boss)
 	_stars.position = Vector3(0.0, 3.2, 0.2)
 	_spark(_axe_at, 30)
-	EventBus.screen_shake_requested.emit(0.6, &"stomp")
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"shield_break")
 	# His own axe bites him. It may break his armour or kill him, which ends the move.
 	if cmd != null:
