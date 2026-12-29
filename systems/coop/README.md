@@ -58,7 +58,7 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 | Một người gục | Thành mất một phần giá của chơi đơn, chia theo số người |
 | Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ. Trong lúc đó không mua được thẻ trụ và không sửa được thành |
 | Độ khó | Có thêm người vào giữa trận thì tăng lên. Có người rời thì không giảm |
-| Thời gian | Luôn x1. Mở menu không dừng trận |
+| Thời gian | Luôn x1. Mở menu không dừng trận. Riêng lúc boss ra sân thì cả phòng dừng vài giây để cùng xem |
 
 ## Máy bắn đá và đèn hồn
 
@@ -121,7 +121,7 @@ Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` tr�
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
 - Hiệu ứng của thẻ bị động bên đồng đội.
 - Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
-- Cảnh boss ra sân, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
+- Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay. Cảnh ra sân của boss Hỏa Ngục cũng chưa có.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Boss mặt đất của Hỏa Ngục và Viêm Long: cục đất ném, vệt kiếm, lốc lửa, tia và cầu lửa chưa hiện trên máy người chơi. Vết nứt, nổ, lửa trên đất, đá văng và khói thì có.
 - Còn thiếu hình: vệt đòn của Bulwark, dấu và tảng rơi của boss Vực Thẳm, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.

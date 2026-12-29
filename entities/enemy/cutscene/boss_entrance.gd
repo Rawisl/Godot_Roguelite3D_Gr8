@@ -177,9 +177,19 @@ func _exit_tree() -> void:
 
 ## The wave starts the intro and puts the boss on the map in the same frame.
 func _on_enemy_spawned(enemy: Node) -> void:
-	if enemy is BossEnemy and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
-		if not play(enemy as BossEnemy):
-			TimeManager.cut_boss_intro()
+	var boss := enemy as BossEnemy
+	if boss == null or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
+		return
+	if CoopMode.is_on() and has_entrance(boss):
+		# The server stands as long as the players watch, and one who has nothing to see waits for the others.
+		if CoopMode.is_client():
+			play(boss)
+	elif not play(boss):
+		TimeManager.cut_boss_intro()
+
+
+static func has_entrance(boss: BossEnemy) -> bool:
+	return COMES.has(boss.data.id) or DemonScene.has(boss.data.id)
 
 
 ## Stages the entrance of a boss that has just been put where it is to stand. False when it is not.
@@ -188,7 +198,7 @@ func play(boss: BossEnemy) -> bool:
 		return false
 	_previous = get_viewport().get_camera_3d()
 	_model = boss.get_node_or_null(^"Model") as Node3D
-	if _previous == null or _model == null or not (COMES.has(boss.data.id) or DemonScene.has(boss.data.id)):
+	if _previous == null or _model == null or not has_entrance(boss):
 		return false
 	playing = true
 	_boss = boss

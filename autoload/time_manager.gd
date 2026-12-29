@@ -149,7 +149,6 @@ func begin_boss_intro() -> void:
 		return
 	_intro_resume_scale = _time_scale
 	_intro_left = maxf(GameConfig.boss_intro_duration, INTRO_EPSILON * 2.0)
-	# With two players the fight runs on under the intro: it only takes its time.
 	_apply_time_scale(SCALE_MIN)
 	request_pause(REASON_BOSS_INTRO)
 
@@ -201,9 +200,10 @@ func restore_time_scale(level: int) -> void:
 func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)
 
-## Refused in a co-op run: the other player's fight goes on. A screen is still noted (is_screen_over_run).
+## Refused in a co-op run: the other player's fight goes on. A screen is still noted (is_screen_over_run). Only the intro
+## of a boss stops it, on the server and on every player's machine alike.
 func request_pause(reason: StringName) -> void:
-	if CoopMode.is_on():
+	if CoopMode.is_on() and reason != REASON_BOSS_INTRO:
 		if reason in SCREEN_REASONS:
 			_screens_over_run[reason] = true
 		return

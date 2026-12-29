@@ -61,7 +61,8 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	if _waves_cleared() < 0:
 		return
 	# An intro already over leaves the fight in view: its boss waits for the next intro.
-	if not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
+	# In a co-op run it cannot be held longer than the others watch it.
+	if not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) or CoopMode.is_on():
 		return
 	# The intro clock and its scene hold while the parts draw, so the fight never resumes over them.
 	TimeManager.request_pause(TimeManager.REASON_WARMUP)

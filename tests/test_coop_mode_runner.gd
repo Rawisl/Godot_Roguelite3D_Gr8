@@ -50,7 +50,7 @@ func test_time() -> void:
 	TimeManager.hit_stop(0.1)
 	assert_true(not TimeManager.is_hit_stopped() and Engine.time_scale == 1.0, "a heavy hit does not hold it")
 	TimeManager.begin_boss_intro()
-	assert_true(not get_tree().paused, "the fight runs on under a boss intro")
+	assert_true(get_tree().paused, "the fight stands still under a boss intro, for everybody")
 	var ended := [false]
 	var on_end := func() -> void: ended[0] = true
 	TimeManager.boss_intro_finished.connect(on_end, CONNECT_ONE_SHOT)
@@ -507,6 +507,8 @@ func test_screens_over_a_run() -> void:
 	CoopMode.start(CoopMode.Role.CLIENT)
 	TimeManager.request_pause(TimeManager.REASON_BOSS_INTRO)
 	assert_true(not TimeManager.is_screen_over_run(), "a boss coming in is no such screen")
+	TimeManager.cancel_boss_intro()
+	TimeManager.release_pause(TimeManager.REASON_BOSS_INTRO)
 	TimeManager.request_pause(TimeManager.REASON_WEAPON_PICK)
 	assert_true(TimeManager.is_screen_over_run() and not TimeManager.is_paused, "the weapon panel is one, and nothing pauses")
 	TimeManager.reset()

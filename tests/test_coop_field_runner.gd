@@ -4,11 +4,13 @@ extends Node3D
 ## - the Inferno: its units and bosses are known to the players, a stone thrower serves one player at a time, stones
 ##   thrown and loosed by hand, the dragon in its three phases, a wagon and its load
 ## - the dark point: soul lamps with a load for each player, a burst, a tower the souls bring back
+## - the whole room stands still while a boss comes in
 ## - effects and things that run by themselves are told by the server, and shown without harm
 ## - every unit of the Inferno comes out, is shown and falls on a player's machine, and the demons in the middle of a blow
 
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 const Dragon := preload("res://levels/inferno/bosses/dragon_boss.gd")
+const ENTRANCE := preload("res://entities/enemy/cutscene/boss_entrance.gd")
 const WAGON := preload("res://levels/inferno/siege_wagon.tscn")
 const DRAGON := preload("res://levels/inferno/bosses/dragon_boss.tscn")
 
@@ -38,6 +40,7 @@ func _ready() -> void:
 	await test_guest_inferno()
 	await test_guest_lamps()
 	await test_effects()
+	await test_intro()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -545,3 +548,63 @@ func test_effects() -> void:
 	assert_true(empty == 0 and errors.count == 0, "all of it is shown on a player's machine (%d missing, %d script errors)" % [empty, errors.count])
 	assert_true(health.hp == hp, "and hurts nobody there")
 	await _close_guest(client)
+
+
+func test_intro() -> void:
+	print("[TEST] a boss comes in")
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
+	await _open(GameModeData.CAMPAIGN)
+	var length := GameConfig.boss_intro_duration
+	var stage := get_tree().get_first_node_in_group(&"boss_entrance_stage")
+	run.waves.start_boss_intro()
+	run.waves.enemy_container.add_child((load("res://entities/enemy/bulwark.tscn") as PackedScene).instantiate())
+	EventBus.enemy_spawned.emit(run.waves.enemy_container.get_child(-1))
+	await get_tree().create_timer(length * 0.7, true, false, true).timeout
+	assert_true(get_tree().paused and not stage.playing, "the server stands still and draws nothing")
+	await get_tree().create_timer(length * 0.3 + 0.2, true, false, true).timeout
+	assert_true(not get_tree().paused and GameState.wave_state == &"BOSS_COMBAT", "and the fight goes on after it")
+	await _close()
+
+	for map in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT]:
+		var client := _open_guest(map)
+		await _frames(6)
+		stage = get_tree().get_first_node_in_group(&"boss_entrance_stage")
+		var bosses := 0
+		var staged := 0
+		for type in CoopProtocol.UNIT_SCENES.size():
+			if not _comes_on(CoopProtocol.UNIT_SCENES[type], map):
+				continue
+			client.clock.start(100.0)
+			client._run_signal(&"state_changed", {"index": CoopRelay.SIGNALS.find(&"state_changed"), "args": [&"BOSS_INTRO", &"COMBAT"]}, 0.0)
+			var before := client.clock.server_now()
+			var copy := _copy(client, type, 300 + type)
+			bosses += 1
+			staged += int(get_tree().paused and stage.playing)
+			await get_tree().create_timer(0.4, true, false, true).timeout
+			# The first of a map is watched to its end.
+			if bosses > 1:
+				TimeManager.cut_boss_intro()
+			await TimeManager.boss_intro_finished
+			await _frames(2)
+			staged -= int(get_tree().paused or stage.playing)
+			if absf(client.clock.server_now() - before) > 0.15:
+				staged = -100
+			client.units.erase(300 + type)
+			copy.enemy.queue_free()
+			await _frames(2)
+		assert_true(bosses > 0 and staged == bosses, "%s: every boss is shown coming in, and the clock stands meanwhile (%d of %d)" % [map, staged, bosses])
+		await _close_guest(client)
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "without script errors (%d)" % errors.count)
+
+
+## Whether it is a boss of that map with an entrance of its own.
+func _comes_on(path: String, map: StringName) -> bool:
+	var home := "/cave/" if map == GameModeData.CAVE else "/demon/boss/" if map == GameModeData.DARK_POINT else "/enemy/"
+	if not path.contains(home) or map == GameModeData.CAMPAIGN and path.contains("/demon/"):
+		return false
+	var unit := (load(path) as PackedScene).instantiate()
+	var is_shown: bool = unit is BossEnemy and unit.data != null and ENTRANCE.has_entrance(unit)
+	unit.free()
+	return is_shown

@@ -28,6 +28,8 @@ var _wanted_offset := 0.0
 var _samples: Array[Dictionary] = []
 ## Recent lateness of snapshots beyond the shortest trip.
 var _late: Array[float] = []
+## real_now() since which the server's clock stands (hold), below 0 while it runs.
+var _held_at := -1.0
 
 
 ## Seconds of the system clock since the first call, for the network only: TimeManager's clocks add up
@@ -45,7 +47,25 @@ func start(server_now_guess: float) -> void:
 	is_set = true
 
 
+## The server's clock stands for a while, and the fight here with it: a boss comes in.
+func hold() -> void:
+	_held_at = real_now()
+
+
+## It runs again. Both stood equally long.
+func go_on() -> void:
+	if _held_at < 0.0:
+		return
+	_offset -= real_now() - _held_at
+	_wanted_offset = _offset
+	_held_at = -1.0
+	_samples.clear()
+	_late.clear()
+
+
 func on_pong(sent_usec: int, server_time: float) -> void:
+	if _held_at >= 0.0:
+		return
 	var now := real_now()
 	var trip := now - sent_usec / 1000000.0
 	if trip < 0.0 or trip > 10.0:
@@ -71,6 +91,8 @@ func on_pong(sent_usec: int, server_time: float) -> void:
 
 ## A snapshot made at server_time arrived just now.
 func on_snapshot(server_time: float) -> void:
+	if _held_at >= 0.0:
+		return
 	_late.append(maxf(0.0, server_now() - server_time - rtt * 0.5))
 	if _late.size() > 45:
 		_late.pop_front()

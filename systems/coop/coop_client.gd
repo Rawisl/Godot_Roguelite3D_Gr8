@@ -843,7 +843,7 @@ func _run_event(event: Dictionary, late: float) -> void:
 			_fly_shot(event, late)
 		CoopProtocol.Kind.SIGNAL:
 			if run != null and event["index"] < CoopRelay.SIGNALS.size():
-				_run_signal(CoopRelay.SIGNALS[event["index"]], event)
+				_run_signal(CoopRelay.SIGNALS[event["index"]], event, late)
 		CoopProtocol.Kind.HITS:
 			_show_hits(event["rows"])
 		CoopProtocol.Kind.SHOW:
@@ -872,12 +872,23 @@ func _show_hits(rows: Array) -> void:
 			ally.fx.strike(units[row["id"]].enemy)
 
 
-func _run_signal(signal_name: StringName, event: Dictionary) -> void:
+func _run_signal(signal_name: StringName, event: Dictionary, late: float) -> void:
+	# Before anybody hears of it, as on the server.
+	if signal_name == &"state_changed" and event["args"][0] == &"BOSS_INTRO" and late <= TOO_LATE:
+		_stand_for_intro()
 	# The local run ends itself, with its own numbers.
 	if signal_name != &"run_ended":
 		_relay.replay(event["index"], event["args"])
 	if run != null:
 		run.on_signal(signal_name, event["args"])
+
+
+## The whole room stands still while a boss comes in. The server does so for as long, and its clock with it.
+func _stand_for_intro() -> void:
+	TimeManager.begin_boss_intro()
+	clock.hold()
+	if not TimeManager.boss_intro_finished.is_connected(clock.go_on):
+		TimeManager.boss_intro_finished.connect(clock.go_on, CONNECT_ONE_SHOT)
 
 
 func _begin_swing(event: Dictionary) -> void:
