@@ -9,6 +9,8 @@ extends DemonBoss
 ## What a move puts down only for itself goes through lend() and is gone with the move, cut short or not.
 
 const PILLAR_GROUP := StonePillars.GROUP
+## Game seconds at least between two rings of the barrier in one move.
+const SHAKE_GAP := 0.3
 const PillarFall := preload("res://levels/dark_point/pillar_fall.gd")
 const LordDeath := preload("res://entities/enemy/demon/boss/demon_lord/lord_death.gd")
 const EYE := preload("res://entities/enemy/demon/boss/demon_lord/lord_eye.tscn")
@@ -25,6 +27,10 @@ var true_body := LordTrueBody.new(self)
 var fx := LordFx.new(self)
 var call_up := LordCall.new(self)
 var voice: DemonLordSfx
+## The running move has taken its share of the barrier's HP.
+var _has_shaken := false
+## When in the move the barrier last rang.
+var _shaken_at := 0.0
 
 ## Called every tick of the running move, with its game seconds.
 var _each_tick := Callable()
@@ -120,6 +126,7 @@ func _start_armor_break_transition() -> void:
 
 #region Moves
 func perform(m: DemonBossMove, target: Node3D) -> void:
+	_has_shaken = false
 	if armour.perform(m, target) or eclipse.perform(m, target):
 		return
 	if not true_body.perform(m):
@@ -139,7 +146,38 @@ func run_strip(start: float, seconds: float, m: DemonBossMove, strip: Array[Demo
 			lay_pool(strip[0], m))
 
 
+func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
+	shake_barrier(area, m)
+	return super(area, m, power)
+
+
+## Its blows at the commander leave the barrier to shake_barrier().
+func strike_of(power: float) -> DemonStrike:
+	var blow := super(power)
+	var barrier := _get_valid_fortress()
+	if hero() != null and not is_ally and barrier != null:
+		blow.spared.append(barrier)
+	return blow
+
+
+## What a blow at the commander does to the barrier when it reaches that far: a little of its HP once a move, a ring of
+## light every time.
+func shake_barrier(area: DemonArea, m: DemonBossMove) -> void:
+	var barrier := _get_valid_fortress() as Fortress
+	if barrier == null or is_ally or hero() == null or not area.touches(barrier.global_position, _ring_radius(barrier)):
+		return
+	# A beam that lies on it does not ring every tick.
+	if _has_shaken and move_time - _shaken_at < SHAKE_GAP:
+		return
+	_shaken_at = move_time
+	var share: float = own().aftershock_shares.get(m.id, own().aftershock_share)
+	# From where the lord stands: the ground of a blow may lie anywhere.
+	barrier.take_aftershock(0.0 if _has_shaken else share, own().aftershock_floor, barrier.global_position - global_position, data.id)
+	_has_shaken = true
+
+
 func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
+	shake_barrier(area, m)
 	# Asked before the blow: one that fell to it is no longer the hero.
 	var who := hero()
 	var bled := super(area, m, blow)
@@ -430,6 +468,7 @@ func strike_hero(areas: Array[DemonArea], m: DemonBossMove, is_sheltered: bool) 
 		blow.spared.append(who)
 	var before := _hero_hp(who)
 	for area in areas:
+		shake_barrier(area, m)
 		blow.spared.append_array(blow.land_in(get_tree(), area))
 	var bled := _hero_hp(who) < before
 	if bled:

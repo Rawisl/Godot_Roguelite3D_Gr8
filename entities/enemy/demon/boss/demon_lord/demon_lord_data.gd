@@ -36,6 +36,13 @@ extends DemonBossData
 @export var call_most: int = 9
 @export var call_kinds: Array[StringName] = [&"blade_breaker", &"mana_leech", &"meteor_caller", &"ward_bearer", &"life_trader"]
 
+@export_group("Aftershock")
+## Share of its whole HP the barrier loses, once a move, to a move at the commander that touches it, those of the moves
+## with a share of their own, and the share of its HP that is always left to it. A blow at the barrier itself is a plain one.
+@export_range(0.0, 1.0) var aftershock_share: float = 0.02
+@export var aftershock_shares: Dictionary[StringName, float] = {&"black_apocalypse": 0.05, &"abyss_eye": 0.0}
+@export_range(0.0, 1.0) var aftershock_floor: float = 0.1
+
 @export_group("Finishers")
 ## Share of its whole HP the commander loses when it is caught, and the game seconds the lord rests after that.
 @export_range(0.0, 1.0) var finisher_share: float = 0.4

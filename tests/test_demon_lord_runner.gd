@@ -31,6 +31,7 @@ func run() -> void:
 	await test_feet()
 	await test_feel()
 	await test_call()
+	await test_aftershock()
 	await test_voice_and_weight()
 	await test_alone()
 	await test_false_death()
@@ -370,6 +371,57 @@ func test_call() -> void:
 	lord._fall_down()
 	await frames(5)
 	assert_true(lord.call_up._spots.is_empty() and lord.call_up.alive() == 0, "as it falls the portals shut and nobody comes")
+	await clean()
+
+
+## A blow at the commander that reaches the barrier takes a little of its HP, once a move and never the last of it.
+func test_aftershock() -> void:
+	var barrier_hp := func(share: float) -> void: barrier.health.hp = roundi(barrier.health.max_hp * share)
+	var lost := func(from: float) -> float: return from - float(barrier.health.hp) / barrier.health.max_hp
+	var rings: Array[float] = []
+	var count := func(share: float, _way: Vector3) -> void: rings.append(share)
+	barrier.jarred.connect(count)
+	for number in [1, 3]:
+		await clean()
+		await put_commander(at(9.0, CENTRE.y))
+		lord = spawn_boss(&"demon_lord", at(12.0, CENTRE.y)) as DemonLord
+		if number == 3:
+			lord.put_in_stage(3)
+		lord._rest = 100000.0
+		await frames(3)
+		barrier_hp.call(1.0)
+		rings.clear()
+		lord.start_move_id(&"hammer_quake" if number == 1 else &"lord_slashes", commander)
+		await until(func() -> bool: return lord.move == null, 25.0)
+		assert_true(is_equal_approx(lost.call(1.0), 0.02) and rings.size() > 1, "stage %d: a move of several blows takes 2%% once (%.3f, %d rings)" % [number, lost.call(1.0), rings.size()])
+	var m := lord.boss().find_move(&"black_apocalypse")
+	var ground := DemonArea.circle(lord.feet(), m.size)
+	var strike_with := func(id: StringName, share: float) -> float:
+		barrier_hp.call(share)
+		lord._has_shaken = false
+		lord.strike_hero([ground], lord.boss().find_move(id), false)
+		return lost.call(share)
+	assert_true(is_equal_approx(strike_with.call(&"black_apocalypse", 1.0), 0.05), "the end of all takes 5%")
+	rings.clear()
+	assert_true(is_equal_approx(strike_with.call(&"abyss_eye", 1.0), 0.0) and rings.size() == 1, "the eye nothing, though it rings")
+	assert_true(is_equal_approx(strike_with.call(&"black_apocalypse", 0.12), 0.02), "a tenth is always left")
+	assert_true(is_equal_approx(strike_with.call(&"black_apocalypse", 0.05), 0.0), "and below that it takes nothing")
+	barrier_hp.call(1.0)
+	lord._has_shaken = false
+	lord.strike_hero([DemonArea.circle(lord.feet(), 1.0)], m, false)
+	assert_true(is_equal_approx(lost.call(1.0), 0.0), "a blow that does not reach it leaves it alone")
+	# With the commander away the barrier is what it strikes at.
+	commander.health.hp = 0
+	Enemy.invalidate_node_cache()
+	lord.land(DemonArea.circle(lord.feet(), 12.0), lord.boss().find_move(&"armour_stomp"))
+	var plain: float = lost.call(1.0)
+	barrier_hp.call(0.02)
+	lord.land(DemonArea.circle(lord.feet(), 12.0), lord.boss().find_move(&"armour_stomp"))
+	assert_true(plain > 0.0 and lost.call(0.02) > 0.0, "a blow at the barrier itself is a plain one, below a tenth too (%.3f)" % plain)
+	commander.health.hp = 100000
+	Enemy.invalidate_node_cache()
+	barrier.jarred.disconnect(count)
+	barrier_hp.call(1.0)
 	await clean()
 
 

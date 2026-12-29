@@ -1355,3 +1355,14 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 - Mốc: wave 12 là 8000, không boss nào quá 18000 ở wave 18 (boss 1400 máu gốc: 17985). Từ đây đường máu không còn chép theo map 1 ở wave 9 trở đi.
 - Wave 3-8 giữ nguyên.
+
+## 2026-12-29: đòn của Chúa quỷ vào chỉ huy gây dư chấn lên kết giới
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Đòn chạm kết giới khi chỉ huy ở ngoài | `DemonLordData`, `aftershock_share` (mới) | giai đoạn 1 trừ damage thường, giai đoạn 2 và 3 không trừ | 2% máu tối đa, một lần mỗi chiêu |
+| Tận thế đen, Mắt vực thẳm | như trên, `aftershock_shares` (mới) | 0 | 5%, 0% |
+| Máu kết giới mà dư chấn không lấy được | như trên, `aftershock_floor` (mới) | không có | 10% |
+
+- Khi chỉ huy ở trong kết giới hoặc đã gục, đòn của Chúa quỷ vào kết giới vẫn như cũ.
+- Chưa đo bằng bot và chưa chơi thử.

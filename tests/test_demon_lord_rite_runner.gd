@@ -245,7 +245,7 @@ func test_sword() -> void:
 	assert_true(seen.lines == [1, 1, 3] and not hurt(), "each cut has a way out: %s" % [seen])
 
 
-## Nothing of the rite is meant for the barrier.
+## Nothing of the rite is meant for the barrier: it only feels the aftershock of a blow that reaches it.
 func test_who_is_struck() -> void:
 	await setup()
 	lord.global_position = at(15.0, 79.0)
@@ -256,7 +256,8 @@ func test_who_is_struck() -> void:
 	await over()
 	lord.start_move_id(&"abyss_pit", commander)
 	await over()
-	assert_true(hurt() and barrier.health.hp == hp, "the barrier is not touched")
+	var lost := float(hp - barrier.health.hp) / barrier.health.max_hp
+	assert_true(hurt() and lost <= 2.0 * lord.own().aftershock_share + 0.0001, "the barrier only feels an aftershock of each of the two (%.3f)" % lost)
 
 
 func test_cut() -> void:

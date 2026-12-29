@@ -3,7 +3,7 @@ extends RefCounted
 ## The second stage of the Demon Lord, out of its armour under a black sun. After every few moves the sun burns the ground
 ## near the lord or the ground far from it, beat after beat, and the commander has to go out or come in by its colour. In
 ## between: its sword, cut after cut; its claw and its sword, out of its own shadow right by the commander; chains that drag whoever they catch under his sword (LordFinisher), a look that only a pillar stops, a pit that draws in and bursts, and cracks that run out all round.
-## All of it is for the commander alone: towers and the barrier are not touched.
+## All of it is for the commander alone: towers are not touched, and the barrier only feels the aftershock of its blows.
 
 const LordSeal := preload("res://entities/enemy/demon/boss/demon_lord/lord_seal.gd")
 const SHADOW := preload("res://entities/enemy/demon/boss/demon_lord/lord_shadow.tscn")

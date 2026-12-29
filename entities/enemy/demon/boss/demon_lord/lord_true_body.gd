@@ -138,6 +138,7 @@ func _run_along(start: float, strip: Array[DemonArea], m: DemonBossMove) -> void
 
 ## Part of a blow that lasts: it strikes the commander once.
 func _touch(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
+	lord.shake_barrier(area, m)
 	var who := lord.hero()
 	if who == null or blow.spared.has(who):
 		return false
