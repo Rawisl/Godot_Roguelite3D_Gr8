@@ -442,7 +442,10 @@ func release() -> void:
 	_run_end_summary = _held["end"]
 	_saved_run_end_summary = _held["saved_end"]
 	_save_pending = false
+	var was_synced: bool = _held.get("synced", false)
 	_held = {}
+	if was_synced:
+		_tell_synced()
 
 
 ## Asks for a save without blocking: requests made in the same frame become one write of the latest data.
@@ -568,10 +571,14 @@ func get_device_id() -> String:
 	return String(_envelope_extras["device_id"])
 
 func has_sync_changes(synced: Dictionary) -> bool:
-	return AccountApi.data_for_sync(data) != AccountApi.data_for_sync(_with_synced_sections(synced))
+	return AccountApi.data_for_sync(account_data()) != AccountApi.data_for_sync(_with_synced_sections(synced))
+
+## What belongs to the account: during a co-op run not what the run has marked meanwhile.
+func account_data() -> Dictionary:
+	return _held["data"] if not _held.is_empty() else data
 
 func _with_synced_sections(synced: Dictionary) -> Dictionary:
-	var candidate := data.duplicate(true)
+	var candidate := account_data().duplicate(true)
 	for section in AccountApi.data_for_sync({}):
 		var value: Variant = synced.get(section)
 		if value is Dictionary:
@@ -581,6 +588,31 @@ func _with_synced_sections(synced: Dictionary) -> Dictionary:
 
 ## Writes the account's profile, meta and flags at the cloud revision. The run flag stays local.
 func apply_synced(synced: Dictionary, revision: int) -> Error:
+	if not _held.is_empty():
+		return _apply_synced_to_held(synced, revision)
+	var error := _store_synced(synced, revision)
+	if error == OK:
+		_tell_synced()
+	return error
+
+## During a co-op run the account is written past the run, which goes on with what it has; release() brings it back.
+func _apply_synced_to_held(synced: Dictionary, revision: int) -> Error:
+	var held := _held
+	var played := data
+	_held = {}
+	data = held["data"]
+	var error := _store_synced(synced, revision)
+	held["data"] = data
+	held["synced"] = held.get("synced", false) or error == OK
+	data = played
+	_held = held
+	return error
+
+func _tell_synced() -> void:
+	save_loaded.emit()
+	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
+
+func _store_synced(synced: Dictionary, revision: int) -> Error:
 	var previous_data := data
 	var previous_extras := _envelope_extras.duplicate(true)
 	data = _with_synced_sections(synced)
@@ -590,9 +622,6 @@ func apply_synced(synced: Dictionary, revision: int) -> Error:
 	if error != OK:
 		data = previous_data
 		_envelope_extras = previous_extras
-		return error
-	save_loaded.emit()
-	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
 	return error
 
 ## Keeps the copy that lost a sync in save.conflict.bak.
