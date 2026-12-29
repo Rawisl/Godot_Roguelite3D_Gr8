@@ -3158,13 +3158,16 @@ func apply_slow_status() -> bool:
 	return status.apply(StatusComponent.SLOW, pct, max_dur, max_dur)
 
 
-## Slower feet and slower swings for as long as a source renews it. A stronger slow already on it stays as it is.
+## Slower feet and slower swings for as long as a source renews it. A stronger slow already on it stays as it is; a
+## weaker one gives way, so that its time left does not draw this one out.
 func weigh_down(slow: float, attack_slow: float, seconds: float) -> void:
 	if is_untouchable() or is_dead or (health != null and health.hp <= 0) or resists_debuff():
 		return
-	if status.strength(StatusComponent.SLOW) <= slow:
+	var held := status.strength(StatusComponent.SLOW)
+	if held <= slow:
+		var longest := maxf(seconds, status.time_left(StatusComponent.SLOW)) if is_equal_approx(held, slow) else seconds
 		# Announced at every renewal, so its icon on the HUD stays lit.
-		status.apply(StatusComponent.SLOW, slow, seconds, maxf(seconds, status.time_left(StatusComponent.SLOW)))
+		status.apply(StatusComponent.SLOW, slow, seconds, longest)
 	if status.strength(StatusComponent.ATTACK_SLOW) <= attack_slow:
 		status.hold(StatusComponent.ATTACK_SLOW, attack_slow, seconds)
 

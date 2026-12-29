@@ -454,6 +454,18 @@ func test_furnace() -> void:
 	await _put_commander(place + Vector3(6.0, 0.0, -5.0))
 	await _until(func() -> bool: return not _commander.status.has(StatusComponent.ATTACK_SLOW), 1.0)
 	assert_true(is_equal_approx(_commander.get_move_speed(), free_speed) and is_equal_approx(_swing_seconds(), free_swing), "both pass once it is out of the ring")
+	var heat := furnace.demon()
+	_commander.status.apply(StatusComponent.SLOW, heat.aura_slow * 0.5, 3.0, 3.0)
+	_commander.weigh_down(heat.aura_slow, heat.aura_attack_slow, LivingFurnace.HOLD)
+	assert_true(is_equal_approx(_commander.get_move_speed(), free_speed * (1.0 - heat.aura_slow)), "its breath is stronger than a weak slow")
+	await _until(func() -> bool: return false, LivingFurnace.HOLD + 0.3)
+	assert_true(_commander.get_move_speed() > free_speed * (1.0 - heat.aura_slow) + 0.01, "but does not stay as long as that would have")
+	_commander.status.remove(StatusComponent.SLOW)
+	_commander.apply_slow_status()
+	_commander.weigh_down(heat.aura_slow, heat.aura_attack_slow, LivingFurnace.HOLD)
+	assert_true(_commander.status.strength(StatusComponent.SLOW) > heat.aura_slow and _commander.status.time_left(StatusComponent.SLOW) > 2.0,
+		"a stronger slow stays as it is")
+	_commander.status.clear()
 	var ring := furnace.get_node(^"AuraRing") as MeshInstance3D
 	assert_true(is_equal_approx(ring.global_basis.x.length(), furnace.demon().aura_radius * 2.0), "its ring is as wide as its heat")
 	await _clean()
