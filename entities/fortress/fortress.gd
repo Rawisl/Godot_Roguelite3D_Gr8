@@ -127,11 +127,11 @@ func take_aftershock(share: float, floor_share: float, way: Vector3, cause: Stri
 	return taken
 
 
+## From where its attacker stands. The direction of the hit is only for one that names nobody: a unit in a melee place
+## aims at that place, a step away from it on any side.
 func _way_of(info: DamageInfo) -> Vector3:
-	if not info.hit_direction.is_zero_approx():
-		return info.hit_direction
 	var from := info.source as Node3D if is_instance_valid(info.source) else null
-	return global_position - from.global_position if from != null else Vector3.ZERO
+	return global_position - from.global_position if from != null else info.hit_direction
 
 
 ## The price of a commander's fall: a share of max HP, taken in every wave state and past armor.

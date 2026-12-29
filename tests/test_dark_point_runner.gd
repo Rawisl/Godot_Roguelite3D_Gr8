@@ -766,13 +766,39 @@ func test_siege() -> void:
 		unit.is_in_spawn_zone = false
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		units.append(unit)
+	# Degrees from each ring of light on the dome to the nearest unit, seen from the middle.
+	var dome := _barrier.find_child("Blockout", true, false) as BarrierDome
+	var off: Array[float] = []
+	var measure := func(_share: float, _way: Vector3) -> void:
+		var ring := dome.to_global(dome._last_place) - _barrier.global_position
+		var least := 180.0
+		for unit: Enemy in units:
+			var stands := unit.global_position - _barrier.global_position
+			least = minf(least, rad_to_deg(absf(Vector2(ring.x, ring.z).angle_to(Vector2(stands.x, stands.z)))))
+		off.append(least)
+	_barrier.jarred.connect(measure)
 	Engine.time_scale = 4.0
-	for i in 600:
+	for i in 900:
 		await get_tree().physics_frame
-		if _barrier.health.hp < before:
+		if off.size() >= 6:
 			break
 	Engine.time_scale = 1.0
+	var rings := off.size()
+	var worst: float = off.max() if rings > 0 else 180.0
+	# One pushed aside of its place strikes toward that place, along the dome.
+	var pushed := units[0] as Enemy
+	off.clear()
+	_barrier.claim_melee_slot(pushed)
+	var place := _barrier.get_melee_slot_position(pushed)
+	var out := ((place - _barrier.global_position) * Vector3(1.0, 0.0, 1.0)).normalized()
+	pushed.global_position = place + out.cross(Vector3.UP) * 0.6
+	pushed.current_target = _barrier
+	pushed._execute_melee_strike()
+	var aside: Array[float] = off.duplicate()
+	_barrier.jarred.disconnect(measure)
 	assert_true(_barrier.health.hp < before, "units that reach the barrier hurt it")
+	assert_true(rings >= 6 and worst < 10.0, "and its dome rings where they stand (%.0f degrees off)" % worst)
+	assert_true(aside.size() == 1 and aside[0] < 10.0, "also for one pushed aside of its place %s" % [aside])
 	var outside := true
 	for unit: Enemy in units:
 		outside = outside and _flat(unit.global_position) > HOME
