@@ -54,7 +54,7 @@ BODY_MAX = 4 * 1024
 HEAD_TIME = 15.0
 IDLE_TIME = 90.0
 CONNECTIONS_MAX = 200
-CONNECTIONS_PER_ADDRESS = 24
+CONNECTIONS_PER_ADDRESS = 120
 
 
 class Refused(Exception):
@@ -202,9 +202,12 @@ class Service:
         self.starting = set()
         self.connections = {}
         # Every call, and separately the wrong codes and the rooms opened, for each address or player. A guest can
-        # take a new name for every call, so the address counts as well; a school or a cafe shares one.
+        # take a new name for every call, so the address counts as well; a school or a cafe shares one, so it has room
+        # for many players, each of whom asks once a second while a room opens.
         self.calls = Rate(120, 60.0)
+        self.calls_here = Rate(3000, 60.0)
         self.wrong_codes = Rate(10, 60.0)
+        self.wrong_codes_here = Rate(60, 60.0)
         self.openings = Rate(6, 60.0)
         self.openings_here = Rate(12, 60.0)
 
@@ -276,11 +279,11 @@ class Service:
     def join(self, user, name, address, room_id="", code=""):
         now = time.monotonic()
         if code:
-            if self.wrong_codes.is_over(address) or self.wrong_codes.is_over(user):
+            if self.wrong_codes_here.is_over(address) or self.wrong_codes.is_over(user):
                 raise Refused(429, "SLOW")
             room = next((each for each in self.rooms.values() if secrets.compare_digest(each.code, code)), None)
             if room is None:
-                self.wrong_codes.count(address)
+                self.wrong_codes_here.count(address)
                 self.wrong_codes.count(user)
                 raise Refused(404, "CODE")
         else:
@@ -368,7 +371,7 @@ class Service:
     async def sweep(self):
         while True:
             await asyncio.sleep(5.0)
-            for each in (self.calls, self.wrong_codes, self.openings, self.openings_here):
+            for each in (self.calls, self.calls_here, self.wrong_codes, self.wrong_codes_here, self.openings, self.openings_here):
                 each.sweep()
             if self.accounts is not None:
                 self.accounts.sweep()
@@ -423,9 +426,12 @@ class Service:
                 if method == "OPTIONS":
                     await answer(writer, 204, None, keeps)
                     continue
-                if self.calls.is_over(who):
+                caller = caller_of(headers, body)
+                if self.calls_here.is_over(who) or caller and self.calls.is_over(caller):
                     raise Refused(429, "SLOW")
-                self.calls.count(who)
+                self.calls_here.count(who)
+                if caller:
+                    self.calls.count(caller)
                 await answer(writer, 200, await self._call(method, path, headers, body, who), keeps)
             except Refused as refused:
                 await answer(writer, refused.status, {"error": refused.code}, keeps)
@@ -510,6 +516,12 @@ class Service:
             await asyncio.gather(*ways, return_exceptions=True)
         finally:
             room_writer.close()
+
+
+def caller_of(headers, body):
+    """What tells the players behind one address apart: a session, a ticket or a guest's own text. Only its hash is kept."""
+    said = headers.get("authorization") or body.get("ticket") or body.get("player")
+    return hashlib.sha256(str(said).encode()).hexdigest() if said else ""
 
 
 async def pass_on(reader, writer):

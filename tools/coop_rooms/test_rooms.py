@@ -53,6 +53,7 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
         self.service = rooms.Service(self.options)
         # Waiting for a room to open is many calls in a moment.
         self.service.calls.most = 100000
+        self.service.calls_here.most = 100000
         self.service.log = lambda *_: None
         self.server = await asyncio.start_server(self.service.serve, "127.0.0.1", 0, limit=rooms.HEAD_MAX)
         self.port = self.server.sockets[0].getsockname()[1]
@@ -222,9 +223,26 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_guessing_codes_is_stopped(self):
         await self.open("An", public=False)
-        statuses = [(await self.join("Mallory%d" % i, code="AAAAA%d" % (i % 8 + 2)))[0] for i in range(12)]
-        self.assertEqual(statuses[:10], [404] * 10)
-        self.assertEqual(statuses[10:], [429, 429])
+        statuses = [(await self.join("Mallory%d" % i, code="AAAAA%d" % (i % 8 + 2)))[0] for i in range(62)]
+        self.assertEqual(statuses[:60], [404] * 60)
+        self.assertEqual(statuses[60:], [429, 429], "new names do not help")
+        statuses = [(await self.join("Eve", code="AAAAA2"))[0] for _ in range(2)]
+        self.assertEqual(statuses, [429] * 2)
+
+    async def test_one_player_has_fewer_guesses(self):
+        statuses = [(await self.join("Mallory", code="AAAAA2"))[0] for _ in range(11)]
+        self.assertEqual(statuses, [404] * 10 + [429])
+
+    async def test_many_players_share_an_address(self):
+        self.service.calls = rooms.Rate(5, 60.0)
+        for i in range(8):
+            for _ in range(5):
+                self.assertEqual((await self.join("Player%d" % i, room="none"))[0], 404)
+        self.assertEqual((await self.join("Player0", room="none"))[1], {"error": "SLOW"}, "one who asks too often waits")
+        self.assertEqual((await self.join("Somebody", room="none"))[0], 404, "the others behind the address do not")
+        self.assertEqual((await self.call("GET", "/v1/rooms"))[0], 200)
+        self.service.calls_here = rooms.Rate(0, 60.0)
+        self.assertEqual((await self.call("GET", "/v1/rooms"))[0], 429, "the address has its limit as well")
 
     async def test_opening_rooms_is_limited_for_an_address(self):
         self.options.command = [sys.executable, "-c", ""]
