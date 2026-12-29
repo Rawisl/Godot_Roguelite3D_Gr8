@@ -516,6 +516,10 @@ func test_effects() -> void:
 	var shard: Node3D = (load("res://levels/cave/enemies/frost_shard.gd") as GDScript).new()
 	shard.call(&"setup", unit, unit.data, Vector3(-6.0, 0.0, 0.0), Vector3.RIGHT, 50)
 	field.add_child(shard)
+	# The blade of an elite is only made as it is thrown.
+	var blade: Node3D = (load("res://entities/enemy/skills/scythe_boomerang.gd") as GDScript).new()
+	field.add_child(blade)
+	blade.call(&"launch", unit, Vector3(-6.0, 0.0, 0.0), Vector3(6.0, 0.0, 0.0), unit.get_node(^"Model"))
 	var ring: Node3D = (load("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd") as GDScript).new()
 	field.add_child(ring)
 	ring.call(&"open", 3.0, 5.0)

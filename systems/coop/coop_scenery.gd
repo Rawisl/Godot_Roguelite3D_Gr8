@@ -8,7 +8,7 @@ extends Node
 ## Objects that run by themselves once set up: all their plain fields travel.
 const PROPS: Array[String] = ["res://entities/enemy/skills/arrow_rain.gd", "res://entities/enemy/skills/thrown_bomb.gd",
 	"res://entities/enemy/skills/fire_pool.gd", "res://entities/enemy/skills/rider_phantom.gd",
-	"res://entities/enemy/skills/scythe_boomerang.gd", "res://entities/enemy/skills/shot_tracer.gd"]
+	"res://entities/enemy/skills/shot_tracer.gd"]
 ## Things a unit wears while it uses a skill, made with build(size).
 const WORN: Array[String] = ["res://entities/enemy/skills/guard_shield.gd", "res://entities/enemy/skills/holy_ground.gd"]
 ## Scripts whose static functions draw one effect each, by the name they give themselves (CoopMode.echo). They travel as
@@ -86,6 +86,7 @@ const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd",
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/fallen_scythe.gd"]
 ## A unit falls with this function on both sides.
 const FALL := "_play_death_anim"
+const HIT_FUNCTIONS: Array[String] = ["_landed", "_strike"]
 ## Frames of the stack before whoever asked for an effect: two of this script, CoopMode and the maker.
 const MAKER_FRAMES := 4
 ## Seconds the stand-in for a body that only exists on the server stays (the mouth a breath comes from).
@@ -168,9 +169,16 @@ func _is_drawn_there() -> bool:
 		var source: String = stack[i]["source"]
 		if source.begins_with("res://art/vfx/") or source.ends_with("_model.gd") or stack[i]["function"] == FALL:
 			return true
+		if (source in CoopThings.BY_FIELDS or source in CoopThings.BY_CALLS) and not _is_hit(stack):
+			return true
 		if source in DRAWN_THERE or source in fallen or source in PROPS or source in ECHOED.values():
 			return true
 	return false
+
+
+## Whether a thing that runs by itself has met somebody, which its copies never do.
+static func _is_hit(stack: Array) -> bool:
+	return stack.any(func(frame: Dictionary) -> bool: return frame["function"] in HIT_FUNCTIONS)
 
 
 ## 0 for what the clients do not know.

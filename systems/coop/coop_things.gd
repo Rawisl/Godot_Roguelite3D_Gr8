@@ -8,11 +8,12 @@ extends Node
 const BY_FIELDS: Array[String] = [
 	"res://levels/cave/enemies/frost_shard.gd", "res://levels/cave/enemies/soul_wave.gd", "res://levels/cave/enemies/axe_split.gd",
 	"res://levels/cave/enemies/ice_volley.gd", "res://levels/cave/enemies/deadly_arrow.gd", "res://levels/cave/enemies/snowball.gd",
-	"res://levels/cave/enemies/frost_pool.gd", "res://levels/cave/enemies/blizzard.gd",
+	"res://levels/cave/enemies/frost_pool.gd", "res://levels/cave/enemies/blizzard.gd", "res://levels/cave/enemies/spider_web.gd",
 	"res://levels/inferno/enemies/fissure.gd", "res://levels/inferno/enemies/ember_fist.gd",
 ]
 ## Built by the functions called on them (CoopMode.repeat), each of which is called there too.
 const BY_CALLS: Array[String] = [
+	"res://entities/enemy/skills/scythe_boomerang.gd",
 	"res://entities/enemy/demon/demon_meteor.gd", "res://entities/enemy/demon/boss/black_dragon/dragon_meteor.gd",
 	"res://entities/enemy/demon/boss/demon_wave.gd", "res://entities/enemy/demon/boss/abyss_duelist/duelist_wave.gd",
 	"res://entities/enemy/demon/boss/abyss_duelist/duel_ring.gd", "res://entities/enemy/demon/boss/abyss_duelist/parry_ripple.gd",
