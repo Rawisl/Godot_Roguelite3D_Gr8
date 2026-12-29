@@ -5,11 +5,22 @@ extends Node3D
 ## - so does what the passive cards and the swords of a boss do
 ## - a boss shrugs off what stuns or moves a regular unit, a tower's shot on a client does nothing
 ## - a skill hit out of reach or too strong is refused, one of several in a row is not
+## - a decoy calls units to where it stands, a freeze that waits for no rest is let through
+## - what a demon sets down is hit as what hit it, and a rock is sent back
+## - a demon's blow holds every player it has hurt, a seal on the ground is set off by any of them
+## - what an elite of the cave leaves is cut by whoever swings at it, and its copy with it
 ## - a clip the server holds still for a moment goes on afterwards, and a hit still stops one for a moment
 ## - a kill pays both players, and is a kill of the commander only for the one who made it
 
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const BULWARK := preload("res://entities/enemy/bulwark.tscn")
+const DRAGON := preload("res://entities/enemy/demon/boss/black_dragon/black_dragon.tscn")
+const ALTAR := preload("res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn")
+const ROCK := preload("res://entities/enemy/demon/elite/return_rock.tscn")
+const CALLER := preload("res://entities/enemy/demon/meteor_caller.tscn")
+const LEECH := preload("res://entities/enemy/demon/mana_leech.tscn")
+const TRAP := preload("res://entities/enemy/demon/boss/abyss_duelist/duelist_trap.tscn")
+const BonePile := preload("res://levels/cave/enemies/bone_pile.gd")
 
 var passes: int = 0
 var fails: int = 0
@@ -22,7 +33,7 @@ var _by_sword := false
 
 
 func _ready() -> void:
-	server = CoopServer.new()
+	server = QuietServer.new()
 	hero = CoopHeroProxy.new()
 	hero.flags = 0
 	add_child(hero)
@@ -40,6 +51,12 @@ func _ready() -> void:
 	test_skill_hits()
 	test_kills()
 	test_held_clip()
+	test_decoy()
+	test_freeze_anew()
+	test_props()
+	test_demon_blows()
+	test_trap()
+	test_cuts()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	server.free()
 	get_tree().quit(0 if fails == 0 else 1)
@@ -54,6 +71,12 @@ func assert_true(cond: bool, test_name: String) -> void:
 		printerr("  [FAIL] %s" % test_name)
 
 
+## Takes packets, but opens no port and no run.
+class QuietServer extends CoopServer:
+	func _ready() -> void:
+		set_physics_process(false)
+
+
 ## Hands the packets of a copy to the server, as the network would.
 class Wire extends Node:
 	var server: CoopServer
@@ -64,6 +87,9 @@ class Wire extends Node:
 
 	func send_hit(id: int, info: DamageInfo) -> void:
 		server._take_hit(hero, CoopProtocol.decode(CoopProtocol.hit(id, server.now, server.now, hero.global_position, info)))
+
+	func send_taunt(id: int, seconds: float, lure: Variant) -> void:
+		server._take_taunt(hero, CoopProtocol.decode(CoopProtocol.taunt(id, seconds, lure)))
 
 
 #region Tests
@@ -246,6 +272,208 @@ func test_kills() -> void:
 		client.transport.free()
 		client.free()
 		copy.free()
+
+
+class Decoy extends Node3D:
+	func time_left() -> float:
+		return 1.5
+
+
+func test_decoy() -> void:
+	server.run = CoopHostRun.new()
+	add_child(server)
+	var pair := _pair(GRUNT)
+	var unit: Enemy = pair[0]
+	var copy: Enemy = pair[1]
+	commander.add_to_group(&"commander")
+	copy.apply_commander_taunt(commander, 3.0)
+	assert_true(unit.current_target == hero, "a cry calls a unit to the player")
+	var decoy := Decoy.new()
+	add_child(decoy)
+	decoy.global_position = Vector3(4.0, 0.0, 0.0)
+	copy.apply_commander_taunt(decoy, 3.0)
+	var lure := unit.current_target
+	assert_true(lure is CoopServer.Lure and lure.global_position.distance_to(decoy.global_position) < 0.02 and unit.taunted_by_decoy,
+			"a decoy calls it to where the decoy stands, not to the player")
+	copy.apply_commander_taunt(decoy, 3.0)
+	assert_true(unit.current_target == lure, "asked again it stays there")
+	(lure as CoopServer.Lure)._physics_process(1.4)
+	assert_true(not lure.is_queued_for_deletion(), "it stands as long as the decoy")
+	(lure as CoopServer.Lure)._physics_process(0.2)
+	assert_true(lure.is_queued_for_deletion(), "and no longer")
+	commander.remove_from_group(&"commander")
+	decoy.free()
+	_done(pair)
+	server.run.free()
+	server.run = null
+	remove_child(server)
+
+
+func test_freeze_anew() -> void:
+	var pair := _pair(GRUNT)
+	var unit: Enemy = pair[0]
+	var copy: Enemy = pair[1]
+	copy.apply_stun(0.5)
+	unit.frozen_timer = 0.0
+	assert_true(not copy.apply_freeze(1.0) and unit.frozen_timer == 0.0, "a common freeze waits for the rest after a stun")
+	assert_true(copy.apply_freeze_anew(1.0) and unit.frozen_timer > 0.0, "the last blow of the ice sword does not")
+	_done(pair)
+	pair = _pair(BULWARK)
+	assert_true(not (pair[1] as Enemy).apply_freeze_anew(1.0), "a boss is never frozen")
+	_done(pair)
+
+
+func test_props() -> void:
+	var pair := _pair(ALTAR)
+	var unit := pair[0] as DemonProp
+	for each: DemonProp in [pair[0], pair[1]]:
+		each.hits_to_break = 5
+		each.health.max_hp = 5
+		each.health.hp = 5
+	hero.position.x = CoopServer.SKILL_REACH - 10.0
+	(pair[1] as Enemy).take_damage(_skill_hit(30.0))
+	assert_true(unit.health.hp == 4 and server.stats["refused"] == 0, "a skill from afar chips what a boss set down (%s)" % [server.stats["refused_why"]])
+	hero.position.x = 0.0
+	_done(pair)
+
+	pair = _pair(ROCK)
+	var caller := _unit(CALLER) as MeteorCaller
+	var rock := pair[0] as ReturnRock
+	rock.global_position = Vector3(1.5, 0.0, 0.0)
+	rock.hang(caller, DemonArea.line(rock.global_position, Vector3.LEFT, 10.0, 2.0), 0.5)
+	rock.fly(DemonStrike.new(caller, 5), caller.demon())
+	(pair[1] as Enemy).take_damage(_skill_hit(5.0))
+	assert_true(rock.is_going_back(), "a hit on the copy of a rock sends the server's back")
+	_done(pair)
+	pair = _pair(ROCK)
+	rock = pair[0]
+	rock.global_position = Vector3(0.5, 0.0, 0.0)
+	rock.hang(caller, DemonArea.line(rock.global_position, Vector3.LEFT, 10.0, 2.0), 0.5)
+	rock.fly(DemonStrike.new(caller, 5), caller.demon())
+	hero.flags = CoopProtocol.HERO_SWINGING
+	hero.yaw = PI * 0.5
+	rock._fly_out(0.01)
+	assert_true(rock.is_going_back(), "and so does a swing that is out as it arrives")
+	hero.flags = 0
+	caller.free()
+	_done(pair)
+
+
+func _grips(of: CoopHeroProxy, act: Callable) -> Array:
+	var seen := []
+	var note := func(what: CoopProtocol.Grip, _seconds: float, _toward: Vector3, _speed: float, _stop: float) -> void: seen.append(what)
+	of.controlled.connect(note)
+	act.call()
+	of.controlled.disconnect(note)
+	return seen
+
+
+func test_demon_blows() -> void:
+	var boss := _unit(DRAGON) as DemonBoss
+	boss.global_position = Vector3(5.0, 0.0, 0.0)
+	var other := CoopHeroProxy.new()
+	other.slot = 1
+	other.flags = 0
+	add_child(other)
+	hero.health.max_hp = 100
+	hero.health.hp = 100
+	other.health.max_hp = 100
+	other.health.hp = 100
+	other.global_position = Vector3(0.0, 0.0, 1.0)
+	var m := DemonBossMove.new()
+	m.id = &"test"
+	m.power = 1.0
+	m.pull = 2.0
+	m.stun = 1.0
+	m.slows = true
+	m.lock = 3.0
+	m.blind = 2.0
+	var all := [CoopProtocol.Grip.PULL, CoopProtocol.Grip.STUN, CoopProtocol.Grip.SLOW, CoopProtocol.Grip.BLIND, CoopProtocol.Grip.LOCK]
+	var area := DemonArea.circle(Vector3.ZERO, 3.0)
+	var mine := []
+	var theirs := _grips(other, func() -> void: mine.append_array(_grips(hero, func() -> void: boss.land(area, m))))
+	assert_true(mine == all and theirs == all, "a blow pulls, stuns, slows, blinds and locks every player it hits (%s, %s)" % [mine, theirs])
+	assert_true(hero.health.hp == 100 and hero.hp_left() < 100, "the HP the others see stays as the player told it")
+	other.flags = CoopProtocol.HERO_DODGING
+	theirs = _grips(other, func() -> void: boss.land(area, m))
+	assert_true(theirs.is_empty(), "one in a dodge is left alone")
+	boss.free()
+
+	var leech := _unit(LEECH)
+	server._units[1] = leech
+	server._peers[7] = {"proxy": hero, "packets": 0, "hits": 0, "asks": 0}
+	server._has_begun = true
+	var drained := _grips(hero, func() -> void: server._on_packet(7, CoopProtocol.swing_result(1, true)))
+	assert_true(drained == [CoopProtocol.Grip.DELAY], "a leech whose swing has hit there draws the cooldowns out")
+	server._peers.clear()
+	server._units.clear()
+	leech.free()
+	other.free()
+
+
+func test_trap() -> void:
+	var boss := _unit(DRAGON) as DemonBoss
+	var other := CoopHeroProxy.new()
+	other.flags = 0
+	add_child(other)
+	other.global_position = Vector3(30.0, 0.0, 0.0)
+	var trap := TRAP.instantiate() as DuelistTrap
+	trap.position = Vector3(30.0, 0.0, 0.0)
+	add_child(trap)
+	var m := DemonBossMove.new()
+	m.size = 3.0
+	m.duration = 10.0
+	m.power = 1.0
+	trap.lay(boss, m, AbyssDuelistData.new())
+	trap._physics_process(5.0)
+	assert_true(trap.is_set_off(), "the second player sets a seal off as well as the first")
+	trap.free()
+	other.free()
+	boss.free()
+
+
+func test_cuts() -> void:
+	var scenery := CoopScenery.new()
+	scenery.relay = CoopRelay.new()
+	add_child(scenery)
+	var told: Array[Array] = []
+	scenery.shown.connect(func(what: Array) -> void: told.append(what))
+	var other := CoopHeroProxy.new()
+	other.slot = 1
+	other.flags = 0
+	add_child(other)
+	other.global_position = Vector3(30.0, 0.0, 0.0)
+	var piles: Array[Node3D] = []
+	for i in 2:
+		var pile := BonePile.new() as Node3D
+		pile.call(&"setup", 3.0, 2, false)
+		add_child(pile)
+		pile.global_position = Vector3(31.0, 0.0, 0.0)
+		piles.append(pile)
+	piles[1].global_position.x = -31.0
+	scenery._things._numbers[piles[0]] = 4
+	scenery.take_swing(hero, Vector3.RIGHT)
+	assert_true(piles[0].get(&"cuts_left") == 2 and told.is_empty(), "a swing far away cuts nothing")
+	scenery.take_swing(other, Vector3.RIGHT)
+	assert_true(piles[0].get(&"cuts_left") == 1 and piles[1].get(&"cuts_left") == 2, "that of the player next to it does")
+	assert_true(told == [["thing_call", 4, &"cut", [["@hero", 1], Vector3.RIGHT]]], "and the players hear whose it was (%s)" % [told])
+	scenery.take_swing(other, Vector3.RIGHT)
+	assert_true(piles[0].is_queued_for_deletion() and piles[0].get(&"cut_by") == other, "the last cut scatters it, in that player's name")
+
+	CoopMode.role = CoopMode.Role.CLIENT
+	EventBus.commander_swing_struck.emit(1, Vector3.RIGHT)
+	hero.global_position = Vector3(-32.0, 0.0, 0.0)
+	EventBus.commander_swing_struck.emit(1, Vector3.RIGHT)
+	assert_true(piles[1].get(&"cuts_left") == 2, "a copy waits for the word of the server")
+	CoopMode.role = CoopMode.Role.NONE
+	EventBus.commander_swing_struck.emit(1, Vector3.RIGHT)
+	assert_true(piles[1].get(&"cuts_left") == 1, "in a run alone the sword cuts at once")
+	hero.global_position = Vector3.ZERO
+	for pile in piles:
+		pile.free()
+	other.free()
+	scenery.relay.free()
+	scenery.free()
 #endregion
 
 

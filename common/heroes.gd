@@ -11,6 +11,34 @@ static func all(tree: SceneTree) -> Array[Node]:
 	return tree.get_nodes_in_group(GROUP)
 
 
+## HP of a commander, for telling whether a blow drew blood. The stand-in of a player on a co-op server counts what has
+## struck it since that player's last word.
+static func hp_of(hero: Node) -> int:
+	if hero == null:
+		return 0
+	if hero.has_method(&"hp_left"):
+		return hero.call(&"hp_left")
+	var health := hero.get(&"health") as HealthComponent
+	return health.hp if health != null else 0
+
+
+## HP of each of them now, for wounded_since().
+static func hp_of_all(tree: SceneTree) -> Dictionary:
+	var before := {}
+	for hero in all(tree):
+		before[hero] = hp_of(hero)
+	return before
+
+
+## Those who have lost HP since then.
+static func wounded_since(before: Dictionary) -> Array[Node3D]:
+	var wounded: Array[Node3D] = []
+	for hero: Variant in before:
+		if is_instance_valid(hero) and hp_of(hero) < before[hero]:
+			wounded.append(hero)
+	return wounded
+
+
 ## True when one of them stands within radius of from, height aside.
 static func any_within(tree: SceneTree, from: Vector3, radius: float) -> bool:
 	for hero: Node3D in all(tree):

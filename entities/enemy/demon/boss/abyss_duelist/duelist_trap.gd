@@ -89,16 +89,15 @@ func _show(delta: float) -> void:
 
 
 func _is_stepped_on() -> bool:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	return hero != null and DemonArea.circle(_area.origin, _trigger).touches(hero.global_position, 0.0)
+	var ground := DemonArea.circle(_area.origin, _trigger)
+	return Heroes.all(get_tree()).any(func(hero: Node3D) -> bool: return ground.touches(hero.global_position, 0.0))
 
 
 func _blow_up() -> void:
-	var has_layer := is_instance_valid(_layer)
-	var hp := _layer._hero_hp(_layer.hero()) if has_layer else 0
+	var before := Heroes.hp_of_all(get_tree())
 	_strike.land_in(get_tree(), _area)
-	if has_layer:
-		_layer.feel(&"backstep_trap", _layer._hero_hp(_layer.hero()) < hp, global_position)
+	if is_instance_valid(_layer):
+		_layer.feel(&"backstep_trap", not Heroes.wounded_since(before).is_empty(), global_position)
 	_strike = null
 	_set_off = false
 	_break_out()

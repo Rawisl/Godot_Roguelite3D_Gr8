@@ -113,6 +113,8 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Cảnh 
 - Vật tự dựng từ các biến của nó trong `_ready`: thêm file vào `CoopThings.BY_FIELDS`.
 - Vật dựng bằng một hàm (`setup`, `open`, `fall`): dòng đầu hàm đó gọi `CoopMode.repeat(self, &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopThings.BY_CALLS`.
 
+Vật chém được (đống xương, đầu đóng băng, cầu tuyết, lưới nhện): máy người chơi gửi hướng vung kiếm (`Ask.SWING`), server xét có trúng không rồi báo mọi máy cùng cắt bản sao. Vật mới cần có `take_swing()` và `cut()`.
+
 Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
 
 ## Chưa có
@@ -124,7 +126,7 @@ Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` tr�
 - Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay. Cảnh ra sân của boss Hỏa Ngục cũng chưa có.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Boss mặt đất của Hỏa Ngục và Viêm Long: cục đất ném, vệt kiếm, lốc lửa, tia và cầu lửa chưa hiện trên máy người chơi. Vết nứt, nổ, lửa trên đất, đá văng và khói thì có.
-- Còn thiếu hình: vệt đòn của Bulwark, dấu và tảng rơi của boss Vực Thẳm, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
+- Còn thiếu hình: vệt đòn của Bulwark, dấu và tảng rơi của boss Vực Thẳm, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Lượt mặc cả ở Bàn Thờ Sống chưa chạy.
 
 ## Chưa chặn
 

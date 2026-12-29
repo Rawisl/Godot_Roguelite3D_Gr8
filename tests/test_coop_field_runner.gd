@@ -62,7 +62,7 @@ class Link extends Node:
 	func send_effect(_packet: PackedByteArray) -> void:
 		pass
 
-	func send_taunt(_id: int, _seconds: float) -> void:
+	func send_taunt(_id: int, _seconds: float, _lure: Variant) -> void:
 		pass
 
 
@@ -523,7 +523,20 @@ func test_effects() -> void:
 	var ring: Node3D = (load("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd") as GDScript).new()
 	field.add_child(ring)
 	ring.call(&"open", 3.0, 5.0)
+	var pile: Node3D = (load("res://levels/cave/enemies/bone_pile.gd") as GDScript).new()
+	pile.call(&"setup", 30.0, 2, false)
+	field.add_child(pile)
+	pile.global_position = Vector3(-20.0, 0.0, 0.0)
+	var giant := (load("res://levels/cave/enemies/units/ice_giant.tscn") as PackedScene).instantiate() as Enemy
+	giant.position = Vector3(-30.0, 0.0, 0.0)
+	field.add_child(giant)
+	giant.set_physics_process(false)
+	run.relay.id_of = func(node: Node) -> int: return 9 if node == unit else 10 if node == giant else 0
+	giant.call(&"_drop_head")
 	await _frames(1)
+	_stand(1, Vector3(-19.0, 0.0, 0.0))
+	run.take_ask(heroes[1], CoopProtocol.decode(CoopProtocol.ask(CoopProtocol.Ask.SWING, -PI * 0.5, "", "")), heroes)
+	assert_true(pile.get(&"cuts_left") == 1 and _told[-1][0] == "thing_call", "the sword of any player cuts a pile of bones")
 	var verbs := _told.map(func(what: Array) -> String: return what[0])
 	assert_true("thing" in verbs and "thing_made" in verbs, "so is what runs by itself")
 	ring.free()
@@ -536,6 +549,7 @@ func test_effects() -> void:
 	var client := _open_guest(GameModeData.CAVE)
 	await _frames(6)
 	_copy(client, CoopProtocol.UNIT_SCENES.find("res://levels/cave/enemies/units/frost_mage.tscn"), 9)
+	_copy(client, CoopProtocol.UNIT_SCENES.find("res://levels/cave/enemies/units/ice_giant.tscn"), 10)
 	client.run.scenery.hero_of = func(_slot: int) -> Node3D: return client.commander
 	client.commander.global_position = Vector3.ZERO
 	var errors := ErrorCounter.new()
@@ -547,6 +561,10 @@ func test_effects() -> void:
 		empty += int(get_tree().get_node_count() == before)
 	var health: HealthComponent = client.commander.health
 	var hp := health.hp
+	var here := CoopThings.to_cut(get_tree())
+	assert_true(here.size() == 2 and here.any(func(thing: Node) -> bool: return thing.get(&"cuts_left") == 1), "the bones and the giant's head lie here too, the bones cut once (%d)" % here.size())
+	EventBus.commander_swing_struck.emit(1, Vector3.LEFT)
+	assert_true((client.transport as Wire).sent.any(func(packet: Dictionary) -> bool: return packet.get("what") == CoopProtocol.Ask.SWING), "a swing here is told to the server")
 	await _frames(90)
 	OS.remove_logger(errors)
 	assert_true(empty == 0 and errors.count == 0, "all of it is shown on a player's machine (%d missing, %d script errors)" % [empty, errors.count])

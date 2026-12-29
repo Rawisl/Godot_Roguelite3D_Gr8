@@ -203,16 +203,17 @@ func _beats_of(m: DemonBossMove) -> int:
 
 ## One beat of a breath. What the move does besides hurting comes once for the whole of it.
 func breathe_on(area: DemonArea, m: DemonBossMove) -> void:
-	var who := hero()
-	var before := _hero_hp(who)
+	var before := Heroes.hp_of_all(get_tree())
 	var blow := strike_of(m.power)
 	blow.is_dot = true
 	blow.land_in(get_tree(), area)
-	if who == null or _hero_hp(who) >= before or _has_afflicted:
+	var burnt := Heroes.wounded_since(before)
+	if burnt.is_empty() or _has_afflicted:
 		return
 	# Only the first of its beats that hits is felt, or the game would stutter through the whole of it.
 	_has_afflicted = true
-	_afflict(who, m)
+	for who in burnt:
+		_afflict(who, m)
 	feel(&"breath_hit", true)
 
 

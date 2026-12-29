@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 12
+const VERSION := 13
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -34,6 +34,8 @@ const HERO_DEAD := 2
 ## Not on the field: in the fortress quarter, or its client has gone silent.
 const HERO_AWAY := 4
 const HERO_UNTOUCHABLE := 8
+## In the middle of a swing, towards where it faces.
+const HERO_SWINGING := 16
 
 ## Units on the wire: index into this list. Whatever is missing here fights on the server unseen.
 const UNIT_SCENES: Array[String] = [
@@ -139,14 +141,18 @@ enum Ask {
 	THROWER,
 	## number: which soul lamp of the dark point this player bursts.
 	LAMP,
+	## number: which way a swing of the sword went, for what units leave on the field to be cut.
+	SWING,
 }
 
-## What a unit does to a commander besides damage.
-enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE, WEIGH }
+## What a unit does to a commander besides damage. LOCK keeps the skills from being cast, DELAY draws their cooldowns out,
+## HEAL gives back as many HP as its seconds say.
+enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE, WEIGH, LOCK, BLIND, DELAY, HEAL }
 
 ## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name. The way of a BURN
 ## points anywhere when it is the fire of a skill; the y of a PULL is the height the unit hangs at, 0 for the ground.
-enum Effect { SLOW, WOUND, BURN, STUN, FREEZE, PUSH, SLIDE, PULL, KNOCK, LAUNCH, HEAL_CUT, POISE, LUNGE, CHANNEL, DOWN }
+## FREEZE_ANEW is a freeze that waits for no rest.
+enum Effect { SLOW, WOUND, BURN, STUN, FREEZE, PUSH, SLIDE, PULL, KNOCK, LAUNCH, HEAL_CUT, POISE, LUNGE, CHANNEL, DOWN, FREEZE_ANEW }
 
 ## What a demon does, in place of the clip it does not have; how far it is into it goes as the phase. A boss tells the
 ## name of its pose by itself (CoopServer._tell_acts), with the phase for its wind-up and the speed for its blow.
@@ -248,10 +254,13 @@ static func effect(id: int, what: Effect, x: float, y: float, way := Vector3.ZER
 	return w.data_array
 
 
-static func taunt(id: int, seconds: float) -> PackedByteArray:
+## lure: where the decoy stands that calls the unit, null when the player does.
+static func taunt(id: int, seconds: float, lure: Variant = null) -> PackedByteArray:
 	var w := _start(Kind.TAUNT)
 	w.put_u16(id)
 	w.put_float(seconds)
+	w.put_u8(int(lure != null))
+	_put_flat(w, lure if lure != null else Vector3.ZERO)
 	return w.data_array
 
 
@@ -546,6 +555,9 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		Kind.TAUNT:
 			out["id"] = r.u16()
 			out["seconds"] = r.number()
+			var by_lure := r.u8() == 1
+			var stands := r.flat()
+			out["lure"] = stands if by_lure else null
 		Kind.PING:
 			out["sent"] = r.u64()
 		Kind.SWING_RESULT:
@@ -775,13 +787,14 @@ static func _put_unit(w: StreamPeerBuffer, unit: Dictionary) -> void:
 	w.put_u16(int(unit["wave"]))
 	w.put_float(unit["size"])
 	w.put_u8(int(unit["look"]))
+	# Above 1 for a boss, so no shares.
 	for i in 4:
-		w.put_u8(_pack_share((unit["pays"] as Vector4)[i]))
+		w.put_float((unit["pays"] as Vector4)[i])
 
 
 static func _get_unit(r: Reader) -> Dictionary:
 	var unit := {"id": r.u16(), "type": r.u8(), "pos": r.flat(), "yaw": r.yaw(), "hp": r.share(), "max_hp": r.u32(),
-		"wave": r.u16(), "size": r.number(), "look": r.u8(), "pays": Vector4(r.share(), r.share(), r.share(), r.share())}
+		"wave": r.u16(), "size": r.number(), "look": r.u8(), "pays": Vector4(r.number(), r.number(), r.number(), r.number())}
 	if int(unit["type"]) >= UNIT_SCENES.size():
 		r.failed = true
 	return unit

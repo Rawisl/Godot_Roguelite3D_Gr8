@@ -590,7 +590,7 @@ func _hook(m: DemonBossMove, target: Node3D) -> void:
 		if body() != null:
 			body().chains.draw_back(_hook_ends(strip, 0.8))
 		return strip, func(area: DemonArea, bled: bool) -> void:
-		var caught := hero() if bled else null
+		var caught := wounded[0] if bled else null
 		sound(&"chain_harpoon")
 		if caught != null:
 			_lend_mark(HOLD_MARK, caught.global_position, 1.15, PULL_TIME + (own().hook_bite.windup if own().hook_bite != null else 0.0)).follows = caught

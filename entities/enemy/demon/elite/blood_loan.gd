@@ -76,7 +76,10 @@ func _is_caught() -> bool:
 		var gap := (who.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
 		if gap.length() > CATCH:
 			continue
-		(who.get(&"health") as HealthComponent).heal(_amount)
+		if who.has_method(&"give_back"):
+			who.call(&"give_back", _amount)
+		else:
+			(who.get(&"health") as HealthComponent).heal(_amount)
 		EventBus.sfx_requested.emit(&"heal_start", global_position, -1)
 		_burst()
 		return true

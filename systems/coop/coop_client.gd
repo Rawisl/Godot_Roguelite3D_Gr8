@@ -571,8 +571,8 @@ func send_effect(packet: PackedByteArray) -> void:
 	transport.send(CoopTransport.SERVER, packet)
 
 
-func send_taunt(id: int, seconds: float) -> void:
-	transport.send(CoopTransport.SERVER, CoopProtocol.taunt(id, seconds))
+func send_taunt(id: int, seconds: float, lure: Variant) -> void:
+	transport.send(CoopTransport.SERVER, CoopProtocol.taunt(id, seconds, lure))
 
 
 func _send_pose() -> void:
@@ -589,6 +589,8 @@ func _send_pose() -> void:
 		flags |= CoopProtocol.HERO_AWAY
 	if commander.call(&"is_untouchable"):
 		flags |= CoopProtocol.HERO_UNTOUCHABLE
+	if commander.get(&"is_attacking"):
+		flags |= CoopProtocol.HERO_SWINGING
 	var health: HealthComponent = commander.get(&"health")
 	var facing: Vector3 = commander.call(&"model_facing")
 	var aim: Vector3 = commander.get(&"aim_point")

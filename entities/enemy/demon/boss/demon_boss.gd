@@ -50,6 +50,8 @@ var pose: StringName = &""
 var pose_wind := 0.0
 var pose_blow := 0.0
 
+## The commanders its last blow has hurt.
+var wounded: Array[Node3D] = []
 var _target: Node3D
 var _rest := 1.2
 var _cooldowns: Dictionary[StringName, float] = {}
@@ -326,33 +328,34 @@ func mark(area: DemonArea, seconds: float) -> void:
 ## Hits an area with the numbers of a move, throws up its burst and leaves its pool. True when the commander bled.
 func land(area: DemonArea, m: DemonBossMove, power: float = 1.0) -> bool:
 	show_blow()
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	var before := _hero_hp(hero)
+	var before := Heroes.hp_of_all(get_tree())
 	var blow := strike_of(m.power * power)
 	blow.push = m.push
 	blow.land_in(get_tree(), area)
-	var bled := _hero_hp(hero) < before
+	wounded = Heroes.wounded_since(before)
+	var bled := not wounded.is_empty()
 	burst(area)
 	show_hit(m, area)
 	_sound_blow()
 	_feel_blow(m, area, bled)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
-	if bled and not is_ally:
-		_afflict(hero, m)
+	if not is_ally:
+		for who in wounded:
+			_afflict(who, m)
 	return bled
 
 
 ## Part of a blow that lasts: hits whoever the blow has not hit yet. True when the commander bled. What it shows and how
 ## it is felt is each boss's own.
 func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
-	var who := hero()
-	var before := _hero_hp(who)
+	var before := Heroes.hp_of_all(get_tree())
 	blow.spared.append_array(blow.land_in(get_tree(), area))
-	var bled := who != null and _hero_hp(who) < before
-	if bled and not is_ally:
-		_afflict(who, m)
-	return bled
+	wounded = Heroes.wounded_since(before)
+	if not is_ally:
+		for who in wounded:
+			_afflict(who, m)
+	return not wounded.is_empty()
 
 
 ## A blow that runs along a strip over some seconds, in equal parts one after the other: act(piece) for each. strip()
@@ -397,13 +400,19 @@ func _afflict(hero: Node3D, m: DemonBossMove) -> void:
 	if m.slows:
 		hero.call(&"apply_slow_status")
 	if m.blind > 0.0:
-		EventBus.commander_blinded.emit(m.blind)
+		if hero.has_method(&"blind"):
+			hero.call(&"blind", m.blind)
+		else:
+			EventBus.commander_blinded.emit(m.blind)
 	if m.lock > 0.0:
-		lock_skills(m.lock)
+		lock_skills(m.lock, hero)
 
 
-## Keeps the commander from casting for a while, and says so.
-func lock_skills(seconds: float) -> void:
+## Keeps the commander from casting for a while, and says so. The stand-in of a co-op player passes it on.
+func lock_skills(seconds: float, who: Node3D) -> void:
+	if who.has_method(&"lock_skills"):
+		who.call(&"lock_skills", seconds)
+		return
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
 	if runner == null:
 		return
@@ -694,8 +703,7 @@ func placed() -> Array[Node]:
 
 
 func _hero_hp(who: Node3D) -> int:
-	var health_of := who.get(&"health") as HealthComponent if who != null else null
-	return health_of.hp if health_of != null else 0
+	return Heroes.hp_of(who)
 
 
 static func _flat_length(way: Vector3) -> float:

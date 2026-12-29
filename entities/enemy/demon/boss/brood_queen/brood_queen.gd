@@ -345,13 +345,12 @@ func _strike_all(start: float, m: DemonBossMove, areas_maker: Callable, after :=
 ## True when the commander bled.
 func _hit_one(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	_marks.erase(area)
-	var target := get_tree().get_first_node_in_group(&"commander") as Node3D
-	var before := _hero_hp(target)
+	var before := Heroes.hp_of_all(get_tree())
 	blow.spared.append_array(blow.land_in(get_tree(), area))
 	burst(area)
 	if m.pool_seconds > 0.0:
 		lay_pool(area, m)
-	return _hero_hp(target) < before
+	return not Heroes.wounded_since(before).is_empty()
 
 
 ## Her blows have sounds of their own.

@@ -41,7 +41,13 @@ func _ready() -> void:
 
 
 ## Holds the commander for so many game seconds.
-func grip(status: StatusComponent, strength: float, seconds: float) -> void:
+func grip(who: Node3D, strength: float, seconds: float) -> void:
+	var status := who.get(&"status") as StatusComponent
+	if status == null:
+		# The stand-in of a co-op player: that player's machine slows its own commander.
+		who.call(&"weigh_down", strength, 0.0, seconds)
+		_stay = seconds
+		return
 	if not status.apply(StatusComponent.SLOW, strength, seconds, seconds):
 		return
 	_held = status

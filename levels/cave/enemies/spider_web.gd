@@ -154,7 +154,21 @@ func _hold(step: float) -> void:
 
 
 func _on_swing(_combo_step: int, direction: Vector3) -> void:
-	if not is_laid() or for_ally or not _is_swung_at(direction):
+	# The copy on a player's machine is cut when the server says so.
+	if not CoopMode.is_client():
+		take_swing(get_tree().get_first_node_in_group(&"commander") as Node3D, direction)
+
+
+## The sword of hero went that way. Returns whether it was a cut.
+func take_swing(hero: Node3D, direction: Vector3) -> bool:
+	if not is_laid() or for_ally or not _is_swung_at(hero, direction):
+		return false
+	cut(hero, direction)
+	return true
+
+
+func cut(_hero: Node3D, direction: Vector3) -> void:
+	if not is_laid():
 		return
 	_cuts_left -= 1
 	if _cuts_left <= 0:
@@ -187,10 +201,9 @@ func _slash(direction: Vector3) -> void:
 
 
 ## Whichever way the held commander swings it cuts the threads on it; from outside it has to face the web.
-func _is_swung_at(direction: Vector3) -> bool:
+func _is_swung_at(hero: Node3D, direction: Vector3) -> bool:
 	if _held != null:
 		return true
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if hero == null:
 		return false
 	var to := global_position - hero.global_position

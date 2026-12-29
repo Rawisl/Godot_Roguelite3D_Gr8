@@ -49,6 +49,8 @@ var _refused: Dictionary[StringName, int] = {}
 var _zones: Array[Dictionary] = []
 ## Where the commander has been in the last SEEN_AGO seconds, oldest first: [time, position].
 var _places: Array[Array] = []
+## The moment of the server's last blow of a demon that drew no blood here.
+var _spared_at := -INF
 var _clock := 0.0
 
 
@@ -82,6 +84,7 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 	EventBus.skill_cast.connect(func(skill_id: StringName, _slot_index: int, level: int, _origin: Vector3, _radius: float) -> void:
 		var runner := commander.get(&"skill_runner") as SkillRunner
 		CoopMode.ask(CoopProtocol.Ask.CAST, level, skill_id, &"1" if runner.is_high_tier(skill_id) else &"0"))
+	EventBus.commander_swing_struck.connect(_on_swing_struck)
 	EventBus.skill_cast_interrupted.connect(func(skill_id: StringName) -> void: CoopMode.ask(CoopProtocol.Ask.CUT, 0.0, skill_id))
 	EventBus.skill_release_requested.connect(func(skill_id: StringName) -> void: CoopMode.ask(CoopProtocol.Ask.CUT, 1.0, skill_id))
 	add_child(_run)
@@ -234,6 +237,13 @@ func greet(unit: Enemy) -> void:
 #endregion
 
 
+## What units leave on the field is cut on the server, and seen here once it says so (CoopThings).
+func _on_swing_struck(_combo_step: int, direction: Vector3) -> void:
+	if CoopThings.to_cut(get_tree()).is_empty():
+		return
+	CoopMode.ask(CoopProtocol.Ask.SWING, atan2(direction.x, direction.z))
+
+
 #region Blows
 func _lay_swing(kind: StringName, at: Vector3, forward: Vector3, reach: float, arc: float, width: float, seconds: float) -> void:
 	if kind != Enemy.SWING_MARK:
@@ -276,6 +286,9 @@ func is_out_of_it() -> bool:
 
 func take_hurt(event: Dictionary, unit: Enemy) -> void:
 	stats["blows"] += 1
+	var at: float = event.get("at", 0.0)
+	var is_demon := unit is DemonEnemy or unit is DemonBoss
+	_spared_at = at if is_demon else -INF
 	# What burns or poisons by the second has no warning of its own.
 	if event["flags"] & (CoopProtocol.HIT_TRUE | CoopProtocol.HIT_DOT) == 0 and is_out_of_it():
 		stats["blows_outside"] += 1
@@ -285,11 +298,29 @@ func take_hurt(event: Dictionary, unit: Enemy) -> void:
 	CoopProtocol.set_flags(info, event["flags"])
 	info.is_true = event["flags"] & CoopProtocol.HIT_TRUE != 0
 	info.hp_share = event["hp_share"]
+	var before := Heroes.hp_of(commander)
 	commander.call(&"take_damage", info)
+	if Heroes.hp_of(commander) < before:
+		_spared_at = -INF
 
 
 func take_control(event: Dictionary) -> void:
+	# What a demon's blow does besides hurting comes right after it, and only to those it has hurt.
+	if event.get("at", 0.0) == _spared_at:
+		return
+	var runner := commander.get(&"skill_runner") as SkillRunner
 	match event["what"]:
+		CoopProtocol.Grip.LOCK:
+			if runner != null:
+				runner.lock_skills(event["seconds"])
+				EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.skills_locked", {"seconds": ceili(event["seconds"])})
+		CoopProtocol.Grip.BLIND:
+			EventBus.commander_blinded.emit(event["seconds"])
+		CoopProtocol.Grip.DELAY:
+			if runner != null and not commander.call(&"resists_debuff"):
+				runner.delay_cooldowns(event["seconds"])
+		CoopProtocol.Grip.HEAL:
+			(commander.get(&"health") as HealthComponent).heal(roundi(event["seconds"]))
 		CoopProtocol.Grip.STUN:
 			if not is_out_of_it():
 				commander.call(&"apply_stun", event["seconds"])

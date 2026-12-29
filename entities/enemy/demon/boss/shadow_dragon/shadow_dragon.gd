@@ -285,7 +285,7 @@ func _spread_night(_area: DemonArea, _bled: bool, m: DemonBossMove) -> void:
 	_night.follows = self
 	_night.slow = own().night_slow
 	_night.linger = own().night_linger
-	_night.held.connect(func(_who: Node3D) -> void: _cling_on(own().night_linger))
+	_night.held.connect(func(who: Node3D) -> void: _cling_on(own().night_linger, who))
 	lend(_night, feet())
 	_night.spread(m.size, m.duration)
 	_night_scraps = UmbraScraps.orbit(get_parent(), self, m.size * 0.82, 0.9, m.duration, 20, 0.34, 0.7)
@@ -335,11 +335,12 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 			var inward := middle - area.origin
 			hand.rotation.y = atan2(inward.x, inward.z) if inward.length_squared() > 0.1 else rotation.y + PI
 			if hit_once(area, m, blow[0], 0.0):
-				hand.grip(hero().get(&"status") as StatusComponent, own().grip_slow, own().grip_time)
+				var caught := wounded[0]
+				hand.grip(caught, own().grip_slow, own().grip_time)
 				_voice.cue(&"grab")
 				feel(&"grab", true)
-				UmbraWave.roll(get_parent(), hero().global_position, 1.3, look_of_fx(), 0.3, 0.25)
-				_cling_on(own().grip_time))
+				UmbraWave.roll(get_parent(), caught.global_position, 1.3, look_of_fx(), 0.3, 0.25)
+				_cling_on(own().grip_time, caught))
 	hold(m.gap * (m.count - 1) + m.windup + m.recover)
 
 
@@ -705,11 +706,8 @@ func _stand_cut(piece: DemonArea) -> void:
 
 
 ## The skills are locked: shadow clings to the commander for as long.
-func lock_skills(seconds: float) -> void:
-	super(seconds)
-	var who := hero()
-	if who == null:
-		return
+func lock_skills(seconds: float, who: Node3D) -> void:
+	super(seconds, who)
 	_voice.cue(&"bind")
 	var shroud := ShadowShroud.new()
 	shroud.lock = get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
@@ -718,8 +716,7 @@ func lock_skills(seconds: float) -> void:
 
 
 ## Threads of shadow round the feet of the commander for as long as something of this dragon slows it.
-func _cling_on(seconds: float) -> void:
-	var who := hero()
+func _cling_on(seconds: float, who := hero()) -> void:
 	if who == null:
 		return
 	if is_instance_valid(_cling) and not _cling.is_queued_for_deletion():
@@ -736,7 +733,7 @@ func _afflict(who: Node3D, m: DemonBossMove) -> void:
 	if m.id != &"shadow_bite":
 		return
 	UmbraWave.roll(get_parent(), who.global_position, 1.5, look_of_fx(), 0.4, 0.3)
-	_cling_on(1.2)
+	_cling_on(1.2, who)
 #endregion
 
 

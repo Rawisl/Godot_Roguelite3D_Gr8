@@ -58,7 +58,7 @@ func _hit() -> DamageInfo:
 func _samples() -> Array[PackedByteArray]:
 	return [
 		CoopProtocol.hello("Cáo Tuyết", "AB12", 77), CoopProtocol.hero(_pose(), 4.5), CoopProtocol.hit(65000, 12.5, 12.8, Vector3(1.0, 0.0, 2.0), _hit()),
-		CoopProtocol.taunt(3, 4.0), CoopProtocol.ping(123456789), CoopProtocol.swing_result(4, true), CoopProtocol.resync(),
+		CoopProtocol.taunt(3, 4.0), CoopProtocol.taunt(3, 4.0, Vector3(2.0, 0.0, -5.0)), CoopProtocol.ping(123456789), CoopProtocol.swing_result(4, true), CoopProtocol.resync(),
 		CoopProtocol.welcome(1, 10.0, 1700000000.5), CoopProtocol.reject(CoopProtocol.Reject.FULL), CoopProtocol.pong(5, 99.25),
 		CoopProtocol.snapshot(3.0, [_pose()], [_unit(1), _unit(2)]), CoopProtocol.full(9, 3.0, {0: "A", 1: "B"}, [_unit(1)]),
 		CoopProtocol.spawn(10, 3.0, _unit(5)), CoopProtocol.death(11, 3.0, 5, 0, 1, false),
@@ -88,6 +88,11 @@ func test_round_trips() -> void:
 	var hit := CoopProtocol.decode(CoopProtocol.hit(65000, 12.5, 12.8, Vector3(1.0, 0.0, 2.0), _hit()))
 	assert_true(hit["id"] == 65000 and absf(hit["struck_at"] - 12.8) < 0.001 and hit["raw"] == 30.0 and hit["poise"] == 2 and absf(hit["push"] - 1.6) < 0.001
 			and absf(hit["yaw"] - PI / 2.0) < 0.02, "a hit keeps its target, damage, poise, push and direction")
+	var boss: Dictionary = CoopProtocol.decode(CoopProtocol.spawn(1, 1.0, _unit(1).merged({"pays": Vector4(2.5, 3.45, 1.0, 0.25)}, true)))["unit"]
+	assert_true((boss["pays"] as Vector4).is_equal_approx(Vector4(2.5, 3.45, 1.0, 0.25)), "a boss pays more than a whole share")
+	assert_true(CoopProtocol.decode(CoopProtocol.taunt(3, 4.0))["lure"] == null
+			and (CoopProtocol.decode(CoopProtocol.taunt(3, 4.0, Vector3(2.0, 0.0, -5.0)))["lure"] as Vector3).is_equal_approx(Vector3(2.0, 0.0, -5.0)),
+			"a taunt tells a decoy from the player")
 	var unit: Dictionary = CoopProtocol.decode(CoopProtocol.snapshot(3.0, [], [_unit(200)]))["enemies"][0]
 	assert_true(unit["id"] == 200 and absf(unit["pos"].x - 100.0) < 0.01 and absf(unit["hp"] - 0.5) < 0.01 and unit["speed"] == 1.5,
 			"a unit of a snapshot keeps its place, HP and clip speed")

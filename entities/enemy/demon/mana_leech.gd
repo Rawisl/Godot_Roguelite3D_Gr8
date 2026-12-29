@@ -33,6 +33,12 @@ func _execute_melee_strike() -> void:
 	_drain(hero)
 
 
+## Co-op: whether a swing has hit is judged on the player's machine, and told a moment later.
+func on_swing_bled(hero: Node3D) -> void:
+	if not is_ally:
+		_drain(hero)
+
+
 func is_leaping() -> bool:
 	return _leaping
 
@@ -85,7 +91,9 @@ func _drain(hero: Node3D) -> void:
 	if hero.has_method(&"resists_debuff") and hero.call(&"resists_debuff", self):
 		return
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
-	if runner != null:
+	if hero.has_method(&"delay_cooldowns"):
+		hero.call(&"delay_cooldowns", demon().cooldown_added)
+	elif runner != null:
 		runner.delay_cooldowns(demon().cooldown_added)
 	_set_model_flag(&"set_full", true)
 	_show_drain(hero)

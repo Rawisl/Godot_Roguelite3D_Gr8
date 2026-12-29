@@ -3607,7 +3607,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	if net_link != null:
-		net_link.send_taunt(duration)
+		net_link.send_taunt(commander_node, duration)
 		return
 	if is_dead or spawn_grace or is_in_spawn_zone or is_effect_warded():
 		return
@@ -4085,6 +4085,8 @@ func apply_freeze(duration: float) -> bool:
 
 ## A freeze that waits for no cool-down, left by a stun, another freeze or itself. Refused where a stun is for another reason.
 func apply_freeze_anew(duration: float) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.FREEZE_ANEW, duration, 0.0)
 	var rest := stun_immunity_timer
 	stun_immunity_timer = 0.0
 	if apply_freeze(duration):

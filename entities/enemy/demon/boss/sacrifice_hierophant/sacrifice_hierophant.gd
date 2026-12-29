@@ -350,16 +350,13 @@ func _drain(m: DemonBossMove) -> void:
 
 
 func _drain_beat(ground: DemonArea, m: DemonBossMove) -> void:
-	var who := hero()
-	var before := _hero_hp(who)
+	var before := Heroes.hp_of_all(get_tree())
 	var blow := strike_of(m.power * sacrifice_factor())
 	blow.is_dot = true
 	blow.land_in(get_tree(), ground)
-	var taken := before - _hero_hp(who)
-	if taken <= 0:
-		return
-	tie_thread(who, self, DRAIN_THREAD)
-	heal_core(taken)
+	for who in Heroes.wounded_since(before):
+		tie_thread(who, self, DRAIN_THREAD)
+		heal_core(before[who] - _hero_hp(who))
 
 
 ## Marked circles over and round the target. Over each a circle is drawn in the air and a drop swells under it; they come
@@ -394,16 +391,17 @@ func _rain(m: DemonBossMove, target: Node3D) -> void:
 #region Helpers
 ## A blow that is not thrown by its arms: it leaves the pose of the running move alone. True when the commander bled.
 func blast(area: DemonArea, m: DemonBossMove, factor: float = 1.0) -> bool:
-	var who := hero()
-	var before := _hero_hp(who)
+	var before := Heroes.hp_of_all(get_tree())
 	var blow := strike_of(m.power * factor)
 	blow.push = m.push
 	blow.land_in(get_tree(), area)
 	burst(area)
-	var bled := who != null and _hero_hp(who) < before
+	wounded = Heroes.wounded_since(before)
+	var bled := not wounded.is_empty()
 	feel(m.id, bled, area.origin)
-	if bled and not is_ally:
-		_afflict(who, m)
+	if not is_ally:
+		for who in wounded:
+			_afflict(who, m)
 	return bled
 
 

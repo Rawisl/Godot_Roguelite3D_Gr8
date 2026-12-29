@@ -10,6 +10,7 @@ const BY_FIELDS: Array[String] = [
 	"res://levels/cave/enemies/ice_volley.gd", "res://levels/cave/enemies/deadly_arrow.gd", "res://levels/cave/enemies/snowball.gd",
 	"res://levels/cave/enemies/frost_pool.gd", "res://levels/cave/enemies/blizzard.gd", "res://levels/cave/enemies/spider_web.gd",
 	"res://levels/inferno/enemies/fissure.gd", "res://levels/inferno/enemies/ember_fist.gd",
+	"res://levels/cave/enemies/bone_pile.gd", "res://levels/cave/enemies/head_bomb.gd",
 ]
 ## Built by the functions called on them (CoopMode.repeat), each of which is called there too.
 const BY_CALLS: Array[String] = [
@@ -45,7 +46,19 @@ var _spells: Array[NecroSpell] = []
 var _trail: NecroPoisonTrail
 
 
+## What lies on the field for the sword to break (Choppable, the ice spider's web).
+static func to_cut(tree: SceneTree) -> Array[Node]:
+	return tree.get_nodes_in_group(&"enemy_skill_object").filter(func(thing: Node) -> bool: return thing.has_method(&"take_swing"))
+
+
 #region Server
+## The swing of a player: what it cuts is cut on every machine.
+func take_swing(hero: Node3D, direction: Vector3) -> void:
+	for thing in to_cut(get_tree()):
+		if thing.call(&"take_swing", hero, direction) and _numbers.has(thing):
+			scenery.shown.emit(["thing_call", _numbers[thing], &"cut", [scenery.pack(hero), direction]])
+
+
 ## A new node of the field (CoopScenery).
 func meet(node: Node) -> void:
 	if (node.get_script() as Script).resource_path in BY_FIELDS:
@@ -188,8 +201,6 @@ func _make(what: Array) -> void:
 
 func _keep(number: int, thing: Node3D) -> void:
 	_copies[number] = thing
-	# The sword of this player does not reach what stands on the server.
-	thing.remove_from_group(&"choppable")
 
 
 ## False when something it is to be called with is not here.

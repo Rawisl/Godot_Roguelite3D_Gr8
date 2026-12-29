@@ -75,6 +75,8 @@ const GUARD_BREAK_MAX := 10.0
 const LAUNCH_MAX := 6.0
 const RETARGET_EVERY := 0.5
 const TAUNT_TIME := 3.0
+## Metres round a decoy it calls units from: as MirrorFoxSkill, with room for a longer card.
+const LURE_RADIUS := 10.0
 const SPAWN_RADIUS := 12.0
 const SPAWN_EVERY := 0.25
 const STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -643,6 +645,9 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			_take_taunt(client["proxy"], packet)
 		CoopProtocol.Kind.SWING_RESULT:
 			stats["swing_hits"] += int(packet["hit"])
+			var swinger := _unit_at(packet["id"])
+			if packet["hit"] and swinger != null and not swinger.is_dead and swinger.has_method(&"on_swing_bled"):
+				swinger.call(&"on_swing_bled", client["proxy"])
 		CoopProtocol.Kind.ASK:
 			client["asks"] += 1
 			if run != null and client["asks"] <= ASKS_PER_SECOND and not _take_loaded(client, packet) \
@@ -814,6 +819,8 @@ func _take_effect(hero: CoopHeroProxy, packet: Dictionary) -> void:
 			unit.apply_stun(x)
 		CoopProtocol.Effect.FREEZE:
 			unit.apply_freeze(x)
+		CoopProtocol.Effect.FREEZE_ANEW:
+			unit.apply_freeze_anew(x)
 		CoopProtocol.Effect.PUSH:
 			unit.apply_displacement(way, minf(x, PUSH_MAX))
 		CoopProtocol.Effect.SLIDE:
@@ -871,18 +878,56 @@ func _take_taunt(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	var unit := _unit_at(packet["id"])
 	if unit == null or unit.is_dead or hero.is_dead or hero.is_away():
 		return
-	if unit.global_position.distance_to(hero.global_position) > STATS.battle_cry_radius + 2.0:
+	var by: Node3D = hero
+	if packet["lure"] != null:
+		# The practice fight knows no skills.
+		if run == null or (packet["lure"] as Vector3).distance_to(hero.global_position * Vector3(1.0, 0.0, 1.0)) > SKILL_REACH:
+			return
+		by = _lure_at(hero, packet["lure"], clampf(packet["seconds"], 0.0, 10.0))
+	if unit.global_position.distance_to(by.global_position) > (STATS.battle_cry_radius if by == hero else LURE_RADIUS) + 2.0:
 		return
 	if run != null:
 		# As for one player, a cry does not move a unit that already follows one: the first to cry keeps it until
 		# the time is up, or until that player falls or goes.
 		if unit.taunted_by_player and is_instance_valid(unit.current_target) and unit.current_target != hero \
-				and unit._is_target_valid(unit.current_target):
+				and unit.current_target != by and unit._is_target_valid(unit.current_target):
 			return
-		unit.apply_commander_taunt(hero, clampf(packet["seconds"], 0.0, 10.0))
+		unit.apply_commander_taunt(by, clampf(packet["seconds"], 0.0, 10.0))
 		return
 	_forced[packet["id"]] = {"slot": hero.slot, "until": now + clampf(packet["seconds"], 0.0, 10.0)}
 	_retarget_left = 0.0
+
+
+## Stands where a player's decoy does (MirrorFoxSkill), which only exists on that player's machine: it takes the blows
+## aimed at it without harm and goes with its time.
+class Lure extends Node3D:
+	var slot := 0
+	var left := 0.0
+
+	func take_damage(_info: Variant) -> void:
+		pass
+
+	func _physics_process(delta: float) -> void:
+		left -= delta
+		if left <= 0.0:
+			queue_free()
+
+
+func _lure_at(hero: CoopHeroProxy, at: Vector3, seconds: float) -> Lure:
+	for node in get_children():
+		var known := node as Lure
+		if known != null and known.slot == hero.slot and not known.is_queued_for_deletion():
+			if (known.global_position * Vector3(1.0, 0.0, 1.0)).distance_to(at) < 0.5:
+				known.left = maxf(known.left, seconds)
+				return known
+			# One each: the older one has had its time.
+			known.queue_free()
+	var lure := Lure.new()
+	lure.slot = hero.slot
+	lure.left = seconds
+	add_child(lure)
+	lure.global_position = Vector3(at.x, hero.global_position.y, at.z)
+	return lure
 #endregion
 
 

@@ -171,6 +171,11 @@ func test_shared_run() -> void:
 	assert_true(_world()["restored"], "once one has, everybody hears that it is gone")
 	run.waves.current_wave += 1
 	assert_true(not _world()["restored"], "until the next wave")
+	_ask(0, CoopProtocol.Ask.RESTORE_TOWERS)
+	assert_true(_world()["restored"], "it is gone too when only the towers were hurt")
+	run.fortress.health.hp -= 50
+	_ask(1, CoopProtocol.Ask.REPAIR, 1.0)
+	assert_true(run.fortress.is_full(), "and one who paid at the same moment still gets the Fortress repaired")
 	run.waves.current_wave -= 1
 
 	for hero in heroes:

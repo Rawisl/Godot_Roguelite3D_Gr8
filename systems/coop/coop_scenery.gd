@@ -159,6 +159,10 @@ func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 	_things.repeat(thing, method, args)
 
 
+func take_swing(hero: Node3D, direction: Vector3) -> void:
+	_things.take_swing(hero, direction)
+
+
 ## Whether something asks for this effect that runs on the clients too: another effect, the model of a boss, or the end of
 ## a unit.
 func _is_drawn_there() -> bool:

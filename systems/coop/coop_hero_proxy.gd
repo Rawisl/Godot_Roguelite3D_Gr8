@@ -44,6 +44,12 @@ var is_dead: bool:
 var is_dodging: bool:
 	get: return flags & CoopProtocol.HERO_DODGING != 0
 var is_stunned := false
+var is_attacking: bool:
+	get: return flags & CoopProtocol.HERO_SWINGING != 0
+var _attack_strike_dir: Vector3:
+	get: return Vector3(sin(yaw), 0.0, cos(yaw))
+## HP the blows since the last report would have cost.
+var _bled := 0
 
 
 func _init() -> void:
@@ -102,6 +108,7 @@ func report(pose: Dictionary) -> void:
 		fell.emit()
 	health.max_hp = clampi(pose["max_hp"], 1, HP_MAX)
 	health.hp = clampi(pose["hp"], 0, health.max_hp)
+	_bled = 0
 
 
 ## The place is carried on by the time since the report: reports and snapshots do not beat together,
@@ -124,8 +131,17 @@ func judge_swing(unit: Enemy, reach: float, arc_deg: float) -> void:
 ## Shots are flown again on the client (Projectile.spares_commander), so none of them ends here.
 func take_damage(damage: Variant) -> void:
 	var info: DamageInfo = damage if damage is DamageInfo else DamageInfo.new(int(damage))
-	if not is_dead and not is_untouchable():
-		struck.emit(info)
+	if is_dead or is_untouchable():
+		return
+	if not is_dodging or info.is_true:
+		_bled += maxi(1, info.amount)
+	struck.emit(info)
+
+
+## What units take for its HP right after a blow (Heroes.hp_of): the real one only comes with the player's next report, and
+## that player's machine still refuses what follows a blow that missed there (CoopGuestRun.take_control).
+func hp_left() -> int:
+	return health.hp - _bled
 
 
 ## The client applies its own rules (a dodge, a rest after the last stun); units only hear that it was tried.
@@ -147,6 +163,22 @@ func weigh_down(slow: float, attack_slow: float, seconds: float) -> void:
 
 func silence(seconds: float) -> void:
 	_control(CoopProtocol.Grip.SILENCE, seconds)
+
+
+func lock_skills(seconds: float) -> void:
+	_control(CoopProtocol.Grip.LOCK, seconds)
+
+
+func blind(seconds: float) -> void:
+	_control(CoopProtocol.Grip.BLIND, seconds)
+
+
+func delay_cooldowns(seconds: float) -> void:
+	_control(CoopProtocol.Grip.DELAY, seconds)
+
+
+func give_back(amount: int) -> void:
+	_control(CoopProtocol.Grip.HEAL, amount)
 
 
 func apply_pull(toward: Vector3, speed: float, duration: float) -> void:

@@ -15,7 +15,7 @@ const WALK_MAX := 12.0
 ## Effects a boss shrugs off.
 const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.SLOW, CoopProtocol.Effect.STUN, CoopProtocol.Effect.FREEZE,
 	CoopProtocol.Effect.PUSH, CoopProtocol.Effect.SLIDE, CoopProtocol.Effect.PULL, CoopProtocol.Effect.KNOCK, CoopProtocol.Effect.LAUNCH,
-	CoopProtocol.Effect.HEAL_CUT, CoopProtocol.Effect.LUNGE]
+	CoopProtocol.Effect.HEAL_CUT, CoopProtocol.Effect.LUNGE, CoopProtocol.Effect.FREEZE_ANEW]
 ## Seconds between two words of something that holds on to a unit every tick: a whirlwind, a seal on its healing.
 const HOLD_EVERY := 0.1
 const SEAL_EVERY := 0.4
@@ -80,6 +80,7 @@ func _physics_process(delta: float) -> void:
 		_taunt_left -= delta
 		if _taunt_left <= 0.0:
 			enemy.taunted_by_player = false
+			enemy.taunt_anchor = null
 
 
 ## Puts the unit where it was at the shown moment.
@@ -273,6 +274,8 @@ func send_effect(what: CoopProtocol.Effect, x: float, y: float, way := Vector3.Z
 		if _stun_rest > 0.0:
 			return false
 		_stun_rest = minf(x, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
+	elif what == CoopProtocol.Effect.FREEZE_ANEW:
+		_stun_rest = minf(x, GameConfig.enemy_stun_max_time) + GameConfig.enemy_stun_immunity_time
 	link.call(&"send_effect", CoopProtocol.effect(id, what, x, y, way, damage_type, source))
 	return true
 
@@ -319,13 +322,21 @@ func seal_healing(pct: float, seconds: float, source: StringName) -> bool:
 	return true
 
 
-func send_taunt(seconds: float) -> void:
-	if _taunt_left > 0.0 or SkillActor.current != null:
+## by: the commander, or the decoy of the Mirror Fox, which the server knows by its place only.
+func send_taunt(by: Node3D, seconds: float) -> void:
+	if SkillActor.current != null or not is_instance_valid(by):
 		return
+	var is_lure := not by.is_in_group(Heroes.GROUP)
+	# A decoy takes over a unit that this player has cried at.
+	if _taunt_left > 0.0 and (not is_lure or enemy.taunt_anchor == by):
+		return
+	if is_lure and by.has_method(&"time_left"):
+		seconds = minf(seconds, by.call(&"time_left"))
 	# Battle Cry asks every frame until this is set.
 	enemy.taunted_by_player = true
+	enemy.taunt_anchor = by if is_lure else null
 	_taunt_left = seconds
-	link.call(&"send_taunt", id, seconds)
+	link.call(&"send_taunt", id, seconds, by.global_position if is_lure else null)
 
 
 ## The server says it is dead: falls, goes and pays this player what the kill pays in a normal run.

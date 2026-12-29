@@ -44,7 +44,8 @@ var _players := 1
 var _tables: Dictionary[int, int] = {}
 var _world_left := 0.0
 var _started := false
-## Wave whose full repair is used up, and the one whose towers were put up again.
+## Wave whose full repair is used up, and the one whose towers were put up again. The shop sells both as one, but asks for
+## the first only when the Fortress is hurt.
 var _restored_wave := -1
 var _rebuilt_wave := -1
 var _repairs := 0
@@ -161,7 +162,7 @@ func get_world_state(heroes: Array[CoopHeroProxy]) -> Dictionary:
 	var ready := heroes.filter(func(hero: CoopHeroProxy) -> bool: return hero.is_ready).map(func(hero: CoopHeroProxy) -> int: return hero.slot)
 	return {"waves": waves.get_followed(), "fort": [fortress.get_hp(), fortress.get_max_hp()], "towers": towers,
 		"left": builds.get_placements_left(), "ready": ready, "here": _voters(heroes).size(), "players": _players, "started": _started,
-		"restored": _restored_wave == waves.current_wave, "field": CoopField.pack(get_tree()),
+		"restored": waves.current_wave in [_restored_wave, _rebuilt_wave], "field": CoopField.pack(get_tree()),
 		"phase": GameState.wave_state, "cards": TowerCards.ALL.map(cards_left), "tables": _tables.duplicate(),
 		"card_levels": TowerCards.ALL.map(func(card: StringName) -> int: return int(_run_state.stat_stacks.get(card, 0)))}
 
@@ -204,6 +205,9 @@ func take_ask(hero: CoopHeroProxy, packet: Dictionary, heroes: Array[CoopHeroPro
 			_take_tower_card(hero.slot, packet["text"])
 		CoopProtocol.Ask.THROWER, CoopProtocol.Ask.LAMP:
 			CoopField.take_ask(get_tree(), hero, packet)
+		CoopProtocol.Ask.SWING:
+			if not hero.is_dead and not hero.is_away():
+				scenery.take_swing(hero, Vector3(sin(packet["number"]), 0.0, cos(packet["number"])))
 		CoopProtocol.Ask.TABLE:
 			_lay_table(hero.slot, int(packet["number"]))
 

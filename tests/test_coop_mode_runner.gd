@@ -19,6 +19,7 @@ func _ready() -> void:
 	test_rules()
 	test_warnings()
 	test_blows_without_warning()
+	test_grips_after_blows()
 	test_broken_line()
 	await test_loader_stops()
 	await test_lobby()
@@ -79,6 +80,25 @@ func test_account() -> void:
 	assert_true(SaveManager.data.hash() == before.hash(), "and after it the account is what it was")
 	SaveManager.save_now()
 	assert_true(repository.writes == 1, "then saves work again")
+
+	# The cloud answers in the middle of a run.
+	var cloud := SaveManager.data.duplicate(true)
+	cloud["profile"]["prestige_balance"] = 777
+	CoopMode.start(CoopMode.Role.CLIENT)
+	SaveManager.record_run_start(1, 1.0, GameModeData.COOP)
+	var played := SaveManager.data.hash()
+	var told := [0]
+	var note := func() -> void: told[0] += 1
+	SaveManager.save_loaded.connect(note)
+	assert_true(SaveManager.has_sync_changes(cloud) and SaveManager.apply_synced(cloud, 20) == OK, "the account of the cloud is taken in the middle of a run")
+	assert_true(SaveManager.data.hash() == played and told[0] == 0, "which goes on as it was")
+	assert_true(repository.stored["revision"] == 20 and int(repository.stored["data"]["profile"]["prestige_balance"]) == 777
+			and not bool(repository.stored["data"]["run_flag"]["run_in_progress"]), "it is written at once, without the run")
+	assert_true(not SaveManager.has_sync_changes(cloud), "and what is sent to the cloud is the account's")
+	CoopMode.stop()
+	SaveManager.save_loaded.disconnect(note)
+	assert_true(int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"]) == 777 and SaveManager.get_revision() == 20 and told[0] == 1,
+			"after the run the account is the cloud's, and the menu hears of it")
 
 
 func test_rules() -> void:
@@ -161,6 +181,47 @@ func test_blows_without_warning() -> void:
 	assert_true(run._places.size() <= 61, "only the last moments are remembered (%d)" % run._places.size())
 	body.free()
 	run.free()
+
+
+## What a demon's blow does besides hurting only comes to a player it has hurt here.
+func test_grips_after_blows() -> void:
+	var run := CoopGuestRun.new()
+	run.stats = {"blows": 0, "blows_outside": 0}
+	var body := Bleeder.new()
+	run.commander = body
+	add_child(body)
+	body.add_child(body.health)
+	body.health.max_hp = 100
+	body.health.hp = 100
+	var demon := (load("res://entities/enemy/demon/portal_warden.tscn") as PackedScene).instantiate() as Enemy
+	var blow := {"at": 3.0, "flags": 0, "damage": 9, "damage_type": Enums.DamageType.PHYSICAL, "knockback": 0.0, "yaw": 0.0, "hp_share": 0.0}
+	var pull := {"at": 3.0, "what": CoopProtocol.Grip.PULL, "seconds": 0.5, "toward": Vector3.ZERO, "speed": 4.0, "stop": 0.0}
+	run.take_hurt(blow, demon)
+	run.take_control(pull)
+	assert_true(body.pulls == 1, "a demon's blow that drew blood pulls")
+	body.is_safe = true
+	run.take_hurt(blow, demon)
+	run.take_control(pull)
+	assert_true(body.pulls == 1, "one that was dodged here does not")
+	pull["at"] = 3.1
+	run.take_control(pull)
+	assert_true(body.pulls == 2, "a pull with no blow before it does")
+	demon.free()
+	body.free()
+	run.free()
+
+
+class Bleeder extends CharacterBody3D:
+	var health := HealthComponent.new()
+	var is_safe := false
+	var pulls := 0
+
+	func take_damage(info: DamageInfo) -> void:
+		if not is_safe:
+			health.hp -= info.amount
+
+	func apply_pull(_toward: Vector3, _speed: float, _seconds: float) -> void:
+		pulls += 1
 
 
 class HitCounter extends CharacterBody3D:

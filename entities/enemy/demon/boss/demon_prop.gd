@@ -60,6 +60,10 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var one := DamageInfo.new(1, p_damage_type, info.source if info != null else null)
 	one.is_true = true
 	one.hit_by_commander = info != null and info.is_from_commander()
+	# The co-op server judges the hit by what it is: a skill reaches farther than a sword.
+	if net_link != null and info != null:
+		CoopProtocol.set_flags(one, CoopProtocol.flags_of(info))
+		one.hit_direction = info.hit_direction
 	return super(one)
 
 
