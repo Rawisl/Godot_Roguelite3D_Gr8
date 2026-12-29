@@ -3,7 +3,8 @@ extends Control
 ## The arrow of PlayReminders, in every run of an account that has not used them yet, but the tutorial, the training room and the lessons of the
 ## lesson board: under the speed buttons, the button that calls the wave early or the weather's icon,
 ## pointing up, with the words past its tail in short lines. It breathes like the guide's arrows. Every
-## reminder comes in a break between waves only, raises that break to BeginnerData.remind_break seconds and
+## reminder comes in a break between waves only, raises that break to BeginnerData.remind_break seconds (the one to
+## call the wave, which comes again in later breaks, only its first time in a run) and
 ## goes when the break ends; nothing stops and nothing dims. In the beginner run it waits while a lesson lights something or stops
 ## the fight. The alerts wait while it shows and come after it (AlertLayer); an urgent one shows at once
 ## and the arrow steps aside for it. The third-person view has no arrow: one that is up hides when the player switches to
@@ -55,6 +56,11 @@ var _called := false
 ## The button to call the wave early showed and took presses last frame. Read when it is pressed: the
 ## wave manager may have answered the press, and shut the button, before this hears of it.
 var _could_call := false
+## A break between two waves runs, and one was already raised for the reminder to call the wave.
+var _in_break := false
+## Its clock ran last frame.
+var _clock_ran := false
+var _raised_for_call := false
 ## The third-person view shows: no arrow does.
 var _aside := false
 
@@ -144,6 +150,16 @@ func _process(_delta: float) -> void:
 	used[PlayReminders.VIEW] = rig != null and rig.is_third_person_chosen()
 	_called = false
 	_could_call = _shown(start_button) and not (start_button as BaseButton).disabled
+	var in_break := _wave_manager.wave_state == Enums.WaveState.PREP
+	var runs := _break_runs()
+	if in_break and not _in_break:
+		_reminders.new_break()
+	elif runs and not _clock_ran:
+		_reminders.restart_wait()
+	if runs:
+		_reminders.note_break_left(_wave_manager.wave_timer / maxf(Engine.time_scale, 0.001))
+	_in_break = in_break
+	_clock_ran = runs
 	var before := _reminders.showing()
 	if _aside and WORDS.has(before):
 		_reminders.step_aside(used)
@@ -153,8 +169,12 @@ func _process(_delta: float) -> void:
 		return
 	if before != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
 		_reminders.end_showing()
-	_reminders.update(shown, used, _break_runs() and _is_free())
-	if before == &"" and _reminders.showing() != &"":
+	elif in_break and _is_teaching():
+		_reminders.give_way()
+	_reminders.update(shown, used, runs and _is_free())
+	var is_call := _reminders.showing() == PlayReminders.CALL
+	if before == &"" and _reminders.showing() != &"" and not (is_call and _raised_for_call):
+		_raised_for_call = _raised_for_call or is_call
 		# Raised, never cut: with only a few seconds left the player could not read the arrow and act on it.
 		_wave_manager.wave_timer = maxf(_wave_manager.wave_timer, RunLoader.beginner_data().remind_break)
 	visible = _reminders.showing() != &"" and not TimeManager.is_paused and not _is_alerted()
@@ -179,10 +199,15 @@ func _is_free() -> bool:
 	for notice in notices:
 		if _shown(notice):
 			return false
+	return not _is_teaching()
+
+
+## A lesson of the run has the player: something is lit, a gift is on its way or the fight stands still.
+func _is_teaching() -> bool:
 	if _run == null:
-		return true
-	return (pointer == null or not pointer.is_lighting()) and _run.overlay == BeginnerSteps.OFF \
-			and _run.gift == &"" and not _run.stage.is_fight_frozen()
+		return false
+	return (pointer != null and pointer.is_lighting()) or _run.overlay != BeginnerSteps.OFF \
+			or _run.gift != &"" or _run.stage.is_fight_frozen()
 
 
 ## A break between waves whose clock runs.

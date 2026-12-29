@@ -83,6 +83,11 @@ extends Resource
 @export var remind_after: float
 @export var remind_time: float
 @export var remind_gap: float
+## The early call is reminded this many real seconds into a break (sooner in a short one), until the account has called
+## this many waves early. After each time it leaves this many breaks free.
+@export var remind_call_after: float
+@export var remind_calls: int
+@export var remind_call_rest: int
 ## Game seconds the break is raised to when a reminder comes in it.
 @export var remind_break: float
 
