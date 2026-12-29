@@ -135,6 +135,10 @@ func apply_slow_status() -> bool:
 	return _control(CoopProtocol.Grip.SLOW, 0.0)
 
 
+func silence(seconds: float) -> void:
+	_control(CoopProtocol.Grip.SILENCE, seconds)
+
+
 func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
 	_control(CoopProtocol.Grip.PULL, duration, toward, speed)
 

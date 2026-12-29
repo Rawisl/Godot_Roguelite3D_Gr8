@@ -105,6 +105,9 @@ func burn_shell() -> void:
 ## can come before and after.
 func _flinch() -> void:
 	var enemy := unit as Enemy
+	# On a co-op client the server's unit does.
+	if enemy.net_link != null:
+		return
 	var immunity := enemy.stun_immunity_timer
 	enemy.stun_immunity_timer = 0.0
 	enemy.apply_stun(_rule.data.shell_flinch)

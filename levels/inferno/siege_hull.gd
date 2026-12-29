@@ -8,6 +8,8 @@ var _home := Vector3.ZERO
 
 
 func _ready() -> void:
+	if data == null:
+		data = preload("res://levels/inferno/siege_catapult_data.tres")
 	super()
 	_home = global_position
 
@@ -22,6 +24,11 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	# Whatever else moved it is undone.
 	global_position = _home
+
+
+## The end of a co-op client's copy.
+func fall_here() -> void:
+	break_apart(null)
 
 
 func _on_died() -> void:

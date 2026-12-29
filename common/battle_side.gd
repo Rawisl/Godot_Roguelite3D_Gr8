@@ -40,9 +40,8 @@ static func foes(tree: SceneTree, for_ally: bool) -> Array[Node3D]:
 			if unit != null and not unit.is_dead and unit.can_be_targeted():
 				found.append(unit)
 		return found
-	var hero := tree.get_first_node_in_group(&"commander") as Node3D
-	if hero != null:
-		found.append(hero)
+	for hero in Heroes.all(tree):
+		found.append(hero as Node3D)
 	for unit in Enemy.allies:
 		if is_instance_valid(unit) and not unit.is_dead:
 			found.append(unit)

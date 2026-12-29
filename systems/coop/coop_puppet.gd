@@ -19,6 +19,8 @@ const HOLDS_OF_REGULARS: Array[CoopProtocol.Effect] = [CoopProtocol.Effect.SLOW,
 ## Seconds between two words of something that holds on to a unit every tick: a whirlwind, a seal on its healing.
 const HOLD_EVERY := 0.1
 const SEAL_EVERY := 0.4
+## Seconds after it came out before the copy trusts that a unit has no dark shell: both put theirs on a little later.
+const SHELL_WAIT := 1.0
 ## Metres up a unit somebody else threw is shown to fly.
 const THROWN_UP := 1.6
 
@@ -35,6 +37,7 @@ var _status := 0
 var _dragged := Vector3.ZERO
 var _drag_left := 0.0
 var _seal_left := 0.0
+var _shown_for := 0.0
 ## Speed of the clip as last set here.
 var _clip_speed := 1.0
 
@@ -68,6 +71,9 @@ func _physics_process(delta: float) -> void:
 	_stun_rest = maxf(0.0, _stun_rest - delta)
 	_seal_left = maxf(0.0, _seal_left - delta)
 	enemy._tick_aloft(delta)
+	_shown_for += delta
+	if enemy.has_method(&"roll_along"):
+		enemy.call(&"roll_along", delta)
 	if enemy is DemonBoss and (enemy as DemonBoss).move != null:
 		(enemy as DemonBoss).move_time += delta
 	if _taunt_left > 0.0:
@@ -97,6 +103,8 @@ func show(pos: Vector3, yaw: float, state: Dictionary) -> void:
 		_show_clip_speed(state["speed"])
 	if int(state["status"]) != _status:
 		_show_status(state["status"])
+	if enemy.health.shell > 0 and int(state["status"]) & CoopProtocol.UNIT_SHELLED == 0 and _shown_for > SHELL_WAIT:
+		enemy.health.break_shell()
 	var wanted := maxi(1, roundi(float(state["hp"]) * enemy.health.max_hp))
 	if wanted != enemy.health.hp and (_hold_left <= 0.0 or wanted < enemy.health.hp):
 		enemy.health.restore_state(wanted, enemy.health.max_hp, 0.0)
@@ -140,6 +148,12 @@ func act(pose: StringName, move_id: StringName, stage: int) -> void:
 	if stage != boss.stage:
 		boss.stage = stage
 		boss.stage_changed.emit(stage)
+
+
+## What else the server says of a unit with a state of its own (its pack()): the dragon's shapes, a wagon's load.
+func follow(state: Array) -> void:
+	enemy.call(&"follow", state)
+	_clips = clip_names(enemy.anim_player)
 
 
 ## The server holds a clip still at speed 0, as in the wind-up of a dash. A clip that stands still without that is
@@ -192,7 +206,7 @@ static func status_of(unit: Enemy) -> int:
 			| int(unit.is_poise_broken()) * CoopProtocol.UNIT_POISE_BROKEN | int(unit.wound_timer > 0.0) * CoopProtocol.UNIT_WOUNDED \
 			| int(guarded) * CoopProtocol.UNIT_GUARDED | int(unit.has_ward) * CoopProtocol.UNIT_WARDED \
 			| int(unit.is_lunging()) * CoopProtocol.UNIT_LUNGING | int(unit.is_channeling()) * CoopProtocol.UNIT_CHANNELING \
-			| int(unit.is_thrown_up()) * CoopProtocol.UNIT_ALOFT
+			| int(unit.is_thrown_up()) * CoopProtocol.UNIT_ALOFT | int(unit.health.shell > 0) * CoopProtocol.UNIT_SHELLED
 
 
 static func show_clip(player: AnimationPlayer, names: PackedStringArray, index: int, phase: float) -> void:
@@ -338,3 +352,6 @@ func die(how: StringName, by_ally: bool, by_hero: bool) -> void:
 		shape.set_deferred(&"disabled", true)
 	enemy._markers.refresh()
 	enemy.change_state(Enums.EnemyState.DEAD)
+	# A machine or a rock has no clip to fall by.
+	if enemy.has_method(&"fall_here"):
+		enemy.call(&"fall_here")

@@ -249,6 +249,24 @@ func nearest_spot(from: Vector3, reach: float) -> Node3D:
 	return best
 
 
+## Where the spots lie, seen from above.
+func spot_places() -> PackedVector2Array:
+	var places := PackedVector2Array()
+	for spot in _spots:
+		places.append(Vector2(spot.global_position.x, spot.global_position.z))
+	return places
+
+
+## Co-op client: the spots the server has.
+func follow_spots(places: PackedVector2Array) -> void:
+	if places == spot_places():
+		return
+	for spot in _spots.duplicate():
+		take_spot(spot)
+	for place in places:
+		drop_spot(Vector3(place.x, 0.0, place.y))
+
+
 func spot_count() -> int:
 	return _spots.size()
 #endregion

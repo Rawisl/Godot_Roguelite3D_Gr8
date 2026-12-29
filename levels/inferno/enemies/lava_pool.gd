@@ -36,9 +36,8 @@ func _physics_process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = TICK
-	var prey := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if prey == null or not prey.has_method(&"take_damage"):
-		return
-	if Vector2(prey.global_position.x - global_position.x, prey.global_position.z - global_position.z).length() <= _radius:
-		var source: Node = _thrower if is_instance_valid(_thrower) else null
-		prey.take_damage(DamageInfo.new(_damage, _type, source))
+	var source: Node = _thrower if is_instance_valid(_thrower) else null
+	for prey: Node3D in Heroes.all(get_tree()):
+		if prey.has_method(&"take_damage") \
+				and Vector2(prey.global_position.x - global_position.x, prey.global_position.z - global_position.z).length() <= _radius:
+			prey.take_damage(DamageInfo.new(_damage, _type, source))

@@ -6,6 +6,8 @@ extends Node
 
 const NOT_HERE: Array[NodePath] = [^"Gameplay/TutorialService", ^"Gameplay/BeginnerMarks", ^"Gameplay/BeginnerRun",
 	^"Gameplay/BeginnerStage", ^"Gameplay/RunStatsRecorder"]
+## Locks the skills and shows it; loaded with the Inferno only.
+const SPORE_GOO := "res://levels/inferno/enemies/spore_goo.gd"
 ## A blow with a warning on the ground lands this close to the moment the warning is full.
 const ZONE_SLACK := 0.25
 ## Metres past the drawn edge that still count as out of it.
@@ -138,6 +140,7 @@ func follow(state: Dictionary) -> void:
 	var supplies := commander.get(&"town_supplies") as TownSupplies
 	if state.get("restored", false) and supplies != null:
 		supplies.share_repair()
+	CoopField.follow(get_tree(), state["field"], _slot)
 	for i in TowerCards.ALL.size():
 		_run_state.stat_stacks[TowerCards.ALL[i]] = int(state["card_levels"][i])
 	for card: StringName in _refused.keys():
@@ -292,6 +295,8 @@ func take_control(event: Dictionary) -> void:
 				commander.call(&"apply_stun", event["seconds"])
 		CoopProtocol.Grip.SLOW:
 			commander.call(&"apply_slow_status")
+		CoopProtocol.Grip.SILENCE:
+			(load(SPORE_GOO) as GDScript).call(&"cling", commander, event["seconds"])
 		CoopProtocol.Grip.PULL:
 			commander.call(&"apply_pull", event["toward"], event["speed"], event["seconds"])
 		CoopProtocol.Grip.STRONG_PULL:

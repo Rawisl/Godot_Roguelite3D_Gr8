@@ -2703,6 +2703,7 @@ coop.give_up_body,Trận sẽ kết thúc ngay cho cả đội.
 alert.tower_card_wasted,Không còn trụ nào để nâng: thẻ mất tác dụng
 coop.map_note.dark_point,Bốn phía tối đen. Chỉ thấy quái trong vùng sáng của trụ và của bạn.
 coop.map_note.cave,Quái tràn ra từ cổng quỷ và những chiếc kén rơi giữa vực.
+coop.map_note.inferno,"Xe chở quái lao xuống hào. Giành máy bắn đá, nhất là khi rồng bay lên."
 coop.map_note.campaign,Giữ thành trước ba ngả quân địch.
 coop.who_title,Ai vào được
 coop.map_title,Chọn màn

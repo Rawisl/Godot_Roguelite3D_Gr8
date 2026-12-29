@@ -274,7 +274,7 @@ func _make_shade() -> Enemy:
 
 ## A shade has no life to wear down: a blow of the commander's cuts it, anything else goes through.
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
-	if not shade:
+	if not shade or net_link != null:
 		return super(damage_input, p_damage_type)
 	if is_dead or not (damage_input is DamageInfo) or not (damage_input as DamageInfo).is_from_commander():
 		return 0

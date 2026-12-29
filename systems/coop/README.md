@@ -1,6 +1,6 @@
 # Co-op 2-5 người
 
-Tối đa 5 người chơi chung một trận chiến dịch 30 wave trên một server riêng. Chủ phòng chọn một trong ba màn lúc tạo phòng. Server giữ quái, wave, trụ và thành. Mỗi máy giữ tướng, vàng, XP, thẻ và vũ khí của người chơi máy đó.
+Tối đa 5 người chơi chung một trận chiến dịch 30 wave trên một server riêng. Chủ phòng chọn một trong bốn màn lúc tạo phòng. Server giữ quái, wave, trụ và thành. Mỗi máy giữ tướng, vàng, XP, thẻ và vũ khí của người chơi máy đó.
 
 Trận co-op không ghi gì vào tài khoản.
 
@@ -60,9 +60,17 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 | Độ khó | Có thêm người vào giữa trận thì tăng lên. Có người rời thì không giảm |
 | Thời gian | Luôn x1. Mở menu không dừng trận |
 
+## Máy bắn đá và đèn hồn
+
+- **Máy bắn đá (Hỏa Ngục):** mỗi máy một người dùng, ai bấm trước thì được. Đi xa, gục hoặc rời trận thì nhả máy, đá còn lại ở nguyên trong máy. Đá bắn bằng tay (lúc rồng bay) trúng hay trượt do máy của người bắn quyết định.
+- **Viêm Long:** đánh người đứng gần nhất, đổi mục tiêu giữa hai chiêu. Đá của mọi người cộng chung bốn viên.
+- **Đèn hồn (Điểm Tối):** mỗi người mang linh hồn riêng, đèn là của chung. Ai đứng cạnh đèn cũng kích nổ được. Linh hồn góp vào trụ đổ cũng tính chung.
+
+Server giữ tất cả, gửi trạng thái cùng gói trạng thái trận (`CoopField.pack`); máy người chơi chỉ hiển thị và gửi yêu cầu (`Ask.THROWER`, `Ask.LAMP`). Quái có trạng thái riêng ngoài dáng và máu (rồng, xe chở quân) khai báo `pack()` và `follow()`.
+
 ## Tham số
 
-Server của một phòng: `--port`, `--bind`, `--code` (mã phòng khi không có dịch vụ phòng), `--seed`, `--map` (`campaign`, `cave`, `dark_point`). Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật). `--room` là do dịch vụ phòng thêm vào.
+Server của một phòng: `--port`, `--bind`, `--code` (mã phòng khi không có dịch vụ phòng), `--seed`, `--map` (`campaign`, `cave`, `inferno`, `dark_point`). Để thử: `--wave` (bắt đầu từ wave mấy), `--unit-hp` (nhân máu quái), `--seconds` (tự dừng), `--out` (ghi số đo ra JSON), `--units=N` (sân tập với N quái thay cho trận thật). `--room` là do dịch vụ phòng thêm vào.
 
 Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`), hoặc `--connect=ws://...`, `--name`, `--code` để vào thẳng một phòng. Để thử: `--bot` (tự chơi), `--party=N` (bot là chủ phòng bắt đầu khi đủ N người, mặc định 2), `--delay` (ms mỗi chiều), `--loss` (phần trăm mất gói), `--cut=N` (đứt mạng một lần sau N giây), `--shots=THƯMỤC` (chụp màn hình), `--out`.
 
@@ -86,6 +94,7 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_client.gd` | Máy người chơi: nhận gói tin, vẽ quái, kết nối lại |
 | `coop_guest_run.gd` | Trận thật trên máy người chơi, và xét đòn đánh vào tướng |
 | `coop_puppet.gd` | Quái bản sao: chỉ hiển thị, gửi mọi tác động về server |
+| `coop_field.gd` | Thứ trên map cho người chơi dùng: máy bắn đá, đèn hồn, trụ đổ |
 | `coop_relay.gd` | Tín hiệu `EventBus` nào của server được chuyển sang máy người chơi |
 | `coop_scenery.gd` | Vật thể và hiệu ứng do quái tạo ra (bom, mưa tên, vũng độc) |
 | `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
@@ -104,12 +113,10 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
 - Hiệu ứng của thẻ bị động bên đồng đội.
-- Map Inferno.
-- Map 3: đèn hồn và việc dựng lại trụ bằng linh hồn. Trong co-op các đèn nằm nghỉ.
 - Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
 - Cảnh boss ra sân, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
-- Màn 2 và 3: phần lớn đạn, xích, cổng và hiệu ứng riêng của boss chưa hiện trên máy người chơi. Vùng báo đỏ, dáng đánh và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
+- Màn 2, Hỏa Ngục và Điểm Tối: phần lớn đạn, xích, cổng và hiệu ứng riêng của boss chưa hiện trên máy người chơi. Vùng báo đỏ, dáng đánh và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
 
 ## Chưa chặn
 
@@ -120,6 +127,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
 - `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
+- `test_coop_field_runner`: máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.
 - `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.

@@ -107,9 +107,8 @@ func _physics_process(delta: float) -> void:
 	_tick -= delta
 	if _age > RUN and _tick <= 0.0:
 		_tick = TICK
-		if _kin.burned != Engine.get_physics_frames() and _on_it(0, _opened):
+		if _kin.burned != Engine.get_physics_frames() and _hurt(0, _opened, BURN_MULT, 0.0):
 			_kin.burned = Engine.get_physics_frames()
-			_hurt(BURN_MULT, 0.0)
 	var left := RUN + _burns - _age
 	if left < 0.8:
 		for flame in _flames:
@@ -125,9 +124,8 @@ func _open_piece(i: int) -> void:
 	if i % 2 == 0:
 		Fx.rocks(get_parent(), at + Vector3.UP * 0.15, 3, 1.1, 0.2, at.y)
 		EventBus.sfx_requested.emit(&"inf_fissure_step", at, -1)
-	if not _kin.struck and _on_it(i, i + 1):
+	if not _kin.struck and _hurt(i, i + 1, FRONT_MULT, 1.5):
 		_kin.struck = true
-		_hurt(FRONT_MULT, 1.5)
 	if _wall_blow > 0 and i == _pieces.size() - 1:
 		var keep := get_tree().get_first_node_in_group(&"fortress")
 		if keep != null and keep.has_method(&"take_damage"):
@@ -137,11 +135,8 @@ func _open_piece(i: int) -> void:
 			_wall_blow = 0
 
 
-## True when the commander stands on one of the pieces from first up to before last.
-func _on_it(first: int, last: int) -> bool:
-	var prey := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if prey == null:
-		return false
+## True when prey stands on one of the pieces from first up to before last.
+func _on_it(prey: Node3D, first: int, last: int) -> bool:
 	var at := Vector2(prey.global_position.x, prey.global_position.z)
 	for i in range(first, last):
 		var a := Vector2(_points[i].x, _points[i].z)
@@ -151,12 +146,16 @@ func _on_it(first: int, last: int) -> bool:
 	return false
 
 
-func _hurt(mult: float, knockback: float) -> void:
-	var prey := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if prey == null or not prey.has_method(&"take_damage"):
-		return
+## Hurts every commander on those pieces. True when there was one.
+func _hurt(first: int, last: int, mult: float, knockback: float) -> bool:
 	var source: Node = _thrower if is_instance_valid(_thrower) else null
-	var side := (_points[_points.size() - 1] - _points[0]).cross(Vector3.UP).normalized()
-	if (prey.global_position - _points[0]).dot(side) < 0.0:
-		side = -side
-	prey.take_damage(DamageInfo.new(roundi(_damage * mult), _type, source, knockback, side))
+	var struck := false
+	for prey: Node3D in Heroes.all(get_tree()):
+		if not prey.has_method(&"take_damage") or not _on_it(prey, first, last):
+			continue
+		struck = true
+		var side := (_points[_points.size() - 1] - _points[0]).cross(Vector3.UP).normalized()
+		if (prey.global_position - _points[0]).dot(side) < 0.0:
+			side = -side
+		prey.take_damage(DamageInfo.new(roundi(_damage * mult), _type, source, knockback, side))
+	return struck

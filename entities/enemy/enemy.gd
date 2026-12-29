@@ -2084,6 +2084,11 @@ func bring_down() -> bool:
 	return not is_dead and pull_down()
 
 
+## Which of its models it wears, for a unit that changes them: each has clips of its own.
+func model_number() -> int:
+	return 0
+
+
 ## The blow that took its last HP, on a co-op client the last one heard of; null without one.
 func last_blow() -> DamageInfo:
 	return _last_blow

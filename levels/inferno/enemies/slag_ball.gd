@@ -17,6 +17,7 @@ const BURST_RADIUS := 2.4
 const COOLS := 3.0
 
 var owner_unit: Node
+var _kicker: Variant = null
 var kicked := false
 var _way := Vector3.ZERO
 var _time := 0.0
@@ -107,11 +108,19 @@ func _roll(moving: Vector3, delta: float) -> void:
 
 func take_damage(damage_input: Variant, _type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var info := damage_input as DamageInfo
+	if net_link != null:
+		return net_link.send_hit(info)
 	if info != null and info.is_from_commander() and not info.is_dot and not kicked and not is_dead:
 		var away: Vector3 = global_position - info.source.global_position
 		away.y = 0.0
+		_kicker = info.source
 		kick(away.normalized() if away.length_squared() > 0.01 else Vector3.FORWARD)
 	return 0
+
+
+## Whose blow set it off: what it does counts as that commander's.
+func _by() -> Node:
+	return _kicker if is_instance_valid(_kicker) else get_tree().get_first_node_in_group(&"commander")
 
 
 func kick(way: Vector3) -> void:
@@ -149,7 +158,7 @@ func _physics_process(delta: float) -> void:
 		if gap.length() > SIZE * scale.x * 0.5 + 0.7:
 			continue
 		_struck.append(enemy)
-		var source: Node = get_tree().get_first_node_in_group(&"commander")
+		var source := _by()
 		enemy.take_damage(DamageInfo.new(roundi(KICK_DAMAGE * wave_hp_mult), Enums.DamageType.PHYSICAL, source, KICK_PUSH, _way))
 		Fx.embers(get_parent(), enemy.global_position + Vector3.UP * 0.6, 8, 4.0)
 	var wall := blocked != null and not (blocked.get_collider() is Enemy) and absf(blocked.get_normal().y) < 0.5
@@ -170,7 +179,7 @@ func _burst() -> void:
 	Fx.blast(get_parent(), global_position, wide)
 	Fx.rocks(get_parent(), global_position + Vector3.UP * 0.6, 9, 2.6, 0.32, global_position.y)
 	if kicked:
-		var source: Node = get_tree().get_first_node_in_group(&"commander")
+		var source := _by()
 		for node in get_tree().get_nodes_in_group(&"enemy"):
 			var enemy := node as Enemy
 			if enemy != null and enemy != self and not enemy.is_dead \
@@ -188,6 +197,11 @@ func crumble() -> void:
 	Fx.rocks(get_parent(), global_position + Vector3.UP * 0.5, 7, 1.2, 0.3, global_position.y)
 	Fx.dust(get_parent(), global_position, 1.0, 8)
 	_gone()
+
+
+## The end of a co-op client's copy; the blast comes from the server.
+func fall_here() -> void:
+	queue_free()
 
 
 func _gone() -> void:

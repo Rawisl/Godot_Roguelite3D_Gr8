@@ -24,11 +24,13 @@ static var _stone: StandardMaterial3D
 
 
 static func ring(holder: Node, at: Vector3, radius: float, color := FIRE, seconds := 0.4, width := 0.35) -> void:
+	CoopMode.echo(&"inferno_ring", [holder, at, radius, color, seconds, width])
 	Cave.ring(holder, at, radius, color, seconds, width)
 
 
 static func arc(holder: Node, at: Vector3, yaw: float, radius: float, color := FIRE, sweep := 150.0,
 		tilt := 0.3) -> void:
+	CoopMode.echo(&"inferno_arc", [holder, at, yaw, radius, color, sweep, tilt])
 	Cave.arc(holder, at, yaw, radius, color, sweep, tilt)
 
 
@@ -38,6 +40,12 @@ static func flash(holder: Node, at: Vector3, color := GOLD, size := 1.5, seconds
 
 static func dust(holder: Node, at: Vector3, radius: float, amount: int, color := Color(0.36, 0.26, 0.22)) -> void:
 	Cave.cloud(holder, at + Vector3.UP * 0.2, radius, amount, radius * 0.8, color)
+
+
+## A cloud that hangs and fades.
+static func puff(holder: Node, at: Vector3, radius: float, amount: int, seconds: float, color: Color) -> void:
+	CoopMode.echo(&"inferno_puff", [holder, at, radius, amount, seconds, color])
+	Cave.cloud(holder, at, radius, amount, seconds, color)
 
 
 ## Sparks thrown up and falling back.
@@ -86,14 +94,16 @@ static func rising(radius: float, amount: int, color := FIRE, life := 0.9, size 
 
 ## A burst of fire: flash, shock ring, embers and a roll of smoke.
 static func blast(holder: Node, at: Vector3, radius: float) -> void:
+	CoopMode.echo(&"inferno_blast", [holder, at, radius])
 	flash(holder, at + Vector3.UP * 0.6, GOLD, radius * 2.0, 0.24)
-	ring(holder, at, radius, FIRE, 0.35, 0.45)
+	Cave.ring(holder, at, radius, FIRE, 0.35, 0.45)
 	embers(holder, at + Vector3.UP * 0.3, 18, radius * 2.6)
 	Cave.cloud(holder, at + Vector3.UP * 0.5, radius * 0.7, 9, radius * 0.6, SMOKE)
 
 
 ## Burning ground, radius wide, for seconds. Returns it, to move or free early.
 static func fire_floor(holder: Node, at: Vector3, radius: float, seconds: float) -> Node3D:
+	CoopMode.echo(&"inferno_fire_floor", [holder, at, radius, seconds])
 	var root := Cave._root(holder, at + Vector3.UP * 0.06)
 	var material := ShaderMaterial.new()
 	material.shader = FLOOR
@@ -116,6 +126,7 @@ static func fire_floor(holder: Node, at: Vector3, radius: float, seconds: float)
 
 ## Glowing cracks splitting the floor out to radius.
 static func cracks(holder: Node, at: Vector3, radius: float, seconds := 1.4) -> void:
+	CoopMode.echo(&"inferno_cracks", [holder, at, radius, seconds])
 	var material := ShaderMaterial.new()
 	material.shader = CRACKS
 	material.set_shader_parameter(&"core_color", GOLD)

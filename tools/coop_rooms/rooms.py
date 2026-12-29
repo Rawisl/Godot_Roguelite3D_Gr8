@@ -38,7 +38,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[2]
 PLACES = 5
 # The maps a room can be opened on, as CoopMaps.ALL of the game; the first when a player names another.
-MAPS = ("campaign", "cave", "dark_point")
+MAPS = ("campaign", "cave", "inferno", "dark_point")
 NAME_MAX = 16
 # Before the id of a player without an account, so none can pass for one.
 GUEST = "guest:"

@@ -13,6 +13,9 @@ const PROPS: Array[String] = ["res://entities/enemy/skills/arrow_rain.gd", "res:
 const WORN: Array[String] = ["res://entities/enemy/skills/guard_shield.gd", "res://entities/enemy/skills/holy_ground.gd"]
 const MOVE_FX := preload("res://art/vfx/enemy_move_fx.gd")
 const MOVES: Array[StringName] = [&"slash", &"thrust", &"ring", &"slabs", &"cut", &"scar", &"star", &"dust", &"gather"]
+## The Inferno's effects, called with "inferno_" before their name; the script is loaded with its map only.
+const INFERNO_FX := "res://levels/inferno/enemies/inferno_fx.gd"
+const INFERNO_MOVES: Array[StringName] = [&"ring", &"arc", &"puff", &"blast", &"fire_floor", &"cracks"]
 const POOL := preload("res://entities/enemy/poison_pool.tscn")
 ## Metres a second a crack runs on a client, as BossData.split_speed.
 const SPLIT_SPEED := 42.0
@@ -136,8 +139,12 @@ func show(what: Array) -> void:
 		"fx":
 			var args: Array = (what[2] as Array).map(_unpack)
 			var fx: Object = MOVE_FX
-			if not args.has(null) and what[1] in MOVES:
-				fx.callv(what[1], args)
+			var move := String(what[1])
+			if move.begins_with("inferno_"):
+				fx = load(INFERNO_FX)
+				move = move.trim_prefix("inferno_")
+			if not args.has(null) and StringName(move) in (INFERNO_MOVES if fx != MOVE_FX else MOVES):
+				fx.callv(move, args)
 		"prop":
 			_make_prop(what[1], what[2], what[3])
 		"wear":
@@ -154,6 +161,12 @@ func show(what: Array) -> void:
 			var actor: Node = unit_of.call(what[1])
 			if actor is Enemy and (actor as Enemy).net_link != null:
 				(actor as Enemy).net_link.act(what[2], what[3], what[4])
+		"state":
+			var unit_of_state: Node = unit_of.call(what[1])
+			if unit_of_state is Enemy and (unit_of_state as Enemy).net_link != null:
+				(unit_of_state as Enemy).net_link.follow(what[2])
+		"thrower", "lamp":
+			CoopField.show(get_tree(), what)
 		"shed":
 			var unit: Node = unit_of.call(what[2])
 			var worn := unit.get_node_or_null(NodePath("CoopWorn%d" % what[1])) if unit != null else null

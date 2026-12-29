@@ -181,6 +181,10 @@ func follow(slot_id: StringName, type: StringName, level: int, hp: int) -> void:
 	if slot.is_free():
 		place(slot, type)
 		EventBus.tower_built.emit(slot_id, type)
+	if slot.state == Enums.SlotState.RUINED and level > 0 and slot.revive():
+		var lamps := SoulLamps.find(get_tree())
+		if lamps != null:
+			lamps.show_revival(slot)
 	if slot.state != Enums.SlotState.OCCUPIED:
 		return
 	if level <= 0:

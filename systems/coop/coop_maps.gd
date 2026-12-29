@@ -5,13 +5,16 @@ extends RefCounted
 
 const RUN_SCENE := "res://main.tscn"
 ## In story order.
-const ALL: Array[StringName] = [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT]
+const ALL: Array[StringName] = [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]
 ## The scripts that swap the arena under main.tscn, loaded only for their own map.
 const CAVE_GAME := "res://levels/cave/cave_game.gd"
+const INFERNO_GAME := "res://levels/inferno/inferno_game.gd"
 const DARK_POINT_GAME := "res://levels/dark_point/dark_point_game.gd"
 ## What those scripts bring along: the level, then the folders of its units.
 const LEVEL_PARTS: Dictionary[StringName, Array] = {
 	GameModeData.CAVE: ["res://levels/cave/cave_level.tscn", "res://levels/cave/enemies/units/", CAVE_GAME],
+	GameModeData.INFERNO: ["res://levels/inferno/inferno_level.tscn", "res://levels/inferno/enemies/units/", "res://levels/inferno/bosses/units/",
+		"res://levels/inferno/bosses/dragon_boss.tscn", INFERNO_GAME],
 	GameModeData.DARK_POINT: ["res://levels/dark_point/dark_point_level.tscn", "res://entities/enemy/demon/", DARK_POINT_GAME],
 }
 
@@ -72,6 +75,8 @@ static func build_run(map: StringName) -> Node:
 	match map:
 		GameModeData.CAVE:
 			(load(CAVE_GAME) as GDScript).call(&"dress_run", run)
+		GameModeData.INFERNO:
+			(load(INFERNO_GAME) as GDScript).call(&"dress_run", run)
 		GameModeData.DARK_POINT:
 			(load(DARK_POINT_GAME) as GDScript).call(&"lay_level", run)
 	return run

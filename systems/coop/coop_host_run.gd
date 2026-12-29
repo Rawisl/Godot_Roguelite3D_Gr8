@@ -161,7 +161,7 @@ func get_world_state(heroes: Array[CoopHeroProxy]) -> Dictionary:
 	var ready := heroes.filter(func(hero: CoopHeroProxy) -> bool: return hero.is_ready).map(func(hero: CoopHeroProxy) -> int: return hero.slot)
 	return {"waves": waves.get_followed(), "fort": [fortress.get_hp(), fortress.get_max_hp()], "towers": towers,
 		"left": builds.get_placements_left(), "ready": ready, "here": _voters(heroes).size(), "players": _players, "started": _started,
-		"restored": _restored_wave == waves.current_wave,
+		"restored": _restored_wave == waves.current_wave, "field": CoopField.pack(get_tree()),
 		"phase": GameState.wave_state, "cards": TowerCards.ALL.map(cards_left), "tables": _tables.duplicate(),
 		"card_levels": TowerCards.ALL.map(func(card: StringName) -> int: return int(_run_state.stat_stacks.get(card, 0)))}
 
@@ -202,6 +202,8 @@ func take_ask(hero: CoopHeroProxy, packet: Dictionary, heroes: Array[CoopHeroPro
 				builds.restore_wall_towers()
 		CoopProtocol.Ask.TOWER_CARD:
 			_take_tower_card(hero.slot, packet["text"])
+		CoopProtocol.Ask.THROWER, CoopProtocol.Ask.LAMP:
+			CoopField.take_ask(get_tree(), hero, packet)
 		CoopProtocol.Ask.TABLE:
 			_lay_table(hero.slot, int(packet["number"]))
 

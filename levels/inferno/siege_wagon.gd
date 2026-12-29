@@ -43,6 +43,8 @@ var _whole: Node3D
 var _wheels: Array[Dictionary] = []
 var _dust_clock := 0.0
 var _roll_clock := 0.0
+## Where a co-op client last showed it.
+var _seen_at := Vector3.ZERO
 
 
 static func wagon_hp(held: int) -> int:
@@ -50,6 +52,9 @@ static func wagon_hp(held: int) -> int:
 
 
 func _ready() -> void:
+	# The director gives it numbers of its own; the copy of a co-op client has none.
+	if data == null:
+		data = preload("res://levels/inferno/siege_wagon_data.tres")
 	super()
 	add_to_group(&"siege_wagon")
 	_whole = _make_wagon()
@@ -70,6 +75,35 @@ func make_label(height: float) -> Label3D:
 	label.position.y = height
 	add_child(label)
 	return label
+
+
+#region Co-op
+## Server: what a player's machine cannot see: units aboard, at the gate, seconds to the next blow on it, and the gold it
+## pays when it is broken now.
+func pack() -> Array:
+	return [share.size(), arrived, ceili(RAM_EVERY - ram_clock) if arrived else 0, _gold_aboard()]
+
+
+## Client: as the server has it.
+func follow(state: Array) -> void:
+	_count.visible = state[1] or int(state[0]) > 0
+	_count.text = tr(&"inferno.wagon.ramming") % int(state[2]) if state[1] else tr(&"inferno.wagon.load") % int(state[0])
+	if state[1]:
+		_count.modulate = Color(1.0, 0.35, 0.25)
+	if data.gold_reward != int(state[3]):
+		data = data.duplicate()
+		data.gold_reward = state[3]
+
+
+## Client: a frame of its own, once the server's place for it is shown: the wheels, and the commander out of its way.
+func roll_along(delta: float) -> void:
+	_shove_commander(delta)
+	var step := global_position - _seen_at
+	_seen_at = global_position
+	var rolled := step.dot(heading())
+	if absf(rolled) < 1.0:
+		_turn_wheels(rolled)
+#endregion
 
 
 func _physics_process(delta: float) -> void:
@@ -100,12 +134,7 @@ func _physics_process(delta: float) -> void:
 	var rolled := data.move_speed * get_slow_factor() * delta
 	travelled = minf(travelled + rolled, _stop_at())
 	_place()
-	for wheel in _wheels:
-		var node := wheel.node as Node3D
-		wheel.turn = float(wheel.turn) - rolled / (0.2 * MODEL_SIZE)
-		var spin := Transform3D(Basis(Vector3.BACK, wheel.turn), Vector3.ZERO)
-		var hub: Vector3 = wheel.hub
-		node.transform = Transform3D(Basis(), hub) * spin * Transform3D(Basis(), -hub) * (wheel.base as Transform3D)
+	_turn_wheels(rolled)
 	_roll_clock -= delta
 	if _roll_clock <= 0.0:
 		_roll_clock = ROLL_EVERY
@@ -119,6 +148,15 @@ func _physics_process(delta: float) -> void:
 		arrived = true
 		_ram()
 		docked.emit()
+
+
+func _turn_wheels(rolled: float) -> void:
+	for wheel in _wheels:
+		var node := wheel.node as Node3D
+		wheel.turn = float(wheel.turn) - rolled / (0.2 * MODEL_SIZE)
+		var spin := Transform3D(Basis(Vector3.BACK, wheel.turn), Vector3.ZERO)
+		var hub: Vector3 = wheel.hub
+		node.transform = Transform3D(Basis(), hub) * spin * Transform3D(Basis(), -hub) * (wheel.base as Transform3D)
 
 
 ## One still waiting out of sight has nothing to show: it is gone at once.
@@ -178,6 +216,9 @@ func _place() -> void:
 
 ## The commander standing in its way is pushed to the side, never pinned: the push stops at walls.
 func _shove_commander(delta: float) -> void:
+	# Each player's own machine moves that player's commander.
+	if CoopMode.is_on() and not CoopMode.is_client():
+		return
 	var hero := get_tree().get_first_node_in_group(&"commander") as CharacterBody3D
 	if hero == null:
 		return
@@ -205,15 +246,27 @@ func _ram() -> void:
 func _on_died() -> void:
 	if is_dead:
 		return
-	var gold := 0
-	for scene in share:
-		gold += int(gold_of.get(scene, 0))
-	data.gold_reward = gold
+	# The gold of a co-op client's copy came from the server.
+	if net_link == null:
+		data.gold_reward = _gold_aboard()
 	share.clear()
 	super()
 	_count.visible = false
 	EventBus.sfx_requested.emit(&"siege_break", global_position, -1)
 	break_apart(_whole)
+
+
+## The end of a co-op client's copy.
+func fall_here() -> void:
+	_count.visible = false
+	break_apart(_whole)
+
+
+func _gold_aboard() -> int:
+	var gold := 0
+	for scene in share:
+		gold += int(gold_of.get(scene, 0))
+	return gold
 
 
 ## The ram on wheels, with the demons' red banners, a skull on its nose and fire in its belly.

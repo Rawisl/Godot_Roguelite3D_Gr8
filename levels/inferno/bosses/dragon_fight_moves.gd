@@ -2,6 +2,7 @@ extends "res://levels/inferno/bosses/boss_stage.gd"
 ## Viêm Long's mind (dragon_boss.gd). Three phases: on the ground; in the air, where only the stones of
 ## the two throwers hurt it; on the ground again, burning. In a run it flies in from where bosses come,
 ## and when the commander is down or hides in the fortress it turns on the gate.
+## On a co-op server it goes for one player after another; on a player's machine it has no mind and only follows (follow).
 ## tools/inferno/dragon_fight.tscn fights it alone, from any phase.
 
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
@@ -58,7 +59,20 @@ const FIRE_BODY := preload("res://levels/inferno/bosses/shaders/fire_body.gdshad
 const STONE_GOLD := Color(1.0, 0.76, 0.12)
 const WRECK := preload("res://levels/inferno/inferno_scenery.gd").WRECK
 
+## Somebody to look at while the field of a co-op run is empty.
+class Nobody extends Node3D:
+	var is_dead := true
+	var health := HealthComponent.new()
+
+	func _init() -> void:
+		add_child(health)
+
+	func take_damage(_info: Variant) -> void:
+		pass
+
+
 var body: DragonBody
+var _nobody: Nobody
 var phase := 0
 var stones := 0
 var over := false
@@ -87,6 +101,8 @@ var _alone := 0.0
 var _shot := preload("res://levels/inferno/sight/siege_sight.tres") as Sight.Settings
 ## Where it is on its ring over the field, radians.
 var _round := PI
+## Co-op: in the middle of a move, which goes for the same player to its end.
+var _busy := false
 ## Its next move in the air is a dive.
 var _dives := false
 ## Gathering fire for its shots in the air: a stone in the head breaks that off.
@@ -95,7 +111,7 @@ var _charging := false
 
 func _ready() -> void:
 	add_to_group(Sight.TARGET_GROUP)
-	_hero = get_tree().get_first_node_in_group(&"commander")
+	_pick_hero()
 	waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	_camera = Camera3D.new()  # never in the tree: the effects push it, and the push becomes a shake
 	_new_stage()
@@ -108,16 +124,71 @@ func _ready() -> void:
 	_lock.visible = false
 	_boss = body
 	Enemy.invalidate_node_cache()
+	if CoopMode.is_client():
+		_find_bar()
+		_take_bones()
+		set_process(false)
+		return
 	body.phase1_over.connect(_take_off)
 	body.stone_hit.connect(_on_stone)
 	body.fallen.connect(_die)
+	_find_bar()
+	_take_bones()
+	body.untouchable = true
+	_arrive()
+
+
+func _find_bar() -> void:
 	for bar in get_tree().root.find_children("*", "Control", true, false):
 		if bar.has_method(&"_show_boss"):
 			_bar = bar
 	_make_stone_bar()
-	_take_bones()
-	body.untouchable = true
-	_arrive()
+
+
+## Whom it fights: the commander, and of several the nearest that is up. With nobody on the field at all it has a
+## NOBODY to look at, who is down.
+func _pick_hero() -> void:
+	var heroes := Heroes.all(get_tree())
+	if not CoopMode.is_on() and not heroes.is_empty():
+		_hero = heroes[0]
+		return
+	var up := heroes.filter(func(hero: Node) -> bool: return hero.get(&"is_dead") != true and not (hero is CoopHeroProxy and hero.is_away()))
+	_hero = Heroes.pick(up if not up.is_empty() else heroes, body.global_position if body.is_inside_tree() else START, _hero)
+	if _hero == null:
+		if _nobody == null:
+			_nobody = Nobody.new()
+			add_child(_nobody)
+		_hero = _nobody
+
+
+#region Co-op
+## Server: for follow() on the players' machines, whenever something of it changes.
+func pack() -> Array:
+	return [body.shape, phase, stones, _hangs, body.flying, body.untouchable, over]
+
+
+## Client: as the server has it at the moment shown.
+func follow(state: Array) -> void:
+	if int(state[0]) != body.shape:
+		body.wear(state[0])
+		_take_bones()
+	var was := phase
+	phase = state[1]
+	_hangs = state[3]
+	body.flying = state[4]
+	body.untouchable = state[5]
+	over = state[6]
+	if _stone_bar != null:
+		_stone_bar.visible = is_sight_target()
+	if phase == 2 and was != 2:
+		stones = 0
+		if _stone_bar != null:
+			_stone_bar.value = STONES
+	if int(state[2]) > stones and was == 2:
+		stones = state[2]
+		_show_stone_hit()
+	stones = state[2]
+#endregion
 
 
 func _exit_tree() -> void:
@@ -173,6 +244,8 @@ func _arrive() -> void:
 
 
 func _process(delta: float) -> void:
+	if CoopMode.is_on() and (not _busy or not is_instance_valid(_hero) or not (_hero == _nobody or _hero.is_in_group(Heroes.GROUP))):
+		_pick_hero()
 	_time += delta * TimeManager.arena_scale_for(body)
 	for i in range(_glows.size() - 1, -1, -1):
 		if is_instance_valid(_glows[i][0]):
@@ -247,7 +320,10 @@ func _ground_fight(moves: Array[StringName]) -> void:
 			continue
 		_last = pick
 		_new_stage()
-		if not await _do(pick):
+		_busy = true
+		var went_on := await _do(pick)
+		_busy = false
+		if not went_on:
 			return
 		_boss_play("idle")
 		var rest := _time + (0.9 if phase == 1 else 0.7)
@@ -501,12 +577,14 @@ func _sky_loop() -> void:
 				return
 		_new_stage()
 		var done: bool
+		_busy = true
 		if _dives or _angry:
 			_dives = true
 			_angry = false
 			done = await _dive()
 		else:
 			done = await _air_laser()
+		_busy = false
 		if not done:
 			return
 		_dives = not _dives
@@ -574,12 +652,18 @@ func _on_stone() -> void:
 		_say("Nó nổi điên, bọc lửa lao xuống: xuống máy mà né!")
 	if stones >= STONES:
 		_shot_down()  # first: it clears the stage the rest is hung on
+	_show_stone_hit()
+
+
+func _show_stone_hit() -> void:
 	var chest := _bone("chest")
 	Fx.blast(_stage, chest, 3.0)
 	Fx.flash(_stage, chest, STONE_GOLD, 5.0, 0.3)
 	Fx.rocks(_stage, body.position * Vector3(1, 0, 1), 14, 2.0, 0.3, 0.0)
-	_shock(chest, 5.0, 0.5, get_viewport().get_camera_3d().global_basis.z)
-	EventBus.sfx_requested.emit(&"siege_break", body.global_position, -1)
+	var camera := get_viewport().get_camera_3d()
+	_shock(chest, 5.0, 0.5, camera.global_basis.z if camera != null else Vector3.BACK)
+	if not CoopMode.is_client():
+		EventBus.sfx_requested.emit(&"siege_break", body.global_position, -1)
 	_camera.position += Vector3.UP * 1.2
 	_boss_flash(HIT_FLASH)
 	get_tree().create_timer(0.22, false).timeout.connect(_boss_flash.bind(null))

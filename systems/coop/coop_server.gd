@@ -28,6 +28,8 @@ const FIRST_WITHIN := 90.0
 const SNAPSHOT_EVERY := 4
 const PLAYERS_MAX := 5
 const NO_TARGET := 255
+## Seconds the stand-in of a player who has gone stays.
+const GONE_AFTER := 12.0
 ## Seconds a run keeps the place of a player whose line broke.
 const KEEP_PLACE := 60.0
 ## Seconds between two reports of how far everybody has loaded.
@@ -188,6 +190,8 @@ func _open_run() -> void:
 	run.relayed.connect(func(index: int, args: Array) -> void: _send_event(CoopProtocol.relayed.bind(index, args)))
 	run.shown.connect(func(what: Array) -> void: _send_event(CoopProtocol.show.bind(what)))
 	run.over.connect(_on_run_over)
+	# A siege wagon waits out of sight before it comes out.
+	EventBus.enemy_spawned.connect(func(unit: Node) -> void: _adopt_later.call_deferred(unit))
 	add_child(run)
 	run.open(run_seed, map, LEVEL_EXTRAS, first_wave, unit_hp)
 	_middle = run.entry_point()
@@ -376,7 +380,12 @@ func _on_peer_left(peer: int) -> void:
 		if run != null and ticket != 0 and not _peers[peer]["quits"] and _over_for < 0.0:
 			_absent[ticket] = {"slot": proxy.slot, "ready": proxy.is_ready, "order": _peers[peer]["order"], "until": now + KEEP_PLACE}
 		proxy.remove_from_group(&"commander")
-		proxy.queue_free()
+		# A boss may be in the middle of a move on this player: the stand-in lies there until that is over.
+		proxy.flags |= CoopProtocol.HERO_DEAD | CoopProtocol.HERO_AWAY
+		if proxy.is_inside_tree():
+			proxy.get_tree().create_timer(GONE_AFTER).timeout.connect(proxy.queue_free)
+		else:
+			proxy.queue_free()
 	_peers.erase(peer)
 	_seq.erase(peer)
 	_send_full_to_all()
@@ -697,7 +706,7 @@ func _take_hit(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	gap.y = 0.0
 	# A weapon or a card may lengthen the sword of a run and make it stronger; the server knows of neither.
 	var stretch := 1.0 if run == null else RUN_REACH_MAX
-	if gap.length() > reach_max() * stretch + REACH_SLACK + _girth(unit):
+	if gap.length() > reach_max() * stretch + REACH_SLACK + _girth(unit, from):
 		_refuse(&"out_of_reach")
 		return
 	var most := STATS.attack * STATS.attack_pct_hit3 / 100.0 * (1.05 if run == null else RUN_DAMAGE_MAX)
@@ -836,9 +845,14 @@ static func reach_max() -> float:
 	return STATS.sword_range * STATS.combo_hit3_range_mult + 0.4
 
 
-## Metres from the middle of a unit to its side: a boss is hit long before its middle is in reach.
-static func _girth(unit: Enemy) -> float:
-	return 5.0 if unit.is_boss() else 0.5 * unit.scale.x
+## Metres from the middle of a unit to its side, seen from a place: a boss is hit long before its middle is in reach, and
+## so is the end of a wagon.
+static func _girth(unit: Enemy, from: Vector3) -> float:
+	if unit.is_boss():
+		return 5.0
+	var gap := unit.global_position - from
+	gap.y = 0.0
+	return maxf(0.5 * unit.scale.x, gap.length() - sqrt(unit.flat_hit_distance_sq(from)))
 
 
 func _place_at(id: int, time: float) -> Vector3:
@@ -895,7 +909,7 @@ func _spawn_missing(delta: float) -> void:
 ## Takes a unit under the server's care: gives it an id and tells the clients. 0 for one they cannot show.
 func _adopt(unit: Enemy) -> int:
 	var type := CoopProtocol.UNIT_SCENES.find(unit.scene_file_path)
-	if type < 0 or unit.is_dead or _id_of(unit) != 0:
+	if type < 0 or unit.is_dead or unit.process_mode == PROCESS_MODE_DISABLED or _id_of(unit) != 0:
 		return 0
 	while _units.has(_next_id):
 		_next_id = _next_id % 60000 + 1
@@ -1120,10 +1134,18 @@ func _send_full(peer: int) -> void:
 		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
 
 
-## The pose, the move and the stage of each demon boss, whenever one of them changes.
+## The pose, the move and the stage of each demon boss, and what a unit with a state of its own says (pack()), whenever
+## one of them changes.
 func _tell_acts() -> void:
 	for id: int in _units:
-		var boss := _units[id] as DemonBoss if is_instance_valid(_units[id]) else null
+		var unit := _unit_at(id)
+		if unit != null and unit.has_method(&"pack"):
+			var state: Array = unit.call(&"pack")
+			if _acts.get(id) != state:
+				_acts[id] = state
+				_send_event(CoopProtocol.show.bind(["state", id, state]))
+			continue
+		var boss := unit as DemonBoss
 		if boss == null:
 			continue
 		var act := [boss.pose, boss.move.id if boss.move != null else &"", boss.stage]
@@ -1171,7 +1193,7 @@ func _pose_row(id: int) -> Dictionary:
 	if unit is DemonEnemy:
 		row.merge(_act_of(unit as DemonEnemy), true)
 		return row
-	row.merge(clip_state(unit.anim_player, _clip_ids.get_or_add(_types[id], _index_clips(unit.anim_player))), true)
+	row.merge(clip_state(unit.anim_player, _clip_ids.get_or_add(Vector2i(_types[id], unit.model_number()), _index_clips(unit.anim_player))), true)
 	return row
 
 

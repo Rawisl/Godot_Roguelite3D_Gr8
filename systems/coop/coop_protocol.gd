@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 8
+const VERSION := 9
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -69,6 +69,19 @@ const UNIT_SCENES: Array[String] = [
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn",
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/ring_offerling.tscn", "res://entities/enemy/demon/boss/chained_dragon/chained_dragon.tscn",
 	"res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn",
+	# The Inferno.
+	"res://levels/inferno/enemies/units/fire_slime.tscn", "res://levels/inferno/enemies/units/cinder_spider.tscn",
+	"res://levels/inferno/enemies/units/ash_wolf.tscn", "res://levels/inferno/enemies/units/cinder_beetle.tscn",
+	"res://levels/inferno/enemies/units/slag_ball.tscn", "res://levels/inferno/enemies/units/ember_wasp.tscn",
+	"res://levels/inferno/enemies/units/spore_fiend.tscn", "res://levels/inferno/enemies/units/magma_crab.tscn",
+	"res://levels/inferno/enemies/units/flame_elemental.tscn", "res://levels/inferno/enemies/units/ember_golem.tscn",
+	"res://levels/inferno/enemies/units/crimson_elemental.tscn", "res://levels/inferno/enemies/units/fire_golem.tscn",
+	"res://levels/inferno/enemies/units/lava_elemental.tscn", "res://levels/inferno/enemies/units/basalt_golem.tscn",
+	"res://levels/inferno/bosses/units/vac_lua.tscn", "res://levels/inferno/bosses/units/hoa_son.tscn",
+	"res://levels/inferno/bosses/units/thiet_quyen.tscn", "res://levels/inferno/bosses/units/xich_kiem.tscn",
+	"res://levels/inferno/bosses/units/tan_ky.tscn", "res://levels/inferno/bosses/units/hon_khien.tscn",
+	"res://levels/inferno/bosses/units/hon_kiem.tscn", "res://levels/inferno/bosses/dragon_boss.tscn",
+	"res://levels/inferno/siege_wagon.tscn", "res://levels/inferno/siege_hull.tscn",
 ]
 
 ## Weapons in a player's hand, by their place in this list.
@@ -120,10 +133,14 @@ enum Ask {
 	TABLE,
 	## number: how much of the map this player has loaded, 0 to 1.
 	LOADED,
+	## number: which stone thrower of the Inferno, text: one of CoopField's verbs, other: a place or a speed.
+	THROWER,
+	## number: which soul lamp of the dark point this player bursts.
+	LAMP,
 }
 
 ## What a unit does to a commander besides damage.
-enum Grip { STUN, SLOW, PULL, STRONG_PULL }
+enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE }
 
 ## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name. The way of a BURN
 ## points anywhere when it is the fire of a skill; the y of a PULL is the height the unit hangs at, 0 for the ground.
@@ -147,6 +164,8 @@ const UNIT_WARDED := 128
 const UNIT_LUNGING := 256
 const UNIT_CHANNELING := 512
 const UNIT_ALOFT := 1024
+## In its dark shell still.
+const UNIT_SHELLED := 2048
 ## How a unit came out, in "look" of its row: an elite, and above it its curse card, 0 for none, by its
 ## place in WaveManager.curse_cards.
 const LOOK_ELITE := 1
@@ -303,7 +322,7 @@ static func snapshot(now: float, heroes: Array[Dictionary], enemies: Array[Dicti
 	for unit in enemies:
 		w.put_u16(int(unit["id"]))
 		_put_flat(w, unit["pos"])
-		w.put_8(clampi(roundi((unit["pos"] as Vector3).y * 10.0), -127, 127))
+		w.put_16(_centimetres((unit["pos"] as Vector3).y))
 		w.put_u8(_pack_yaw(unit["yaw"]))
 		w.put_u8(int(unit["clip"]))
 		w.put_u8(_pack_share(unit["phase"]))
@@ -566,7 +585,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 				if r.failed:
 					break
 				var unit := {"id": r.u16(), "pos": r.flat()}
-				unit["pos"].y = r.s8() / 10.0
+				unit["pos"].y = r._metres()
 				unit["yaw"] = r.yaw()
 				unit["clip"] = r.u8()
 				unit["phase"] = r.share()
