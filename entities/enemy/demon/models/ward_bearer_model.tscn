@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://d4mylb50deeww"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_qya1c"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_qya1c"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/ward_bearer.glb" id="2_tyly0"]
 
 [node name="WardBearerModel" type="Node3D" unique_id=1662983026]
+transform = Transform3D(1.68, 0, 0, 0, 1.68, 0, 0, 0, 1.68, 0, 0, 0)
 script = ExtResource("1_qya1c")
-stride = 4.6
-bob = 0.05
-sway_deg = 4.0
-arm_swing_deg = 20.0
+walk_length = 1.6
+attack_strike = 0.45
+blow_strike = 0.8
 
 [node name="Parts" parent="." unique_id=262365663 instance=ExtResource("2_tyly0")]

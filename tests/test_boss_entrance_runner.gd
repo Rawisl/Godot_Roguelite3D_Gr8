@@ -1,7 +1,7 @@
 extends Node
-## A boss's entrance in a run: it is staged in place of the splash and gives everything back, holds
+## A boss's entrance in a run: it is staged and gives everything back, holds
 ## for the pause menu, cuts for reduced_motion, from far away and from the
-## Hazard room, is left out for a boss that has none, and is lighter on
+## Hazard room, is left out for a boss that has none, where the fight goes on at once, and is lighter on
 ## a phone.
 
 const CaveGame := preload("res://levels/cave/cave_game.gd")
@@ -11,7 +11,7 @@ var passes := 0
 var fails := 0
 var _stage: Entrance
 var _waves: WaveManager
-var _intro: Control
+var _bar: Control
 
 
 func _ready() -> void:
@@ -21,7 +21,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_stage = get_tree().get_first_node_in_group(&"boss_entrance_stage") as Entrance
 	_waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
-	_intro = get_parent().find_child("BossIntro", true, false) as Control
+	_bar = get_parent().find_child("BossBar", true, false) as Control
 	_check(is_equal_approx(GameConfig.boss_intro_duration, Entrance.TOTAL), "the intro lasts as long as the entrance")
 	_test_warmup_samples()
 	for id: StringName in Entrance.COMES:
@@ -73,10 +73,6 @@ func _finish(boss: Node) -> void:
 	await get_tree().process_frame
 
 
-func _splash() -> bool:
-	return is_instance_valid(_intro.get(&"_splash"))
-
-
 func _test_warmup_samples() -> void:
 	var samples := _stage.get_warmup_nodes()
 	_check(samples.size() == 1 and samples[0].get_child_count() > 0, "the level's materials are handed to the shader warm-up")
@@ -86,12 +82,12 @@ func _test_warmup_samples() -> void:
 
 func _test_staged(id: StringName) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var hud := _intro.get_canvas_layer_node()
+	var hud := _bar.get_canvas_layer_node()
 	var boss := _bring(id)
 	var model := boss.get_node(^"Model") as Node3D
 	await get_tree().process_frame
-	_check(_stage.playing and get_viewport().get_camera_3d() != camera and not hud.visible and not _splash(),
-			"%s: staged, with the HUD and the splash away" % id)
+	_check(_stage.playing and get_viewport().get_camera_3d() != camera and not hud.visible,
+			"%s: staged, with the HUD away" % id)
 	var rest: Transform3D = _stage._rest
 	var mode: int = _stage._model_mode
 	var was: StringName = _stage._was_clip
@@ -176,7 +172,7 @@ func _test_reduced_motion() -> void:
 	GameState._settings[&"reduced_motion"] = true
 	var boss := _bring(&"bulwark")
 	await get_tree().process_frame
-	_check(_stage.playing and not _splash() and _stage._cuts, "reduced_motion: still staged, with cuts")
+	_check(_stage.playing and _stage._cuts, "reduced_motion: still staged, with cuts")
 	await _finish(boss)
 	GameState._settings[&"reduced_motion"] = was
 
@@ -185,7 +181,7 @@ func _test_reduced_motion() -> void:
 func _test_far() -> void:
 	var boss := _bring(&"skeletal_centipede", &"", Vector3(150.0, 0.0, 6.0))
 	await get_tree().process_frame
-	_check(_stage.playing and not _splash() and _stage._cuts, "from far away: staged all the same, with cuts")
+	_check(_stage.playing and _stage._cuts, "from far away: staged all the same, with cuts")
 	await _finish(boss)
 
 
@@ -194,13 +190,19 @@ func _test_hazard_room() -> void:
 	rig._hazard = true
 	var boss := _bring(&"bulwark")
 	await get_tree().process_frame
-	_check(_stage.playing and not _splash() and _stage._cuts, "with the commander in the Hazard room: staged all the same, with cuts")
+	_check(_stage.playing and _stage._cuts, "with the commander in the Hazard room: staged all the same, with cuts")
 	rig._hazard = false
 	await _finish(boss)
 
 
 func _test_unknown_boss() -> void:
 	var boss := _bring(&"bulwark", &"someone_else")
-	await get_tree().process_frame
-	_check(not _stage.playing and _splash(), "a boss without an entrance keeps the splash")
+	await _check_not_staged("a boss without an entrance")
 	await _finish(boss)
+
+
+## The battle does not stand still with nothing to see.
+func _check_not_staged(what: String) -> void:
+	for i in 3:
+		await get_tree().process_frame
+	_check(not _stage.playing and not TimeManager.is_paused, "%s: not staged, and the fight goes on at once" % what)

@@ -28,7 +28,6 @@
 [ext_resource type="Script" uid="uid://cjfiuiol141y4" path="res://ui/world/hover_highlight.gd" id="17_olkg6"]
 [ext_resource type="PackedScene" uid="uid://d122kdw4htjem" path="res://ui/screens/reward_pick.tscn" id="18_rwpck"]
 [ext_resource type="PackedScene" uid="uid://driypvc7vblux" path="res://ui/hud/parts/mithril_label.tscn" id="19_mthl"]
-[ext_resource type="PackedScene" uid="uid://cy7wcfr5ks16g" path="res://ui/screens/boss_intro.tscn" id="20_bintro"]
 [ext_resource type="PackedScene" uid="uid://cv3e0y5kcjs2v" path="res://ui/hud/parts/xp_bar.tscn" id="21_xpbar"]
 [ext_resource type="PackedScene" uid="uid://b2dpxt81pmc46" path="res://ui/hud/parts/skill_round_bar.tscn" id="22_skillbar"]
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
@@ -431,9 +430,6 @@ layout_mode = 1
 stall = &"SMITHY"
 
 [node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
-layout_mode = 1
-
-[node name="BossIntro" parent="Root" unique_id=297996740 instance=ExtResource("20_bintro")]
 layout_mode = 1
 
 [node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar") instance=ExtResource("18_rwpck")]

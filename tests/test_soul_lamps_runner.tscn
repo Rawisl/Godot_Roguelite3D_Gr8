@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bb47sqqwdyqxw"]
+
+[ext_resource type="Script" path="res://tests/test_soul_lamps_runner.gd" id="1"]
+
+[node name="TestSoulLampsRunner" type="Node" unique_id=1305037862]
+script = ExtResource("1")

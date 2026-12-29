@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dvvfxh87hy37p"]
+
+[ext_resource type="Script" path="res://tests/test_demon_lord_finisher_runner.gd" id="1"]
+
+[node name="Runner" type="Node"]
+script = ExtResource("1")

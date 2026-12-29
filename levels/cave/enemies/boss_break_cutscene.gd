@@ -253,7 +253,7 @@ func play(boss: StagedBoss) -> void:
 		_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
 	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
 	if DemonScene.has(boss.break_style()):
-		_shot = DemonScene.shot(boss.break_style(), &"TURN_SHOT")
+		_shot = DemonScene.shot(boss.break_style(), (boss as DemonBoss).turn_shot())
 		colour = DemonScene.BOSSES[boss.break_style()]
 	_directed = _shot.get("directed", false)
 	_out = float(_shot.length) - WAY_OUT if _directed else INF

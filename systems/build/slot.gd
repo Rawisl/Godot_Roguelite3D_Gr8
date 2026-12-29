@@ -1,7 +1,8 @@
 class_name Slot
 extends Node3D
 ## A fixed build position on the Fortress wall. A tower is placed once; when it is destroyed the
-## slot is RUINED for the rest of the run: the rubble stays and nothing is built on it again.
+## slot is RUINED: the rubble stays and nothing else is built on it. Only the souls of the dark point bring that tower
+## back (revive).
 
 signal state_changed(slot: Slot, new_state: Enums.SlotState)
 
@@ -21,6 +22,7 @@ var tower: Tower = null
 var last_data: TowerData = null
 ## Level of that tower.
 var last_level: int = 0
+var _last_scene := ""
 
 ## Last value from set_buildable_visible; the ring follows it when the state changes.
 var _ring_on := false
@@ -74,6 +76,9 @@ func place_tower(t: Tower) -> void:
 	if not is_free():
 		push_warning("Slot %s: place_tower called on a slot that is not free" % slot_id)
 		return
+	_stand(t)
+
+func _stand(t: Tower) -> void:
 	t.scan_phase = _scan_phase()
 	t.slot_id = slot_id
 	# Melee units skip WALL towers and the tower refuses melee slots.
@@ -89,16 +94,26 @@ func _on_tower_destroyed(_t: Tower) -> void:
 	ruin()
 
 ## Single entry point for destroying the tower here: HP = 0 and Overload both call this.
-## The slot is lost for the rest of the run.
 func ruin() -> void:
 	if state != Enums.SlotState.OCCUPIED or tower == null:
 		return
 	var data := tower.data
 	var level := tower.level
+	_last_scene = tower.scene_file_path
 	set_state(Enums.SlotState.RUINED)
 	last_data = data
 	last_level = level
 	EventBus.tower_destroyed.emit(slot_id)
+
+## The tower that fell here stands again at the level it had, with all its HP. False without one.
+func revive() -> bool:
+	if state != Enums.SlotState.RUINED or last_data == null or _last_scene == "":
+		return false
+	var t := (load(_last_scene) as PackedScene).instantiate() as Tower
+	t.level = last_level
+	_stand(t)
+	EventBus.tower_built.emit(slot_id, last_data.id)
+	return true
 
 ## Spread tower scans over scan_interval by slot_id (fraction 0..1).
 func _scan_phase() -> float:
@@ -111,7 +126,7 @@ func _free_tower() -> void:
 		tower.queue_free()
 	tower = null
 
-## Only an EMPTY slot takes a tower; a RUINED one is gone for the run.
+## Only an EMPTY slot takes a tower; a RUINED one only gets its own back.
 func is_free() -> bool:
 	return state == Enums.SlotState.EMPTY
 

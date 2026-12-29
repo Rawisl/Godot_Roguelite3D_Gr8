@@ -5,6 +5,8 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 #include "res://art/shaders/brood_fire.gdshaderinc"
 
+#include "res://art/shaders/boss_hide.gdshaderinc"
+
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 // Set by the script: 0 whole to 1 gone, where the fire ends, and how far off it begins, in metres of her own space.
@@ -32,7 +34,7 @@ void fragment() {
 	float eaten = exp(-left * 16.0) * begun;
 	float charred = (1.0 - smoothstep(0.0, 0.5, left)) * begun;
 	float cracks = exp(-pow(texture(noise_texture, at.xz * 0.3 + at.y * 0.21).g / 0.09, 2.0)) * charred;
-	ALBEDO = albedo_color.rgb * COLOR.rgb * texture(albedo_texture, UV).rgb * mix(1.0, 0.12, charred);
+	ALBEDO = albedo_color.rgb * hide_at(UV, COLOR.rgb).paint * texture(albedo_texture, UV).rgb * mix(1.0, 0.12, charred);
 	ROUGHNESS = 1.0;
 	EMISSION = glow_color.rgb * (eaten * 2.2 + cracks * 1.3) + core_color.rgb * pow(eaten, 3.0) * 1.6;
 }

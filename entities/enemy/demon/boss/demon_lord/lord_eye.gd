@@ -17,9 +17,9 @@ const TORN_BY := 0.35
 ## The dark laid over the picture, under the HUD; its alpha is the darkest it gets.
 @export var dark_color: Color = Color(0.03, 0.0, 0.06, 0.62)
 ## Height of the eye over the ground.
-@export var height: float = 4.6
+@export var height: float = 5.5
 ## Metres it hangs before the lord, and is drawn toward whoever looks on so that no wing or horn covers it.
-@export var ahead: float = 1.8
+@export var ahead: float = 2.2
 @export var toward_camera: float = 3.0
 ## Metres across the rings that turn round it, and their colours.
 @export var rings_width: float = 7.4

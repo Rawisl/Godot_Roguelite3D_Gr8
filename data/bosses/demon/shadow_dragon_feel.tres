@@ -215,5 +215,6 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"touch_down": SubResource("Cue_touch_down"),
 &"unmaking": SubResource("Cue_unmaking")
 })
+shaking = Array[StringName]([&"landing", &"eclipse", &"closing", &"stage", &"killed", &"death_fall", &"death_end", &"unmaking"])
 near = 12.0
 ground_stop_reach = 12.0

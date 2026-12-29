@@ -15,7 +15,12 @@ var stops := 0
 var _was_stopped := false
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/black_dragon_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	waves.process_mode = Node.PROCESS_MODE_DISABLED
 	EventBus.camera_kick_requested.connect(func(push: Vector3) -> void: kicks.append(push))
 	EventBus.screen_shake_requested.connect(func(trauma: float, _source: StringName) -> void: shakes.append(trauma))

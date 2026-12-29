@@ -118,7 +118,6 @@ func _tick_rear(time: float, delta: float) -> void:
 		_enter(Step.LUNGE, time)
 		_boss._play_clip(SkeletalCentipede.CLIP_DASH_FRONT, 0.05, _boss._move_clip_speed)
 		_boss._sfx.slash(false)
-		EventBus.screen_shake_requested.emit(0.2, &"stomp")
 
 
 ## The strip it will leap along, as long and wide as the jaws reach, filled as it gets there.
@@ -206,7 +205,6 @@ func _tick_hold(time: float, delta: float) -> void:
 	if time >= _next_squeeze:
 		_next_squeeze += d.grab_squeeze
 		_hurt(d.grab_squeeze_damage, 0.0)
-		EventBus.screen_shake_requested.emit(0.15, &"stomp")
 	if time >= _boss._move_duration - 0.001 and is_holding():
 		# Spat out in front.
 		var cmd := _held
@@ -230,7 +228,6 @@ func struggle() -> void:
 	var side := _boss._combo_forward().cross(Vector3.UP)
 	_let_go(side * d.grab_throw)
 	_boss._sfx.slash(true)
-	EventBus.screen_shake_requested.emit(0.4, &"stomp")
 	# Torn open from inside, it reels.
 	_miss(_boss._move_time)
 
@@ -240,7 +237,6 @@ func _miss(time: float) -> void:
 	_boss._move_duration = time + _boss.cdata.grab_miss
 	_boss._play_clip(SkeletalCentipede.CLIP_IDLE, 0.1, 0.4)
 	_boss.flair.snap_dust(_boss.global_position + _boss._combo_forward() * _boss.cdata.body(_boss.cdata.grab_mouth))
-	EventBus.screen_shake_requested.emit(0.35, &"stomp")
 	_stars = BulwarkStakes.daze(_boss)
 
 

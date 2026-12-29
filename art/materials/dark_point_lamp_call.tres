@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d1gfkw4xybkde"]
+
+[ext_resource type="Shader" path="res://art/shaders/dark_point_lamp_call.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "dark_point_lamp_call"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(0.25, 0.81, 1, 1)
+shader_parameter/strength = 0.5
+shader_parameter/pace = 0.35
+shader_parameter/dashes = 16.0
+shader_parameter/wanted = 0.35

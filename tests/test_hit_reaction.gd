@@ -247,7 +247,7 @@ func _test_flat_effects() -> void:
 
 	# The real units with something flat on them.
 	for path: String in ["res://entities/enemy/demon/living_altar.tscn",
-			"res://entities/enemy/demon/boss/demon_lord/lord_double.tscn",
+			"res://entities/enemy/demon/boss/demon_lord/demon_lord.tscn",
 			"res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn",
 			"res://entities/enemy/necromancer/necromancer.tscn"]:
 		var unit := (load(path) as PackedScene).instantiate() as Node3D
