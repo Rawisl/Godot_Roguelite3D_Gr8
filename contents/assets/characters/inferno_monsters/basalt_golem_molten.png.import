@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dleoilyjo1v6n"
-path="res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.ctex"
+path.s3tc="res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.s3tc.ctex"
+path.etc2="res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/basalt_golem_molten.png"
-dest_files=["res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.ctex"]
+dest_files=["res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.s3tc.ctex", "res://.godot/imported/basalt_golem_molten.png-6fd32558a9edc800f4d509e96b38df55.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

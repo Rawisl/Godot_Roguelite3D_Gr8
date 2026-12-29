@@ -123,7 +123,7 @@ Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` tr�
 - Cú tóm của Rết chỉ lao tới, không giữ người. Rìu ném của Bulwark chưa bay trên máy người chơi, chỉ có vùng báo.
 - Hiệu ứng của thẻ bị động bên đồng đội.
 - Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
-- Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay. Cảnh ra sân của boss Hỏa Ngục cũng chưa có.
+- Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Boss mặt đất của Hỏa Ngục và Viêm Long: cục đất ném, vệt kiếm, lốc lửa, tia và cầu lửa chưa hiện trên máy người chơi. Vết nứt, nổ, lửa trên đất, đá văng và khói thì có.
 - Còn thiếu hình: vệt đòn của Bulwark, dấu và tảng rơi của boss Vực Thẳm, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Lượt mặc cả ở Bàn Thờ Sống chưa chạy.

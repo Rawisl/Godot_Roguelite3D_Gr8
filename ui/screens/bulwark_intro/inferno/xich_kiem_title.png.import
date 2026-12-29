@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e32ha6wyce83"
-path="res://.godot/imported/spore_fiend_image0.jpg-c78c22084628798fb3a06d2db521aa92.ctex"
+uid="uid://cwyqp2qeo3dvk"
+path="res://.godot/imported/xich_kiem_title.png-d0d54a2282d9b218959b091d5ae4bd6e.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "739bae74461392d5f758f45604041822"
 }
 
 [deps]
 
-source_file="res://contents/assets/characters/inferno_monsters/spore_fiend_image0.jpg"
-dest_files=["res://.godot/imported/spore_fiend_image0.jpg-c78c22084628798fb3a06d2db521aa92.ctex"]
+source_file="res://ui/screens/bulwark_intro/inferno/xich_kiem_title.png"
+dest_files=["res://.godot/imported/xich_kiem_title.png-d0d54a2282d9b218959b091d5ae4bd6e.ctex"]
 
 [params]
 

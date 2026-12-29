@@ -16,7 +16,9 @@ const TESTS: Array[String] = ["slime", "spider", "beetle", "wall", "wasp", "wolf
 		"crimson", "flame", "fire_golem", "lava", "basalt", "blows", "elite_spider", "elite_wasp", "elite_wolf",
 		"elite_slime", "elite_beetle", "elite_spore", "elite_crab", "elite_ember", "elite_crimson", "elite_flame",
 		"elite_furnace", "elite_lava", "elite_basalt", "golem_reach", "plain_blows",
-		"bench", "elite_bench"]
+		"bench", "elite_bench",
+		# Kills the commander for good, so it runs last.
+		"flame_kill"]
 
 var passes := 0
 var fails := 0
@@ -102,6 +104,12 @@ func _light(unit: Enemy) -> void:
 
 func _with_script(script: Script) -> Array:
 	return bench._units.get_children().filter(func(node: Node) -> bool: return node.get_script() == script)
+
+
+## Whether a flash is burning at spot. Held tight: the spark of the blow itself sits 0.1 m under a burn's flash.
+func _flashes_at(spot: Vector3) -> bool:
+	return bench._units.find_children("*", "MeshInstance3D", true, false).any(func(node: MeshInstance3D) -> bool:
+		return node.mesh is QuadMesh and node.global_position.distance_to(spot) < 0.05)
 
 
 func _living(unit: String) -> Array:
@@ -414,6 +422,22 @@ func test_flame() -> void:
 	check(await _until(func() -> bool: return flame.balls.size() < 3, 5.0), "It looses them one at a time")
 	_hit(flame, 9999)
 	check(flame.balls.is_empty(), "The rest go out with it")
+
+
+## A burn that kills the commander still flashes where they fell.
+func test_flame_kill() -> void:
+	await _field()
+	var flame := _put("flame_elemental", Vector3(3, 0, 0))
+	flame.apply_commander_taunt(hero, 30.0)
+	check(await _until(func() -> bool: return flame.balls.size() == 3, 8.0), "It raises three balls of fire")
+	# The bench would heal the commander before the burn could finish it.
+	bench.set_physics_process(false)
+	hero.health.hp = 1
+	hero.global_position = flame.global_position + Vector3(-2, 0, 0)
+	check(await _until(func() -> bool: return hero.is_dead, 4.0), "A burn can finish the commander off")
+	check(_flashes_at(hero.global_position + Vector3.UP), "The burn flashes on the commander it killed")
+	await _frames(5)
+	_hit(flame, 9999)
 
 
 func test_fire_golem() -> void:

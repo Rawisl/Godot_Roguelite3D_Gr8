@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccinmeg2p8eld"
-path="res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.ctex"
+path.s3tc="res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.s3tc.ctex"
+path.etc2="res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "894682b77ac9e41ccc530a359d428ec5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/lava_elemental_glow.jpg"
-dest_files=["res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.ctex"]
+dest_files=["res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.s3tc.ctex", "res://.godot/imported/lava_elemental_glow.jpg-858215a94f5582dc2cae1b61ddb84454.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

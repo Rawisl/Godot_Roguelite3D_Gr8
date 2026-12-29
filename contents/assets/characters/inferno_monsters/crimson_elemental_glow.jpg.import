@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx3o62g31rfrg"
-path="res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.ctex"
+path.s3tc="res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.s3tc.ctex"
+path.etc2="res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "72da2585a5c01da6a635d7dfc34ff3f9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/crimson_elemental_glow.jpg"
-dest_files=["res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.ctex"]
+dest_files=["res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.s3tc.ctex", "res://.godot/imported/crimson_elemental_glow.jpg-39c394868e61519832576bef683d9c1f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

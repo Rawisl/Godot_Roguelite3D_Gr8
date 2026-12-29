@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dj1kudid4uwap"
-path="res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.ctex"
+path.s3tc="res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fa9af5d680af05c879516afff052e1cb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/rock_dragon_glow.jpg"
-dest_files=["res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.ctex"]
+dest_files=["res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.s3tc.ctex", "res://.godot/imported/rock_dragon_glow.jpg-adce70258a930866b31e9afe1777fcc1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

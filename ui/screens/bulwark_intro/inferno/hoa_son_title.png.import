@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5kehtugh6t1l"
-path="res://.godot/imported/spore_fiend_painted_spine.jpg-29209fe796273d133863b8fe547d1fec.ctex"
+uid="uid://cu6mx7j15ufy7"
+path="res://.godot/imported/hoa_son_title.png-6927d81871a9e58e79001466045282ce.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "36bb2a20b7850c135fd7db4697d40350"
 }
 
 [deps]
 
-source_file="res://contents/assets/characters/inferno_monsters/spore_fiend_painted_spine.jpg"
-dest_files=["res://.godot/imported/spore_fiend_painted_spine.jpg-29209fe796273d133863b8fe547d1fec.ctex"]
+source_file="res://ui/screens/bulwark_intro/inferno/hoa_son_title.png"
+dest_files=["res://.godot/imported/hoa_son_title.png-6927d81871a9e58e79001466045282ce.ctex"]
 
 [params]
 

@@ -5,6 +5,8 @@ extends Node3D
 ## when _advance says it is over, when the caster is gone or dies, or, for a gathering cast, when
 ## EventBus.skill_cast_interrupted cuts that skill.
 
+## Every effect made by spawn() is in this group.
+const GROUP := &"timed_skill"
 
 var caster: Node3D
 var data: SkillData
@@ -33,6 +35,12 @@ static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_leve
 	skill.damage_mult = p_mult
 	skill.high_tier = p_high_tier
 	skill.name = String(p_data.id).to_pascal_case()
+	# Before the new effect takes anything on the caster, the ones still out let go of it.
+	for node in p_caster.get_tree().get_nodes_in_group(GROUP):
+		var earlier := node as TimedSkill
+		if earlier != null and earlier.caster == p_caster and earlier._is_same_effect(skill):
+			earlier._on_cast_again()
+	skill.add_to_group(GROUP)
 	parent.add_child(skill)
 	skill.global_position = point
 	return skill
@@ -102,6 +110,20 @@ func repress() -> void:
 ## (SkillRunner.keep_after); INF when a cut always does.
 func keep_after() -> float:
 	return SkillRunner.keep_after(data.id, high_tier) if data != null else INF
+
+
+## True when other is another cast of this very effect. The script counts too: a skill can send out smaller effects
+## under its own data (the waves of Phantom Echo), and those are no new cast.
+func _is_same_effect(other: TimedSkill) -> bool:
+	return data != null and data.id == other.data.id and get_script() == other.get_script()
+
+
+## Called when the same caster casts this skill again while this effect is still out (the skill was swapped out and
+## bought back), just before the new effect starts. A skill that holds something there is only one of on the caster
+## lets go of it here without ending it, so that its own end does not take it from the new cast. It can also come
+## while this effect is already queued to be freed.
+func _on_cast_again() -> void:
+	pass
 
 
 ## Called instead of freeing when the cast is cut after keep_after(); the effect plays on.

@@ -30,6 +30,8 @@ var _travelled := 0.0
 ## Whom the ride has already run over.
 var _hit: Array[Node3D] = []
 var _for_ally := false
+## Id of the unit behind it, which may be gone by the time it hits.
+var _unit_id: StringName = &""
 var _material: ShaderMaterial
 var _wind: MeshInstance3D
 
@@ -38,6 +40,7 @@ var _wind: MeshInstance3D
 func setup(source: Node, from: Vector3, end: Vector3, windup: float, p_speed: float, p_width: float) -> void:
 	_source = source
 	_for_ally = BattleSide.is_ally(source)
+	_unit_id = DamageInfo.enemy_id_of(source)
 	_from = from
 	_end = end
 	_windup = windup
@@ -115,4 +118,4 @@ func _strike(step: float) -> void:
 		if foe in _hit or not SkillEnemy.in_strip(offset, _way, step + width * 0.5, width):
 			continue
 		_hit.append(foe)
-		SkillEnemy.hurt_commander(foe, damage, damage_type, from, knockback, _way)
+		SkillEnemy.hurt_commander(foe, damage, damage_type, from, knockback, _way, false, false, _unit_id)

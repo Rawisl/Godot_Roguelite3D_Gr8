@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bktkgy13bluso"
-path="res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.ctex"
+path.s3tc="res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.s3tc.ctex"
+path.etc2="res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a110f938e31b3953a88484eb2d3d5df7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/xich_kiem_base_glow.jpg"
-dest_files=["res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.ctex"]
+dest_files=["res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.s3tc.ctex", "res://.godot/imported/xich_kiem_base_glow.jpg-6d78cc35ef21d8c180fd93254247e1a5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

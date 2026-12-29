@@ -4,7 +4,7 @@ extends Node
 ## a held frame and a flash, its name lands on the picture, and the view goes back.
 ## How it arrives depends on what it is: it leaps in, comes up out of the ground, or is summoned. The
 ## cave's bosses each have their own way (entrance_cave.gd), the dark point's a scene of their own with
-## the shot it is taken in (DemonScene).
+## the shot it is taken in (DemonScene), and the Inferno's bring theirs with them (StagedBoss.entrance).
 ## The game's own boss intro pause (TimeManager.begin_boss_intro) holds the battle and ends it;
 ## GameConfig.boss_intro_duration has to be TOTAL. With the reduced_motion setting the view cuts there and back
 ## (ViewCut) in place of gliding; screen_shake and reduce_flash tone it down. A boss that is not staged is fought at once.
@@ -24,7 +24,7 @@ const WAYS := {
 	&"rise": preload("res://entities/enemy/cutscene/entrance_rise.gd"),
 	&"summon": preload("res://entities/enemy/cutscene/entrance_summon.gd"),
 }
-## How each boss comes; one that is neither here nor in DemonScene is not staged.
+## How each boss comes; one that is neither here nor in DemonScene and brings no scene of its own is not staged.
 const COMES := {
 	&"bulwark": &"leap", &"skeletal_centipede": &"rise", &"necromancer": &"summon",
 	&"ice_golem": &"golem", &"cave_crystal": &"crystal", &"cave_abyss": &"abyss",
@@ -100,7 +100,9 @@ var _way := &"summon"
 var _shot: Dictionary
 var _fx: Node3D
 ## _fx, for a boss that has a scene of its own; null for the others.
-var _scene: DemonScene
+var _scene: BreakFx
+## The script of that scene, for a boss that brings its own.
+var _own: GDScript
 var _rocks := RockSight.new()
 var _dark: DarknessRule
 var _clip := &""
@@ -189,7 +191,11 @@ func _on_enemy_spawned(enemy: Node) -> void:
 
 
 static func has_entrance(boss: BossEnemy) -> bool:
-	return COMES.has(boss.data.id) or DemonScene.has(boss.data.id)
+	return _own_of(boss) != null or COMES.has(boss.data.id) or DemonScene.has(boss.data.id)
+
+
+static func _own_of(boss: BossEnemy) -> GDScript:
+	return (boss as StagedBoss).entrance() if boss is StagedBoss else null
 
 
 ## Stages the entrance of a boss that has just been put where it is to stand. False when it is not.
@@ -198,6 +204,7 @@ func play(boss: BossEnemy) -> bool:
 		return false
 	_previous = get_viewport().get_camera_3d()
 	_model = boss.get_node_or_null(^"Model") as Node3D
+	_own = _own_of(boss)
 	if _previous == null or _model == null or not has_entrance(boss):
 		return false
 	playing = true
@@ -208,8 +215,11 @@ func play(boss: BossEnemy) -> bool:
 	_shake = 0.0
 	_shake_scale = clampf(float(GameState.get_setting(&"screen_shake", 1.0)), 0.0, 1.0)
 	_flashes = GameState.get_setting(&"reduce_flash", false) != true
-	_way = COMES.get(boss.data.id, SCENE)
-	_shot = SHOTS[_way] if _way != SCENE else DemonScene.shot(boss.data.id, &"ENTER_SHOT")
+	_way = COMES.get(boss.data.id, SCENE) if _own == null else SCENE
+	if _own != null:
+		_shot = _own.SHOT
+	else:
+		_shot = SHOTS[_way] if _way != SCENE else DemonScene.shot(boss.data.id, &"ENTER_SHOT")
 	_kicks = (_shot.kicks as Array).duplicate()
 	_again = (_shot.again as Array).duplicate()
 	_rest = _model.transform
@@ -404,7 +414,7 @@ func _show_moment() -> void:
 		_dark.lift_for_shot(close)
 	if _way == SCENE:
 		if is_instance_valid(_scene):
-			_model.transform = _scene.place(acted) * _rest
+			_model.transform = (_scene.call(&"place", acted) as Transform3D) * _rest
 			_scene.run(acted)
 	else:
 		var place: Transform3D = Cave.place(_way, acted) if Cave.ACTS.has(_way) else WAYS[_way].place(acted)
@@ -455,7 +465,7 @@ func _aim(k: float, gathered: float, settled: float, drift: float) -> void:
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	_camera.global_position = at + back * distance
 	# Looking up at it never takes the lens under the floor.
-	_camera.global_position.y = maxf(_camera.global_position.y, _boss.global_position.y + 0.35)
+	_camera.global_position.y = maxf(_camera.global_position.y, _boss.global_position.y - float(_shot.get("aloft", 0.0)) + 0.35)
 	_camera.look_at(at)
 	_camera.fov = rad_to_deg(2.0 * atan(height * 0.5 / distance))
 	_camera.near = lerpf(_previous.near, maxf(_previous.near, distance - CLEARANCE * size), k)
@@ -500,13 +510,16 @@ func _make_effect() -> void:
 	var look := _way if Cave.ACTS.has(_way) else BossLooks.of(_boss.data.id, _boss.spawn_wave)
 	var known: bool = BreakFx.STYLES.has(look)
 	var colour: Color = BreakFx.STYLES[look].color if known else SOUL.color
-	if _way == SCENE:
+	if _own != null:
+		look = _own.STYLE
+		colour = BreakFx.STYLES[look].color
+	elif _way == SCENE:
 		look = _boss.data.id
 		colour = DemonScene.BOSSES[look]
 	_sound = look if known else SOUL.sound
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
 	if _way == SCENE:
-		_scene = DemonScene.of(_boss.data.id)
+		_scene = _own.new() if _own != null else DemonScene.of(_boss.data.id)
 		_fx = _scene
 	elif _way == &"priest":
 		# His own rite, with the column gone sooner.
@@ -531,7 +544,7 @@ static func title_art(boss_id: StringName, wave := 0) -> String:
 
 
 func _make_title() -> void:
-	var art := title_art(_boss.data.id, _boss.spawn_wave)
+	var art: String = _own.TITLE if _own != null else title_art(_boss.data.id, _boss.spawn_wave)
 	_title.texture = load(art) if art != "" else null
 
 

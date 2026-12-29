@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvaexm8d0jhod"
-path="res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.ctex"
+path.s3tc="res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.s3tc.ctex"
+path.etc2="res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "916659113b92642e5924f24e4b98a4ae"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/hon_kiem_parts.png"
-dest_files=["res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.ctex"]
+dest_files=["res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.s3tc.ctex", "res://.godot/imported/hon_kiem_parts.png-5fb8de8f2aea49a462525902c7b2d959.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

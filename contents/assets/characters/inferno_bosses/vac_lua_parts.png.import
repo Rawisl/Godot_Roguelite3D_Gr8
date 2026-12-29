@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdo6hn1qaebt6"
-path="res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.ctex"
+path.s3tc="res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.s3tc.ctex"
+path.etc2="res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41efe96ead4898fe84ef5fdb449f75cc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/vac_lua_parts.png"
-dest_files=["res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.ctex"]
+dest_files=["res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.s3tc.ctex", "res://.godot/imported/vac_lua_parts.png-4198923fd677109e98d8902b712ce7b2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

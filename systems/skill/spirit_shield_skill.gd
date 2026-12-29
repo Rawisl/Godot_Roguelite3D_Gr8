@@ -2,7 +2,7 @@ class_name SpiritShieldSkill
 extends TimedSkill
 ## Spirit Shield: for DURATION seconds the caster's CommanderShield blocks hits blows whole and sends
 ## reflect back at each source. The shield wears away as the time runs, and when it ends, whether its blows
-## ran out or the time did, it bursts: a ring of burst_radius slides every enemy in it out by burst_push
+## ran out, the time did or a new cast replaced it, it bursts: a ring of burst_radius slides every enemy in it out by burst_push
 ## (bosses and knockback-immune units stay put) and hits it with burst_damage. Its cooldown starts when the shield ends, whichever way
 ## it ends. A single tier skill.
 
@@ -32,6 +32,15 @@ func _exit_tree() -> void:
 	if _shield != null:
 		_shield.end()
 		_shield = null
+
+
+## The caster has one shield and the new cast takes it, so this one ends now, with its burst.
+func _on_cast_again() -> void:
+	_shield = null
+	if is_queued_for_deletion():
+		return
+	_burst()
+	queue_free()
 
 
 func _advance(_from: float, to: float) -> bool:

@@ -588,7 +588,7 @@ func test_intro() -> void:
 	assert_true(not get_tree().paused and GameState.wave_state == &"BOSS_COMBAT", "and the fight goes on after it")
 	await _close()
 
-	for map in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT]:
+	for map in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT, GameModeData.INFERNO]:
 		var client := _open_guest(map)
 		await _frames(6)
 		stage = get_tree().get_first_node_in_group(&"boss_entrance_stage")
@@ -623,7 +623,7 @@ func test_intro() -> void:
 
 ## Whether it is a boss of that map with an entrance of its own.
 func _comes_on(path: String, map: StringName) -> bool:
-	var home := "/cave/" if map == GameModeData.CAVE else "/demon/boss/" if map == GameModeData.DARK_POINT else "/enemy/"
+	var home := "/cave/" if map == GameModeData.CAVE else "/demon/boss/" if map == GameModeData.DARK_POINT else "/inferno/" if map == GameModeData.INFERNO else "/enemy/"
 	if not path.contains(home) or map == GameModeData.CAMPAIGN and path.contains("/demon/"):
 		return false
 	var unit := (load(path) as PackedScene).instantiate()
