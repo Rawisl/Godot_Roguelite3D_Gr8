@@ -44,6 +44,14 @@ size_flags_vertical = 4
 [node name="Sep1" type="HSeparator" parent="Rows" unique_id=1315757201]
 layout_mode = 2
 
+[node name="ReduceMotion" type="CheckButton" parent="Rows" unique_id=207162019]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+
+[node name="Sep3" type="HSeparator" parent="Rows" unique_id=1528471976]
+layout_mode = 2
+
 [node name="ReduceFlash" type="CheckButton" parent="Rows" unique_id=377621850]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 96)

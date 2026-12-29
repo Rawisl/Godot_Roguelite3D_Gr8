@@ -39,9 +39,14 @@ func _ready() -> void:
 	var shake: OptionButton = tab.get_node("%Shake")
 	assert_true(shake.item_count == 3, "shake has Normal / 50% / Off")
 	shake.item_selected.emit(2)
-	assert_true(_got.get(&"screen_shake") == 0.0 and _got.get(&"reduced_motion") == true, "shake Off sends screen_shake 0 and reduced_motion on")
+	assert_true(_got.get(&"screen_shake") == 0.0 and not _got.has(&"reduced_motion"), "shake Off sends screen_shake 0 and leaves the staged scenes on")
 	shake.item_selected.emit(1)
-	assert_true(_got.get(&"screen_shake") == 0.5 and _got.get(&"reduced_motion") == false, "shake 50% sends 0.5 and reduced_motion off")
+	assert_true(_got.get(&"screen_shake") == 0.5 and not _got.has(&"reduced_motion"), "shake 50% sends 0.5 alone")
+	var motion: CheckButton = tab.get_node("%ReduceMotion")
+	motion.button_pressed = not motion.button_pressed
+	assert_true(_got.get(&"reduced_motion") == motion.button_pressed, "reduce motion has a switch of its own")
+	motion.button_pressed = not motion.button_pressed
+	assert_true(_got.get(&"reduced_motion") == motion.button_pressed and _got.get(&"screen_shake") == 0.5, "and back, without touching the shake")
 	var flash: CheckButton = tab.get_node("%ReduceFlash")
 	flash.button_pressed = true
 	assert_true(_got.get(&"reduce_flash") == true, "reduce flash sends reduce_flash on")

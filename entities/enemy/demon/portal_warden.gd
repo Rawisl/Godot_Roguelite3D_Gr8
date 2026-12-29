@@ -10,11 +10,6 @@ const RIFT := preload("res://art/materials/demon_warden_rift.tres")
 const SNARE := preload("res://art/materials/demon_warden_snare.tres")
 const SNAP := preload("res://art/materials/demon_warden_snap.tres")
 const RITE_REACH := 1.9
-## The rift stands where the portal will, a little behind the warden, turned the same way as the portal's face.
-const RIFT_SIZE := Vector2(2.4, 3.0)
-const RIFT_HEIGHT := 1.6
-const RIFT_BACK := 0.45
-const RIFT_TURN_DEG := -34.0
 const GROUND := 0.06
 const HAND_L := Vector3(-0.2, -1.0, 0.5)
 const HAND_R := Vector3(0.2, -1.0, 0.5)
@@ -28,11 +23,18 @@ const SNAP_TIME := 0.3
 var _done := false
 var _rite: Mark
 var _rift: Mark
+## The rift of the channel that has just ended.
+var _torn: Mark
 var _snare: Mark
 var _thread: DemonBeam
 ## The commander on its way in, and game seconds until the thread breaks.
 var _reeled: Node3D
 var _reel_left := 0.0
+
+
+## Its portal for the next wave is up, or there is none for it to open.
+func has_opened() -> bool:
+	return _done
 
 
 func _may_blow() -> bool:
@@ -57,7 +59,10 @@ func _on_cast_done() -> void:
 	_done = true
 	var rules := DemonRules.find(get_tree())
 	if rules != null:
-		rules.open_portal(_get_lane(), global_position, spawn_wave)
+		var portal := rules.open_portal(_get_lane(), global_position, spawn_wave)
+		if portal != null and is_instance_valid(_torn):
+			portal.take_over(_torn.light_clock())
+			_torn.queue_free()
 
 
 #region The look of the channel
@@ -69,12 +74,14 @@ func start_cast() -> void:
 	super()
 	if not is_casting():
 		return
-	_rite = Mark.lay(self, global_position + Vector3.UP * GROUND, RITE_REACH, RITE, look_of_fx(), cast_left) as Mark
+	_rite = Mark.lay(self, global_position + Vector3.UP * GROUND, RITE_REACH * model_size(), RITE, look_of_fx(), cast_left) as Mark
 	_rite.quicken = 2.0
-	var face := Basis(Vector3.UP, deg_to_rad(RIFT_TURN_DEG))
-	var middle := global_position + Vector3.UP * RIFT_HEIGHT - face.z * RIFT_BACK
-	_rift = Mark.stand(self, middle, RIFT_SIZE, RIFT, look_of_fx(), cast_left) as Mark
-	_rift.global_basis = face
+	# The very gate it will leave behind, still a crack.
+	var gate := DemonRules.PORTAL_SCENE.instantiate() as DemonPortal
+	var face := gate.face_of(Vector3(global_position.x, 0.0, global_position.z))
+	_rift = Mark.stand(self, face.origin, gate.face_size(), RIFT, look_of_fx(), cast_left) as Mark
+	_rift.global_basis = face.basis
+	gate.free()
 	_rift.quicken = 1.8
 	charge_on("ArmL", cast_left, 0.7, HAND_L)
 	charge_on("ArmR", cast_left, 0.7, HAND_R)
@@ -92,6 +99,7 @@ func _close_cast() -> void:
 		_rite.stop()
 	if is_instance_valid(_rift):
 		_rift.stop()
+	_torn = _rift
 	_rite = null
 	_rift = null
 #endregion
@@ -118,7 +126,7 @@ func _show_windup(seconds: float) -> void:
 	_snare = Mark.lay(self, _blow_area.origin + Vector3.UP * GROUND, _blow_area.reach, SNARE, look_of_fx(), seconds) as Mark
 	_snare.global_rotation = Vector3(0.0, atan2(way.x, way.z), 0.0)
 	_thread = _tie(_snare, seconds, THREAD_WIDTH)
-	_thread.set_lifts(Vector3.ZERO, CHEST)
+	_thread.set_lifts(Vector3.ZERO, CHEST * model_size())
 
 
 func cancel_blow() -> void:
@@ -143,7 +151,7 @@ func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
 	_reeled = bled
 	_reel_left = PULL_TIME
 	var pull := _tie(bled, PULL_TIME, PULL_WIDTH)
-	pull.set_lifts(HERO_CHEST, CHEST)
+	pull.set_lifts(HERO_CHEST, CHEST * model_size())
 	ShaderParams.set_param(pull, &"sag", 0.0)
 	var way := global_position - bled.global_position
 	way.y = 0.0
@@ -152,6 +160,6 @@ func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
 
 
 func _tie(from: Node3D, seconds: float, width: float) -> DemonBeam:
-	var body := find_child("Body", true, false) as Node3D
+	var body := part_of_model("Body")
 	return DemonBeam.link(self, from, body if body != null else self, look_of_fx(), seconds, width)
 #endregion

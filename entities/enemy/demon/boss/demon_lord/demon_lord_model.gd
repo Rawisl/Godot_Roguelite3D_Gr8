@@ -1,8 +1,9 @@
 class_name DemonLordModel
 extends DemonBossModel
-## The Demon Lord. The plates (children named Plate...) are its armour: those named PlateWhole... break off in the
-## second stage, where cracks (Crack...) show, the rest in the third, when the wings and what grew under it (Growth...)
-## show and the jaws in its breast (MawL, MawR) stand open. Under a false lord it stands in armour and strikes with it.
+## The Demon Lord. The plates (children named Plate...) are its armour: they break off side by
+## side in the first stage and all of them as the second begins, where cracks (Crack...) show and only its cape and skirt
+## are left. Those go in the third, when the wings and what grew under it (Growth...) show and the jaws in its breast
+## (MawL, MawR) stand open. Under a false lord it stands in armour and strikes with it.
 ## Its arms and legs get an elbow, a knee and an ankle as it is built, and its trunk a waist (LimbJoint). Every part moves
 ## on a spring, so weight runs out from the hips to the point of the sword (LordPoses). Between two moves its feet stay on
 ## the ground they stand on and its legs are bent to reach them (LordGait), with the walk of its trunk laid over that.
@@ -21,6 +22,24 @@ signal wings_out
 const LordPoses := preload("res://entities/enemy/demon/boss/demon_lord/lord_poses.gd")
 const LordGait := preload("res://entities/enemy/demon/boss/demon_lord/lord_gait.gd")
 const LordShed := preload("res://entities/enemy/demon/boss/demon_lord/lord_shed.gd")
+## In its left hand for as long as it is in armour: a plate like the others, so it goes with them.
+const HAMMER := preload("res://contents/assets/characters/demons/bosses/demon_lord_hammer.glb")
+const HAMMER_PART := "PlateHammer"
+## Its left hand in the rite, larger than the fist it has in armour, with fingers that open and shut.
+const CLAW := preload("res://contents/assets/characters/demons/bosses/demon_lord_claw.glb")
+const HAND := "HandL"
+const FINGERS := 4
+## Where its left wrist is, in the space of the forearm, and degrees the hand hangs forward of straight down there.
+const WRIST := Vector3(-0.09, -0.92, 0.26)
+const WRIST_LAP := 0.05
+const HAND_HANGS := -20.0
+## Degrees a finger and its end turn by, wide open and shut in a fist, and how far each is spread to the side, open.
+const FINGER_TURN := Vector2(-12.0, 72.0)
+const TIP_TURN := Vector2(-8.0, 84.0)
+const FINGER_SPREAD: Array[float] = [-11.0, -4.0, 4.0, 13.0]
+## Seconds its claw takes to grow as the armour goes.
+const CLAW_TIME := 0.7
+const FIST_L := Vector3(-0.13, -1.24, 0.31)
 const CORE_LOOK := preload("res://art/materials/abyss_soft_charge.tres")
 const CAPE := preload("res://art/materials/demon_lord_cape.tres")
 const WING := preload("res://art/materials/demon_lord_wing.tres")
@@ -50,7 +69,7 @@ const ANKLE_MOST := 52.0
 ## Where the core sits, in the space of the body.
 const CORE_AT := Vector3(0.0, 1.03, 0.6)
 ## Moves that open it all the way.
-const CORE_MOVES: Array[StringName] = [&"abyss_eye", &"black_apocalypse"]
+const CORE_MOVES: Array[StringName] = [&"abyss_eye", &"abyss_breath", &"black_apocalypse", &"soul_reap"]
 ## The longest step a spring is reckoned in, in seconds.
 const SPRING_STEP := 0.008
 ## Seconds a blow is thrown before it lands, and it stops for as it bites: it is held from the moment the hit stop comes
@@ -61,6 +80,17 @@ const BITE_TIME := 0.07
 ## What it does as it dies, and the seconds each lasts: struck through, down on its knees behind its sword, a hand held out
 ## to whoever felled it, and over on its face.
 const DEATH: Array[Array] = [[&"struck", 0.45], [&"broken", 1.0], [&"grasp", 0.75], [&"fallen", 100.0]]
+## The plates on each side of it, in the order of LordArmour.Flank.
+const SIDE_PLATES: Array[Array] = [
+	["PlateWholeChest", "PlateChest", "PlateWholeMask"],
+	["PlateShoulderR", "PlateForeR", "PlateThighR", "PlateShinR"],
+	["PlateCape", "PlateSkirt", "PlateBelt"],
+	["PlateWholeShoulderL", "PlateWholeForeL", "PlateThighL", "PlateWholeShinL"],
+]
+## What it wears in the second stage still: no armour, only what hangs on it.
+const CLOTHES: Array[String] = ["PlateCape", "PlateSkirt", "PlateBelt"]
+## How strongly the plates of an open side glow, against armour that is about to burst.
+const OPEN_GLOW := 0.42
 ## Seconds it roars as its armour goes.
 const BURST_TIME := 1.1
 ## Seconds its wings take to come out: joint by joint.
@@ -96,7 +126,6 @@ const WING_TIME := 1.15
 @export var heart_rate: float = 0.75
 @export var heart_rate_last: float = 1.6
 
-var _double: LordDouble
 var _plates: Array[Node] = []
 var _wings: Array[Node] = []
 var _shown_stage := 0
@@ -116,6 +145,13 @@ var _lean_pace := Vector3.ZERO
 var _thrown: StringName = &""
 var _since_blow := 100.0
 var _was_blow := false
+## Its claw: finger by finger, how far it is shut (0 wide open, 1 a fist), and how much of it has grown.
+var _fingers: Array[Node3D] = []
+var _tips: Array[Node3D] = []
+var _thumb: Node3D
+var _fist: Node3D
+var _grip := 0.4
+var _claw_out := 1.0
 var _act: StringName = &""
 var _act_left := 0.0
 var _wing_out := 1.0
@@ -140,13 +176,18 @@ var _death_step := -1
 var _next_twitch := 2.0
 ## Shells over the plates that light up along their cracks as the armour gives way.
 var _cracks: Array[MeshInstance3D] = []
-var _crack_power := 0.0
+var _crack_powers: Array[float] = []
+## Names of the plates that glow because their side is open, and of those torn off.
+var _open_plates: Array[String] = []
+var _lost_plates: Array[String] = []
 
 
 func _ready() -> void:
 	_give_joints()
 	super()
-	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape"]:
+	_take_hammer()
+	_take_claw()
+	for joint: String in ["ForeL", "ForeR", "ShinL", "ShinR", "PlateCape", HAMMER_PART, HAND]:
 		_add_part(joint)
 	_hips = find_child("Hips") as Node3D
 	_gait.landed.connect(_on_foot_down)
@@ -154,19 +195,12 @@ func _ready() -> void:
 	# Its legs walk by themselves: see LordGait.
 	step_height = 0.0
 	leg_swing_deg = 0.0
-	var node := get_parent()
-	while node != null and not node is LordDouble:
-		node = node.get_parent()
-	_double = node as LordDouble
 	_plates = find_children("Plate*", "Node3D", true, false)
 	_wings = find_children("Wing?", "Node3D", true, false)
 	for maw: String in ["MawL", "MawR"]:
 		_maws.append(find_child(maw) as Node3D)
 	_dress_skins()
-	if _double == null:
-		_build_core()
-	else:
-		_clock = randf() * 6.0
+	_build_core()
 	_dress(1)
 
 
@@ -192,8 +226,53 @@ func _give_joints() -> void:
 	hips.position = body.position + WAIST
 
 
+func _take_hammer() -> void:
+	var hand := find_child("ForeL", true, false) as Node3D
+	var kit := HAMMER.instantiate()
+	var hammer := kit.find_child(HAMMER_PART, true, false) as Node3D
+	if hand != null and hammer != null:
+		hammer.owner = null
+		hammer.get_parent().remove_child(hammer)
+		hand.add_child(hammer)
+		hammer.position = FIST_L
+	kit.queue_free()
+
+
+## Cuts the fist off its left arm, so that the claw can take its place.
+func _take_claw() -> void:
+	var fore := find_child("ForeL", true, false) as MeshInstance3D
+	var kit := CLAW.instantiate()
+	var hand := kit.find_child(HAND, true, false) as Node3D
+	if fore != null and hand != null:
+		_fist = LimbJoint.bend(fore, WRIST, WRIST_LAP, "FistL")
+		_give_away(hand)
+		hand.get_parent().remove_child(hand)
+		fore.add_child(hand)
+		hand.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(HAND_HANGS)), WRIST)
+		_thumb = hand.find_child("Thumb", true, false) as Node3D
+		for i in FINGERS:
+			_fingers.append(hand.find_child("Finger%d" % i, true, false) as Node3D)
+			_tips.append(hand.find_child("Tip%d" % i, true, false) as Node3D)
+			(_tips[i] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kit.queue_free()
+
+
+func _give_away(node: Node) -> void:
+	node.owner = null
+	for child in node.get_children():
+		_give_away(child)
+
+
+func hammer() -> MeshInstance3D:
+	return find_child(HAMMER_PART, true, false) as MeshInstance3D
+
+
+func has_hammer() -> bool:
+	return _shown_stage < 2
+
+
 func _add_part(part_name: String) -> void:
-	var part := find_child(part_name) as Node3D
+	var part := find_child(part_name, true, false) as Node3D
 	if part == null:
 		return
 	_parts[part_name] = part
@@ -246,6 +325,7 @@ func _process(delta: float) -> void:
 	_carry_body(delta)
 	_stand_on_feet(delta)
 	_lay_over()
+	_work_fingers(delta)
 	_hang_cloth(delta)
 	_tick_core(delta)
 	_work_maws()
@@ -297,6 +377,33 @@ func _work_maws() -> void:
 			_maws[i].rotation.y = lerp_angle(_maws[i].rotation.y, deg_to_rad(wide) * (1.0 if i == 0 else -1.0) * _wing_out, 0.15)
 
 
+## Its fingers go with the pose: open, shut, or hooked (LordPoses.GRIPS). Between two moves they play one after the other.
+func _work_fingers(delta: float) -> void:
+	if _shown_stage != 2 or _thumb == null:
+		return
+	var stage := _stage_of_motion()
+	var rest := 0.34
+	var wanted := rest
+	var grips: Vector3 = LordPoses.GRIPS.get(_pose_now() if stage == 0 else _thrown, LordPoses.GRIP_PLAIN)
+	if _act != &"":
+		wanted = -0.3 if _act == &"burst" else 0.9
+	elif stage == 0:
+		var wind := _wind_now()
+		wanted = lerpf(lerpf(rest, grips.x, _coiled(wind / LordPoses.FIRST_TILL)), grips.y, smoothstep(LordPoses.FIRST_TILL, 0.92, wind))
+	else:
+		wanted = grips.z if stage == 1 else lerpf(rest, grips.z, _aftermath())
+	_grip = lerpf(_grip, wanted, 1.0 - exp(-delta * (30.0 if stage == 1 else 9.0)))
+	var plays := 0.17 if stage == 2 else 0.05
+	for i in FINGERS:
+		var shut := _grip + plays * sin(_clock * 2.7 - i * 0.8)
+		_fingers[i].rotation_degrees = Vector3(lerpf(FINGER_TURN.x, FINGER_TURN.y, shut), 0.0, FINGER_SPREAD[i] * (1.0 - shut))
+		_tips[i].rotation_degrees = Vector3(lerpf(TIP_TURN.x, TIP_TURN.y, maxf(shut, -0.2)), 0.0, 0.0)
+	_thumb.rotation_degrees = Vector3(lerpf(-10.0, 36.0, _grip), 0.0, lerpf(-18.0, 44.0, _grip))
+	if _claw_out < 1.0:
+		_claw_out = minf(_claw_out + delta / CLAW_TIME, 1.0)
+	_parts[HAND].scale = Vector3.ONE * lerpf(0.35, 1.0, smoothstep(0.0, 1.0, _claw_out))
+
+
 ## The left arm jerks by itself in the last stage.
 func _twitch(delta: float) -> void:
 	_next_twitch -= delta
@@ -309,7 +416,7 @@ func _twitch(delta: float) -> void:
 
 ## A step is heard as the foot takes the weight, and felt in all it wears.
 func _on_foot_down() -> void:
-	if _double != null or _boss == null or _boss.is_dead:
+	if _boss == null or _boss.is_dead:
 		return
 	stepped.emit()
 	_root_pace += Vector3(0.0, -0.9 if _shown_stage != 2 else -0.4, 0.0)
@@ -331,8 +438,6 @@ func _watch_blow(delta: float) -> void:
 
 
 func _is_blow() -> bool:
-	if _double != null:
-		return _double.thrown_share() > 0.0
 	if _boss == null:
 		return false
 	if _boss.pose_blow > 0.0:
@@ -341,12 +446,10 @@ func _is_blow() -> bool:
 
 
 func _pose_now() -> StringName:
-	return &"strike" if _double != null else (_boss.pose if _boss != null else &"")
+	return _boss.pose if _boss != null else &""
 
 
 func _wind_now() -> float:
-	if _double != null:
-		return _double.wind_share()
 	return _boss.pose_wind if _boss != null else 0.0
 
 
@@ -354,9 +457,14 @@ func _wind_now() -> float:
 func _stage_of_motion() -> int:
 	if _act != &"":
 		return 1 if _act == &"burst" else 0
-	if _was_blow:
+	if _was_blow or _is_rushing():
 		return 1
 	return 0 if _wind_now() > 0.0 else 2
+
+
+## On its way along the ground with a blow that carries it there.
+func _is_rushing() -> bool:
+	return _boss != null and _boss.move != null and _boss.is_sliding() and LordPoses.RUSHES.has(_thrown)
 
 
 ## How much of the end of the last blow is still in its body, 1 to 0.
@@ -413,6 +521,43 @@ func _act_on(delta: float) -> void:
 	# A move it has begun is told by its own pose.
 	if _act_left <= 0.0 or (_boss != null and _boss.move != null):
 		_act = &""
+
+
+## It moves again where it lies: up on its knees first, then bent under what grows in it (see LordPoses.ACTS).
+func stir(act: StringName, seconds: float) -> void:
+	plays_dead = false
+	_death_step = -1
+	_act = act
+	_act_left = seconds
+
+
+## Up again after a fall that was no death.
+func rise() -> void:
+	plays_dead = false
+	_death_step = -1
+	_act = &""
+
+
+## The plates of these sides glow, all others are dull.
+func crack_sides(sides: Array[int]) -> void:
+	_open_plates.clear()
+	for side in sides:
+		for plate: String in SIDE_PLATES[side]:
+			_open_plates.append(plate)
+
+
+## The plates of one side fly off for good.
+func shed_side(side: int) -> void:
+	var lost: Array[MeshInstance3D] = []
+	for plate in _plates:
+		var mesh := plate as MeshInstance3D
+		if mesh != null and mesh.visible and SIDE_PLATES[side].has(String(plate.name)):
+			lost.append(mesh)
+			_lost_plates.append(String(plate.name))
+	_throw_off(lost)
+	for mesh in lost:
+		mesh.hide()
+	jolt(1.2)
 
 
 ## Thrown back by a blow it took, in degrees a second.
@@ -473,11 +618,12 @@ func _carry_body(delta: float) -> void:
 		moved = _sprung(_lean, _lean_pace, lean, spring, delta)
 		_lean = moved[0]
 		_lean_pace = moved[1]
-	rotation = Vector3(deg_to_rad(_lean.x), _behind, deg_to_rad(_lean.z))
+	var yaw := _behind + _whirled()
+	rotation = Vector3(deg_to_rad(_lean.x), yaw, deg_to_rad(_lean.z))
 	var hips := Vector3.UP * HIPS
 	var down := lerpf(_sunk(), _walk_sunk(), smoothstep(0.0, 1.0, _on_feet))
 	position = Vector3(0.0, position.y - down, 0.0) + hips - Basis.from_euler(rotation) * hips \
-			+ (_root + _walk_shift() * _on_feet).rotated(Vector3.UP, _behind)
+			+ (_root + _walk_shift() * _on_feet).rotated(Vector3.UP, yaw)
 
 
 ## Metres its hips come down so that the leg it stands on, or its knee, is on the ground, for legs that take a pose.
@@ -506,7 +652,7 @@ func _feel_way(delta: float) -> void:
 	_went_from = place
 	_went_facing = facing
 	_behind *= exp(-MAKE_UP * delta)
-	if absf(turned) * delta > SNAP and _double == null:
+	if absf(turned) * delta > SNAP:
 		_behind = wrapf(_behind - turned * delta, -PI, PI)
 		turned = 0.0
 	if moved.length() > JUMP_SPEED:
@@ -562,7 +708,7 @@ func _homes(ground: Node3D) -> Array[Vector3]:
 ## Walks its feet, and lays its hips and legs: on their own feet, or as a pose has them.
 func _stand_on_feet(delta: float) -> void:
 	var ground := get_parent() as Node3D
-	var free := _stage_of_motion() == 2 and _death_step < 0 and _act == &"" and _double == null and ground != null
+	var free := _stage_of_motion() == 2 and _death_step < 0 and _act == &"" and ground != null
 	_on_feet = move_toward(_on_feet, 1.0, delta / FEET_TIME) if free and _on_ground() > 0.9 else 0.0
 	_turn_hips(delta)
 	var yaw := ground.global_rotation.y + _behind if ground != null else 0.0
@@ -658,8 +804,10 @@ func _lay_over() -> void:
 	_over.clear()
 	_over["Body"] = Vector3(2.4 * cos(2.0 * (c - 0.75)), 10.0 * cos(c - 0.4), -3.6 * sin(c - 0.3)) * much
 	_over["Head"] = Vector3(-2.6 * cos(2.0 * (c - 1.05)), -8.0 * cos(c - 0.55), 2.6 * sin(c - 0.6)) * much
-	_over["ArmL"] = Vector3(21.0 * cos(c - 0.5), 0.0, 3.5 * sin(2.0 * c - 1.2)) * much
-	_over["ForeL"] = Vector3(-9.0 + 11.0 * cos(c - 1.15), 0.0, 0.0) * much
+	# In the rite its left hand is held up before it and does not swing.
+	var swings := 0.2 if _shown_stage == 2 else 1.0
+	_over["ArmL"] = Vector3(21.0 * cos(c - 0.5), 0.0, 3.5 * sin(2.0 * c - 1.2)) * much * swings
+	_over["ForeL"] = Vector3(-9.0 + 11.0 * cos(c - 1.15), 0.0, 0.0) * much * swings
 	_over["ArmR"] = Vector3(-11.0 * cos(c - 0.6), 0.0, -3.0 * sin(2.0 * c - 1.2)) * much
 	_over["ForeR"] = Vector3(-4.0 - 6.0 * cos(c - 1.25), 0.0, 0.0) * much
 	_over["Weapon"] = Vector3(4.5 * cos(2.0 * (c - 1.3)) - 4.0 * cos(c - 1.5), 5.0 * sin(c - 1.4), 0.0) * much
@@ -729,7 +877,9 @@ func _at_ease() -> Dictionary:
 			# The hands never rest from the rite.
 			turns["ForeL"] += Vector3(sin(_clock * 2.1) * 9.0, sin(_clock * 1.3) * 8.0, 0.0)
 			turns["ArmL"] += Vector3(sin(_clock * 1.1) * 6.0, 0.0, cos(_clock * 1.4) * 5.0)
-			turns["ForeR"] += Vector3(sin(_clock * 1.7 + 1.0) * 6.0, 0.0, 0.0)
+			# His sword is never quite at rest either: it is drawn up behind him and let down again.
+			turns["Weapon"] += Vector3(16.0 + 16.0 * sin(_clock * 0.8), 12.0 * sin(_clock * 0.53), 0.0)
+			turns["HandL"] += Vector3(sin(_clock * 1.6 + 0.7) * 10.0, cos(_clock * 1.2) * 14.0, 0.0)
 		3:
 			var beat := sin(_clock * 2.0) * 5.0
 			turns["WingL"] += Vector3(0.0, beat * 0.8, beat)
@@ -754,19 +904,60 @@ func _wanted_turns() -> Dictionary:
 ## The pose of its move over its stance.
 func _blend_pose(turns: Dictionary) -> void:
 	var stage := _stage_of_motion()
-	var shape: Dictionary = LordPoses.POSES.get(_pose_now() if stage == 0 else _thrown, {})
+	var pose := _pose_now() if stage == 0 else _thrown
+	var shape: Dictionary = LordPoses.POSES.get(pose, {})
 	if shape.is_empty():
 		return
+	if has_hammer() and LordPoses.WITH_HAMMER.has(pose):
+		shape = shape.merged(LordPoses.WITH_HAMMER[pose], true)
 	var share := 1.0
 	if stage == 0:
 		share = _coiled(_wind_now())
 	elif stage == 2:
 		share = _aftermath()
-	for part: String in shape:
-		var goal: Vector3 = shape[part][0 if stage == 0 else 1]
-		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3).lerp(goal, share)
+	var first: Dictionary = LordPoses.FIRST.get(_pose_now(), {}) if stage == 0 else {}
+	if not first.is_empty():
+		_go_through(turns, first, shape)
+	else:
+		for part: String in shape:
+			var goal: Vector3 = shape[part][0 if stage == 0 else 1]
+			turns[part] = (turns.get(part, Vector3.ZERO) as Vector3).lerp(goal, share)
 	if stage == 0:
+		_work(turns)
 		_strain(turns)
+
+
+## A long wind-up in two parts: into one pose, and out of that into the one the blow is thrown from.
+func _go_through(turns: Dictionary, first: Dictionary, shape: Dictionary) -> void:
+	var wind := _wind_now()
+	var into := _coiled(wind / LordPoses.FIRST_TILL)
+	var out := smoothstep(LordPoses.FIRST_TILL, 0.92, wind)
+	for part: String in shape:
+		var rest: Vector3 = turns.get(part, Vector3.ZERO)
+		turns[part] = rest.lerp(first.get(part, rest) as Vector3, into).lerp(shape[part][0], out)
+
+
+## What it does over and over as it winds up, faster and faster: it hauls, it tears.
+func _work(turns: Dictionary) -> void:
+	var facts: Array = LordPoses.WORKS.get(_pose_now(), [])
+	if facts.is_empty():
+		return
+	var wind := _wind_now()
+	var round_at := TAU * (facts[0] as float) * wind * (0.6 + 0.4 * wind)
+	var much := smoothstep(0.0, 0.25, wind)
+	for part: String in facts[1]:
+		turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[1][part] as Vector3) * sin(round_at) * much
+	if facts.size() > 2:
+		for part: String in facts[2]:
+			turns[part] = (turns.get(part, Vector3.ZERO) as Vector3) + (facts[2][part] as Vector3) * cos(round_at) * much
+
+
+## Radians it has still to go of the turn all the way round that a sweep takes it through.
+func _whirled() -> float:
+	if _stage_of_motion() == 0 or not LordPoses.WHIRLS.has(_thrown):
+		return 0.0
+	var share := clampf(_since_blow / LordPoses.WHIRL_TIME, 0.0, 1.0)
+	return TAU * (1.0 - pow(1.0 - share, 2.0)) - TAU
 
 
 ## Its arms shake as the power is pressed into them.
@@ -793,6 +984,10 @@ func _shed(stage: int) -> void:
 		var mesh := plate as MeshInstance3D
 		if mesh != null and mesh.visible and not _wears(plate, stage):
 			lost.append(mesh)
+	_throw_off(lost)
+
+
+func _throw_off(lost: Array[MeshInstance3D]) -> void:
 	if lost.is_empty():
 		return
 	var shed := LordShed.new()
@@ -802,7 +997,9 @@ func _shed(stage: int) -> void:
 
 
 func _wears(plate: Node, stage: int) -> bool:
-	return stage < 2 if plate.name.begins_with("PlateWhole") else stage < 3
+	if _lost_plates.has(String(plate.name)):
+		return false
+	return stage < 2 or (stage < 3 and CLOTHES.has(String(plate.name)))
 
 
 func _dress(stage: int) -> void:
@@ -810,6 +1007,11 @@ func _dress(stage: int) -> void:
 	var grows := _shown_stage > 0 and stage >= 3 and _shown_stage < 3
 	if stage > _shown_stage and _shown_stage > 0:
 		throw_open()
+	if _fist != null:
+		if stage == 2 and _shown_stage == 1:
+			_claw_out = 0.0
+		_fist.visible = stage != 2
+		_parts[HAND].visible = stage == 2
 	_shown_stage = stage
 	if _core != null:
 		_core.visible = stage >= 3
@@ -855,15 +1057,22 @@ func _fold_wings(turns: Dictionary) -> void:
 
 ## Light crawls over the plates in cracks while the armour gives way, brighter and brighter.
 func _show_cracks(delta: float) -> void:
-	var wanted := 1.0 if _act == &"strain" else 0.0
-	if wanted <= 0.0 and _crack_power <= 0.0:
-		return
+	var strains := _act == &"strain"
 	if _cracks.is_empty():
+		if not strains and _open_plates.is_empty():
+			return
 		_build_cracks()
-	_crack_power = move_toward(_crack_power, wanted, delta * (0.5 if wanted > 0.0 else 4.0))
-	for shell in _cracks:
-		shell.visible = _crack_power > 0.0
-		ShaderParams.set_param(shell, &"power", _crack_power * (1.0 + 0.35 * sin(_clock * 9.0)))
+	for i in _cracks.size():
+		var shell := _cracks[i]
+		var is_open := _open_plates.has(String(shell.get_parent().name))
+		var wanted := 1.0 if strains else (OPEN_GLOW if is_open else 0.0)
+		if wanted <= 0.0 and _crack_powers[i] <= 0.0:
+			continue
+		# A side that opens is seen at once, the whole armour gives way little by little.
+		var pace := 4.0 if is_open or wanted <= 0.0 else 0.5
+		_crack_powers[i] = move_toward(_crack_powers[i], wanted, delta * pace)
+		shell.visible = _crack_powers[i] > 0.0
+		ShaderParams.set_param(shell, &"power", _crack_powers[i] * (1.0 + 0.35 * sin(_clock * 9.0)))
 		ShaderParams.set_param(shell, &"clock", _clock)
 
 
@@ -879,7 +1088,9 @@ func _build_cracks() -> void:
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shell.add_to_group(DarkVeil.SHOWN_GROUP)
 		shell.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+		shell.hide()
 		mesh.add_child(shell)
 		_boss.look_of_fx().paint(shell)
 		_cracks.append(shell)
+		_crack_powers.append(0.0)
 #endregion

@@ -8,6 +8,7 @@ extends DemonBossTest
 
 func run() -> void:
 	test_waves()
+	test_who_shakes()
 	await test_plain_move()
 	await test_in_turn()
 	await test_surge_and_props()
@@ -44,6 +45,14 @@ func test_waves() -> void:
 	assert_true(waves.get_boss_id(GameConfig.victory_wave) != &"demon_lord", "the victory wave itself has one of the six")
 	var named: bool = DarkPointGame.boss_list().all(func(data: BossData) -> bool: return tr(StringName(data.display_name_key)) != data.display_name_key)
 	assert_true(DarkPointGame.boss_list().size() == 7 and named, "every boss has a name")
+
+
+## One or two moves of a boss move the camera; the rest of its fight only holds the game still.
+func test_who_shakes() -> void:
+	for data: DemonBossData in DarkPointGame.boss_list():
+		var moves := data.moves.filter(func(m: DemonBossMove) -> bool: return data.feel.moves_camera(m.cue if m.cue != &"" else m.id))
+		var known := data.feel.shaking.all(func(cue: StringName) -> bool: return data.feel.find_cue(cue) != null)
+		assert_true(not data.feel.shaking.is_empty() and moves.size() in [1, 2] and known, "%s: %d of its moves shake the camera" % [data.id, moves.size()])
 
 
 func _plain(id: StringName, ground: DemonBossMove.Ground) -> DemonBossMove:

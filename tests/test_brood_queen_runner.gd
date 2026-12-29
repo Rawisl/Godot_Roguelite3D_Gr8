@@ -14,7 +14,12 @@ var marks := 0
 var cleared := 0
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/brood_queen_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: marks += int(DemonArea.is_mark(kind)))
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, _o: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _t: float) -> void:
 		marks += int(DemonArea.is_mark(kind)))

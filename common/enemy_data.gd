@@ -37,6 +37,8 @@ extends Resource
 ## Factor on this unit's hits on the Fortress and the towers, after the wave's structure curve
 ## (StructureDamage). 1 keeps the curve; below 1 for units that walk past the commander to the walls.
 @export var structure_damage_mult: float = 1.0
+## The same for the Fortress alone, on top of structure_damage_mult.
+@export var fortress_damage_mult: float = 1.0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"

@@ -4,6 +4,7 @@
 [ext_resource type="Material" path="res://art/materials/demon_hide.tres" id="2"]
 [ext_resource type="Material" path="res://art/materials/demon_blood.tres" id="3"]
 [ext_resource type="Material" path="res://art/materials/demon_stalker_trail.tres" id="4"]
+[ext_resource type="Material" path="res://art/materials/demon_stalker_trail_core.tres" id="5"]
 
 [sub_resource type="CylinderMesh" id="Spike"]
 material = ExtResource("2")
@@ -22,9 +23,17 @@ rings = 3
 [sub_resource type="CylinderMesh" id="Trail"]
 material = ExtResource("4")
 top_radius = 0.0
-bottom_radius = 0.11
-height = 2.0
+bottom_radius = 0.15
+height = 4.2
 radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="TrailCore"]
+material = ExtResource("5")
+top_radius = 0.0
+bottom_radius = 0.05
+height = 2.8
+radial_segments = 5
 rings = 1
 
 [node name="Projectile" instance=ExtResource("1")]
@@ -40,6 +49,11 @@ cast_shadow = 0
 mesh = SubResource("Glow")
 
 [node name="Trail" type="MeshInstance3D" parent="Model" index="2"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 2.6)
 cast_shadow = 0
 mesh = SubResource("Trail")
+
+[node name="TrailCore" type="MeshInstance3D" parent="Model" index="3"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 1.9)
+cast_shadow = 0
+mesh = SubResource("TrailCore")

@@ -5,6 +5,8 @@ shader_type spatial;
 // violet light along the edges of the body, so a dark demon stands off ground as dark as itself.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://art/shaders/boss_hide.gdshaderinc"
+
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 // Tints or darkens the whole race.
 uniform vec4 albedo_color : source_color = vec4(1.0);
@@ -70,14 +72,18 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo_color.rgb * COLOR.rgb * texture(albedo_texture, UV).rgb;
+	// The light along the edge keeps to the shape of the body: on every crease it would only glitter.
+	vec3 smooth_normal = NORMAL;
+	HideDetail hide = hide_at(UV, COLOR.rgb);
+	NORMAL = hide_normal(NORMAL, dFdx(VERTEX), dFdy(VERTEX), vec2(dFdx(hide.height), dFdy(hide.height)));
+	ALBEDO = albedo_color.rgb * hide.paint * texture(albedo_texture, UV).rgb;
 	METALLIC = 0.0;
-	SPECULAR = 0.0;
-	ROUGHNESS = 1.0;
-	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	SPECULAR = hide.shine;
+	ROUGHNESS = hide.rough;
+	float edge = 1.0 - clamp(dot(smooth_normal, VIEW), 0.0, 1.0);
+	float up = (INV_VIEW_MATRIX * vec4(smooth_normal, 0.0)).y;
 	float rim = smoothstep(1.0 - rim_width, 1.0, edge) * mix(rim_below, 1.0, smoothstep(-0.4, 0.5, up));
-	EMISSION = rim_color.rgb * rim * rim_strength * (1.0 - charred);
+	EMISSION = rim_color.rgb * rim * rim_strength * mix(0.55, 1.15, hide.stain) * (1.0 - charred);
 	if (charred > 0.0 || gone > 0.0) {
 		vec2 plate = plate_at(own * plates);
 		float place = clamp((own.z - ends.x) / (ends.y - ends.x), 0.0, 1.0);

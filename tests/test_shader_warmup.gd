@@ -1022,6 +1022,20 @@ func test_bosses_drawn_ahead() -> void:
 	await late.on_map_opened()
 	_check(drawn.size() == count, "bosses_ahead: a second run draws nothing again")
 	late.queue_free()
+	var whole := PoolLateWarmup.new()
+	whole.all_at_once = true
+	whole.list = list
+	whole.view_parent = self
+	whole.waves_cleared_override = 0
+	add_child(whole)
+	drawn.clear()
+	whole.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	await whole.on_map_opened()
+	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.has("res://art/materials/knight_glow.tres")
+			and drawn.count("res://art/materials/necro_star.tres") == 1, "bosses_ahead: off the web the map opens with every boss, each file once")
+	count = drawn.size()
+	_check(not await _intro_was_held(&"third", 15) and drawn.size() == count, "bosses_ahead: and no intro is held for one")
+	whole.queue_free()
 
 
 ## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
@@ -1084,8 +1098,14 @@ func _end_intro() -> void:
 
 ## A late warm-up of a run whose bosses come in a set order.
 class PoolLateWarmup extends LateWarmup:
+	## As off the web.
+	var all_at_once := false
+
 	func _boss_after(wave: int) -> StringName:
 		return {0: &"first", 5: &"second"}.get(wave, &"")
+
+	func _opens_with_every_boss() -> bool:
+		return all_at_once
 
 
 ## A late warm-up whose parts never finish drawing.

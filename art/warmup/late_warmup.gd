@@ -9,14 +9,16 @@ extends Node
 ## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and the files of
 ## a boss one boss ahead: the first boss behind that card, each next one while the intro before it holds still. Where the
 ## engine can compile for a hidden view while the game goes on (the patched Web template), the next boss is drawn during
-## the waves instead and no wait grows for it.
+## the waves instead and no wait grows for it. Off the web all its bosses are drawn behind that card, so no intro is held:
+## the shaders are kept on disk there, and only the first launch waits long for them.
 
 ## A part was drawn; for tests.
 signal part_drawn(part: ShaderWarmupList)
 ## A hidden view was added; for tests.
 signal view_opened
 
-const BOSS_SPLASH := preload("res://ui/screens/bulwark_intro/intro.gd")
+## Real seconds into a boss intro that the boss has landed (LAND in boss_entrance.gd): the picture holds still there.
+const LANDED_AT := 0.8
 
 ## Where the hidden camera looks from, out of sight of the run's camera.
 const HIDDEN_AT := Vector3(0, -3000, 0)
@@ -52,16 +54,16 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 	# Any other map drew all it shows as it opened.
 	if _run_warmup() == null:
 		return
-	# After the splash has slid in and flashed: the art then holds still, and the intro's own tween
-	# only waits through this frame, so a long one lengthens the hold instead of making a jump.
-	var duration := maxf(GameConfig.boss_intro_duration, 0.01)
-	await get_tree().create_timer(BOSS_SPLASH.hold_starts(duration) + 0.05, true, false, true).timeout
+	# A long frame then lengthens the hold instead of making a jump. Without a scene the intro is cut short, so the
+	# hold comes first.
+	if GameState.get_setting(&"reduced_motion", false) != true:
+		await get_tree().create_timer(LANDED_AT, true, false, true).timeout
 	if _waves_cleared() < 0:
 		return
 	# An intro already over leaves the fight in view: its boss waits for the next intro.
 	if not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
 		return
-	# The intro clock and its splash hold while the parts draw, so the fight never resumes over them.
+	# The intro clock and its scene hold while the parts draw, so the fight never resumes over them.
 	TimeManager.request_pause(TimeManager.REASON_WARMUP)
 	await _draw_bosses_at_intro(boss_id, wave_index)
 	TimeManager.release_pause(TimeManager.REASON_WARMUP)
@@ -86,6 +88,10 @@ func on_map_opened() -> void:
 		return
 	_sort_files(run)
 	await _draw_new(_opening)
+	if _opens_with_every_boss():
+		for id in _boss_lists:
+			await _draw_boss(id)
+		return
 	var first := _boss_after(maxi(_waves_cleared(), 0))
 	if _compiles_ahead():
 		_draw_ahead(first)
@@ -185,6 +191,10 @@ func _boss_after(wave: int) -> StringName:
 ## Whether shaders of a hidden view can compile while the game is in use.
 func _compiles_ahead() -> bool:
 	return WarmupView.compiles_hidden_views()
+
+
+func _opens_with_every_boss() -> bool:
+	return not OS.has_feature("web")
 
 
 ## Draws one part in the hidden view; false when the run scene went away first or the part drew nothing for part_timeout.

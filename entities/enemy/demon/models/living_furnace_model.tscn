@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://b1785dit3jnsc"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_lauqv"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_lauqv"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/living_furnace.glb" id="2_a841d"]
 
 [node name="LivingFurnaceModel" type="Node3D" unique_id=1358291756]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
 script = ExtResource("1_lauqv")
-stride = 4.6
-sway_deg = 6.0
-arm_swing_deg = 18.0
-leg_swing_deg = 22.0
+walk_length = 1.25
+attack_strike = 0.75
+blow_strike = 1.0
 
 [node name="Parts" parent="." unique_id=2142724516 instance=ExtResource("2_a841d")]

@@ -9,6 +9,8 @@ const PROBE_LAYER := 1 << 9
 const HEIGHT := 40.0
 
 var radius := 0.0
+## Its light burns the dark shells off (a soul lamp).
+var burns_shells := false
 ## Veils inside now, by the instance id of their unit.
 var _held: Dictionary[int, DarkVeil] = {}
 
@@ -41,6 +43,24 @@ func _exit_tree() -> void:
 ## True while the unit stands in this light.
 func holds(unit: Node) -> bool:
 	return _held.has(unit.get_instance_id())
+
+
+## The living enemies that stand in this light.
+func enemies() -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for veil: DarkVeil in _held.values():
+		var enemy := veil.unit as Enemy if is_instance_valid(veil) and is_instance_valid(veil.unit) else null
+		if enemy != null and not enemy.is_dead:
+			found.append(enemy)
+	return found
+
+
+## Its light burns shells from here on, also of those already in it.
+func start_burning() -> void:
+	burns_shells = true
+	for veil: DarkVeil in _held.values():
+		if is_instance_valid(veil):
+			veil.add_light(self)
 
 
 ## Makes the light wider or narrower: units it no longer reaches are let go.

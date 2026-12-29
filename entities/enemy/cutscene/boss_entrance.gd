@@ -7,13 +7,12 @@ extends Node
 ## the shot it is taken in (DemonScene), and the Inferno's bring theirs with them (StagedBoss.entrance).
 ## The game's own boss intro pause (TimeManager.begin_boss_intro) holds the battle and ends it;
 ## GameConfig.boss_intro_duration has to be TOTAL. With the reduced_motion setting the view cuts there and back
-## (ViewCut) in place of gliding; screen_shake and reduce_flash tone it down.
+## (ViewCut) in place of gliding; screen_shake and reduce_flash tone it down. A boss that is not staged is fought at once.
 
 signal finished
 
 const Clips := preload("res://entities/enemy/cutscene/break_clips.gd")
 const BreakFx := preload("res://levels/cave/enemies/break_fx.gd")
-const BossIntro := preload("res://ui/screens/boss_intro.gd")
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const TITLE_INK := preload("res://entities/enemy/cutscene/title_ink.gdshader")
 const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
@@ -25,7 +24,7 @@ const WAYS := {
 	&"rise": preload("res://entities/enemy/cutscene/entrance_rise.gd"),
 	&"summon": preload("res://entities/enemy/cutscene/entrance_summon.gd"),
 }
-## How each boss comes; one that is not here keeps the plain intro (ui/screens/boss_intro.gd).
+## How each boss comes; one that is neither here nor in DemonScene and brings no scene of its own is not staged.
 const COMES := {
 	&"bulwark": &"leap", &"skeletal_centipede": &"rise", &"necromancer": &"summon",
 	&"ice_golem": &"golem", &"cave_crystal": &"crystal", &"cave_abyss": &"abyss",
@@ -53,6 +52,10 @@ const SHOTS := {
 	&"priest": {"from": -34.0, "to": -18.0, "drift": 8.0, "pitch": [24.0, 4.0, -5.0], "shown": [10.0, 9.6, 7.4],
 			"focus": [1.2, 2.8, 2.2], "kicks": [], "again": [0.5]},
 }
+## The lettering of each boss's name: the campaign's by look (BossLooks), the others' by id.
+const LOOK_TITLE := "res://ui/screens/bulwark_intro/looks/%s_title.png"
+const CAVE_TITLE := "res://ui/screens/bulwark_intro/cave/%s_title.png"
+const DEMON_TITLE := "res://ui/screens/bulwark_intro/demon/%s_title.png"
 ## The way of a boss that has a scene of its own.
 const SCENE := &"scene"
 ## Where a look's colour and sounds come from when it has no armour break of its own.
@@ -177,7 +180,8 @@ func _exit_tree() -> void:
 ## The wave starts the intro and puts the boss on the map in the same frame.
 func _on_enemy_spawned(enemy: Node) -> void:
 	if enemy is BossEnemy and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO):
-		play(enemy as BossEnemy)
+		if not play(enemy as BossEnemy):
+			TimeManager.cut_boss_intro()
 
 
 ## Stages the entrance of a boss that has just been put where it is to stand. False when it is not.
@@ -516,11 +520,18 @@ func _make_effect() -> void:
 	_holder.add_child(_fx)
 
 
+## Path of a boss's lettering, empty for one that has none.
+static func title_art(boss_id: StringName, wave := 0) -> String:
+	if DemonScene.has(boss_id):
+		return DEMON_TITLE % boss_id
+	var look := BossLooks.of(boss_id, wave)
+	if look != &"":
+		return LOOK_TITLE % look
+	return CAVE_TITLE % boss_id if BossData.find(boss_id) is CaveBossData else ""
+
+
 func _make_title() -> void:
-	if _own != null:
-		_title.texture = load(_own.TITLE)
-		return
-	var art := BossIntro.title_art(_boss.data.id, _boss.spawn_wave)
+	var art: String = _own.TITLE if _own != null else title_art(_boss.data.id, _boss.spawn_wave)
 	_title.texture = load(art) if art != "" else null
 
 
