@@ -6,11 +6,13 @@ extends Node3D
 ##   still to come too, once per wave. The count a boss wave starts with is that boss's strength
 ##   (boss_notches); it goes back to 0 when the wave is cleared. Those of the victory wave wait for the hidden boss
 ##   behind it and go with that one
-## - black spots: where a demon was killed, for the kinds that feed on them
+## - black spots: the little soul flame left where a demon was killed, for the kinds that feed on them
 ## - the Living Altar that rises on a lane of the wave every few waves, and the bargain it offers
 ## Levels without the node have none of it.
 
 const GROUP := &"demon_rules"
+## Width and height of the flame of a spot.
+const SPOT_SIZE := Vector2(1.1, 1.32)
 const SPOT_SCENE := preload("res://systems/demon/black_spot.tscn")
 const PORTAL_SCENE := preload("res://systems/demon/demon_portal.tscn")
 const BARGAIN_SOURCE := &"living_altar"
@@ -26,6 +28,8 @@ var _notches := 0
 var _surged: Dictionary[int, bool] = {}
 var _spots: Array[Node3D] = []
 var _spot_left: Dictionary[Node3D, float] = {}
+## The flames of all the spots, drawn as one.
+var _spot_flames: MultiMeshInstance3D
 var _altar: Enemy
 var _altar_wave := 0
 var _bargain_left := 0.0
@@ -199,6 +203,23 @@ func drop_spot(at: Vector3) -> void:
 	spot.global_position = Vector3(at.x, 0.04, at.z)
 	_spots.append(spot)
 	_spot_left[spot] = data.spot_seconds
+	_draw_spots()
+
+
+func _draw_spots() -> void:
+	if _spot_flames == null:
+		_spot_flames = MultiMeshInstance3D.new()
+		_spot_flames.name = "SpotFlames"
+		_spot_flames.multimesh = SoulBurn.flames(maxi(1, data.max_spots), SPOT_SIZE)
+		_spot_flames.material_override = SoulBurn.FLAME
+		_spot_flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_spot_flames.top_level = true
+		_spot_flames.extra_cull_margin = 2.0
+		add_child(_spot_flames)
+	var many := _spot_flames.multimesh
+	for i in mini(_spots.size(), many.instance_count):
+		many.set_instance_transform(i, Transform3D(Basis.IDENTITY, _spots[i].global_position))
+	many.visible_instance_count = mini(_spots.size(), many.instance_count)
 
 
 ## Removes a spot; false when someone else already had it.
@@ -209,6 +230,7 @@ func take_spot(spot: Node3D) -> bool:
 	_spots.remove_at(index)
 	_spot_left.erase(spot)
 	spot.queue_free()
+	_draw_spots()
 	return true
 
 

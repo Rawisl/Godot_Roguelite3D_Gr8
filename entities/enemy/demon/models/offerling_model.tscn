@@ -1,13 +1,12 @@
 [gd_scene format=3 uid="uid://cxkkjkssb85up"]
 
-[ext_resource type="Script" path="res://entities/enemy/demon/demon_model.gd" id="1_lfb2g"]
+[ext_resource type="Script" path="res://entities/enemy/demon/demon_rig_model.gd" id="1_lfb2g"]
 [ext_resource type="PackedScene" path="res://contents/assets/characters/demons/offerling.glb" id="2_0a66u"]
 
 [node name="OfferlingModel" type="Node3D" unique_id=874851846]
 script = ExtResource("1_lfb2g")
-stride = 5.2
-bob = 0.06
-leg_swing_deg = 34.0
+walk_length = 1.05
+attack_strike = 0.4
 
 [node name="Parts" parent="." unique_id=1477668032 instance=ExtResource("2_0a66u")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)

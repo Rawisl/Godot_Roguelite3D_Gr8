@@ -2288,7 +2288,7 @@ func _start_attack(hit_index: int) -> void:
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
 
-	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed())
+	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed()) / (1.0 - status.strength(StatusComponent.ATTACK_SLOW))
 	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
 		# The second hit follows the first a little sooner.
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
@@ -3156,6 +3156,20 @@ func apply_slow_status() -> bool:
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
 	return status.apply(StatusComponent.SLOW, pct, max_dur, max_dur)
+
+
+## Slower feet and slower swings for as long as a source renews it. A stronger slow already on it stays as it is; a
+## weaker one gives way, so that its time left does not draw this one out.
+func weigh_down(slow: float, attack_slow: float, seconds: float) -> void:
+	if is_untouchable() or is_dead or (health != null and health.hp <= 0) or resists_debuff():
+		return
+	var held := status.strength(StatusComponent.SLOW)
+	if held <= slow:
+		var longest := maxf(seconds, status.time_left(StatusComponent.SLOW)) if is_equal_approx(held, slow) else seconds
+		# Announced at every renewal, so its icon on the HUD stays lit.
+		status.apply(StatusComponent.SLOW, slow, seconds, longest)
+	if status.strength(StatusComponent.ATTACK_SLOW) <= attack_slow:
+		status.hold(StatusComponent.ATTACK_SLOW, attack_slow, seconds)
 
 
 func get_move_speed() -> float:

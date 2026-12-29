@@ -2284,7 +2284,8 @@ func _land_stab() -> void:
 	flair.sting_burst(_sting_point, true)
 	_sfx.slash(heavy)
 	_sfx.splash()
-	EventBus.screen_shake_requested.emit(0.35 if heavy else 0.2, &"stomp")
+	if heavy:
+		EventBus.screen_shake_requested.emit(0.35, &"stomp")
 	_drop_pool(_sting_point + Vector3.UP * 0.012, _small_pool(cdata.sting_pool_radius, cdata.sting_pool_lifetime))
 	if heavy:
 		_open_sting()
@@ -2337,7 +2338,6 @@ func _tick_sting_out(into: float) -> void:
 		_sweep_way = 1.0 if _yaw_to(current_target) < 0.0 else -1.0
 		_sfx.slash(true)
 		flair.sweep(cdata.sting_sweep_radius)
-		EventBus.screen_shake_requested.emit(0.35, &"stomp")
 	var before := rotation.y
 	var to := _sweep_from + _sweep_way * TAU * spun / cdata.sting_sweep_time
 	var steps := maxi(1, ceili(absf(to - before) / deg_to_rad(9.0)))

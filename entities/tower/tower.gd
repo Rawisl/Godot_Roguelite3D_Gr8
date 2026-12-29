@@ -48,14 +48,13 @@ var laser_level: int = 0
 var giant_mult: float = 0.0
 
 var _lv: TowerLevelData
-## The tower's own light on a dark map, null on any other: it only shoots what stands in it.
+## The tower's own light on a dark map, null on any other.
 var _light: LightZone = null
 var _shots_can_be_blocked := false
 ## The rock under the tower: it looks out over that one. Filled by the first shot it checks.
 var _footing: Array[RID] = []
 var _footing_known := false
-## How far the next shot goes, in metres: the range of the level, longer for a giant arrow, never past
-## the tower's light on a dark map.
+## How far the next shot goes, in metres: the range of the level, longer for a giant arrow.
 var _range := 0.0
 var _scan_t: float = 0.0
 var _cooldown: float = 0.0
@@ -188,9 +187,9 @@ func _put_light_out() -> void:
 	if is_instance_valid(_light):
 		_light.put_out()
 
-## Metres the tower reaches at its level, after the limit of a dark map.
+## Metres the tower reaches at its level.
 func get_attack_range() -> float:
-	return DarknessRule.cap_range(get_tree(), _lv.attack_range) if _lv != null else 0.0
+	return DarknessRule.tower_range(get_tree(), data, level) if _lv != null else 0.0
 
 func apply_level(new_level: int) -> void:
 	level = new_level
@@ -400,7 +399,7 @@ func _refresh_giant() -> void:
 		_refresh_range()
 
 func _refresh_range() -> void:
-	_range = DarknessRule.cap_range(get_tree(), _lv.attack_range * _reach_mult)
+	_range = get_attack_range() * _reach_mult
 	(range_shape.shape as CylinderShape3D).radius = _range
 
 ## Seconds between two shots.
@@ -528,9 +527,6 @@ func _reach_distance_sq(obj) -> float:
 		# Inside the minimum range: too close to hit.
 		if d2 < data.min_range * data.min_range:
 			return -1.0
-	# On a dark map no shot, the laser included, leaves the tower's own light.
-	if is_instance_valid(_light) and not _light.holds(e):
-		return -1.0
 	if e.has_method(&"get_untyped_resist") and e.get_untyped_resist() <= 0.0:
 		return IMMUNE
 	return d2
@@ -747,8 +743,6 @@ func _pick_crowded(radius: float, aimed: bool, no_smoke := false) -> Enemy:
 			continue
 		var d2 := _flat_distance_sq(e)
 		if d2 > _range * _range or d2 < data.min_range * data.min_range:
-			continue
-		if is_instance_valid(_light) and not _light.holds(e):
 			continue
 		if no_smoke and SmokeShot.covers(get_tree(), e.global_position):
 			continue

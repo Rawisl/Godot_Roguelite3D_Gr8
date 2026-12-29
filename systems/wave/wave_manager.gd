@@ -584,8 +584,11 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 func _cluster_zones(wave_num: int) -> Array[Area3D]:
 	var names := _block_lanes(wave_num)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "lone_lane", wave_num])
-	if names.size() > 1 and rng.randf() < _mode().single_lane_chance:
+	var mode := _mode()
+	# One lane for the whole block, so waves that run into each other share it.
+	var is_early := wave_num <= mode.single_lane_last_wave
+	rng.seed = hash([run_seed, "lone_lane", _block_of(wave_num) if is_early else wave_num])
+	if names.size() > 1 and (is_early or rng.randf() < mode.single_lane_chance):
 		names = PackedStringArray([names[rng.randi_range(0, names.size() - 1)]])
 	var zones: Array[Area3D] = []
 	for lane in names:
@@ -604,9 +607,13 @@ func _block_lanes(wave_num: int) -> PackedStringArray:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "cluster"])
 	var drawn := rng.randi_range(0, count - 1)
-	for i in maxi(0, wave_num - 1) / maxi(1, mode.lane_block_waves):
+	for i in _block_of(wave_num):
 		drawn = (drawn + rng.randi_range(mini(1, count - 1), count - 1)) % count
 	return mode.lane_clusters[drawn]
+
+
+func _block_of(wave_num: int) -> int:
+	return maxi(0, wave_num - 1) / maxi(1, _mode().lane_block_waves)
 
 
 ## The zone the boss of a wave comes out of: the middle one of the wave's cluster, or either of two;

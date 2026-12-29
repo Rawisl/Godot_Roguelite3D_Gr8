@@ -1278,6 +1278,95 @@ Bot chiến dịch, cùng 6 seed trước và sau, đều đã có máu boss x1.
 
 Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba hồ linh gây tối đa khoảng 300% sát thương kiếm mỗi giây (trước là 44%).
 
+## 2026-12-27: máu boss Điểm hắc ám bằng 1.4 lần boss map 1
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss theo wave | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 0.44-1.48 | 0.76-7.33 |
+| Máu Demon Lord ở WAVE ???, mỗi thanh | như trên, hệ số cuối | 5890 | 12368 |
+
+- Mốc là Bulwark (1600 máu gốc) cùng wave, nhân 1.4. Boss 1300 máu gốc đúng 1.4 lần; boss 1200 và 1400 thấp và cao hơn 8%. Demon Lord lấy mốc Necromancer, cả hai đều hồi đầy một lần.
+- Đây là bản chép: khi `GameConfig.boss_hp_scale` đổi thì phải tính lại, hệ số = `GameConfig.boss_hp_scale` x 1.4 x 1600 / 1300, chia thêm 0.9 ở wave 1-8 và nhân 1.2 ở wave 3-8, 1.21 từ wave 9 (xem các mục dưới).
+- Trước khi đổi, bot (6 run, thành và chỉ huy được giữ sống) hạ boss trong 24-29 giây ở mọi wave.
+
+## 2026-12-27: quái Điểm hắc ám nhẹ tay hơn
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Damage lên thành của Thiên thạch quỷ, Kẻ hút năng lượng, Lò lửa sống, Quỷ bẻ vũ khí | `data/enemies/*.tres`, `fortress_damage_mult` (mới) | 1 | 0.6 |
+| Damage lên chỉ huy của Thiên thạch quỷ | `base_damage` | 14 | 10 (x0.7) |
+| Damage lên chỉ huy của Quỷ bẻ vũ khí | `base_damage` | 11 | 10 (x0.9) |
+| Damage lên trụ và thành của Quỷ bắn tỉa đỉnh cột | `structure_damage_mult` | 1 | 0.7 |
+| Máu mọi quân wave 1-8 | `tools/dark_point/gen_waves.py`, `EARLY_HP` (mới) | 1 | 0.9 |
+| Máu gốc Lò lửa sống | `base_hp` | 260 | 195 (x0.75) |
+| Máu gốc Quỷ xác khổng lồ | `base_hp` | 340 | 306 (x0.9) |
+
+- Thiên thạch quỷ và Quỷ bẻ vũ khí có `structure_damage_mult` 1.4 và 1.1 để damage lên trụ giữ như cũ sau khi hạ `base_damage`.
+- Máu boss không đổi: `boss_hp_scale` wave 1-8 chia 0.9 để bù.
+- Lý do: bot (24 run, HP boss cũ và mới) mất thành chủ yếu vì quân thường; Thiên thạch quỷ chiếm 29-38% damage vào thành.
+
+## 2026-12-27: hồn đăng mạnh hơn, trụ sống lại bằng linh hồn, trụ bắn vào bóng tối (Điểm hắc ám)
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Giây cháy mỗi linh hồn / đèn đầy | `common/darkness_data.gd`, `spot_burn`, `lamp_most` | 4 / 32 (8 linh hồn) | 3.75 / 60 (16 linh hồn, cháy cả cặp đèn) |
+| Tầm sáng khi đầy, mỗi đèn | như trên, `lamp_light` | 24 m | 20 m |
+| Linh hồn mang tối đa | như trên, `carry_most` | 15 | 16 |
+| Số đèn | `levels/dark_point/build_dark_point.gd` | 3 đèn ở khoảng trống giữa hai đường | 4 cặp, mỗi đường một cặp ở giữa đường, hai bên |
+| Lửa tối thiểu để bùng, lửa Kẻ hút năng lượng uống | như trên, `burst_least`, `leech_drink` | 12 / 6 | 22.5 / 11.25 (vẫn cùng phần của đèn đầy) |
+| Ánh đèn đang cháy làm chậm quái, trừ boss | như trên, `lamp_slow` (mới) | không có | 15% |
+| Bùng sáng, choáng | như trên, `burst_stun` | 2 giây | 4 giây (vượt trần 3 giây của choáng thường) |
+| Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_burn_share` (mới, thay `burst_share` và `burst_burn_part`) | 21% ngay + 14% cháy | 30% cháy trong 3 giây |
+| Bùng sáng phá khiên | `systems/darkness/soul_lamp.gd` | không | có, trừ boss |
+| Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 32 linh hồn |
+| Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | Cung 14 / 16 / 20 m, Pháo 12 / 14 / 16 m theo cấp (`common/darkness_data.gd`, `tower_ranges`), bắn cả vào bóng tối; các map khác không đổi |
+| Số đường wave 1-6 | `data/config/game_modes/dark_point.tres`, `single_lane_last_wave` (mới) | 1-2 | 1 |
+
+- Một cặp đèn dùng chung lửa: nạp một đèn thì cả hai cháy, tốn như một; bùng sáng cả hai cùng lúc, mỗi quái chỉ dính một lần.
+- Damage của bùng sáng giảm theo lửa còn lại trong đèn, như trước. Boss vẫn mất 3%.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: máu boss Điểm hắc ám wave 3-8 thêm x1.2, từ wave 9 thêm x1.21
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 3-8 | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 1.4 lần boss map 1 | 1.68 lần (x1.2) |
+| Máu boss từ wave 9, cả WAVE ??? | như trên | 1.4 lần boss map 1 | 1.69 lần (x1.21) |
+
+- Lý do: chơi thử thấy boss nửa đầu map còn hơi yếu. Từ wave 9 tăng hai lần x1.1, nên boss wave 9 trâu hơn boss wave 8 khoảng 10%.
+- Chưa đo bằng bot.
+
+## 2026-12-27: Chúa quỷ gọi quái, boss chỉ còn 1-2 chiêu rung camera
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Chúa quỷ gọi quái | `DemonLordData`, `call_every`, `call_count`, `call_most` (mới) | không có | 3 quái mỗi 30 giây, tối đa 9 con còn sống |
+| Chiêu rung camera của mỗi boss | `data/bosses/demon/*_feel.tres`, `shaking` (mới); mã của boss map 1 và 2 | gần như mọi chiêu | 1-2 chiêu, cùng lúc đổi giai đoạn, nổi điên và chết |
+
+- Quái Chúa quỷ gọi không cho vàng hay XP, và phải dọn hết mới thắng.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: máu boss Điểm hắc ám từ wave 9 tăng đều
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 9-18 (boss 1300 máu gốc) | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 3937 -> 26740, wave 13 và 15 thấp hơn wave trước | 4300 / 5300 / 6500 / 8000 / 9050 / 10250 / 11600 / 13100 / 14800 / 16700 |
+| Máu Demon Lord ở WAVE ???, mỗi thanh | như trên, hệ số cuối | 14965 | 12000 |
+
+- Mốc: wave 12 là 8000, không boss nào quá 18000 ở wave 18 (boss 1400 máu gốc: 17985). Từ đây đường máu không còn chép theo map 1 ở wave 9 trở đi.
+- Wave 3-8 giữ nguyên.
+
+## 2026-12-29: đòn của Chúa quỷ vào chỉ huy gây dư chấn lên kết giới
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Đòn chạm kết giới khi chỉ huy ở ngoài | `DemonLordData`, `aftershock_share` (mới) | giai đoạn 1 trừ damage thường, giai đoạn 2 và 3 không trừ | 2% máu tối đa, một lần mỗi chiêu |
+| Tận thế đen, Mắt vực thẳm | như trên, `aftershock_shares` (mới) | 0 | 5%, 0% |
+| Máu kết giới mà dư chấn không lấy được | như trên, `aftershock_floor` (mới) | không có | 10% |
+
+- Khi chỉ huy ở trong kết giới hoặc đã gục, đòn của Chúa quỷ vào kết giới vẫn như cũ.
+- Chưa đo bằng bot và chưa chơi thử.
+
 ## 2026-12-28: màn 2 và 3 khó hơn màn 1, danh vọng tăng theo độ khó
 
 ### Lý do

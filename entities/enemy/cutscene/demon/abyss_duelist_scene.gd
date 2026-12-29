@@ -4,10 +4,10 @@ extends DemonScene
 ## power, gets up with a second one in his hand and crosses them.
 
 const SWORD := preload("res://entities/enemy/demon/boss/models/planted_sword_model.tscn")
-const ENTER_SHOT := {"from": 34.0, "to": 14.0, "drift": -7.0, "pitch": [4.0, -3.0, -5.0], "shown": [12.0, 9.6, 7.6],
-		"focus": [4.4, 2.5, 2.9], "kicks": [0.24, 0.38, 0.52, 0.66, 0.8], "again": [], "shade": 0.4}
-const TURN_SHOT := {"from": -34.0, "to": -10.0, "drift": 8.0, "pitch": [-2.0, -6.0, -8.0], "shown": [8.4, 6.0, 10.4],
-		"focus": 2.0, "rise": 0.7, "lean": -5.0, "build": 0.9, "crawl": 0.4, "snap": 1.4, "after": 0.8,
+const ENTER_SHOT := {"from": 34.0, "to": 14.0, "drift": -7.0, "pitch": [4.0, -3.0, -5.0], "shown": [13.6, 11.2, 9.0],
+		"focus": [5.0, 3.0, 3.5], "kicks": [0.24, 0.38, 0.52, 0.66, 0.8], "again": [], "shade": 0.4}
+const TURN_SHOT := {"from": -34.0, "to": -10.0, "drift": 8.0, "pitch": [-2.0, -6.0, -8.0], "shown": [10.0, 7.2, 12.2],
+		"focus": 2.4, "rise": 0.7, "lean": -5.0, "build": 0.9, "crawl": 0.4, "snap": 1.4, "after": 0.8,
 		"hitstop": 0.16, "hold": 1.5, "kicks": [0.45, 0.7], "again": [0.5], "shade": 0.4}
 const HEIGHT := 13.0
 const SWORDS := 5
@@ -15,7 +15,7 @@ const RING := 3.6
 const SWORD_FALL := 0.14
 const SWORD_DROP := 15.0
 const SWORD_SIZE := 1.25
-const HEART := Vector3(0.0, 2.6, 0.0)
+const HEART := Vector3(0.0, 3.1, 0.0)
 
 var _duelist: AbyssDuelistModel
 ## [node, the second it stands] of each.

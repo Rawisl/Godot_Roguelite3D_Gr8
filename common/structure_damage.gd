@@ -35,9 +35,10 @@ static func _scale(info: DamageInfo, factor: float) -> DamageInfo:
 
 
 ## Share of its damage to structures a unit keeps on the Fortress: GameConfig.boss_fortress_damage_mult for a boss,
-## Enemy.elite_fortress_factor for any other.
+## Enemy.elite_fortress_factor for any other, times the unit's own EnemyData.fortress_damage_mult.
 static func fortress_factor(unit: Enemy) -> float:
-	return GameConfig.boss_fortress_damage_mult if unit.is_boss() else unit.elite_fortress_factor
+	var own := unit.data.fortress_damage_mult if unit.data != null else 1.0
+	return own * (GameConfig.boss_fortress_damage_mult if unit.is_boss() else unit.elite_fortress_factor)
 
 
 ## EnemyData.structure_damage_mult of the unit; 1.0 for a unit with no data.

@@ -11,11 +11,11 @@
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.75
-height = 2.2
+height = 3.08
 
 [sub_resource type="CapsuleShape3D" id="Hurt"]
-radius = 0.95
-height = 2.5
+radius = 1.33
+height = 3.5
 
 [sub_resource type="PlaneMesh" id="Ring"]
 material = ExtResource("5_aura")
@@ -24,19 +24,20 @@ size = Vector2(1, 1)
 [node name="EnemyBase" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 data = ExtResource("3_data")
+elite_move_path = "res://entities/enemy/demon/elite/furnace_elite.gd"
 blow_material = ExtResource("7_blow")
 fx_look = ExtResource("9_look")
 blow_strength = 1.1
 pool_material = ExtResource("8_pool")
 
 [node name="CollisionShape3D" parent="." index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, 0)
 shape = SubResource("Body")
 
 [node name="LivingFurnaceModel" parent="Model" index="0" instance=ExtResource("4_model")]
 
 [node name="CollisionShape3D" parent="HurtBox" index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("Hurt")
 
 [node name="AuraRing" type="MeshInstance3D" parent="." index="5" groups=["no_hit_flash", "shown_in_dark"]]

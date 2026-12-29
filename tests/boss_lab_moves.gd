@@ -108,6 +108,9 @@ func _try_to_play() -> void:
 		return
 	if target == null or _boss.current_state == Enums.EnemyState.SPAWN or _boss.current_phase == Enums.BossPhase.TRANSITION:
 		return
+	if _boss.stage < m.first_stage and _boss.stage_line(m.first_stage) >= 1.0:
+		_boss.put_in_stage(m.first_stage)
+		return
 	if _boss.stage < m.first_stage or _boss.get_hp_fraction() > _highest_hp(m):
 		_set_hp_share(_highest_hp(m) - HP_ROOM)
 		_boss._update_stage()
@@ -131,15 +134,12 @@ func _try_to_play() -> void:
 
 ## The share of HP under which a move belongs.
 func _highest_hp(m: DemonBossMove) -> float:
-	var stages := _boss.boss().stages
-	var line := stages[m.first_stage - 2] if m.first_stage >= 2 and stages.size() >= m.first_stage - 1 else 1.0
-	return minf(line, m.below_hp)
+	return minf(_boss.stage_line(m.first_stage), m.below_hp)
 
 
 ## Moves can be watched for as long as wanted: the boss gets back the HP it lost meanwhile.
 func _refill(m: DemonBossMove) -> void:
-	var stages := _boss.boss().stages
-	var top := stages[_boss.stage - 2] if _boss.stage >= 2 else 1.0
+	var top := _boss.stage_line(_boss.stage)
 	var share := minf(top, _highest_hp(m))
 	if share < 1.0:
 		share -= HP_ROOM

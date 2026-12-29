@@ -53,8 +53,8 @@ _subresources={
 },
 "demon_flesh": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/demon_flesh.tres",
-"use_external/path": "uid://wbawdnj2l4yh"
+"use_external/fallback_path": "res://art/materials/demon_lord_hide.tres",
+"use_external/path": "uid://coqun22qrtvdc"
 },
 "demon_magic": {
 "use_external/enabled": true,

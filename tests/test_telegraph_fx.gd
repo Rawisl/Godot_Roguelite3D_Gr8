@@ -44,6 +44,7 @@ func _ready() -> void:
 	test_draws_on_top()
 	test_shaders_have_no_instance_uniform()
 	await test_shake_capped_and_settles()
+	test_boss_shake_share()
 	await test_shake_settings()
 	await test_shake_pause()
 
@@ -205,6 +206,24 @@ func test_shake_capped_and_settles() -> void:
 	await TimeManager.wait_real(1.0 / _rig.shake_decay + 0.1)
 	assert_true(_rig.get_shake_offset() == Vector2.ZERO, "the shake settles back to zero")
 	assert_true(_rig.position.is_equal_approx(_rig_home()), "the shake never moves the focus")
+
+
+## A boss shakes the view half as far as anything else, however many of its blows fall together.
+func test_boss_shake_share() -> void:
+	_rig._stop_shake()
+	EventBus.screen_shake_requested.emit(STOMP_SHAKE, &"explode")
+	var other := _rig._trauma
+	_rig._stop_shake()
+	EventBus.screen_shake_requested.emit(STOMP_SHAKE, &"cave_boss")
+	assert_true(is_equal_approx(_rig._trauma * _rig._trauma, other * other * _rig.boss_shake_share), "a boss shakes the view by its share")
+	for i in 5:
+		EventBus.screen_shake_requested.emit(1.0, &"boss_impact")
+	assert_true(is_equal_approx(_rig._trauma * _rig._trauma, _rig.boss_shake_share), "many blows of a boss stay under its share of the cap")
+	_rig._stop_shake()
+	EventBus.screen_shake_requested.emit(1.0, &"explode")
+	EventBus.screen_shake_requested.emit(0.5, &"stomp")
+	assert_true(is_equal_approx(_rig._trauma, 1.0), "and take nothing from a stronger shake that is on")
+	_rig._stop_shake()
 
 
 func test_shake_settings() -> void:

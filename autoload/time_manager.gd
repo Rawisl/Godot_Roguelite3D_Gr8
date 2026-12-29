@@ -26,7 +26,7 @@ const REASON_GUIDE := &"GUIDE"
 const REASON_DEFEAT_OUTRO := &"DEFEAT_OUTRO"
 const REASON_HAZARD_OUTRO := &"HAZARD_OUTRO"
 const REASON_VICTORY_OUTRO := &"VICTORY_OUTRO"
-## LateWarmup draws shaders during a boss intro: the intro clock and its splash hold until it is done.
+## LateWarmup draws shaders during a boss intro: the intro clock and its scene hold until it is done.
 const REASON_WARMUP := &"WARMUP"
 ## A cave boss's armour giving way, staged (levels/cave/enemies/boss_break_cutscene.gd).
 const REASON_BOSS_BREAK := &"BOSS_BREAK"
@@ -158,6 +158,11 @@ func tick_boss_intro(real_delta: float) -> void:
 	_apply_time_scale(_intro_resume_scale)
 	release_pause(REASON_BOSS_INTRO)
 	boss_intro_finished.emit()
+
+## Ends a running intro on the next frame, or once nothing else pauses the game: there is nothing to show in it.
+func cut_boss_intro() -> void:
+	if _intro_left > 0.0:
+		_intro_left = INTRO_EPSILON
 
 ## Drops a running intro without sending boss_intro_finished, for a run that is left mid-intro.
 func cancel_boss_intro() -> void:

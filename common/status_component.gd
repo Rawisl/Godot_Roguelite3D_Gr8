@@ -6,6 +6,8 @@ extends RefCounted
 
 const SLOW := &"SLOW"
 const STUN := &"STUN"
+## The commander swings slower, held by whatever weighs it down.
+const ATTACK_SLOW := &"ATTACK_SLOW"
 const FIRE_SLOW := &"FIRE_SLOW"
 ## Tower slows held by a cave source while it stays: bats hanging on it, a crystal's lock. Each has
 ## its own id, so one source going does not leave another's strength behind.

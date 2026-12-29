@@ -160,9 +160,9 @@ func reroll() -> bool:
 	return true
 
 ## Takes one card of the set. slot_index is only read when the card needs a slot and its group is
-## full: the held skill in that slot leaves. False, with nothing paid, when the card is not in the
-## set, the gold is short, the card cannot be taken now, or the chosen slot holds a skill whose effect
-## is still running.
+## full: the held skill in that slot leaves, even while it casts or its effect is still on the field
+## (what it already sent out plays to its end). False, with nothing paid, when the card is not in the
+## set, the gold is short, the card cannot be taken now, or the slot is out of range.
 func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	if guided_allow() != &"" and guided_allow() != card_id:
 		return false
@@ -171,7 +171,7 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return false
 	var swap := _needs_swap(data)
-	if swap and not _can_swap_into(data, slot_index):
+	if swap and not _is_swap_slot(data, slot_index):
 		return false
 	if not swap and not state.can_take(data):
 		return false
@@ -202,18 +202,9 @@ func _needs_swap(data: SkillData) -> bool:
 		return false
 	return state.free_slot_index(data.kind) == -1
 
-func _can_swap_into(data: SkillData, slot_index: int) -> bool:
+func _is_swap_slot(data: SkillData, slot_index: int) -> bool:
 	var group := state.active if data.kind == SkillData.Kind.ACTIVE else state.passive
-	if slot_index < 0 or slot_index >= group.size():
-		return false
-	if data.kind != SkillData.Kind.ACTIVE:
-		return true
-	return not is_slot_locked(slot_index)
-
-## True while the active skill in this slot still has its effect on the field: it cannot be swapped out.
-func is_slot_locked(slot_index: int) -> bool:
-	var runner := get_tree().get_first_node_in_group(&"skill_runner") if is_inside_tree() else null
-	return runner != null and runner.has_method(&"is_effect_running") and runner.is_effect_running(slot_index)
+	return slot_index >= 0 and slot_index < group.size()
 
 func _take(data: SkillData, tier: int) -> void:
 	var is_new := state.get_level(data.id) == 0

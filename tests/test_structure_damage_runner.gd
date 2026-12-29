@@ -24,6 +24,7 @@ func _ready() -> void:
 	test_fortress_takes_the_structure_hit()
 	test_tower_takes_the_structure_hit()
 	test_other_hits_are_left_alone()
+	test_fortress_only_factor()
 	test_assassin_hits_walls_softer()
 	test_elite_hits()
 	test_boss_hits_the_fortress_softer()
@@ -107,6 +108,21 @@ func test_other_hits_are_left_alone() -> void:
 	var room_hit := DamageInfo.new(50, Enums.DamageType.PHYSICAL, grunt)
 	assert_true(StructureDamage.apply(room_hit, get_tree()).amount == 50, "A Hazard room unit is not rescaled")
 	grunt.queue_free()
+
+
+## fortress_damage_mult counts at the Fortress alone; a tower and the commander take the whole hit.
+func test_fortress_only_factor() -> void:
+	var unit := _grunt(6)
+	unit.data = unit.data.duplicate() as EnemyData
+	var hit := func() -> DamageInfo: return DamageInfo.new(200, unit.data.damage_type, unit)
+	var tower := StructureDamage.apply(hit.call(), get_tree()).amount
+	var gate := StructureDamage.apply_fortress(hit.call(), get_tree()).amount
+	unit.data.fortress_damage_mult = 0.6
+	assert_true(StructureDamage.apply(hit.call(), get_tree()).amount == tower, "The Fortress factor leaves a tower's hit alone")
+	assert_true(absi(StructureDamage.apply_fortress(hit.call(), get_tree()).amount - roundi(gate * 0.6)) <= 1, "The Fortress takes its share of it")
+	var strike := DemonStrike.new(unit, 100)
+	assert_true(is_equal_approx(strike.fortress_factor, strike.structure_factor * 0.6), "and so does a blow on the ground")
+	unit.queue_free()
 
 
 func test_assassin_hits_walls_softer() -> void:

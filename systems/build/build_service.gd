@@ -4,7 +4,7 @@ extends Node
 ## only in the opening PREP before wave 1, each placement spends one of the run's free turns
 ## (GameConfig.tower_placements_base plus the meta item), and the window closes for good when
 ## wave 1 starts: unused turns are lost. There is no sale, upgrade by gold, rebuild or rubble
-## clearing; a destroyed tower leaves rubble and its slot is lost for the run. Calls are
+## clearing; a destroyed tower leaves rubble (Slot.revive brings it back on the dark point). Calls are
 ## synchronous, so one press can never spend a turn twice.
 
 ## Lock key for Fortress repairs in _busy; slot ids never take this value.

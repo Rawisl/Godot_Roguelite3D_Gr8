@@ -48,8 +48,8 @@ _subresources={
 },
 "demon_flesh": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/demon_flesh.tres",
-"use_external/path": "uid://wbawdnj2l4yh"
+"use_external/fallback_path": "res://art/materials/hierophant_body.tres",
+"use_external/path": "uid://dwpxa4lp0eabj"
 },
 "demon_gore": {
 "use_external/enabled": true,

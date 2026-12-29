@@ -4,6 +4,7 @@ extends DemonEnemy
 ## cooldown of every active skill.
 ## Its blow is a leap: spikes run down a strip of ground, it shoots along them, and at the end of the leap it hits
 ## and drains whoever stands on the strip the same way.
+## It also drinks from a soul lamp it comes close to, once (SoulLamps).
 
 const LEAP_TIME := 0.18
 ## Metres short of the end of the strip it lands.
@@ -19,6 +20,7 @@ const TRAIL_HEIGHT := 0.7
 ## In front of the chest, from the body's own joint.
 const CORE_OFFSET := Vector3(0.0, 0.1, 0.5)
 
+var has_drunk := false
 var _leaping := false
 
 
@@ -46,7 +48,7 @@ func _land_blow() -> void:
 	blow_left = LEAP_TIME
 	_start_slide(_blow_area.way * maxf(_blow_area.reach - LEAP_STOP, 0.0), LEAP_TIME)
 	super._show_burst()
-	DemonSweep.cut(get_parent(), _blow_area.origin + Vector3.UP * TRAIL_HEIGHT, _blow_area.way, _blow_area.reach,
+	DemonSweep.cut(get_parent(), _blow_area.origin + Vector3.UP * TRAIL_HEIGHT * model_size(), _blow_area.way, _blow_area.reach,
 			_blow_area.width * 0.7, look_of_fx(), LEAP_TIME)
 
 
@@ -65,6 +67,8 @@ func _show_burst() -> void:
 
 
 func _after_blow(_hits: Array[Node3D], bled: Node3D) -> void:
+	if _elite != null:
+		_elite.call(&"after_blow", bled != null)
 	if bled != null:
 		_drain(bled)
 
@@ -85,6 +89,13 @@ func _drain(hero: Node3D) -> void:
 		runner.delay_cooldowns(demon().cooldown_added)
 	_set_model_flag(&"set_full", true)
 	_show_drain(hero)
+
+
+## Took its share of a lamp's fire.
+func drink_from(lamp: SoulLamp) -> void:
+	has_drunk = true
+	_set_model_flag(&"set_full", true)
+	DemonBeam.link(get_parent(), lamp, self, look_of_fx(), DRAIN_SECONDS)
 
 
 ## A ring closes round the commander and a thread runs from it into the sac.
