@@ -127,7 +127,6 @@ func _ready() -> void:
 	if CoopMode.is_client():
 		_find_bar()
 		_take_bones()
-		set_process(false)
 		return
 	body.phase1_over.connect(_take_off)
 	body.stone_hit.connect(_on_stone)
@@ -164,7 +163,7 @@ func _pick_hero() -> void:
 #region Co-op
 ## Server: for follow() on the players' machines, whenever something of it changes.
 func pack() -> Array:
-	return [body.shape, phase, stones, _hangs, body.flying, body.untouchable, over]
+	return [body.shape, phase, stones, _hangs, body.flying, body.untouchable, over, _pack_act()]
 
 
 ## Client: as the server has it at the moment shown.
@@ -188,6 +187,47 @@ func follow(state: Array) -> void:
 		stones = state[2]
 		_show_stone_hit()
 	stones = state[2]
+	if not _follow_act(state[7]):
+		return
+	_token += 1
+	_glows.clear()
+	_new_stage(0.0 if _act_name == &"" else 6.0)
+	_play_over(_act_name)
+
+
+## Copy: one of its acts, from its beginning.
+func _play_over(act: StringName) -> void:
+	_begin_act(act)
+	match act:
+		&"":
+			pass
+		&"touch_down":
+			_touch_down(START, 2.6, 22, 8.0)
+		&"crash_down":
+			_touch_down(body.position * Vector3(1, 0, 1), 3.0, 26, 9.0)
+		&"roar_up":
+			_roar_up()
+		&"burn_gate":
+			_fire_on_gate()
+		&"shoot_gate":
+			_beam_on_gate()
+		&"air_laser":
+			_air_laser()
+		&"swoop":
+			_swoop(Vector3.ZERO, Vector3.ZERO)
+		_:
+			_do(act)
+
+
+## Copy: it is dead.
+func show_end() -> void:
+	_token += 1
+	_glows.clear()
+	_new_stage(0.0)
+	over = true
+	if _stone_bar != null:
+		_stone_bar.hide()
+	Fx.blast(_stage, body.position, 2.4)
 #endregion
 
 
@@ -233,25 +273,34 @@ func _arrive() -> void:
 	_stage.create_tween().tween_property(body, "position", START, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	if not await _wait(0.7):
 		return
-	Fx.blast(_stage, START, 2.6)
-	Fx.dust(_stage, START, 3.0, 22)
-	_shock(START + Vector3.UP * 0.14, 8.0, 0.7)
-	_camera.position += Vector3.UP * 1.5
+	_begin_act(&"touch_down")
+	_touch_down(START, 2.6, 22, 8.0)
 	body.spawn_grace = false
 	body.is_in_spawn_zone = false
 	body.untouchable = false
 	_ground_fight(FIRST_MOVES)
 
 
+func _touch_down(at: Vector3, size: float, dust: int, wave: float) -> void:
+	Fx.blast(_stage, at, size)
+	Fx.dust(_stage, at, 3.0, dust)
+	_shock(at + Vector3.UP * 0.14, wave, 0.7)
+	_camera.position += Vector3.UP * 1.5
+
+
 func _process(delta: float) -> void:
+	if is_copy:
+		if not is_instance_valid(_hero):
+			_token += 1
+			_pick_hero()
+		_time += delta * TimeManager.arena_scale_for(body)
+		_carry_glows()
+		_camera.position = Vector3.ZERO
+		return
 	if CoopMode.is_on() and (not _busy or not is_instance_valid(_hero) or not (_hero == _nobody or _hero.is_in_group(Heroes.GROUP))):
 		_pick_hero()
 	_time += delta * TimeManager.arena_scale_for(body)
-	for i in range(_glows.size() - 1, -1, -1):
-		if is_instance_valid(_glows[i][0]):
-			_glows[i][0].global_position = _on_bone(_glows[i][1], _glows[i][2])
-		else:
-			_glows.remove_at(i)
+	_carry_glows()
 	var push := _camera.position.length()
 	if push > 0.05:
 		EventBus.screen_shake_requested.emit(clampf(push * 0.35, 0.05, 0.5), &"viem_long")
@@ -264,6 +313,14 @@ func _process(delta: float) -> void:
 		_tend_field(delta)
 
 
+func _carry_glows() -> void:
+	for i in range(_glows.size() - 1, -1, -1):
+		if is_instance_valid(_glows[i][0]):
+			_glows[i][0].global_position = _on_bone(_glows[i][1], _glows[i][2])
+		else:
+			_glows.remove_at(i)
+
+
 func _take_bones() -> void:
 	_boss_anim = body.anim_player
 	_bones = body.look.find_children("*", "Skeleton3D", true, false)[0]
@@ -272,6 +329,7 @@ func _take_bones() -> void:
 ## Stops the running move; its effects go with their stage.
 func _cut_off() -> void:
 	_token += 1
+	_begin_act(&"")
 	_charging = false
 	_glows.clear()
 	_fires.clear()
@@ -321,6 +379,7 @@ func _ground_fight(moves: Array[StringName]) -> void:
 		_last = pick
 		_new_stage()
 		_busy = true
+		_begin_act(pick)
 		var went_on := await _do(pick)
 		_busy = false
 		if not went_on:
@@ -350,18 +409,23 @@ func _burn_gate() -> bool:
 		body.position += way.normalized() * minf(WALK_SPEED * delta, way.length())
 		return await _wait(0.001)
 	_new_stage()
+	_begin_act(&"burn_gate")
+	return await _fire_on_gate()
+
+
+func _fire_on_gate() -> bool:
 	var from := _time
 	_boss_play("fire_breath")
 	_breathe(from + 1.4, from + 2.72, 8.2)
 	while _time < from + 1.2:
 		var to := GATE - body.position
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(to.x, to.z), _ease(5.0))
+		_turn(lerp_angle(body.rotation.y, atan2(to.x, to.z), _ease(5.0)))
 		if not await _wait(0.001):
 			return false
 	for bite: float in GATE_BITES:
 		if not await _until(from + bite):
 			return false
-		_strike_gate(GATE + Vector3(0, -1.2, randf_range(-2.0, 2.0)))
+		_strike_gate(GATE + Vector3(0, -1.2, _dice.randf_range(-2.0, 2.0)))
 	if not await _until(from + 3.4):
 		return false
 	_boss_play("idle")
@@ -370,15 +434,20 @@ func _burn_gate() -> bool:
 
 ## The same from the air: its beams, on the wall.
 func _shoot_gate() -> bool:
+	_begin_act(&"shoot_gate")
+	return await _beam_on_gate()
+
+
+func _beam_on_gate() -> bool:
 	var from := _time
 	_boss_play("laser_air", "hover")
 	for shot: float in AIR_SHOTS:
 		while _time < from + shot:
 			var to := GATE - body.position
-			body.rotation.y = lerp_angle(body.rotation.y, atan2(to.x, to.z), _ease(5.0))
+			_turn(lerp_angle(body.rotation.y, atan2(to.x, to.z), _ease(5.0)))
 			if not await _wait(0.001):
 				return false
-		var at := GATE + Vector3(0, randf_range(-1.0, 0.6), randf_range(-4.0, 4.0))
+		var at := GATE + Vector3(0, _dice.randf_range(-1.0, 0.6), _dice.randf_range(-4.0, 4.0))
 		var mouth := _on_bone("head", MOUTH)
 		var material := _shaded(BEAM)
 		material.set_shader_parameter(&"noise_map", preload("res://art/textures/dragon_noise.png"))
@@ -396,6 +465,8 @@ func _shoot_gate() -> bool:
 
 func _strike_gate(at: Vector3) -> void:
 	Fx.blast(_stage, at, 1.6)
+	if is_copy:
+		return
 	EventBus.sfx_requested.emit(&"inf_blast", at, -1)
 	var fortress := get_tree().get_first_node_in_group(&"fortress")
 	if fortress != null:
@@ -490,12 +561,23 @@ func _take_off() -> void:
 		_boss_play("hover", "")
 		_fly()
 		return
+	_begin_act(&"roar_up")
+	if not await _roar_up():
+		return
+	body.wear(1)
+	_take_bones()
+	_boss_play("hover", "")
+	_fly()
+
+
+## The roar like no other, and the leap into the sky.
+func _roar_up() -> bool:
 	var from := _time
 	var home := body.position
 	_boss_play("roar_rise", "hover")
 	_say("Nó gầm...")
 	if not await _until(from + 1.35):
-		return
+		return false
 	_say("...CỰC KỲ TO.")
 	Fx.flash(_stage, _on_bone("head", MOUTH), Fx.GOLD, 5.0, 0.4)
 	var pit := _open_pit(home, 6.0, from + 1.9)
@@ -505,7 +587,7 @@ func _take_off() -> void:
 	var storm: Node3D
 	for wave in 9:
 		if not await _until(from + 1.35 + wave * 0.18):
-			return
+			return false
 		_shock(home + Vector3.UP * 0.14, 9.0 + wave, 0.65)
 		_shock(_on_bone("head", MOUTH) + Vector3.UP * 0.5, 4.0 + wave * 0.4, 0.45)
 		if wave == 1:
@@ -513,23 +595,19 @@ func _take_off() -> void:
 		Fx.dust(_stage, home, 3.5, 6)
 		_camera.position += Vector3.UP
 	if not await _until(from + 4.05):
-		return
+		return false
 	Fx.blast(_stage, home, 3.0)
 	_shock(home + Vector3.UP * 0.14, 11.0, 0.8)
 	_end_twister(storm)
 	var wake := _twister(home, [[0.8, 2.2, 9.0, 9.0], [1.3, 3.2, 10.0, 6.5]], 2.0)
 	_stage.create_tween().tween_property(pit, "shader_parameter/fade", 0.0, 1.6)
 	Fx.dust(_stage, home, 3.0, 26)
-	_stage.create_tween().tween_property(body, "position:y", 34.0, 1.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if not is_copy:
+		_stage.create_tween().tween_property(body, "position:y", 34.0, 1.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	if not await _until(from + 5.1):
-		return
+		return false
 	_end_twister(wake)
-	if not await _until(from + 6.2):
-		return
-	body.wear(1)
-	_take_bones()
-	_boss_play("hover", "")
-	_fly()
+	return await _until(from + 6.2)
 
 
 ## Up into the air: only stones hurt it from here.
@@ -741,14 +819,13 @@ func _shot_down() -> void:
 	_stage.create_tween().tween_property(body, "position", floor_at, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	if not await _wait(0.7):
 		return
-	Fx.blast(_stage, floor_at, 3.0)
-	Fx.dust(_stage, floor_at, 3.0, 26)
-	_shock(floor_at + Vector3.UP * 0.14, 9.0, 0.7)
-	_camera.position += Vector3.UP * 1.5
+	_begin_act(&"crash_down")
+	_touch_down(floor_at, 3.0, 26, 9.0)
 	if not await _wait(1.8):
 		return
 	body.wear(2)
 	_rise_again()
+	_begin_act(&"roar")
 	if not await _roar():
 		return
 	_last = &"roar"
@@ -801,6 +878,8 @@ func _ease(rate: float) -> float:
 
 
 func _face_hero(share: float) -> void:
+	if is_copy:
+		return
 	var way := _away()
 	if way.length() > 0.3:
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(way.x, way.z), share)
@@ -824,7 +903,7 @@ func _in_front(reach: float, arc: float) -> bool:
 
 ## Takes a share of the commander's health, in percent; a dodge, a shield or armour answers it as any blow.
 func _strike(percent: int, knock := 0.0) -> void:
-	if _hero.get(&"is_dead") or _sheltered():
+	if is_copy or _hero.get(&"is_dead") or _sheltered():
 		return
 	var way := _away()
 	var harm := maxi(1, roundi(_hero.health.max_hp * percent / 100.0))
@@ -895,7 +974,8 @@ func _burn_ground(at: Vector3, radius: float, seconds: float) -> void:
 
 
 func _add_fire(at: Vector3, radius: float, seconds: float, harm: int) -> void:
-	_fires.append({"at": at * Vector3(1, 0, 1), "radius": radius, "till": _time + seconds, "from": _time + 0.2, "harm": harm})
+	if not is_copy:
+		_fires.append({"at": at * Vector3(1, 0, 1), "radius": radius, "till": _time + seconds, "from": _time + 0.2, "harm": harm})
 
 
 var _burnt_at := -9.0
@@ -955,10 +1035,13 @@ func _bite(burning := false) -> bool:
 		return false
 	# The burning one leaps after them.
 	var leap := clampf(_away().length() - 3.0, 0.0, 2.6) if burning else 0.0
-	var at := _spot(0, 3.1 + leap)
+	var told: Variant = await _came_to("bite", _spot(0, 3.1 + leap))
+	if told == null:
+		return false
+	var at: Vector3 = told
 	var radius := 2.0 if burning else 1.3
 	_warn_ring(at, radius, 0.63)
-	if burning:
+	if burning and not is_copy:
 		_stage.create_tween().tween_property(body, "position", _spot(0, leap), 0.4).set_delay(0.18).set_trans(Tween.TRANS_SINE)
 	if not await _until(from + 0.98):
 		return false
@@ -1010,20 +1093,20 @@ func _open_bloom(at: Vector3, radius: float, burst: float) -> ShaderMaterial:
 	var spots: Array[Vector3] = [Vector3.ZERO]
 	var widths: Array[float] = [radius]
 	var opens: Array[float] = [burst]
-	var turn := randf() * TAU
+	var turn := _dice.randf() * TAU
 	for i in BLOOMS - 1:
 		var first := i < 12
-		var from := 0 if first else randi_range(1, spots.size() - 1)
-		var wide := randf_range(1.3, 2.8)
-		var way := turn + TAU * i / 12.0 + randf_range(-0.25, 0.25)
+		var from := 0 if first else _dice.randi_range(1, spots.size() - 1)
+		var wide := _dice.randf_range(1.3, 2.8)
+		var way := turn + TAU * i / 12.0 + _dice.randf_range(-0.25, 0.25)
 		if not first:
-			way = atan2(spots[from].x, spots[from].z) + randf_range(-0.9, 0.9)
-		var spot := spots[from] + Vector3(sin(way), 0, cos(way)) * (widths[from] + wide * randf_range(0.2, 0.6))
+			way = atan2(spots[from].x, spots[from].z) + _dice.randf_range(-0.9, 0.9)
+		var spot := spots[from] + Vector3(sin(way), 0, cos(way)) * (widths[from] + wide * _dice.randf_range(0.2, 0.6))
 		if spot.length() + wide > BLOOM_REACH or _behind_wall(at + spot + Vector3.LEFT * wide):
 			continue
 		spots.append(spot)
 		widths.append(wide)
-		opens.append((burst if first else opens[from]) + randf_range(0.05, 0.35))
+		opens.append((burst if first else opens[from]) + _dice.randf_range(0.05, 0.35))
 	_grow_bloom(material, at, spots, widths, opens)
 	return material
 
@@ -1096,13 +1179,15 @@ func _raking() -> bool:
 		return false
 	_say("Phase 3  ·  Nó kiệt sức: áp vào chém!")
 	# The clip lies there for longer than it is given: it breathes faster, then goes on from where it wakes.
-	_boss_anim.speed_scale = (RAKE["again"] - RAKE["spent"]) / SPENT
+	if not is_copy:
+		_boss_anim.speed_scale = (RAKE["again"] - RAKE["spent"]) / SPENT
 	var again: float = from + RAKE["spent"] + SPENT
 	var rested := await _until(again)
-	_boss_anim.speed_scale = 1.0
+	if not is_copy:
+		_boss_anim.speed_scale = 1.0
 	if not rested:
 		return false
-	_boss_anim.seek(RAKE["again"], true)
+	_skip_clip_to(RAKE["again"])
 	var shot: float = again + RAKE["shot"] - RAKE["again"]
 	_say("Phase 3  ·  Nó sạc lại, cả người rực lửa: đừng chạm vào nó, phát này CỰC MẠNH")
 	_fire_wings(again + 0.2, shot + 0.6)
@@ -1152,6 +1237,7 @@ func _touches_it() -> bool:
 # ---------------------------------------------------------------- the moves in the air
 
 func _air_laser() -> bool:
+	_begin_act(&"air_laser")
 	var from := _time
 	_charging = true
 	_boss_play("laser_air", "hover")
@@ -1190,17 +1276,31 @@ func _dive() -> bool:
 		way = now
 	start = body.position * Vector3(1, 0, 1)
 	body.rotation.y = atan2(way.x, way.z)
+	_begin_act(&"swoop")
+	if not await _swoop(start, way):
+		return false
+	return await _glide(_near_station(), 1.3)
+
+
+## Down along a line and on far past the commander.
+func _swoop(start: Vector3, way: Vector3) -> bool:
+	var line: Variant = await _came_to("line", [start, way])
+	if line == null:
+		return false
+	start = line[0]
+	way = line[1]
 	var from := _time
 	_boss_play("dive", "hover")
 	_fireball(from + 0.48, from + 0.95)
 	_warn_box(start + way * 4.0, body.rotation.y, 21.0, 5.0, 0.74)
 	if not await _until(from + 0.46):
 		return false
-	body.untouchable = true
-	var run := _stage.create_tween()
-	run.tween_property(body, "position", start + way * 4.8, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	run.tween_property(body, "position", start + way * 20.5, 0.45)
-	run.tween_property(body, "position", start + way * 27.0 + Vector3.UP * 1.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	if not is_copy:
+		body.untouchable = true
+		var run := _stage.create_tween()
+		run.tween_property(body, "position", start + way * 4.8, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		run.tween_property(body, "position", start + way * 20.5, 0.45)
+		run.tween_property(body, "position", start + way * 27.0 + Vector3.UP * 1.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	if not await _until(from + 0.74):
 		return false
 	_shock(body.position + Vector3.UP * 0.12, 5.0, 0.5)
@@ -1225,10 +1325,9 @@ func _dive() -> bool:
 		was = here
 		if not await _wait(0.001):
 			return false
-	body.untouchable = false
-	if not await _until(from + 2.4):
-		return false
-	return await _glide(_near_station(), 1.3)
+	if not is_copy:
+		body.untouchable = false
+	return await _until(from + 2.4)
 
 
 ## The way of a dive through the commander with room before and behind them, the nearest to how it hangs now;

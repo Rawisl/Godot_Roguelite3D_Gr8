@@ -87,10 +87,10 @@ func _dam_dat() -> void:
 		var far := 2.5 + row * 1.25
 		var count := 3 + row
 		for i in count:
-			var angle := deg_to_rad(lerpf(-31.0, 31.0, float(i) / (count - 1)) + randf_range(-3.0, 3.0))
+			var angle := deg_to_rad(lerpf(-31.0, 31.0, float(i) / (count - 1)) + _dice.randf_range(-3.0, 3.0))
 			var out := Vector3(sin(yaw + angle), 0, cos(yaw + angle))
-			var spot := _here() + out * (far + randf_range(-0.25, 0.25))
-			_fire_rock(spot, randf_range(1.3, 1.9) + row * 0.12, out * randf_range(0.15, 0.4), rock, 1.7)
+			var spot := _here() + out * (far + _dice.randf_range(-0.25, 0.25))
+			_fire_rock(spot, _dice.randf_range(1.3, 1.9) + row * 0.12, out * _dice.randf_range(0.15, 0.4), rock, 1.7)
 			if i % 2 == 0:
 				_burning(spot, 0.9, 2.2)
 		# The rock reaches them row by row.
@@ -112,7 +112,7 @@ func _cam_kiem() -> void:
 	var storm := _twister(_here(), [[2.1, 2.9, 5.2, 5.0], [2.5, 3.6, 5.8, 3.5]], 2.4)
 	var burnt := _time + 0.6
 	while _time < 4.2:
-		if _time < 3.9 and _boss_anim.current_animation_position > 2.5:
+		if not is_copy and _time < 3.9 and _boss_anim.current_animation_position > 2.5:
 			_boss_anim.seek(_boss_anim.current_animation_position - 0.915)  # wrings the sabre for as long as the fire lasts
 		if _time > burnt and _hero != null and _away().length() < STORM:
 			burnt = _time + 0.6

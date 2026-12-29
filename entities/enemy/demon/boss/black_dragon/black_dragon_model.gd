@@ -150,12 +150,14 @@ func wings_open() -> float:
 #region Being told
 ## The neck runs ahead from one side to the other while it goes on: swings_from is 1 or -1, the side it begins at, 0 for not.
 func act(motion: StringName, seconds: float, sustain: float = 0.0, swings_from: float = 0.0) -> void:
+	CoopMode.act_out(self, &"act", [motion, seconds, sustain, swings_from])
 	super(motion, seconds, sustain)
 	_swings_from = swings_from
 
 
 ## Comes out of the motion now, whatever is left of it.
 func let_go() -> void:
+	CoopMode.act_out(self, &"let_go", [])
 	_let_go = true
 	# What it was still pouring out ends here.
 	if _motion != &"" and _blown < INF:
@@ -169,6 +171,7 @@ func jolt(bone: String, push: Vector3) -> void:
 
 ## Gives way to a blow it takes. way: where that went, in the world. strength 1 for the heaviest.
 func flinch(way: Vector3, strength: float) -> void:
+	CoopMode.act_out(self, &"flinch", [way, strength])
 	var push := (global_basis.orthonormalized().inverse() * way).normalized() * strength
 	jolt("Step", Vector3(push.x * 1.5, -0.7 * strength, push.z * 1.5))
 	jolt("Lean", Vector3(push.z * 34.0, 0.0, -push.x * 34.0))
@@ -182,20 +185,24 @@ func flinch(way: Vector3, strength: float) -> void:
 
 ## Lights up the veins of its wings (Veins), the spines (Ridge), the claws (Claws) or its throat (Maw).
 func light_up(part: String, strength: float) -> void:
+	CoopMode.act_out(self, &"light_up", [part, strength])
 	_light_goal[part] = strength
 
 
 func paint_light(part: String, look: DemonFxLook) -> void:
+	CoopMode.act_out(self, &"paint_light", [part, look])
 	look.paint(_lights[part])
 
 
 ## The light along its edges, against what its skin has.
 func set_rim(strength: float) -> void:
+	CoopMode.act_out(self, &"set_rim", [strength])
 	ShaderParams.set_param(_skin, &"rim_strength", strength)
 
 
 ## Points its head so many degrees to a side while it breathes; INF lets go of it.
 func aim(degrees: float) -> void:
+	CoopMode.act_out(self, &"aim", [degrees])
 	_aim = degrees
 
 

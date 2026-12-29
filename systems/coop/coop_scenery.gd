@@ -84,7 +84,19 @@ const ECHOED: Dictionary[StringName, String] = {
 const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd", "res://entities/enemy/demon/demon_pool.gd",
 	"res://entities/enemy/demon/boss/brood_queen/brood_queen_death.gd", "res://entities/enemy/demon/boss/chained_dragon/dragon_death.gd",
 	"res://entities/enemy/demon/boss/abyss_duelist/duelist_fall.gd", "res://entities/enemy/demon/boss/demon_lord/lord_death.gd",
-	"res://entities/enemy/demon/boss/sacrifice_hierophant/fallen_scythe.gd"]
+	"res://entities/enemy/demon/boss/sacrifice_hierophant/fallen_scythe.gd",
+	"res://levels/inferno/bosses/boss_stage.gd", "res://levels/inferno/bosses/boss_moves.gd", "res://levels/inferno/bosses/moves_hoa_son.gd",
+	"res://levels/inferno/bosses/moves_tan_ky.gd", "res://levels/inferno/bosses/moves_thiet_quyen.gd",
+	"res://levels/inferno/bosses/moves_vac_lua.gd", "res://levels/inferno/bosses/moves_xich_kiem.gd",
+	"res://levels/inferno/bosses/dragon_fight_moves.gd"]
+## What a boss's model, its chains or itself is told to do by a call (CoopMode.act_out), and those of it that come anew
+## each tick.
+const LIMB_CALLS: Array[StringName] = [&"act", &"strike", &"let_go", &"flinch", &"light_up", &"paint_light", &"set_rim", &"aim", &"cover",
+	&"uncover", &"open_brood", &"throw_egg", &"fidget", &"gallop", &"strain", &"heat", &"cool_down", &"breathe_out", &"dive", &"emerge",
+	&"shatter", &"gather", &"lights_out", &"stagger", &"jolt", &"heat_up", &"rest", &"tremble", &"whirl", &"throw_back", &"drag", &"lash",
+	&"draw_back", &"throw_at", &"sound", &"melt", &"take_shape", &"say", &"hear", &"_leave_ghost", &"_glow_blade"]
+const EACH_TICK: Array[StringName] = [&"aim", &"strain", &"heat", &"tremble"]
+const LIMB_EVERY := 4
 ## A unit falls with this function on both sides.
 const FALL := "_play_death_anim"
 const HIT_FUNCTIONS: Array[String] = ["_landed", "_strike"]
@@ -117,6 +129,9 @@ var _running: Array[Node] = []
 ## Server: the demon bosses on the field. One that has fallen shows its own end on every machine.
 var _bosses: Array[DemonBoss] = []
 var _things := CoopThings.new()
+## Calls that come each tick: [limb, method, first argument if it is a name] -> the message, and the one last sent.
+var _due := {}
+var _sent := {}
 
 
 func _init() -> void:
@@ -158,6 +173,43 @@ func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 	if relay.muted or _is_drawn_there() or get_stack().slice(MAKER_FRAMES - 1).any(func(frame: Dictionary) -> bool: return frame["function"] == method):
 		return
 	_things.repeat(thing, method, args)
+
+
+func act_out(limb: Node, method: StringName, args: Array) -> void:
+	if relay.muted or not limb.is_inside_tree():
+		return
+	# One such call makes others, and what a copy says by itself is not said twice.
+	for frame: Dictionary in get_stack().slice(MAKER_FRAMES - 1):
+		var source: String = frame["source"]
+		if frame["function"] in LIMB_CALLS or source.ends_with("_model.gd") or source in CoopThings.BY_CALLS or source in CoopThings.BY_FIELDS:
+			return
+	var unit := limb
+	while unit != null and not unit is Enemy:
+		unit = unit.get_parent()
+	# Its end is played on every machine.
+	if unit == null or (unit as Enemy).is_dead or _id(unit) == 0:
+		return
+	var plain := args.map(func(value: Variant) -> Variant: return value if value is float else pack(value))
+	if plain.any(func(value: Variant) -> bool: return value is Array and value == LOST):
+		return
+	var message := ["limb", _pack_node(limb), method, plain]
+	if method in EACH_TICK:
+		_due[[limb, method, args[0] if args[0] is String else ""]] = message
+		return
+	shown.emit(message)
+
+
+func _tell_due() -> void:
+	for key: Array in _due:
+		if _sent.get(key) != _due[key]:
+			_sent[key] = _due[key]
+			shown.emit(_due[key])
+	_due.clear()
+
+
+## Somebody new has come.
+func tell_anew() -> void:
+	_things.tell_anew()
 
 
 func take_swing(hero: Node3D, direction: Vector3) -> void:
@@ -238,6 +290,8 @@ func _wear(node: Variant) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _due.is_empty() and Engine.get_physics_frames() % LIMB_EVERY == 0:
+		_tell_due()
 	for i in range(_running.size() - 1, -1, -1):
 		var node: Variant = _running[i]
 		if not is_instance_valid(node):
@@ -273,6 +327,10 @@ func pack(value: Variant) -> Variant:
 		return _pack_move(value)
 	if value is DemonFxLook:
 		return ["@look", (value as DemonFxLook).pack()]
+	if value is DemonBossData:
+		for boss: Variant in _bosses:
+			if is_instance_valid(boss) and (boss as DemonBoss).data == value:
+				return ["@data", _id(boss)]
 	if value is Resource:
 		return ["@res", (value as Resource).resource_path] if not (value as Resource).resource_path.is_empty() else LOST
 	if value is CoopHeroProxy:
@@ -321,7 +379,13 @@ func show(what: Array) -> void:
 	match what[0]:
 		"fx":
 			_play(what[1], what[2], what[3])
-		"thing", "thing_made", "thing_call", "thing_gone":
+		"limb":
+			var limb: Variant = unpack(what[1])
+			if limb is Node and what[2] in LIMB_CALLS and (limb as Node).has_method(what[2]):
+				var here := (what[3] as Array).map(unpack)
+				if not here.any(func(value: Variant) -> bool: return value is Array and value == LOST):
+					(limb as Node).callv(what[2], here)
+		"thing", "thing_made", "thing_call", "thing_state", "thing_gone":
 			_things.show(what)
 		"necro":
 			_make_necro_burst(what[1], what[2], what[3])
@@ -347,11 +411,13 @@ func show(what: Array) -> void:
 			var unit_of_state: Node = unit_of.call(what[1])
 			if unit_of_state is Enemy and (unit_of_state as Enemy).net_link != null:
 				(unit_of_state as Enemy).net_link.follow(what[2])
-		"body", "chains":
+		"body", "chains", "pieces":
 			var bearer: Node = unit_of.call(what[1])
 			if bearer is Enemy and (bearer as Enemy).net_link != null:
 				if what[0] == "body":
 					(bearer as Enemy).net_link.pose(what[2], what[3], what[4])
+				elif what[0] == "pieces":
+					(bearer as Enemy).net_link.set_up(what[2])
 				else:
 					(bearer as Enemy).net_link.chain(what[2])
 		"thrower", "lamp":
@@ -464,6 +530,9 @@ func unpack(value: Variant) -> Variant:
 			return load(path) if path.begins_with("res://") and ResourceLoader.exists(path) else LOST
 		"@area":
 			return DemonArea.unpack(value[1])
+		"@data":
+			var whose := unit_of.call(value[1]) as Enemy
+			return whose.data if whose != null else LOST
 		"@look":
 			var look := DemonFxLook.unpack(value[1])
 			return look if look != null else LOST

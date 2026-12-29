@@ -56,6 +56,26 @@ func is_holding() -> bool:
 	return is_instance_valid(_held)
 
 
+func held() -> Node3D:
+	return _held if is_holding() else null
+
+
+func torn() -> float:
+	return float(_presses) / _boss.cdata.grab_presses if is_holding() else 0.0
+
+
+## A co-op player's copy: the bar over whom the server's own holds.
+func show_held(who: Node3D, share: float) -> void:
+	if who == null:
+		if is_instance_valid(_meter):
+			_meter.queue_free()
+		_meter = null
+		return
+	if not is_instance_valid(_meter):
+		_meter = BossMeter.open(_boss.get_parent(), who, METER_HEIGHT, &"hud.grab_struggle", METER_COLOR)
+	_meter.set_fill(share)
+
+
 func cool_down(delta: float) -> void:
 	cooldown_left = maxf(0.0, cooldown_left - delta)
 

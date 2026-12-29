@@ -20,6 +20,24 @@ static func topple(parent: Node, model: Node3D) -> void:
 	model.reparent(wreck)
 
 
+## Co-op: how the anchor lies, and the shape a player's machine shows for it.
+func pack() -> Array:
+	return [_model.global_position.snappedf(0.01), _model.global_rotation.snappedf(0.01)]
+
+
+func follow(state: Array) -> void:
+	if _model == null:
+		var whole := (load("res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.tscn") as PackedScene).instantiate()
+		_model = whole.get_node(^"Model") as Node3D
+		_model.owner = null
+		whole.remove_child(_model)
+		whole.free()
+		add_child(_model)
+		set_process(false)
+	_model.global_position = state[0]
+	_model.global_rotation = state[1]
+
+
 func _process(delta: float) -> void:
 	_age += delta * TimeManager.arena_scale_for(self)
 	if _age >= FALL + LIE + SINK:

@@ -38,6 +38,7 @@ var _swords: MultiMeshInstance3D
 
 ## Takes its blast from the move (size, power, push) and the seconds it stays (duration).
 func lay(layer: DemonBoss, m: DemonBossMove, numbers: AbyssDuelistData) -> void:
+	CoopMode.repeat(self, &"lay", [layer, m, numbers])
 	position.y = 0.05
 	scale = Vector3(m.size * 2.0, 1.0, m.size * 2.0)
 	_area = DemonArea.circle(position * Vector3(1.0, 0.0, 1.0), m.size)
@@ -73,10 +74,17 @@ func _physics_process(delta: float) -> void:
 	_left -= delta
 	if _left <= 0.0:
 		queue_free()
-	elif _arm <= 0.0 and _is_stepped_on():
-		_set_off = true
+	elif _arm <= 0.0 and not CoopMode.is_client() and _is_stepped_on():
+		go_off()
+
+
+func go_off() -> void:
+	CoopMode.repeat(self, &"go_off", [])
+	_set_off = true
+	# The warning and the sound of the server's own reach the players by themselves.
+	if not CoopMode.is_client():
 		_area.mark(_fuse)
-		_draw_in()
+	_draw_in()
 
 
 ## Draws itself while it arms, steady once it can be set off, bright as its fuse burns.
@@ -101,7 +109,8 @@ func _blow_up() -> void:
 	_strike = null
 	_set_off = false
 	_break_out()
-	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
+	if not CoopMode.is_client():
+		EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
 	queue_free()
 
 
@@ -180,5 +189,5 @@ func _break_out() -> void:
 
 ## Taken away with its fuse lit, it takes its warning along.
 func _exit_tree() -> void:
-	if _set_off:
+	if _set_off and not CoopMode.is_client():
 		_area.unmark()

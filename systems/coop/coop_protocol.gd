@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 14
+const VERSION := 15
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -36,6 +36,8 @@ const HERO_AWAY := 4
 const HERO_UNTOUCHABLE := 8
 ## In the middle of a swing, towards where it faces.
 const HERO_SWINGING := 16
+## A unit has hold of it.
+const HERO_HELD := 32
 
 ## Units on the wire: index into this list. Whatever is missing here fights on the server unseen.
 const UNIT_SCENES: Array[String] = [
@@ -143,11 +145,14 @@ enum Ask {
 	LAMP,
 	## number: which way a swing of the sword went, for what units leave on the field to be cut.
 	SWING,
+	## A press of the sword inside the grip of a unit.
+	STRUGGLE,
 }
 
 ## What a unit does to a commander besides damage. LOCK keeps the skills from being cast, DELAY draws their cooldowns out,
-## HEAL gives back as many HP as its seconds say.
-enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE, WEIGH, LOCK, BLIND, DELAY, HEAL }
+## HEAL gives back as many HP as its seconds say. GRAB lasts until RELEASE, and what holds the commander says where it is;
+## PIN keeps it on the spot for its seconds, none ends it.
+enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE, WEIGH, LOCK, BLIND, DELAY, HEAL, GRAB, RELEASE, PIN }
 
 ## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name. The way of a BURN
 ## points anywhere when it is the fire of a skill; the y of a PULL is the height the unit hangs at, 0 for the ground.

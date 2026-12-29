@@ -77,6 +77,7 @@ func _process(delta: float) -> void:
 
 ## A move without a sound of that name is silent.
 func play(cue: StringName) -> void:
+	CoopMode.act_out(get_parent(), &"hear", [cue])
 	if not CUES.has(cue) or not is_inside_tree():
 		return
 	_say(cue, CUES[cue][0], 1.0)

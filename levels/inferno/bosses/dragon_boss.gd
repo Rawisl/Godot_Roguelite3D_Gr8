@@ -220,6 +220,11 @@ func follow(state: Array) -> void:
 	mind.call(&"follow", state)
 
 
+## Co-op: the end of a player's copy. Its clip comes with the unit's death.
+func fall_here() -> void:
+	mind.call(&"show_end")
+
+
 ## It cannot be called back to fight for the commander.
 func can_change_sides() -> bool:
 	return false

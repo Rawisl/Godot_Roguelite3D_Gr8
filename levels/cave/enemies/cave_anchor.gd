@@ -29,6 +29,7 @@ var tower: Node3D
 var _left := 0.0
 var _lock_clock := 0.0
 var _beam: MeshInstance3D
+var _beam_to := Vector3.INF
 var _link: ManaLink
 var _look: Node3D
 
@@ -59,6 +60,51 @@ func _ready() -> void:
 	_look.create_tween().tween_property(_look, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+#region Co-op
+## What it is, whose, the tower it holds and about how long it has left.
+func pack() -> Array:
+	return [kind, CoopMode.word_of(owner_boss), _beam_to, snappedf(_left, 5.0)]
+
+
+func follow(state: Array) -> void:
+	if kind != state[0]:
+		kind = state[0]
+		_look.queue_free()
+		_look = _make_cocoon() if kind == &"cocoon" else _make_crystal()
+		$Model.add_child(_look)
+	if data != null and data.display_name_key != "enemy.cave_anchor_" + kind:
+		data = data.duplicate()
+		data.display_name_key = "enemy.cave_anchor_" + kind
+	if absf(_left - state[3]) > 5.0:
+		_left = state[3]
+	if _beam == null and (state[2] as Vector3).is_finite():
+		_draw_beam(state[2])
+	if kind == &"crystal":
+		owner_boss = CoopMode.node_of(state[1]) as Node3D
+		feed_boss()
+
+
+func roll_along(delta: float) -> void:
+	if is_dead:
+		return
+	_left -= delta
+	if kind == &"cocoon":
+		_beat()
+	elif _link != null:
+		_link.strength = clampf(_left / LINK_FADE, 0.25, 1.0)
+
+
+func fall_here() -> void:
+	_shut()
+#endregion
+
+
+## The heart beats faster as the shell gives.
+func _beat() -> void:
+	var urgency := clampf(1.0 - _left / _anchor_data().cocoon_seconds, 0.0, 1.0)
+	_look.scale = Vector3.ONE * (1.0 + 0.06 * urgency * sin(_left * (6.0 + 14.0 * urgency)))
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
@@ -66,9 +112,7 @@ func _physics_process(delta: float) -> void:
 	_tick_status(delta)
 	if kind == &"cocoon":
 		_left -= delta
-		# The heart beats faster as the shell gives.
-		var urgency := clampf(1.0 - _left / _anchor_data().cocoon_seconds, 0.0, 1.0)
-		_look.scale = Vector3.ONE * (1.0 + 0.06 * urgency * sin(_left * (6.0 + 14.0 * urgency)))
+		_beat()
 		if _left <= 0.0:
 			_hatch()
 		return
@@ -104,10 +148,13 @@ func _run_out() -> void:
 ## Chokes held: a beam from the crystal's tip to the tower's top.
 func hold(target: Node3D) -> void:
 	tower = target
-	if target == null:
-		return
+	if target != null:
+		_draw_beam(target.global_position + Vector3.UP * 1.6)
+
+
+func _draw_beam(to: Vector3) -> void:
+	_beam_to = to
 	var from := global_position + Vector3.UP * TIP
-	var to := target.global_position + Vector3.UP * 1.6
 	var shape := CylinderMesh.new()
 	shape.top_radius = 0.07
 	shape.bottom_radius = 0.07

@@ -368,7 +368,8 @@ func along_strip(start: float, seconds: float, strip: Callable, act: Callable) -
 
 ## Lets a moment of the fight be felt, by its name in DemonBossData.feel. See BossFeelPlayer.play.
 func feel(cue: StringName, has_hit: bool = false, at: Vector3 = Vector3.INF, share: float = 1.0, way: Vector3 = Vector3.ZERO) -> void:
-	if felt != null and not is_ally:
+	# On a co-op player's machine the shakes come from the server.
+	if felt != null and not is_ally and not CoopMode.is_client():
 		felt.play(cue, has_hit, at, share, way)
 
 

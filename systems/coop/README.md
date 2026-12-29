@@ -112,23 +112,28 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Cảnh 
 - Hàm `static` vẽ một hiệu ứng ngắn: dòng đầu gọi `CoopMode.echo(&"<tên>", &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopScenery.ECHOED`. Hiệu ứng do hiệu ứng khác gọi thì không gửi lần hai. Hiệu ứng kéo dài mãi (giây là `INF`) không gửi được.
 - Vật tự dựng từ các biến của nó trong `_ready`: thêm file vào `CoopThings.BY_FIELDS`.
 - Vật dựng bằng một hàm (`setup`, `open`, `fall`): dòng đầu hàm đó gọi `CoopMode.repeat(self, &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopThings.BY_CALLS`.
+- Vật đổi hình liên tục theo tính toán của server (xích, mỏ neo của Rồng Xích): khai báo `pack()` và `follow()`, thêm file vào `CoopThings.BY_STATE`.
+- Động tác mà boss Điểm Tối ra lệnh thẳng cho model, xích hay giọng của nó: dòng đầu hàm nhận lệnh gọi `CoopMode.act_out(self, &"<hàm>", [<đủ tham số>])`, thêm tên hàm vào `CoopScenery.LIMB_CALLS`.
+- Thứ boss hang băng dựng quanh mình (dấu, tảng rơi, khiên): tạo bằng `CaveBoss.set_up()`.
 
 Vật chém được (đống xương, đầu đóng băng, cầu tuyết, lưới nhện): máy người chơi gửi hướng vung kiếm (`Ask.SWING`), server xét có trúng không rồi báo mọi máy cùng cắt bản sao. Vật mới cần có `take_swing()` và `cut()`.
 
 Boss xoay, nghiêng, nhảy hay lặn bằng nút `Model` thì server tự gửi (`CoopServer._tell_bodies`), xích `chain_fx.gd` cũng vậy. Thứ khác boss cầm hay ném: khai báo `pack()`, `follow()` và `roll_along()`, như `BulwarkShow`. Boss tạo clip trong lúc đánh thì khai báo `make_all_clips()`, vì clip gửi đi bằng số thứ tự.
+
+Chiêu của boss Hỏa Ngục (`boss_stage.gd` và các file dùng nó) thì khác: server chỉ gửi tên chiêu, máy người chơi tự diễn lại chiêu đó với `is_copy` bật. Bản diễn lại không gây sát thương, không báo vùng, không dời ai. Chỗ nào chiêu rẽ nhánh theo kết quả (tóm trúng hay hụt, tia chạm ở đâu) thì hỏi `_came_to("<tên>", <giá trị>)`; chỗ nào cần số ngẫu nhiên ảnh hưởng vị trí thì dùng `_dice`.
+
+Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` trên tướng như chơi đơn. Server giữ vị trí của người bị giữ, máy của họ đi theo và gửi mỗi lần bấm chém (`Ask.STRUGGLE`). Máy của họ không xác nhận bị giữ trong khoảng một giây thì coi như đã thoát.
 
 Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
 
 ## Chưa có
 
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
-- Cú tóm của Rết chỉ lao tới, không giữ người.
 - Hiệu ứng của thẻ bị động bên đồng đội.
 - Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
 - Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
-- Boss mặt đất của Hỏa Ngục và Viêm Long: cục đất ném, vệt kiếm, lốc lửa, tia và cầu lửa chưa hiện trên máy người chơi. Vết nứt, nổ, lửa trên đất, đá văng và khói thì có.
-- Còn thiếu hình: dấu và tảng rơi của boss Vực Thẳm, đường nối và khiên của boss Pha Lê và boss Tư Tế, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Lượt mặc cả ở Bàn Thờ Sống chưa chạy.
+- Lượt mặc cả ở Bàn Thờ Sống.
 
 ## Chưa chặn
 
@@ -138,6 +143,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
+- `test_coop_boss_runner`: đòn của boss Hỏa Ngục, Điểm Tối, hang băng và cú tóm của Rết hiện trên máy người chơi, bản diễn lại không hại ai. Khoảng 45 giây.
 - `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
 - `test_coop_field_runner`: hiệu ứng và vật tự chạy được gửi và hiện lại, máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.
 - `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.

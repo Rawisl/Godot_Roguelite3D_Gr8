@@ -217,6 +217,10 @@ var _roll_owed := false
 var _small_pools: Dictionary = {}
 ## The White Bone's lunge.
 var _grab := CentipedeGrab.new(self)
+var _ribs := 0.0
+## Co-op: where the server has them, and how fast a player's copy follows.
+var _ribs_told := 0.0
+const RIBS_PACE := 12.0
 ## The Night Blade's hunt in the dark.
 var _hunt := CentipedeHunt.new(self)
 ## True from a turn onto the commander until the attack that must follow it.
@@ -1675,6 +1679,25 @@ func _burst() -> void:
 
 
 ## The ribs' shape, for the break's clatter.
+#region Co-op
+## How far its ribs are closed, and whom it holds, with the share of the way they have torn themselves free.
+func pack() -> Array:
+	return [snappedf(_ribs, 0.05), CoopMode.word_of(_grab.held()), snappedf(_grab.torn(), 0.01)]
+
+
+func follow(state: Array) -> void:
+	_ribs_told = state[0]
+	_grab.show_held(CoopMode.node_of(state[1]) as Node3D, state[2])
+
+
+func roll_along(delta: float) -> void:
+	if is_dead:
+		_grab.show_held(null, 0.0)
+	elif _ribs != _ribs_told:
+		_set_ribs_close(move_toward(_ribs, _ribs_told, RIBS_PACE * delta))
+#endregion
+
+
 func close_ribs(value: float) -> void:
 	_set_ribs_close(value)
 
@@ -1696,6 +1719,7 @@ func _locks_movement() -> bool:
 
 
 func _set_ribs_close(value: float) -> void:
+	_ribs = value
 	if _body_mesh != null and _body_mesh.get_blend_shape_count() > 0:
 		_body_mesh.set_blend_shape_value(0, value)
 

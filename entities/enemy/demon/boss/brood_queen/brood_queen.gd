@@ -72,6 +72,7 @@ func body() -> BroodQueenModel:
 
 ## A sound of hers, from where it happens.
 func say(cue: StringName, at := Vector3.INF, pace: float = 1.0) -> void:
+	CoopMode.act_out(self, &"say", [cue, at, pace])
 	voice.play(cue, at if at.is_finite() else global_position, pace)
 
 

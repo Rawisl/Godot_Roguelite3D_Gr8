@@ -91,7 +91,7 @@ func _phun_trao() -> void:
 	var warned := false
 	while _time < 2.0:
 		var way := _away()
-		boss.rotation.y = rotate_toward(boss.rotation.y, atan2(way.x, way.z), _step * 2.0)
+		_turn(rotate_toward(boss.rotation.y, atan2(way.x, way.z), _step * 2.0))
 		if not warned and _time > 0.6:
 			warned = true
 			_warn_sector(_here(), boss.rotation.y, VENT_REACH, VENT_ARC, 2.4)
@@ -125,8 +125,8 @@ func _volley(yaw: float) -> void:
 	_sfx(&"inf_flame_throw")
 	_camera.position += Vector3.UP
 	for i in BOMBS:
-		var angle: float = yaw + boss._roll_range(-0.76, 0.76)
-		var to: Vector3 = _here() + Vector3(sin(angle), 0, cos(angle)) * boss._roll_range(3.0, 14.5)
+		var angle: float = yaw + _dice.randf_range(-0.76, 0.76)
+		var to: Vector3 = _here() + Vector3(sin(angle), 0, cos(angle)) * _dice.randf_range(3.0, 14.5)
 		if i == 0 and _in_sector(_here(), yaw, VENT_REACH, VENT_ARC):
 			to = _on_ground(_hero.global_position)
 		_lob(Fx.orb(_stage, from, 0.7), to, randf_range(0.6, 0.9), 3.5, _bomb_lands.bind(to))
@@ -134,7 +134,8 @@ func _volley(yaw: float) -> void:
 	if fortress != null:
 		var wall: Vector3 = (boss._get_attack_point(fortress) - _here()) * Vector3(1, 0, 1)
 		if wall.length() < VENT_REACH and rad_to_deg(Vector3(sin(yaw), 0, cos(yaw)).angle_to(wall)) < VENT_ARC * 0.5:
-			fortress.take_damage(DamageInfo.new(WALL_BLOW, boss.data.damage_type, boss))
+			if not is_copy:
+				fortress.take_damage(DamageInfo.new(WALL_BLOW, boss.data.damage_type, boss))
 			Fx.blast(_stage, _here() + wall + Vector3.UP * 1.5, 2.6)
 
 
@@ -142,6 +143,8 @@ func _bomb_lands(at: Vector3) -> void:
 	Fx.blast(_stage, at, 1.2)
 	_burning(at, 1.1, 2.4)
 	_sfx(&"inf_flame_land", at)
+	if is_copy:
+		return
 	boss._strike_hero(at, BOMB_RADIUS + BODY, _mult(16), 3.0)
 	for unit: Enemy in get_tree().get_nodes_in_group(&"enemy"):
 		if unit != boss and not unit.is_dead and not unit.is_boss() and unit.health != null \
@@ -166,6 +169,12 @@ func _ngoi_no() -> void:
 	var next := 6.0
 	var gone_out := false
 	while _time < 11.0:
+		if is_copy and _outcomes.has("caught"):
+			await _catch_up(_outcomes["caught"])
+			return
+		if is_copy and _outcomes.has("home"):
+			await _backfire()
+			return
 		if _time > 3.6 and _boss_anim.current_animation != "idle":
 			_boss_play("idle")
 		var here := _on_ground(_hero.global_position)
@@ -175,14 +184,14 @@ func _ngoi_no() -> void:
 		while _time > next:
 			next += 0.045
 			if burnt >= pieces.size():
+				if is_copy:
+					break
 				# It has caught up with them: a breath to dodge in.
 				_warn_ring(here, 1.5, 0.3)
 				if not await _wait(0.3):
 					return
-				Fx.blast(_stage, here, 1.5)
-				_sfx(&"inf_blast", here)
-				_strike_ring(here, 1.5, 35, 5.0)
-				await _wait(1.0)
+				_came_to("caught", here)
+				await _catch_up(here)
 				return
 			pieces[burnt].material_override = lit
 			var near := (points[burnt + 1] - _here()).length()
@@ -190,11 +199,20 @@ func _ngoi_no() -> void:
 				Fx.fire_floor(_stage, points[burnt + 1], 0.6, 1.4)
 			gone_out = gone_out or near > FUSE_OUT
 			burnt += 1
-			if gone_out and near < FUSE_HOME:
+			if not is_copy and gone_out and near < FUSE_HOME:
+				_came_to("home")
 				await _backfire()
 				return
 		if not await _next():
 			return
+
+
+## The fuse goes off under them.
+func _catch_up(at: Vector3) -> void:
+	Fx.blast(_stage, at, 1.5)
+	_sfx(&"inf_blast", at)
+	_strike_ring(at, 1.5, 35, 5.0)
+	await _wait(1.0)
 
 
 func _fuse_piece(from: Vector3, to: Vector3, material: Material) -> MeshInstance3D:
@@ -214,7 +232,7 @@ func _backfire() -> void:
 	Fx.blast(_stage, _here(), 2.4)
 	var from := _time
 	_boss_play("phun_trao")
-	_boss_anim.seek(2.4, true)
+	_skip_clip_to(2.4)
 	_warn_sector(_here(), boss.rotation.y, VENT_REACH, VENT_ARC, 0.6)
 	if not await _bursts(from + 0.62):
 		return

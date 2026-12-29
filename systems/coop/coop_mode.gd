@@ -72,6 +72,23 @@ static func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 		link.call(&"repeat", thing, method, args)
 
 
+## Server: a boss has a part of itself (its model, its chains, its voice) do something by a call that no pose tells of. The
+## players' copies of it do the same (CoopScenery.LIMB_CALLS).
+static func act_out(limb: Node, method: StringName, args: Array) -> void:
+	if role == Role.SERVER and is_instance_valid(link):
+		link.call(&"act_out", limb, method, args)
+
+
+## Server: a unit or a player as plain values, for what a unit tells of itself in pack().
+static func word_of(node: Node) -> Variant:
+	return link.call(&"pack", node) if role == Role.SERVER and is_instance_valid(link) and is_instance_valid(node) else null
+
+
+## Client: who that is here, null for nobody it knows.
+static func node_of(word: Variant) -> Node:
+	return link.call(&"node_of", word) if is_client() and is_instance_valid(link) and word is Array else null
+
+
 ## Sends a wish to the server (CoopProtocol.Ask). Nothing happens here until the server answers.
 static func ask(what: int, number := 0.0, text := &"", other := &"") -> void:
 	if is_instance_valid(link):

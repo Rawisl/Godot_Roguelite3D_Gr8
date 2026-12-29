@@ -48,6 +48,9 @@ var _pose_age := 0.0
 var _links: Array[Node] = []
 var _chain_ends: Array[Array] = []
 var _chain_age := 0.0
+## What the moves of a boss have set up about it: number -> [node, from, to].
+var _pieces: Dictionary[int, Array] = {}
+var _pieces_age := 0.0
 
 
 func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
@@ -193,7 +196,31 @@ func chain(told: Array) -> void:
 	_chain_age = 0.0
 
 
+## What the moves of a boss have set up about it, [number, how it is made, where] each (CaveBoss.pack_pieces).
+func set_up(told: Array) -> void:
+	var gone := _pieces.keys()
+	for row: Array in told:
+		gone.erase(row[0])
+		if _pieces.has(row[0]):
+			_pieces[row[0]] = [_pieces[row[0]][0], _pieces[row[0]][2], row[2]]
+			continue
+		var piece := enemy.call(&"set_up", row[1]) as Node3D
+		if piece != null:
+			piece.transform = row[2]
+			_pieces[row[0]] = [piece, row[2], row[2]]
+	for number: int in gone:
+		(_pieces[number][0] as Node).queue_free()
+		_pieces.erase(number)
+	_pieces_age = 0.0
+
+
 func _move_body(delta: float) -> void:
+	if enemy.is_dead and not _pieces.is_empty():
+		set_up([])
+	if not _pieces.is_empty() and _pieces_age < 1.0:
+		_pieces_age = minf(_pieces_age + delta / BulwarkShow.STEP, 1.0)
+		for row: Array in _pieces.values():
+			(row[0] as Node3D).transform = (row[1] as Transform3D).interpolate_with(row[2], _pieces_age)
 	if enemy.is_dead:
 		if not _links.is_empty():
 			chain([])

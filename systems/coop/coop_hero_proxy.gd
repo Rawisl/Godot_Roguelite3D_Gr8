@@ -16,6 +16,9 @@ const CARRY_MAX := 0.1
 const PACE_MAX := 16.0
 const STRIDE_MAX := 24.0
 const HP_MAX := 5000
+## Reports in which its player does not show as held before the grip is lost: the first word takes a trip there and back.
+const GRIP_PATIENCE := 20
+const GRIP_SLIPS := 3
 
 var slot := 0
 var player_name := ""
@@ -50,6 +53,11 @@ var _attack_strike_dir: Vector3:
 	get: return Vector3(sin(yaw), 0.0, cos(yaw))
 ## HP the blows since the last report would have cost.
 var _bled := 0
+var _is_held := false
+var _holder: Node
+## Its player has been seen held, and the reports since in which it was not.
+var _knows_grip := false
+var _slips := 0
 
 
 func _init() -> void:
@@ -87,7 +95,12 @@ func report(pose: Dictionary) -> void:
 	# Coming out of the quarter is no walk.
 	var walks: bool = _was_seen and (flags | int(pose["flags"])) & CoopProtocol.HERO_AWAY == 0
 	_was_seen = true
-	if walks:
+	if _is_held:
+		_check_grip(int(pose["flags"]))
+	if _is_held:
+		# Whoever holds it moves it.
+		pass
+	elif walks:
 		var gap := global_position.distance_to(pose["pos"])
 		strayed += int(gap > _stride)
 		global_position = global_position.move_toward(pose["pos"], _stride)
@@ -95,7 +108,7 @@ func report(pose: Dictionary) -> void:
 	else:
 		global_position = pose["pos"]
 		_stride = STRIDE_MAX
-	velocity = pose["velocity"]
+	velocity = Vector3.ZERO if _is_held else pose["velocity"]
 	yaw = pose["yaw"]
 	clip = pose["clip"]
 	phase = pose["phase"]
@@ -115,7 +128,7 @@ func report(pose: Dictionary) -> void:
 ## and without it the other player sees this one speed up and slow down.
 func pose() -> Dictionary:
 	return {"slot": slot, "pos": global_position + velocity * minf(silent, CARRY_MAX), "velocity": velocity, "yaw": yaw, "clip": clip, "phase": phase,
-		"hp": health.hp, "max_hp": health.max_hp, "flags": flags | (CoopProtocol.HERO_AWAY if is_away() else 0),
+		"hp": health.hp, "max_hp": health.max_hp, "flags": flags & ~CoopProtocol.HERO_HELD | (CoopProtocol.HERO_AWAY if is_away() else 0) | (CoopProtocol.HERO_HELD if _is_held else 0),
 		"aim": aim, "lift": lift, "weapon": weapon}
 
 
@@ -187,6 +200,52 @@ func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
 
 func apply_strong_pull(toward: Vector3, speed: float, duration: float, stop_distance := 0.0) -> void:
 	_control(CoopProtocol.Grip.STRONG_PULL, duration, toward, speed, stop_distance)
+
+
+## As Commander.grab. Its player's machine lets itself be held, unless it has got away by then (_check_grip).
+func grab(by: Node) -> bool:
+	if _is_held or is_dodging or not _control(CoopProtocol.Grip.GRAB, 0.0):
+		return false
+	_is_held = true
+	_holder = by
+	_knows_grip = false
+	_slips = 0
+	velocity = Vector3.ZERO
+	return true
+
+
+func is_grabbed() -> bool:
+	return _is_held
+
+
+func release_grab(fling := Vector3.ZERO) -> void:
+	if not _is_held:
+		return
+	_is_held = false
+	_holder = null
+	_stride = STRIDE_MAX
+	controlled.emit(CoopProtocol.Grip.RELEASE, 0.0, fling, 0.0, 0.0)
+
+
+## Its player tears at what holds it.
+func struggle() -> void:
+	if _is_held and is_instance_valid(_holder) and _holder.has_method(&"struggle"):
+		_holder.call(&"struggle")
+
+
+func _check_grip(told: int) -> void:
+	if told & CoopProtocol.HERO_HELD != 0:
+		_knows_grip = true
+		_slips = 0
+	else:
+		_slips += 1
+	if not is_instance_valid(_holder) or _slips > (GRIP_SLIPS if _knows_grip else GRIP_PATIENCE):
+		release_grab()
+
+
+## It can fight but not walk or dodge, for so long; 0 ends it.
+func pin_down(seconds: float) -> void:
+	_control(CoopProtocol.Grip.PIN, seconds)
 
 
 func _control(what: CoopProtocol.Grip, seconds: float, toward := Vector3.ZERO, speed := 0.0, stop := 0.0) -> bool:

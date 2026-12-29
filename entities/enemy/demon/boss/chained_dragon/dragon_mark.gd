@@ -39,6 +39,7 @@ func lay(look: Material, radius: float, seconds: float) -> void:
 
 ## It cracks and goes out where it lies.
 func crack() -> void:
+	CoopMode.repeat(self, &"crack", [])
 	_cracked = true
 	follows = null
 	_left = BREAK_TIME

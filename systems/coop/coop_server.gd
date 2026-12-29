@@ -140,6 +140,8 @@ var _clip_ids: Dictionary = {}
 var _acts: Dictionary[int, Array] = {}
 ## id -> how its model was last told to stand (_tell_bodies).
 var _bodies := {}
+## Unit id -> what its moves have set up about it, as last told (pack_pieces()).
+var _pieces: Dictionary[int, Array] = {}
 ## id -> last positions, oldest first: [time, position]
 var _trail: Dictionary = {}
 var _forced: Dictionary = {}
@@ -1174,6 +1176,9 @@ func _send_full(peer: int) -> void:
 	# Told again to everybody: a player who has just come knows none of them.
 	_acts.clear()
 	_bodies.clear()
+	_pieces.clear()
+	if run != null:
+		run.scenery.tell_anew()
 	_peers[peer]["full_at"] = now
 	_peers[peer]["wants_full"] = false
 	var names := {}
@@ -1226,6 +1231,11 @@ func _tell_bodies() -> void:
 			_send_event(CoopProtocol.show.bind(["body", id] + body))
 		if not unit.is_boss():
 			continue
+		if unit.has_method(&"pack_pieces"):
+			var pieces: Array = unit.call(&"pack_pieces")
+			if _pieces.get(id, []) != pieces:
+				_pieces[id] = pieces
+				_send_event(CoopProtocol.show.bind(["pieces", id, pieces]))
 		var chains := []
 		for child in unit.get_children():
 			if &"anchor_color" in child and not (child.get(&"ends") as PackedVector3Array).is_empty() and not child.is_queued_for_deletion():

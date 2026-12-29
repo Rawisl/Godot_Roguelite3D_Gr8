@@ -12,6 +12,7 @@ const BY_FIELDS: Array[String] = [
 	"res://levels/inferno/enemies/fissure.gd", "res://levels/inferno/enemies/ember_fist.gd",
 	"res://levels/cave/enemies/bone_pile.gd", "res://levels/cave/enemies/head_bomb.gd",
 	"res://levels/cave/enemies/rock_pillar.gd",
+	"res://entities/enemy/demon/boss/shadow_dragon/shadow_hand.gd",
 ]
 ## Built by the functions called on them (CoopMode.repeat), each of which is called there too.
 const BY_CALLS: Array[String] = [
@@ -33,7 +34,19 @@ const BY_CALLS: Array[String] = [
 	"res://entities/enemy/necromancer/necro_pillar.gd", "res://entities/enemy/necromancer/necro_poison_trail.gd",
 	"res://entities/enemy/necromancer/necro_ring.gd", "res://entities/enemy/necromancer/necro_star.gd",
 	"res://entities/enemy/necromancer/necro_wave.gd",
+	"res://entities/enemy/demon/boss/abyss_duelist/duelist_trap.gd", "res://entities/enemy/demon/boss/abyss_duelist/duelist_echo.gd",
+	"res://entities/enemy/demon/boss/shadow_dragon/shadow_shroud.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.gd",
+	"res://entities/enemy/demon/boss/sacrifice_hierophant/blood_orb.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.gd",
+	"res://entities/enemy/demon/boss/sacrifice_hierophant/death_seal.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/buried_hands.gd",
 ]
+## Shown as the server has them from one word to the next (pack() and follow()): script -> its scene.
+const BY_STATE: Dictionary[String, String] = {
+	"res://entities/enemy/demon/boss/chained_dragon/dragon_links.gd": "res://entities/enemy/demon/boss/chained_dragon/dragon_links.tscn",
+	"res://entities/enemy/demon/boss/chained_dragon/dragon_tether.gd": "res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.tscn",
+	"res://entities/enemy/demon/boss/chained_dragon/dragon_wreck.gd": "",
+}
+## Ticks between two words of these.
+const STATE_EVERY := 4
 ## A spell aimed this near a commander is aimed at that commander.
 const AT_HERO := 2.5
 
@@ -45,6 +58,10 @@ var _last := 0
 ## Client: the Necromancer's spells, which their boss ticks on the server, and the pool his cloud drips into.
 var _spells: Array[NecroSpell] = []
 var _trail: NecroPoisonTrail
+## Server: thing -> what was last told of it. Client: the copies, and ticks since the last word.
+var _states: Dictionary[Node, Array] = {}
+var _follows: Dictionary[Node3D, int] = {}
+var _ticks := 0
 
 
 ## What lies on the field for the sword to break (Choppable, the ice spider's web).
@@ -62,8 +79,31 @@ func take_swing(hero: Node3D, direction: Vector3) -> void:
 
 ## A new node of the field (CoopScenery).
 func meet(node: Node) -> void:
-	if (node.get_script() as Script).resource_path in BY_FIELDS:
+	var script := (node.get_script() as Script).resource_path
+	if script in BY_FIELDS:
 		_tell_fields.call_deferred(node)
+	elif BY_STATE.has(script):
+		_states[node] = []
+		node.tree_exiting.connect(func() -> void: _states.erase(node), CONNECT_ONE_SHOT)
+
+
+func _tell_states() -> void:
+	for thing: Node in _states.keys():
+		if not is_instance_valid(thing) or thing.is_queued_for_deletion():
+			continue
+		var state: Array = thing.call(&"pack")
+		if _states[thing] == state:
+			continue
+		_states[thing] = state
+		if not _numbers.has(thing):
+			_number(thing)
+		scenery.shown.emit(["thing_state", _numbers[thing], BY_STATE.keys().find(CoopScenery.script_of(thing)), state])
+
+
+## Somebody new has come: everything that still stands is told again.
+func tell_anew() -> void:
+	for thing in _states:
+		_states[thing] = []
 
 
 func _tell_fields(node: Variant) -> void:
@@ -72,7 +112,8 @@ func _tell_fields(node: Variant) -> void:
 	var fields := {}
 	for field in _fields(node, true):
 		fields[field] = scenery.pack(node.get(field))
-	scenery.shown.emit(["thing", _number(node), BY_FIELDS.find(CoopScenery.script_of(node)), fields, (node as Node3D).global_position])
+	scenery.shown.emit(["thing", _number(node), BY_FIELDS.find(CoopScenery.script_of(node)), fields, (node as Node3D).global_position,
+			node.scene_file_path, (node as Node3D).global_rotation.y])
 
 
 ## A function that builds thing, or changes it, is called with args.
@@ -96,6 +137,11 @@ func _tell_made(thing: Variant, made: Array) -> void:
 	if not is_instance_valid(thing) or not (thing as Node).is_inside_tree():
 		return
 	var body := thing as Node3D
+	# Whom it goes along with is often set on it right after.
+	for property in body.get_property_list():
+		var bearer: Variant = body.get(property["name"]) if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 else null
+		if not String(property["name"]).begins_with("_") and (bearer is Enemy or bearer is CoopHeroProxy):
+			made[4][property["name"]] = scenery.pack(bearer)
 	scenery.shown.emit(["thing_made"] + made + [body.global_position, body.global_rotation.y, _ties(body)])
 
 
@@ -144,7 +190,7 @@ static func _fields(node: Node, with_private: bool) -> Array[String]:
 			continue
 		if value is Array and ((value as Array).is_empty() or (value as Array).any(func(item: Variant) -> bool: return item is Object)):
 			continue
-		if value is Node and not (with_private and (value is Enemy or value is CoopHeroProxy)) or value is Material:
+		if value is Node and not (value is Enemy or value is CoopHeroProxy) or value is Material:
 			continue
 		names.append(name)
 	return names
@@ -157,13 +203,18 @@ func show(what: Array) -> void:
 		"thing":
 			if what[2] < 0 or what[2] >= BY_FIELDS.size():
 				return
-			var thing: Node3D = (load(BY_FIELDS[what[2]]) as GDScript).new()
+			var thing := _new(what[5], BY_FIELDS[what[2]])
+			if thing == null:
+				return
 			_set_fields(thing, what[3])
 			scenery.holder.add_child(thing)
 			thing.global_position = what[4]
+			thing.global_rotation.y = what[6]
 			_keep(what[1], thing)
 		"thing_made":
 			_make(what)
+		"thing_state":
+			_follow(what)
 		"thing_call":
 			var known: Variant = _copies.get(what[1])
 			if is_instance_valid(known):
@@ -175,16 +226,34 @@ func show(what: Array) -> void:
 				(gone as Node).queue_free()
 
 
+static func _new(scene: String, script: String) -> Node3D:
+	if scene.is_empty():
+		return (load(script) as GDScript).new()
+	if not (scene.begins_with("res://entities/enemy/") or scene.begins_with("res://levels/")) or not ResourceLoader.exists(scene):
+		return null
+	return (load(scene) as PackedScene).instantiate() as Node3D
+
+
+func _follow(what: Array) -> void:
+	if what[2] < 0 or what[2] >= BY_STATE.size():
+		return
+	var known: Variant = _copies.get(what[1])
+	if not is_instance_valid(known):
+		var thing := _new(BY_STATE.values()[what[2]], BY_STATE.keys()[what[2]])
+		scenery.holder.add_child(thing)
+		_keep(what[1], thing)
+		known = thing
+	(known as Node).call(&"follow", what[3])
+	if (known as Node).has_method(&"go"):
+		_follows[known] = 0
+
+
 func _make(what: Array) -> void:
 	if what[2] < 0 or what[2] >= BY_CALLS.size():
 		return
 	var scene: String = what[3]
-	var thing: Node3D
-	if scene.is_empty():
-		thing = (load(BY_CALLS[what[2]]) as GDScript).new()
-	elif scene.begins_with("res://entities/enemy/") and ResourceLoader.exists(scene):
-		thing = (load(scene) as PackedScene).instantiate() as Node3D
-	else:
+	var thing := _new(scene, BY_CALLS[what[2]])
+	if thing == null:
 		return
 	_set_fields(thing, what[5])
 	if not what[4] and not _call(thing, what[6], what[7]):
@@ -194,8 +263,9 @@ func _make(what: Array) -> void:
 	thing.global_position = what[8]
 	thing.global_rotation.y = what[9]
 	_keep(what[1], thing)
-	if what[4]:
-		_call(thing, what[6], what[7])
+	if what[4] and not _call(thing, what[6], what[7]):
+		thing.queue_free()
+		return
 	if thing is NecroSpell:
 		_tie(thing as NecroSpell, what[10])
 
@@ -255,6 +325,18 @@ func _aim_from(aim: Array) -> Callable:
 
 
 func _physics_process(delta: float) -> void:
+	_ticks += 1
+	if CoopMode.role == CoopMode.Role.SERVER and _ticks % STATE_EVERY == 0:
+		_tell_states()
+	for copy: Variant in _follows.keys():
+		if not is_instance_valid(copy):
+			_follows.erase(copy)
+			continue
+		_follows[copy] = mini(_follows[copy] + 1, STATE_EVERY)
+		if _follows[copy] < STATE_EVERY:
+			(copy as Node).call(&"go", float(_follows[copy]) / STATE_EVERY)
+		elif _follows[copy] == STATE_EVERY:
+			(copy as Node).call(&"go", 1.0)
 	for i in range(_spells.size() - 1, -1, -1):
 		var spell: Variant = _spells[i]
 		if not is_instance_valid(spell) or (spell as Node).is_queued_for_deletion():

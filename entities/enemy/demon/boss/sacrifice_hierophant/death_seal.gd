@@ -39,6 +39,7 @@ var _collapsing := false
 
 
 func lay(priest: SacrificeHierophant, prey: Node3D, m: DemonBossMove) -> void:
+	CoopMode.repeat(self, &"lay", [priest, prey, m])
 	_priest = priest
 	_prey = prey
 	_move = m
@@ -55,16 +56,20 @@ func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
 	_left -= delta
 	# Behind the barrier, or down, the commander is out of its reach.
-	if not is_instance_valid(_priest) or not is_instance_valid(_prey) or _priest.hero() != _prey:
+	var is_copy := CoopMode.is_client()
+	if not is_instance_valid(_priest) or not is_instance_valid(_prey) or (not is_copy and _priest.hero() != _prey):
 		queue_free()
+		return
+	if is_copy:
+		_show(delta)
 		return
 	_count_dead()
 	if kills_left <= 0:
-		_break()
+		come_apart()
 		return
 	_show(delta)
 	if _left <= 0.0:
-		_go_off()
+		go_off()
 
 
 ## Only what the commander or a tower slew counts, not what the priest itself used up.
@@ -79,10 +84,11 @@ func _count_dead() -> void:
 func count_hit() -> void:
 	hits_left -= 1
 	if hits_left <= 0 and not is_queued_for_deletion():
-		_break()
+		come_apart()
 
 
-func _break() -> void:
+func come_apart() -> void:
+	CoopMode.repeat(self, &"come_apart", [])
 	_priest.sound(&"seal_break", global_position)
 	_priest.feel(&"seal_broken", true, global_position)
 	BloodSpray.throw(get_parent(), BloodSpray.Kind.DROP, global_position + Vector3.UP * 0.3, Vector3.UP, 14, _priest.look_of_fx(), 5.0, 80.0, _move.size * 0.5)
@@ -95,7 +101,8 @@ func _break() -> void:
 	queue_free()
 
 
-func _go_off() -> void:
+func go_off() -> void:
+	CoopMode.repeat(self, &"go_off", [])
 	var bled := _priest.blast_hero(_prey, _move, 1.0)
 	var at := _prey.global_position * Vector3(1.0, 0.0, 1.0)
 	var look := _priest.look_of_fx()

@@ -199,6 +199,7 @@ func _ready() -> void:
 #region Being told
 ## Winds up a motion over seconds.
 func act(motion: StringName, seconds: float, _sustained: float = 0.0) -> void:
+	CoopMode.act_out(self, &"act", [motion, seconds])
 	if not ChainedDragonMotions.has(motion):
 		return
 	_from.clear()
@@ -219,12 +220,14 @@ func act(motion: StringName, seconds: float, _sustained: float = 0.0) -> void:
 
 ## The blow falls.
 func strike() -> void:
+	CoopMode.act_out(self, &"strike", [])
 	if _motion != &"" and _blown == INF and not (ChainedDragonMotions.facts(_motion)["blow"] as Dictionary).is_empty():
 		_blown = _seconds
 
 
 ## Something it does between its moves, by how free it is. Not while it is in a motion.
 func fidget() -> void:
+	CoopMode.act_out(self, &"fidget", [])
 	if _motion != &"" or plays_dead:
 		return
 	act(FIDGETS[_stage()], FIDGET_TIME)
@@ -233,17 +236,20 @@ func fidget() -> void:
 
 ## Runs all out for seconds: front legs and hind legs by turns, the body bounding over them.
 func gallop(seconds: float) -> void:
+	CoopMode.act_out(self, &"gallop", [seconds])
 	_gallop_left = seconds
 
 
 ## Comes out of the motion now, whatever is left of it.
 func let_go() -> void:
+	CoopMode.act_out(self, &"let_go", [])
 	_let_go = true
 	_exhausted = false
 
 
 ## Leans into the chain, 0 to 1.
 func strain(share: float) -> void:
+	CoopMode.act_out(self, &"strain", [share])
 	_strain = share
 
 
@@ -254,15 +260,18 @@ func jolt(bone: String, push: Vector3) -> void:
 
 ## How hot an iron is to get, 0 to 1. See IRONS.
 func heat(iron: String, to: float) -> void:
+	CoopMode.act_out(self, &"heat", [iron, to])
 	_heat_goal[iron] = to
 
 
 ## How bright cracks are to be on top of their own light. See CRACKS.
 func light_up(crack: String, to: float) -> void:
+	CoopMode.act_out(self, &"light_up", [crack, to])
 	_light_goal[crack] = to
 
 
 func cool_down() -> void:
+	CoopMode.act_out(self, &"cool_down", [])
 	for iron in IRONS:
 		_heat_goal[iron] = 0.0
 	for crack in CRACKS:

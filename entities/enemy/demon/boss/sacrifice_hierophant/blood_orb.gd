@@ -50,12 +50,14 @@ func _ready() -> void:
 
 ## Hangs there and grows for so many seconds, until it is told to hunt.
 func gather(at: Vector3, seconds: float) -> void:
+	CoopMode.repeat(self, &"gather", [at, seconds])
 	global_position = at
 	_gather = maxf(seconds, 0.01)
 	scale = Vector3.ONE * 0.05
 
 
 func hunt(prey: Node3D, priest: SacrificeHierophant, radius: float, strike: DemonStrike) -> void:
+	CoopMode.repeat(self, &"hunt", [prey, priest, radius, strike])
 	_prey = prey
 	_strike = strike
 	_strike.is_ranged = true
@@ -82,23 +84,25 @@ func _physics_process(delta: float) -> void:
 	if not is_hunting() or is_queued_for_deletion():
 		return
 	_left -= delta
-	if _left <= 0.0:
-		_burst()
+	# A co-op player's copy only flies: the server says where it bursts.
+	var is_copy := CoopMode.is_client()
+	if _left <= 0.0 and not is_copy:
+		burst(global_position)
 		return
 	_steer(delta)
 	var next := global_position + _way * _speed * delta
 	next.y = move_toward(next.y, HEIGHT, SINK_SPEED * delta)
-	if _meets_rock(next):
-		_burst()
+	if not is_copy and _meets_rock(next):
+		burst(global_position)
 		return
 	global_position = next
-	if _touches_prey() or _touches_barrier():
+	if not is_copy and (_touches_prey() or _touches_barrier()):
 		var who := _priest.hero() if is_instance_valid(_priest) else null
 		var before := _priest._hero_hp(who) if who != null else 0
 		_strike.land(get_tree(), global_position * Vector3(1.0, 0.0, 1.0), _radius)
 		if who != null:
 			_priest.feel(&"blood_orbs", _priest._hero_hp(who) < before, global_position)
-		_burst()
+		burst(global_position)
 
 
 func _show_whirl(delta: float) -> void:
@@ -159,7 +163,9 @@ func _flat_way(to: Vector3) -> Vector3:
 
 
 ## It comes apart as a splash, and the splash sets hard before it has fallen.
-func _burst() -> void:
+func burst(where: Vector3) -> void:
+	CoopMode.repeat(self, &"burst", [where])
+	global_position = where
 	var world := get_parent()
 	var at := global_position * Vector3(1.0, 0.0, 1.0)
 	BloodSpikes.crown(world, at, _radius * 1.7, _look, 1.15, 9)

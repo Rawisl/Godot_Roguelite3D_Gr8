@@ -597,11 +597,7 @@ func _hook(m: DemonBossMove, target: Node3D) -> void:
 			IronWave.flash_at(get_parent(), caught.global_position + Vector3.UP, look_of_fx(), 1.3)
 			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, caught.global_position + Vector3.UP, -area.way, 10, look_of_fx(), 9.0, 45.0)
 		if body() != null:
-			var ends := _hook_ends(area, 0.3)
-			body().chains.throw_out(func(side: int) -> Vector3:
-				if not is_instance_valid(caught):
-					return ends[side]
-				return caught.global_position + Vector3.UP * (0.75 + 0.45 * side), HOOK_TIME)
+			body().chains.throw_at(_hook_ends(area, 0.3), caught, HOOK_TIME)
 		if bled and own().hook_bite != null:
 			_haul(m.windup)
 			strike(m.windup + PULL_TIME, own().hook_bite, func() -> DemonArea: return ground_of(own().hook_bite, target),

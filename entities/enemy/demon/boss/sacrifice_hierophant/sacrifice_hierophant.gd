@@ -80,6 +80,7 @@ func speaker() -> Node:
 
 ## A sound of its own at a point of the world, at its breast when none is given.
 func sound(id: StringName, at: Vector3 = Vector3.INF, pitch: float = 1.0, louder: float = 0.0) -> void:
+	CoopMode.act_out(self, &"sound", [id, at, pitch, louder])
 	if is_instance_valid(_voice) and _voice.is_inside_tree():
 		_voice.play(id, at if at.is_finite() else heart().global_position, pitch, louder)
 
@@ -555,11 +556,13 @@ func _after_move(_done: DemonBossMove) -> void:
 
 ## It melts and its cloud sets out for a place; take_shape() where it gets there.
 func melt(seconds: float) -> void:
+	CoopMode.act_out(self, &"melt", [seconds])
 	melting.emit(seconds)
 	sound(&"trade_melt")
 
 
 func take_shape(seconds: float) -> void:
+	CoopMode.act_out(self, &"take_shape", [seconds])
 	forming.emit(seconds)
 	sound(&"trade_form")
 

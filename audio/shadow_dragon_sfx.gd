@@ -93,6 +93,7 @@ static func _looped(stream: AudioStreamWAV) -> AudioStreamWAV:
 
 
 func cue(cue_name: StringName, pitch: float = 1.0) -> void:
+	CoopMode.act_out(get_parent(), &"hear", [cue_name, pitch])
 	if not is_inside_tree() or _clock - _last_at.get(cue_name, -1.0) < LEAST_GAP:
 		return
 	_last_at[cue_name] = _clock

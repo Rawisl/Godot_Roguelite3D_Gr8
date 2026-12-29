@@ -319,6 +319,11 @@ func may_draw(card: StringName) -> bool:
 	return run == null or run.may_draw(card)
 
 
+## What the server means by a word of CoopMode.word_of, null for what is not here.
+func node_of(word: Variant) -> Node:
+	return run.scenery.unpack(word) as Node if run != null and typeof(run.scenery.unpack(word)) == TYPE_OBJECT else null
+
+
 ## Whether a wish reaches the server now. While the line is broken it would be lost, and with it what was paid for it
 ## (CoopMode.is_heard).
 func is_heard() -> bool:
@@ -604,6 +609,8 @@ func _send_pose(is_away := false) -> void:
 		flags |= CoopProtocol.HERO_UNTOUCHABLE
 	if commander.get(&"is_attacking"):
 		flags |= CoopProtocol.HERO_SWINGING
+	if commander.call(&"is_grabbed"):
+		flags |= CoopProtocol.HERO_HELD
 	var health: HealthComponent = commander.get(&"health")
 	var facing: Vector3 = commander.call(&"model_facing")
 	var aim: Vector3 = commander.get(&"aim_point")
@@ -767,6 +774,11 @@ func _show(shown: float) -> void:
 			var kind := puppet.enemy.scene_file_path.get_file().get_basename()
 			stats["jumps_of"][kind] = int(stats["jumps_of"].get(kind, 0)) + 1
 		puppet.set_meta(&"shown", true)
+	var own_a := _pose_of(a, slot)
+	var own_b := _pose_of(b, slot)
+	if run != null and not own_a.is_empty() and not own_b.is_empty():
+		run.keep_held((own_a["pos"] as Vector3).lerp(own_b["pos"], share), int(own_b["flags"]) & CoopProtocol.HERO_HELD != 0,
+				get_physics_process_delta_time())
 	for ally: CoopAlly in allies.values():
 		var pose_a := _pose_of(a, ally.slot)
 		var pose_b := _pose_of(b, ally.slot)

@@ -755,6 +755,7 @@ func _leave_ghosts(start: float, seconds: float) -> void:
 
 
 func _leave_ghost() -> void:
+	CoopMode.act_out(self, &"_leave_ghost", [])
 	var model := get_node_or_null(^"Model") as Node3D
 	if model == null or in_dark:
 		return
@@ -876,6 +877,7 @@ func _fire_of(part_name: String) -> AbyssBladeFire:
 
 
 func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bool = false) -> void:
+	CoopMode.act_out(self, &"_glow_blade", [part_name, seconds, strength, runs_up])
 	var fire := _fire_of(part_name)
 	if fire != null:
 		fire.charge(seconds, strength, runs_up)

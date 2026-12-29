@@ -61,6 +61,7 @@ func mark(at: String) -> Node3D:
 #region Motions
 ## Winds up a motion over so many seconds. sustain: how long it goes on after its blow.
 func act(motion: StringName, seconds: float, sustain: float = 0.0) -> void:
+	CoopMode.act_out(self, &"act", [motion, seconds, sustain])
 	if not _keys.motions.has(motion):
 		return
 	if _weight > 0.01 and _motion != &"":
@@ -78,6 +79,7 @@ func act(motion: StringName, seconds: float, sustain: float = 0.0) -> void:
 
 ## The blow falls. Another of the same motion goes on in it.
 func strike() -> void:
+	CoopMode.act_out(self, &"strike", [])
 	if _motion != &"" and _blown == INF and _keys.has_blow(_motion):
 		_blown = _seconds
 

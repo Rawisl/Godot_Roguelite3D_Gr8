@@ -40,6 +40,7 @@ var _drop: MeshInstance3D
 
 
 func cast(priest: SacrificeHierophant, prey: Node3D, m: DemonBossMove) -> void:
+	CoopMode.repeat(self, &"cast", [priest, prey, m])
 	_priest = priest
 	_prey = prey
 	_move = m
@@ -62,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
-	if not is_instance_valid(_priest) or not is_instance_valid(_prey) or _priest.hero() != _prey or _age >= _move.windup + _move.duration:
+	if not is_instance_valid(_priest) or not is_instance_valid(_prey) or (not CoopMode.is_client() and _priest.hero() != _prey) or _age >= _move.windup + _move.duration:
 		_let_go()
 		return
 	_draw(minf(_age / _move.windup, 1.0), delta)
@@ -80,12 +81,17 @@ func _pull() -> float:
 	var way := (_priest.global_position - _prey.global_position) * Vector3(1.0, 0.0, 1.0)
 	if not _priest.yank(_prey, _move):
 		return RETRY
+	show_pull(way)
+	return _priest.own().chain_interval
+
+
+func show_pull(way: Vector3) -> void:
+	CoopMode.repeat(self, &"show_pull", [way])
 	_flash = 0.4 if GameState.get_setting(&"reduce_flash", false) == true else 1.0
 	var at := _prey.global_position + Vector3.UP * COIL_HEIGHT
 	BloodSpray.throw(get_parent(), BloodSpray.Kind.DROP, at, way.normalized() + Vector3.UP * 0.4, 14, _priest.look_of_fx(), 8.5, 26.0, 0.3)
 	BloodPuddle.lay(get_parent(), at * Vector3(1.0, 0.0, 1.0), 0.8, _priest.look_of_fx(), 1.4)
 	_priest.sound(&"chain_yank", at)
-	return _priest.own().chain_interval
 
 
 ## Its time is up: it breaks into drops all along, and what hangs in the air goes back to the one it came from.

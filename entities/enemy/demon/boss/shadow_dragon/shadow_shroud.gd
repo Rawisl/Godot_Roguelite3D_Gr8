@@ -24,6 +24,7 @@ var _scraps: UmbraScraps
 
 ## Call it once it is in the tree.
 func wrap(who: Node3D, seconds: float, radius: float, height: float, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"wrap", [who, seconds, radius, height, look])
 	_who = who
 	_left = seconds
 	_height = height
@@ -50,6 +51,7 @@ func wrap(who: Node3D, seconds: float, radius: float, height: float, look: Demon
 
 ## Holds on for at least so many seconds more.
 func keep(seconds: float) -> void:
+	CoopMode.repeat(self, &"keep", [seconds])
 	_left = maxf(_left, seconds)
 
 

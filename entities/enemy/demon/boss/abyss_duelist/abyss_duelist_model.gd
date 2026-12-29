@@ -435,6 +435,7 @@ func _bites() -> bool:
 
 ## Its armour has broken: it reels, goes down on its sword for that many seconds and gets up again.
 func stagger(seconds: float) -> void:
+	CoopMode.act_out(self, &"stagger", [seconds])
 	_stagger = seconds
 	_act = &"broken"
 	jolt(1.7)
@@ -530,6 +531,7 @@ func _act_on(delta: float) -> void:
 
 ## Thrown back by a blow it caught, in degrees a second.
 func jolt(strength: float) -> void:
+	CoopMode.act_out(self, &"jolt", [strength])
 	_pace["Body"] = _pace.get("Body", Vector3.ZERO) + Vector3(-260, 70, 0) * strength
 	_pace["ArmR"] = _pace.get("ArmR", Vector3.ZERO) + Vector3(-420, -260, 0) * strength
 	_pace["Weapon"] = _pace.get("Weapon", Vector3.ZERO) + Vector3(-600, 0, 200) * strength

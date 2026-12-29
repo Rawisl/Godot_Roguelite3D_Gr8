@@ -208,6 +208,8 @@ func take_ask(hero: CoopHeroProxy, packet: Dictionary, heroes: Array[CoopHeroPro
 		CoopProtocol.Ask.SWING:
 			if not hero.is_dead and not hero.is_away():
 				scenery.take_swing(hero, Vector3(sin(packet["number"]), 0.0, cos(packet["number"])))
+		CoopProtocol.Ask.STRUGGLE:
+			hero.struggle()
 		CoopProtocol.Ask.TABLE:
 			_lay_table(hero.slot, int(packet["number"]))
 

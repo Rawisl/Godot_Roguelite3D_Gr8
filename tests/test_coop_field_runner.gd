@@ -409,12 +409,12 @@ func test_guest_inferno() -> void:
 	var body := dragon.enemy as Dragon
 	await _frames(30)
 	assert_true(body.shape == 0 and not body.flying, "the dragon does nothing by itself here")
-	client.run.show(["state", 60, [1, 2, 0, true, true, false, false]])
+	client.run.show(["state", 60, [1, 2, 0, true, true, false, false, [0, &"", null, 0, {}]]])
 	assert_true(body.shape == 1 and body.flying and dragon._clips == CoopPuppet.clip_names(body.anim_player) and bool(body.mind.call(&"is_sight_target")),
 			"it changes its shape with the server's, and can be aimed at in the sky")
 	assert_true((body.mind.call(&"hit_spheres") as Array).size() == 3, "its body can be met by a stone")
-	client.run.show(["state", 60, [1, 2, 1, true, true, false, false]])
-	client.run.show(["state", 60, [2, 3, 4, false, false, false, false]])
+	client.run.show(["state", 60, [1, 2, 1, true, true, false, false, [0, &"", null, 0, {}]]])
+	client.run.show(["state", 60, [2, 3, 4, false, false, false, false, [0, &"", null, 0, {}]]])
 	assert_true(body.shape == 2 and not body.flying and not bool(body.mind.call(&"is_sight_target")), "and comes down with it")
 	client.units.erase(60)
 	dragon.enemy.queue_free()

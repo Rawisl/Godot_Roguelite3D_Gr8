@@ -15,6 +15,8 @@ const ZONE_EDGE := 0.1
 ## Seconds back the server may have seen this commander, a trip and the lag of the picture together, and metres next to
 ## a warning where it may still have been hit.
 const SEEN_AGO := 0.6
+## Seconds the server shows the commander free before it frees itself.
+const FREE_AFTER := 1.0
 const NEAR_WARNING := 1.0
 ## Looks at the state of the run for which a refused tower card is not drawn again.
 const REFUSED_FOR := 3
@@ -26,6 +28,9 @@ signal ally_cast(slot: int, skill_id: StringName, level: int, high: bool)
 signal ally_cut(slot: int, skill_id: StringName, is_release: bool)
 
 var commander: CharacterBody3D
+var _hold: Hold
+var _unheld := 0.0
+var _pinner: Node3D
 var run_seed := 0
 var waves: WaveManager
 var scenery := CoopScenery.new()
@@ -244,6 +249,59 @@ func _on_swing_struck(_combo_step: int, direction: Vector3) -> void:
 	CoopMode.ask(CoopProtocol.Ask.SWING, atan2(direction.x, direction.z))
 
 
+#region Held
+## What holds the commander here, for the unit that does on the server.
+class Hold extends Node:
+	func struggle() -> void:
+		CoopMode.ask(CoopProtocol.Ask.STRUGGLE)
+
+
+## Each frame: where the server has this player's commander, and whether something holds it there.
+func keep_held(place: Vector3, is_held: bool, delta: float) -> void:
+	if not is_instance_valid(_hold) or not commander.call(&"is_grabbed"):
+		return
+	if is_held:
+		commander.global_position = place
+		_unheld = 0.0
+		return
+	# The word that it is free got lost with the line.
+	_unheld += delta
+	if _unheld > FREE_AFTER:
+		_free_from_hold(Vector3.ZERO)
+
+
+func _be_held() -> void:
+	_free_from_hold(Vector3.ZERO)
+	_unheld = 0.0
+	_hold = Hold.new()
+	add_child(_hold)
+	if not commander.call(&"grab", _hold):
+		_hold.queue_free()
+		_hold = null
+
+
+func _free_from_hold(fling: Vector3) -> void:
+	if not is_instance_valid(_hold):
+		return
+	if commander.call(&"is_grabbed"):
+		commander.call(&"release_grab", fling)
+	_hold.queue_free()
+	_hold = null
+
+
+func _pin(seconds: float) -> void:
+	if is_instance_valid(_pinner):
+		_pinner.queue_free()
+	_pinner = null
+	if seconds <= 0.0:
+		return
+	_pinner = Node3D.new()
+	add_child(_pinner)
+	commander.call(&"snare", _pinner)
+	_pinner.create_tween().tween_callback(_pinner.queue_free).set_delay(seconds)
+#endregion
+
+
 #region Blows
 func _lay_swing(kind: StringName, at: Vector3, forward: Vector3, reach: float, arc: float, width: float, seconds: float) -> void:
 	if kind != Enemy.SWING_MARK:
@@ -310,6 +368,12 @@ func take_control(event: Dictionary) -> void:
 		return
 	var runner := commander.get(&"skill_runner") as SkillRunner
 	match event["what"]:
+		CoopProtocol.Grip.GRAB:
+			_be_held()
+		CoopProtocol.Grip.RELEASE:
+			_free_from_hold(event["toward"])
+		CoopProtocol.Grip.PIN:
+			_pin(event["seconds"])
 		CoopProtocol.Grip.LOCK:
 			if runner != null:
 				runner.lock_skills(event["seconds"])

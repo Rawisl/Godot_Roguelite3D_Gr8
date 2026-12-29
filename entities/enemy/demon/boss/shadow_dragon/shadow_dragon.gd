@@ -75,6 +75,11 @@ var _trail_left := 0.0
 var _cling: ShadowShroud
 
 
+## Co-op: a sound the server's own has made.
+func hear(cue: StringName, pitch: float) -> void:
+	_voice.cue(cue, pitch)
+
+
 func _ready() -> void:
 	super()
 	_body = find_child("ShadowDragonModel", true, false) as ShadowDragonModel

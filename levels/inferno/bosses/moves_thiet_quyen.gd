@@ -11,6 +11,8 @@ const CUT_SHARE := 0.035
 var _dealt := 0
 var _pin: Node
 var _held: Node3D
+## A co-op player kept on the spot.
+var _pinned: CoopHeroProxy
 
 
 func setup(of: CharacterBody3D, skeleton: Skeleton3D) -> void:
@@ -60,6 +62,9 @@ func _let_go(fling: Vector3) -> void:
 	if is_instance_valid(_pin):
 		_pin.queue_free()
 	_pin = null
+	if is_instance_valid(_pinned):
+		_pinned.pin_down(0.0)
+	_pinned = null
 	if _held != null and is_instance_valid(_held):
 		_held.global_position.y = _here().y
 		_held.release_grab(fling)
@@ -111,27 +116,34 @@ func _dong_dinh() -> void:
 	if not await _until(1.85):
 		return
 	_crash(at, 1.5)
-	if not _strike_ring(at, 1.2, 15, 0.0) or boss.was_parried or _hero == null:
+	var is_nailed: Variant = await _came_to("nailed", _strike_ring(at, 1.2, 15, 0.0) and not boss.was_parried and _hero != null)
+	if is_nailed == null:
+		return
+	if not is_nailed:
 		open = true
 		await _until(2.9)
 		return
-	_pin = Pin.new()
-	_pin.centre = _hero.global_position
-	_hero.add_child(_pin)
+	if _hero is CoopHeroProxy:
+		_pinned = _hero
+		_pinned.pin_down((3.86 - _time) / tempo)
+	elif not is_copy:
+		_pin = Pin.new()
+		_pin.centre = _hero.global_position
+		_hero.add_child(_pin)
 	_dealt = 0
 	var need := roundi((boss.max_armor_hp + boss.max_core_hp) * CUT_SHARE)
 	var bar := _plate(_hero.global_position + Vector3.UP * 2.6, "")
-	while _time < 3.5 and _dealt < need:
+	while not _outcomes.has("freed") if is_copy else _time < 3.5 and _dealt < need:
 		var full := clampi(floori(5.0 * _dealt / need), 0, 5)
 		bar.text = "●".repeat(full) + "○".repeat(5 - full)
 		if not await _next():
 			return
 	bar.queue_free()
-	if _dealt >= need:
+	if await _came_to("freed", _dealt >= need):
 		_let_go(Vector3.ZERO)
 		var now := maxf(_time, 3.45)
 		_boss_play("dong_dinh")
-		_boss_anim.seek(now, true)
+		_skip_clip_to(now)
 		_sfx(&"inf_crack")
 		open = true
 		await _wait(5.4 - now)
@@ -203,8 +215,10 @@ func _tom_thieu() -> void:
 	if not await _until(1.08):
 		return
 	Fx.dust(_stage, _on_ground(_bone("foot_L")), 0.8, 8)
-	# In a co-op run nobody can be held: their own machine moves them.
-	if _in_box(from, yaw, 4.0, 1.9) and _hero.has_method(&"grab") and _hero.grab(self):
+	var is_caught: bool = not is_copy and _in_box(from, yaw, 4.0, 1.9) and _hero.has_method(&"grab") and _hero.grab(self)
+	if is_caught:
+		_held = _hero
+	if await _came_to("caught", is_caught):
 		await _burn_the_held()
 		return
 	if not await _until(1.7):
@@ -216,9 +230,8 @@ func _tom_thieu() -> void:
 
 
 func _burn_the_held() -> void:
-	_held = _hero
 	_boss_play("tom_thieu")
-	_boss_anim.seek(1.08, true)
+	_skip_clip_to(1.08)
 	_strike_them(10, 0.0)
 	if not await _until(1.95):
 		return
