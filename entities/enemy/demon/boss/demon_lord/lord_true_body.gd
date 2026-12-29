@@ -159,6 +159,8 @@ func _leap(m: DemonBossMove) -> void:
 	var ghost: Array[LordEcho] = []
 	lord.beat(0.0, func() -> void:
 		lord._leave_ground(own.leap_lift)
+		# Higher than anything that stands on the floor. _come_down() gives its body back.
+		lord.collision_mask = 0
 		lord.take_pose(&"soar", m.duration * 0.4)
 		var shadow := SHADOW.instantiate() as Node3D
 		lord.lend(shadow, lord.feet())
@@ -169,6 +171,7 @@ func _leap(m: DemonBossMove) -> void:
 	var land := m.duration + m.windup
 	lord.beat(m.duration, func() -> void:
 		lord.fx.trail_smoke(false)
+		lord.land_on_floor()
 		spot.append(DemonArea.circle(lord.feet(), m.size))
 		lord.mark(spot[0], m.windup)
 		lord.take_pose(m.pose, m.windup)

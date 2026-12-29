@@ -147,7 +147,8 @@ func hit_once(area: DemonArea, m: DemonBossMove, blow: DemonStrike) -> bool:
 	return bled
 
 
-## So many metres nearer to the commander, no nearer than stay.
+## So many metres nearer to the commander, no nearer than stay. Up in the air it goes over what stands on the floor, a lamp
+## or a pillar, but never over the barrier; land_on_floor() finds it its footing.
 func _drift_to_hero(step: float, stay: float = 0.0) -> void:
 	var who := hero()
 	if who == null:
@@ -155,7 +156,14 @@ func _drift_to_hero(step: float, stay: float = 0.0) -> void:
 	var way := (who.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
 	face(who.global_position)
 	way = way.limit_length(maxf(way.length() - stay, 0.0))
-	var spot := floor_spot(feet() + way.limit_length(step))
+	var spot := feet() + way.limit_length(step)
+	if lift <= 0.0 or barrier_gap(spot) < BARRIER_ROOM:
+		spot = floor_spot(spot)
+	global_position = Vector3(spot.x, global_position.y, spot.z)
+
+
+func land_on_floor() -> void:
+	var spot := floor_spot(feet())
 	global_position = Vector3(spot.x, global_position.y, spot.z)
 
 
