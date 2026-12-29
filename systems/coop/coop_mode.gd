@@ -59,10 +59,17 @@ static func tell(what: Array) -> void:
 		link.emit_signal(&"shown", what)
 
 
-## Server: an effect of enemy_move_fx, to be shown on the players' machines. A server draws nothing itself.
-static func echo(method: StringName, args: Array) -> void:
+## Server: a static function of an effect script (a key of CoopScenery.ECHOED) begins, to be called on the players'
+## machines too. A server draws nothing itself. What one effect draws with another comes with the first there.
+static func echo(maker: StringName, method: StringName, args: Array) -> void:
 	if role == Role.SERVER and is_instance_valid(link):
-		link.call(&"echo", method, args)
+		link.call(&"echo", maker, method, args)
+
+
+## Server: a function that builds thing is called; the players' machines build the same (CoopThings.BY_CALLS).
+static func repeat(thing: Node3D, method: StringName, args: Array) -> void:
+	if role == Role.SERVER and is_instance_valid(link):
+		link.call(&"repeat", thing, method, args)
 
 
 ## Sends a wish to the server (CoopProtocol.Ask). Nothing happens here until the server answers.

@@ -21,6 +21,7 @@ var _tongues: MultiMeshInstance3D
 
 ## Grows on a part for seconds to size metres across, then is gone. streaks is how many embers it draws in.
 static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float, offset := Vector3.ZERO, streaks: int = 14) -> BroodOrb:
+	CoopMode.echo(&"brood_orb", &"gather", [part, seconds, look, size, offset, streaks])
 	var orb := _make(part, look, size, seconds)
 	orb.position = offset
 	var drawn := AbyssSparks.gather(part.get_tree().current_scene if part.get_tree().current_scene != null else part, part.global_position, size * 1.5, seconds, streaks, look)
@@ -31,6 +32,7 @@ static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float,
 
 ## Falls from a place to the ground, there in seconds.
 static func drop(parent: Node, from: Vector3, to: Vector3, seconds: float, look: DemonFxLook, size: float) -> BroodOrb:
+	CoopMode.echo(&"brood_orb", &"drop", [parent, from, to, seconds, look, size])
 	var orb := _make(parent, look, size, seconds)
 	orb._falls = true
 	orb._from = from

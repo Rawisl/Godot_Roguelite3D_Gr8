@@ -17,6 +17,7 @@ var _streams := false
 
 ## Thrown from round a point toward way at speed metres a second. size is the width of a puff's heart in metres at its largest.
 static func puff(parent: Node, at: Vector3, way: Vector3, count: int, look: DemonFxLook, speed: float = 3.0, spread_radius: float = 0.5, size: float = 1.0) -> DragonSmoke:
+	CoopMode.echo(&"dragon_smoke", &"puff", [parent, at, way, count, look, speed, spread_radius, size])
 	if count <= 0 or not ParticleBudget.has_room(parent.get_tree(), count, true):
 		return null
 	var smoke := AbyssPool.take(parent, DragonSmoke) as DragonSmoke

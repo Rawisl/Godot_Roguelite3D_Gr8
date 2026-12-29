@@ -28,6 +28,7 @@ var _left := INF
 
 ## Drawn from radius metres round a point of a body, winding into it, one after the other until seconds are over.
 static func pull(parent: Node, into: Node3D, lift: Vector3, radius: float, seconds: float, count: int, size: float = 0.3) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"pull", [parent, into, lift, radius, seconds, count, size])
 	var scraps := _make(parent, Way.PULL, count, size, maxf(seconds * 0.45, 0.15), seconds * 0.55)
 	if scraps == null:
 		return null
@@ -39,6 +40,7 @@ static func pull(parent: Node, into: Node3D, lift: Vector3, radius: float, secon
 
 ## Drawn over the ground into a point that stays.
 static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, count: int, size: float = 0.35) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"pull_in", [parent, at, radius, seconds, count, size])
 	var scraps := _make(parent, Way.PULL, count, size, maxf(seconds * 0.5, 0.15), seconds * 0.5)
 	if scraps == null:
 		return null
@@ -51,6 +53,7 @@ static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, co
 ## Thrown out from points at up to speed metres a second, low; up adds to that. They slow down and go out where they are.
 static func scatter(parent: Node, spots: Array[Vector3], speed: float, up: float, size: float = 0.45, life: float = 0.6, lag: float = 0.0,
 		push := Vector3.ZERO) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"scatter", [parent, spots, speed, up, size, life, lag, push])
 	var scraps := _make(parent, Way.SCATTER, spots.size(), size, life, lag)
 	if scraps == null:
 		return null
@@ -62,6 +65,7 @@ static func scatter(parent: Node, spots: Array[Vector3], speed: float, up: float
 
 ## Come off a body at points, the large ones first, and wind down into a point on the ground.
 static func melt(parent: Node, spots: Array[Vector3], into: Vector3, seconds: float, size: float = 0.6) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"melt", [parent, spots, into, seconds, size])
 	var scraps := _make(parent, Way.MELT, spots.size(), size, maxf(seconds * 0.8, 0.3), seconds * 0.6)
 	if scraps == null:
 		return null

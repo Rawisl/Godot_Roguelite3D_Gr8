@@ -15,6 +15,7 @@ var _seconds := LIFE
 
 ## Over the ground of a blow, from the near end to the far one. tall is the height of the biggest in metres.
 static func over(parent: Node, area: DemonArea, look: DemonFxLook, tall: float = 1.2, density: float = 1.5, spread_time: float = 0.12) -> BloodSpikes:
+	CoopMode.echo(&"blood_spikes", &"over", [parent, area, look, tall, density, spread_time])
 	var ground := PI * area.reach * area.reach
 	if area.shape == DemonArea.Shape.CONE:
 		ground *= area.arc_deg / 360.0
@@ -33,6 +34,7 @@ static func over(parent: Node, area: DemonArea, look: DemonFxLook, tall: float =
 
 ## A crown of thorns flung open round a point: what an orb of blood turns to as it bursts.
 static func crown(parent: Node, at: Vector3, metres: float, look: DemonFxLook, tall: float = 1.2, count: int = 13) -> BloodSpikes:
+	CoopMode.echo(&"blood_spikes", &"crown", [parent, at, metres, look, tall, count])
 	var places: Array[Transform3D] = []
 	var waits := PackedFloat32Array()
 	for i in count:

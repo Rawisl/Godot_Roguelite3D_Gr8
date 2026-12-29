@@ -10,6 +10,7 @@ var _open_time := 0.6
 
 ## Opens to metres over open_time seconds and is shut again after time.
 static func tear(parent: Node, at: Vector3, metres: float, open_time: float, time: float) -> BloodPortal:
+	CoopMode.echo(&"blood_portal", &"tear", [parent, at, metres, open_time, time])
 	var portal := BloodPortal.new()
 	portal.name = "BloodPortal"
 	portal._open_time = maxf(open_time, 0.05)

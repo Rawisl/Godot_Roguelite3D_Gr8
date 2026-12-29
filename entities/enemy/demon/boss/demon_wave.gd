@@ -29,6 +29,7 @@ var _depth := 0.0
 ## there is none.
 func send(from: Vector3, way: Vector3, speed: float, length: float, radius: float, strike: DemonStrike, look: Material,
 		fx: DemonFxLook = null, depth: float = 0.0) -> void:
+	CoopMode.repeat(self, &"send", [from, way, speed, length, radius, strike, look, fx, depth])
 	global_position = Vector3(from.x, 0.0, from.z)
 	rotation.y = atan2(way.x, way.z)
 	_way = way

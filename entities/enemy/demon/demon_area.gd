@@ -60,7 +60,7 @@ static func cone(from: Vector3, towards: Vector3, radius: float, arc: float) -> 
 
 ## As plain values, for the players of a co-op run, and back.
 func pack() -> Array:
-	return [shape, origin, way, reach, width, arc_deg]
+	return [shape, origin, way, reach, width, arc_deg, inner]
 
 
 static func unpack(values: Array) -> DemonArea:
@@ -71,6 +71,7 @@ static func unpack(values: Array) -> DemonArea:
 	area.reach = values[3]
 	area.width = values[4]
 	area.arc_deg = values[5]
+	area.inner = values[6]
 	return area
 
 

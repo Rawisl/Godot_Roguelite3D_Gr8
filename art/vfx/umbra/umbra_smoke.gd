@@ -36,6 +36,7 @@ static var _quad: QuadMesh
 ## A puff of count round a point, thrown by push and up to spray metres a second any other way.
 static func puff(parent: Node, at: Vector3, count: int, radius: float, size: float, look: DemonFxLook, push := Vector3.UP * 1.4,
 		life: float = 0.9, spray: float = 1.2, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"puff", [parent, at, count, radius, size, look, push, life, spray, heat])
 	var smoke := _make(parent, count, size, life, look)
 	smoke._heat = heat
 	for i in count:
@@ -48,6 +49,7 @@ static func puff(parent: Node, at: Vector3, count: int, radius: float, size: flo
 
 ## A roll of smoke that runs out over the ground to reach metres in seconds.
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, seconds: float = 0.5, size: float = 1.5, count: int = 0, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"roll", [parent, at, reach, look, seconds, size, count, heat])
 	var many := count if count > 0 else clampi(roundi(reach * 3.2), 9, 26)
 	var smoke := _make(parent, many, size, seconds * 1.7, look)
 	smoke._heat = heat
@@ -64,6 +66,7 @@ static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, sec
 ## Left along a line one after the other as something runs down it in seconds.
 static func along(parent: Node, from: Vector3, way: Vector3, length: float, width: float, count: int, size: float, look: DemonFxLook,
 		seconds: float, life: float = 0.9, push := Vector3.UP * 0.7, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"along", [parent, from, way, length, width, count, size, look, seconds, life, push, heat])
 	var smoke := _make(parent, count, size, life, look)
 	smoke._heat = heat
 	var side := way.cross(Vector3.UP)
@@ -77,6 +80,7 @@ static func along(parent: Node, from: Vector3, way: Vector3, length: float, widt
 
 ## Drawn in from radius metres round a point, thicker and faster toward the end of seconds.
 static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, count: int, size: float, look: DemonFxLook, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"pull_in", [parent, at, radius, seconds, count, size, look, heat])
 	var smoke := _make(parent, count, size, maxf(seconds * 0.55, 0.2), look)
 	smoke._heat = heat
 	smoke._goal = at

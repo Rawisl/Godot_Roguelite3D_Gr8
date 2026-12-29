@@ -1080,7 +1080,15 @@ func _add_spell(spell: NecroSpell, at: Vector3) -> NecroSpell:
 	host.add_child(spell)
 	spell.global_position = at
 	_spells.append(spell)
+	if spell is NecroBurst:
+		_tell_burst.call_deferred(spell)
 	return spell
+
+
+## A burst may still be turned by whoever asked for it in this tick.
+func _tell_burst(burst: Variant) -> void:
+	if is_instance_valid(burst) and (burst as Node).is_inside_tree():
+		CoopMode.tell(["necro", burst.recipe, burst.global_position, burst.rotation.y])
 
 
 func _tick_spells(delta: float) -> void:

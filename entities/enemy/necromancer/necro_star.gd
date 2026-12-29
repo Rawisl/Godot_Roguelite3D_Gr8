@@ -22,6 +22,7 @@ var _trail: CPUParticles3D
 
 
 func setup(p_target: Node3D, p_data: NecromancerBossData, start_dir: Vector3, p_speed: float, material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_target, p_data, start_dir, p_speed, material])
 	target = p_target
 	data = p_data
 	speed = p_speed

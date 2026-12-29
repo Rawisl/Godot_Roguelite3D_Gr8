@@ -27,6 +27,7 @@ func _ready() -> void:
 
 ## Opens over grow game seconds and stays for seconds, INF for as long as what it hangs on.
 func open(metres: float, seconds: float, grow: float = 0.25) -> void:
+	CoopMode.repeat(self, &"open", [metres, seconds, grow])
 	_metres = metres
 	_left = seconds
 	_grow = maxf(grow, 0.01)

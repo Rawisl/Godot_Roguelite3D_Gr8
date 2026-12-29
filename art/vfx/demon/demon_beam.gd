@@ -24,6 +24,7 @@ var _flow := 0.0
 
 ## Runs for seconds; retie() or snap_off() changes that.
 static func link(parent: Node, from: Node3D, to: Node3D, look: DemonFxLook, seconds: float, thickness: float = 0.34) -> DemonBeam:
+	CoopMode.echo(&"demon_beam", &"link", [parent, from, to, look, seconds, thickness])
 	var beam := DemonBeam.new()
 	beam.name = "Beam"
 	beam.width = thickness

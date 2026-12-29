@@ -29,6 +29,8 @@ var lift := Vector3.ZERO
 var weapon := 0
 ## Seconds since the last report.
 var silent := 0.0
+## TimeManager.real_time before which its player need not hear again of what weighs on it.
+var _weighed_until := 0.0
 ## Its player has voted for the next wave.
 var is_ready := false
 ## The dead of this player's blows cannot be used again; read by Enemy as it dies.
@@ -133,6 +135,14 @@ func apply_stun(duration := -1.0) -> bool:
 
 func apply_slow_status() -> bool:
 	return _control(CoopProtocol.Grip.SLOW, 0.0)
+
+
+## Asked anew at every tick by whatever weighs on it: told again halfway through.
+func weigh_down(slow: float, attack_slow: float, seconds: float) -> void:
+	if TimeManager.real_time < _weighed_until:
+		return
+	_weighed_until = TimeManager.real_time + seconds * 0.5
+	_control(CoopProtocol.Grip.WEIGH, seconds, Vector3.ZERO, slow, attack_slow)
 
 
 func silence(seconds: float) -> void:

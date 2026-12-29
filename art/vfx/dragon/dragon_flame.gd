@@ -49,6 +49,7 @@ static func put(flames: MultiMeshInstance3D, index: int, at: Vector3, up: Vector
 
 ## height and radius in metres; it lives for seconds.
 static func burst(parent: Node, at: Vector3, height: float, radius: float, look: DemonFxLook, seconds: float = 0.6) -> DragonFlame:
+	CoopMode.echo(&"dragon_flame", &"burst", [parent, at, height, radius, look, seconds])
 	var flame := AbyssPool.take(parent, DragonFlame) as DragonFlame
 	flame.name = "Flame"
 	fill(flame, SHEETS, LOOK)

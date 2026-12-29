@@ -19,6 +19,7 @@ var _spent := false
 
 ## Out to reach metres in seconds. gap_at: the way to the middle of the gap, radians round from +Z.
 func send(at: Vector3, reach: float, seconds: float, gap_at: float, strike: DemonStrike, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"send", [at, reach, seconds, gap_at, strike, look])
 	name = "EliteWave"
 	_reach = reach
 	_speed = reach / maxf(seconds, 0.1)

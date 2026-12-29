@@ -4,6 +4,7 @@ extends Node3D
 ## - the Inferno: its units and bosses are known to the players, a stone thrower serves one player at a time, stones
 ##   thrown and loosed by hand, the dragon in its three phases, a wagon and its load
 ## - the dark point: soul lamps with a load for each player, a burst, a tower the souls bring back
+## - effects and things that run by themselves are told by the server, and shown without harm
 ## - every unit of the Inferno comes out, is shown and falls on a player's machine, and the demons in the middle of a blow
 
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
@@ -36,6 +37,7 @@ func _ready() -> void:
 	await test_lamps()
 	await test_guest_inferno()
 	await test_guest_lamps()
+	await test_effects()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -486,4 +488,60 @@ func test_guest_lamps() -> void:
 	builds.follow(slot.slot_id, &"arrow", 1, 40)
 	assert_true(slot.state == Enums.SlotState.OCCUPIED and slot.tower.health.hp == 40, "and stands again when it does there")
 	await _fall_mid_blow(client)
+	await _close_guest(client)
+
+
+func test_effects() -> void:
+	print("[TEST] what units leave in the world")
+	await _open(GameModeData.CAVE)
+	var unit := (load("res://levels/cave/enemies/units/frost_mage.tscn") as PackedScene).instantiate() as Enemy
+	unit.position = Vector3(40.0, 0.0, 0.0)
+	run.waves.enemy_container.add_child(unit)
+	unit.set_physics_process(false)
+	run.relay.id_of = func(node: Node) -> int: return 9 if node == unit else 0
+	await _frames(2)
+	_told.clear()
+	var field := unit.get_parent()
+	var cave := load(CoopScenery.ECHOED[&"cave_fx"]) as GDScript
+	cave.call(&"ring", field, Vector3(3.0, 0.0, 0.0), 2.0, Color.RED)
+	DemonImpact.play(field, DemonArea.ring(Vector3.ZERO, 1.0, 3.0), DemonFxLook.new())
+	AbyssSparks.throw(field, 0, Vector3.UP, Vector3.UP, 4, DemonFxLook.new())
+	DemonCharge.gather(unit.get_node(^"Model"), 1.0, DemonFxLook.new())
+	DemonBeam.link(field, unit, heroes[1], DemonFxLook.new(), 1.0)
+	var told := _told.filter(func(what: Array) -> bool: return what[0] == "fx").map(func(what: Array) -> StringName: return what[2])
+	assert_true(told == [&"ring", &"play", &"throw", &"gather", &"link"], "each effect is told once, what it draws with others is not (%s)" % [told])
+	var shard: Node3D = (load("res://levels/cave/enemies/frost_shard.gd") as GDScript).new()
+	shard.call(&"setup", unit, unit.data, Vector3(-6.0, 0.0, 0.0), Vector3.RIGHT, 50)
+	field.add_child(shard)
+	var ring: Node3D = (load("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd") as GDScript).new()
+	field.add_child(ring)
+	ring.call(&"open", 3.0, 5.0)
+	await _frames(1)
+	var verbs := _told.map(func(what: Array) -> String: return what[0])
+	assert_true("thing" in verbs and "thing_made" in verbs, "so is what runs by itself")
+	ring.free()
+	assert_true(_told[-1][0] == "thing_gone", "and that it is gone")
+	# Over the wire, as the players get it.
+	var plain: Array = _told.map(func(what: Array) -> Array: return CoopProtocol.decode(CoopProtocol.show(1, 0.0, what))["what"])
+	plain.pop_back()
+	await _close()
+
+	var client := _open_guest(GameModeData.CAVE)
+	await _frames(6)
+	_copy(client, CoopProtocol.UNIT_SCENES.find("res://levels/cave/enemies/units/frost_mage.tscn"), 9)
+	client.run.scenery.hero_of = func(_slot: int) -> Node3D: return client.commander
+	client.commander.global_position = Vector3.ZERO
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
+	var empty := 0
+	for what: Array in plain:
+		var before := get_tree().get_node_count()
+		client.run.show(what)
+		empty += int(get_tree().get_node_count() == before)
+	var health: HealthComponent = client.commander.health
+	var hp := health.hp
+	await _frames(90)
+	OS.remove_logger(errors)
+	assert_true(empty == 0 and errors.count == 0, "all of it is shown on a player's machine (%d missing, %d script errors)" % [empty, errors.count])
+	assert_true(health.hp == hp, "and hurts nobody there")
 	await _close_guest(client)

@@ -22,6 +22,7 @@ static var _quad: QuadMesh
 
 ## metres across at its widest, gone in seconds.
 static func flash(parent: Node, at: Vector3, metres: float, look: DemonFxLook, seconds: float = 0.3, peak: float = 1.0) -> void:
+	CoopMode.echo(&"brood_glow", &"flash", [parent, at, metres, look, seconds, peak])
 	var glow := AbyssPool.take(parent, BroodGlow) as BroodGlow
 	glow._dress(look, metres)
 	glow.global_position = at

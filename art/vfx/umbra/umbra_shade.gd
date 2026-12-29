@@ -13,6 +13,7 @@ var _age := 0.0
 
 
 static func slip(parent: Node, from: Vector3, to: Vector3, seconds: float, size: float = 1.0) -> UmbraShade:
+	CoopMode.echo(&"umbra_shade", &"slip", [parent, from, to, seconds, size])
 	var shade := UmbraShade.new()
 	shade.name = "Shade"
 	shade.mesh = UmbraShapes.shade()

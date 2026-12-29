@@ -24,6 +24,7 @@ var _ending := -1.0
 
 
 static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook) -> UmbraFall:
+	CoopMode.echo(&"umbra_fall", &"pour", [parent, mouth, area, look])
 	var fall := UmbraFall.new()
 	fall.name = "Fall"
 	var tube := CylinderMesh.new()

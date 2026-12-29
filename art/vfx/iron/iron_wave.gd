@@ -19,6 +19,7 @@ var _flash: MeshInstance3D
 
 
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, height: float = 0.7, seconds: float = 0.36, flash: float = 1.0) -> IronWave:
+	CoopMode.echo(&"iron_wave", &"roll", [parent, at, reach, look, height, seconds, flash])
 	var wave := AbyssPool.take(parent, IronWave) as IronWave
 	wave._build()
 	wave.global_position = at
@@ -49,6 +50,7 @@ func cold() -> IronWave:
 
 ## A flash alone, where iron meets something.
 static func flash_at(parent: Node, at: Vector3, look: DemonFxLook, size: float) -> void:
+	CoopMode.echo(&"iron_wave", &"flash_at", [parent, at, look, size])
 	roll(parent, at, 0.01, look, 0.01, FLASH_TIME, size)
 
 

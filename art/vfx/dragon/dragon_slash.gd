@@ -17,6 +17,7 @@ var _age := 0.0
 ## lean turns its plane round way, 0 flat to 90 upright; curl lifts its inner side, in metres.
 static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, band: float, lean: float = 0.0,
 		swing: float = 0.14, curl: float = 0.5) -> DragonSlash:
+	CoopMode.echo(&"dragon_slash", &"sweep", [parent, middle, way, radius, arc_deg, look, band, lean, swing, curl])
 	var slash := _take(parent, middle, way, lean, look, swing)
 	slash.mesh = _arc(radius, absf(arc_deg), minf(band, radius * 0.85), curl)
 	ShaderParams.set_param(slash, &"side", signf(arc_deg))

@@ -17,11 +17,13 @@ static var _square: QuadMesh
 
 ## Thrown out to all sides of a point in the air. metres is how far it reaches.
 static func burst(parent: Node, at: Vector3, metres: float, look: DemonFxLook, time: float = TIME) -> BloodSplash:
+	CoopMode.echo(&"blood_splash", &"burst", [parent, at, metres, look, time])
 	return _throw(parent, at, metres * 2.0, look, time, BURST, randf() * TAU, 0.0)
 
 
 ## Thrown up from the ground, that many metres high.
 static func crown(parent: Node, at: Vector3, metres: float, look: DemonFxLook, time: float = TIME) -> BloodSplash:
+	CoopMode.echo(&"blood_splash", &"crown", [parent, at, metres, look, time])
 	return _throw(parent, at, metres * 1.25, look, time, CROWN, randf_range(-0.22, 0.22), 1.0)
 
 

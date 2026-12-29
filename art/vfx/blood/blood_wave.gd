@@ -24,6 +24,7 @@ var _tall := 0.7
 ## Runs out to metres in time, wait game seconds from now.
 static func run(parent: Node, at: Vector3, kind: Kind, metres: float, time: float, look: DemonFxLook, wait: float = 0.0,
 		inward: bool = false, tall: float = 0.7) -> BloodWave:
+	CoopMode.echo(&"blood_wave", &"run", [parent, at, kind, metres, time, look, wait, inward, tall])
 	var wave := BloodWave.new()
 	wave.name = "BloodWave"
 	wave._kind = kind

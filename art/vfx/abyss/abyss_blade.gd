@@ -25,6 +25,7 @@ var _breaks := Callable()
 ## round way: 0 flat, 90 upright with its stroke coming down. turn moves the whole arc round in its own plane.
 static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook,
 		band: float = 1.4, thick: float = 0.45, lean: float = 0.0, swing: float = 0.14, turn: float = 0.0) -> AbyssBlade:
+	CoopMode.echo(&"abyss_blade", &"sweep", [parent, middle, way, radius, arc_deg, look, band, thick, lean, swing, turn])
 	var blade := _take(parent, middle, way, lean, look, swing)
 	blade.rotate_object_local(Vector3.UP, deg_to_rad(turn))
 	var deep := minf(band, radius * 0.72)
@@ -53,6 +54,7 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 ## Straight from a point along way.
 static func thrust(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook,
 		thick: float = 0.4, swing: float = 0.1) -> AbyssBlade:
+	CoopMode.echo(&"abyss_blade", &"thrust", [parent, from, way, length, width, look, thick, swing])
 	var blade := _take(parent, from, way, 0.0, look, swing)
 	blade.mesh = AbyssShapes.spear(length, width * 1.25) if look.soft else AbyssShapes.lance(length, width, thick)
 	ShaderParams.set_param(blade, &"side", 1.0)

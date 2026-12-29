@@ -18,6 +18,7 @@ var _flight := 0.4
 
 
 static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook, seconds: float, throat: float = 0.32) -> BroodBreath:
+	CoopMode.echo(&"brood_breath", &"pour", [parent, mouth, area, look, seconds, throat])
 	var breath := BroodBreath.new()
 	breath.name = "Breath"
 	breath._mouth = mouth

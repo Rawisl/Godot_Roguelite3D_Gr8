@@ -16,6 +16,7 @@ var _run_out := RUN_OUT
 
 
 static func lay(parent: Node, at: Vector3, metres: float, look: DemonFxLook, time: float = 1.8, run_out: float = RUN_OUT) -> BloodPuddle:
+	CoopMode.echo(&"blood_puddle", &"lay", [parent, at, metres, look, time, run_out])
 	var others := parent.get_tree().get_nodes_in_group(GROUP)
 	if others.size() >= MOST:
 		others[0].remove_from_group(GROUP)

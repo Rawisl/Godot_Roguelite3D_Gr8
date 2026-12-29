@@ -23,6 +23,7 @@ var _halo: DragonHalo
 
 ## throat is half its width at the mouth in metres; fill below 1 keeps it narrower than the ground of the blow.
 static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook, seconds: float, fill: float = 1.0, throat: float = 0.4) -> DragonBreath:
+	CoopMode.echo(&"dragon_breath", &"pour", [parent, mouth, area, look, seconds, fill, throat])
 	var breath := AbyssPool.take(parent, DragonBreath) as DragonBreath
 	breath.name = "Breath"
 	breath._mouth = mouth
@@ -55,6 +56,7 @@ static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook
 
 ## Straight down from a mouth over the middle of a circle, and out over the ground to its edge.
 static func bloom(parent: Node, mouth: Node3D, centre: Vector3, radius: float, look: DemonFxLook, seconds: float) -> DragonBreath:
+	CoopMode.echo(&"dragon_breath", &"bloom", [parent, mouth, centre, radius, look, seconds])
 	var breath := pour(parent, mouth, DemonArea.line(centre, Vector3.BACK, radius, 3.5), look, seconds, 1.0, 0.55)
 	breath._fill(84)
 	ShaderParams.set_param(breath, &"radial", 1.0)

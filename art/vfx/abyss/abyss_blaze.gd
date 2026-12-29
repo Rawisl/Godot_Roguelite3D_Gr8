@@ -25,6 +25,7 @@ var _smoke: AbyssSparks
 ## highest tongues in metres.
 static func strip(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook, seconds: float,
 		spread: float = 0.12, tall: float = 1.9) -> AbyssBlaze:
+	CoopMode.echo(&"abyss_blaze", &"strip", [parent, from, way, length, width, look, seconds, spread, tall])
 	var right := way.cross(Vector3.UP)
 	var spots: Array[Array] = []
 	var count := clampi(roundi(length * 3.4), 8, MOST)
@@ -40,6 +41,7 @@ static func strip(parent: Node, from: Vector3, way: Vector3, length: float, widt
 ## Over a ring sector: a wall of flame along its outer edge, lower and thinner toward the middle, open over the rest.
 static func sector(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, seconds: float,
 		spread: float = 0.25, tall: float = 3.0) -> AbyssBlaze:
+	CoopMode.echo(&"abyss_blaze", &"sector", [parent, middle, way, radius, arc_deg, look, seconds, spread, tall])
 	var spots: Array[Array] = []
 	var half := deg_to_rad(arc_deg) * 0.5
 	for row: Array in [[radius - 0.35, 0.72, 1.0], [radius - 1.3, 1.5, 0.62], [radius * 0.55, 2.4, 0.4]]:

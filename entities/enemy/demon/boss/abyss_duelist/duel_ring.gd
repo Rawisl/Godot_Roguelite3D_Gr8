@@ -48,6 +48,7 @@ var _leash: DemonBeam
 
 ## sword is the mesh that comes down round the edge, its point toward its own -Y; none leaves the edge bare.
 func open(radius: float, opening: float, seconds: float, sword: Mesh = null) -> void:
+	CoopMode.repeat(self, &"open", [radius, opening, seconds, sword])
 	position.y = 0.04
 	_radius = radius
 	_open_time = maxf(opening, 0.01)

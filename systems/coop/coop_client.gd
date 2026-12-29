@@ -273,6 +273,7 @@ func _open_run(run_seed: int) -> void:
 	run = CoopGuestRun.new()
 	run.stats = stats
 	run.scenery.unit_of = _relay.unit_of
+	run.scenery.hero_of = func(from: int) -> Node3D: return commander if from == slot else allies.get(from)
 	add_child(run)
 	GameState.current = GameState.AppState.RUN
 	run.open(self, slot, run_seed, map)

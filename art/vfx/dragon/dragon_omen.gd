@@ -14,6 +14,7 @@ var _turned := 0.0
 
 
 static func warn(parent: Node, at: Vector3, radius: float, seconds: float, cracks: bool = false) -> DragonOmen:
+	CoopMode.echo(&"dragon_omen", &"warn", [parent, at, radius, seconds, cracks])
 	var omen := DragonOmen.new()
 	omen.name = "Omen"
 	var plane := PlaneMesh.new()

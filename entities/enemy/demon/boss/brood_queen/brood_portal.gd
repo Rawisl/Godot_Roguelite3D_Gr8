@@ -86,6 +86,7 @@ func _wind_arms(facts: Array) -> Node3D:
 
 ## Grows to its full size in that many game seconds.
 func open(seconds: float) -> void:
+	CoopMode.repeat(self, &"open", [seconds])
 	_rate = 1.0 / maxf(seconds, 0.05)
 	AbyssRupture.burst(get_parent(), global_position, 2.4, 7, LOOK, 0.6).smoulder(seconds + 1.0)
 	AbyssSparks.gather(get_parent(), global_position + Vector3.UP * SIZE.y, 2.6, seconds, 18, LOOK)

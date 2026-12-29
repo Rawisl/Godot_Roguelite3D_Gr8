@@ -18,6 +18,7 @@ var _last := 0.0
 
 ## None yet: see stand().
 static func field(parent: Node, look: DemonFxLook, hold: float = 0.5) -> IronSpikes:
+	CoopMode.echo(&"iron_spikes", &"field", [parent, look, hold])
 	var spikes := AbyssPool.take(parent, IronSpikes) as IronSpikes
 	spikes._build()
 	spikes._facts.clear()

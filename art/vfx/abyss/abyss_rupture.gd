@@ -56,6 +56,7 @@ var _gush_tool: SurfaceTool
 ## One long crack from a point along way, run through in seconds.
 static func along(parent: Node, from: Vector3, way: Vector3, length: float, look: DemonFxLook, weight: float = 1.0,
 		seconds: float = 0.14) -> AbyssRupture:
+	CoopMode.echo(&"abyss_rupture", &"along", [parent, from, way, length, look, weight, seconds])
 	var rupture := _take(parent, from, look, weight)
 	rupture._crack(from, way, length, 0.0, seconds, 0.34 * weight, 0.9)
 	return rupture._finish()
@@ -64,6 +65,7 @@ static func along(parent: Node, from: Vector3, way: Vector3, length: float, look
 ## Cracks out of one point on all sides, or over spread_deg round way.
 static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look: DemonFxLook, weight: float = 1.0,
 		way: Vector3 = Vector3.BACK, spread_deg: float = 360.0) -> AbyssRupture:
+	CoopMode.echo(&"abyss_rupture", &"burst", [parent, middle, radius, rays, look, weight, way, spread_deg])
 	var rupture := _take(parent, middle, look, weight)
 	var is_round := spread_deg >= 360.0
 	for i in rays:
@@ -75,6 +77,7 @@ static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look:
 
 ## Cracks out of one point like a web: rays on all sides, and jagged rounds of cracks from ray to ray.
 static func web(parent: Node, middle: Vector3, radius: float, rays: int, look: DemonFxLook, weight: float = 1.0) -> AbyssRupture:
+	CoopMode.echo(&"abyss_rupture", &"web", [parent, middle, radius, rays, look, weight])
 	var rupture := _take(parent, middle, look, weight)
 	var outs: Array[Vector3] = []
 	for i in rays:
@@ -94,6 +97,7 @@ static func web(parent: Node, middle: Vector3, radius: float, rays: int, look: D
 
 ## No crack at all: only stones and crystal out of the ground at these points, for a blow that does not split it.
 static func loose(parent: Node, points: PackedVector3Array, way: Vector3, look: DemonFxLook, weight: float = 1.0) -> AbyssRupture:
+	CoopMode.echo(&"abyss_rupture", &"loose", [parent, points, way, look, weight])
 	var rupture := _take(parent, points[0], look, weight)
 	for i in points.size():
 		rupture._places.append([points[i] * Vector3(1.0, 0.0, 1.0), 0.1 * i / points.size(), way, 0.15])
@@ -105,6 +109,7 @@ static func loose(parent: Node, points: PackedVector3Array, way: Vector3, look: 
 
 ## Cracks from many points at once, each its own way: [from, way, length] in each.
 static func from_places(parent: Node, starts: Array, look: DemonFxLook, weight: float = 1.0) -> AbyssRupture:
+	CoopMode.echo(&"abyss_rupture", &"from_places", [parent, starts, look, weight])
 	var middle: Vector3 = starts[0][0]
 	var rupture := _take(parent, middle, look, weight)
 	for start: Array in starts:

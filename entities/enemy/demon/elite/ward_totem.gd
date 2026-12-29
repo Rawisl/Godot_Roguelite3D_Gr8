@@ -3,6 +3,7 @@ extends EliteProp
 ## The crest a Ward Bearer has planted. It keeps effects off the demons round it as the bearer does, and makes them hit
 ## harder. Broken, it stuns every one of them.
 
+const BEARER: DemonData = preload("res://data/enemies/ward_bearer.tres")
 const RENEW_INTERVAL := 0.25
 const HOLD := 0.4
 const RISE := 0.25
@@ -13,14 +14,19 @@ var _renew := 0.0
 
 func _ready() -> void:
 	super()
-	life = bearer.demon().elite_life
+	life = _numbers().elite_life
 	var ring := get_node(^"AuraRing") as Node3D
 	ring.scale = Vector3(reach() * 2.0, 1.0, reach() * 2.0)
 	broken.connect(_stun_round)
 
 
 func reach() -> float:
-	return bearer.demon().aura_radius * bearer.demon().elite_scale
+	return _numbers().aura_radius * _numbers().elite_scale
+
+
+## Its copy in a co-op run has no bearer of its own.
+func _numbers() -> DemonData:
+	return bearer.demon() if bearer != null else BEARER
 
 
 func _tick_prop(delta: float) -> void:

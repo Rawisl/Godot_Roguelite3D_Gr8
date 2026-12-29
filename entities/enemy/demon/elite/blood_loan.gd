@@ -22,6 +22,7 @@ var _thread: DemonBeam
 
 
 func carry(amount: int, heir: Enemy, seconds: float, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"carry", [amount, heir, seconds, look])
 	_amount = amount
 	_heir = heir
 	_left = maxf(seconds, 0.1)

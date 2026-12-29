@@ -13,6 +13,7 @@ var _age := 0.0
 
 ## In the tree already. width is its full size in metres.
 func play(at: Vector3, look: DemonFxLook, width: float) -> void:
+	CoopMode.repeat(self, &"play", [at, look, width])
 	name = "Ripple"
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * width

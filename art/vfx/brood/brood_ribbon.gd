@@ -30,6 +30,7 @@ var _held_by: Array[Node3D] = []
 
 ## hot: where the hot line lies, 0 on its left edge to 1 on its right one.
 static func along(parent: Node, points: PackedVector3Array, look: DemonFxLook, width: float, height: float, hot: float = 0.5, blunt: float = 0.0) -> BroodRibbon:
+	CoopMode.echo(&"brood_ribbon", &"along", [parent, points, look, width, height, hot, blunt])
 	var middle := points[points.size() / 2]
 	var own := PackedVector3Array()
 	for point in points:
@@ -40,6 +41,7 @@ static func along(parent: Node, points: PackedVector3Array, look: DemonFxLook, w
 ## Round a middle, from the left of way to its right, or back with a negative arc. radius is that of its hot line. blunt
 ## keeps its ends that wide, for a whole ring.
 static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, width: float, height: float, blunt: float = 0.0) -> BroodRibbon:
+	CoopMode.echo(&"brood_ribbon", &"arc", [parent, middle, way, radius, arc_deg, look, width, height, blunt])
 	var points := PackedVector3Array()
 	var steps := maxi(6, ceili(deg_to_rad(absf(arc_deg)) * radius / STEP))
 	for i in steps + 1:

@@ -18,11 +18,13 @@ var _let_go := -1.0
 ## there only (in the space of the part).
 static func draw_in(part: Node3D, seconds: float, look: DemonFxLook, radius: float = 3.0, count: int = 18, way: Vector3 = Vector3.ZERO,
 		cone_deg: float = 60.0) -> DragonStreams:
+	CoopMode.echo(&"dragon_streams", &"draw_in", [part, seconds, look, radius, count, way, cone_deg])
 	return _run(part, seconds, look, radius, count, way, cone_deg, 1.0)
 
 
 static func let_out(part: Node3D, seconds: float, look: DemonFxLook, radius: float = 3.0, count: int = 18, way: Vector3 = Vector3.ZERO,
 		cone_deg: float = 60.0) -> DragonStreams:
+	CoopMode.echo(&"dragon_streams", &"let_out", [part, seconds, look, radius, count, way, cone_deg])
 	return _run(part, seconds, look, radius, count, way, cone_deg, -1.0)
 
 

@@ -10,6 +10,7 @@ const MOST := 14
 
 ## Kicked up over the ground of a blow.
 static func puff(parent: Node, area: DemonArea, look: DemonFxLook, strength: float = 1.0) -> void:
+	CoopMode.echo(&"demon_dust", &"puff", [parent, area, look, strength])
 	var middle := area.origin
 	if area.shape != DemonArea.Shape.CIRCLE:
 		middle += area.way * area.reach * 0.5
@@ -19,6 +20,7 @@ static func puff(parent: Node, area: DemonArea, look: DemonFxLook, strength: flo
 
 ## Kicked up round a point.
 static func puff_at(parent: Node, at: Vector3, look: DemonFxLook, count: int = FEWEST, spread_radius: float = 0.4) -> void:
+	CoopMode.echo(&"demon_dust", &"puff_at", [parent, at, look, count, spread_radius])
 	if not ParticleBudget.has_room(parent.get_tree(), count, true):
 		return
 	var dust := DemonDust.new()

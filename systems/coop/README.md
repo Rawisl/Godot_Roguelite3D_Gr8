@@ -97,6 +97,7 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_field.gd` | Thứ trên map cho người chơi dùng: máy bắn đá, đèn hồn, trụ đổ |
 | `coop_relay.gd` | Tín hiệu `EventBus` nào của server được chuyển sang máy người chơi |
 | `coop_scenery.gd` | Vật thể và hiệu ứng do quái tạo ra (bom, mưa tên, vũng độc) |
+| `coop_things.gd` | Vật tự chạy sau khi quái thả ra (mảnh băng, vết nứt, thiên thạch, phép của Necromancer, vòng của boss): máy người chơi dựng bản sao |
 | `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
 | `common/skill_actor.gd` | Lúc này kỹ năng đang chạy là của ai |
 | `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ |
@@ -106,7 +107,13 @@ Mình có trúng đòn không: máy của người bị đánh quyết định. 
 
 Kỹ năng của đồng đội được chạy lại trên máy mình với con cáo đồng đội là người tung chiêu (`SkillRunner.show_cast`). Trong lúc đó `SkillActor.current` khác null và quái không nhận tác động nào; sát thương thật do server báo về (`CoopProtocol.hits`). Kỹ năng mới dùng `TimedSkill` thì tự chạy được. Nếu nó nghe tín hiệu của tướng, kiểm `SkillActor.is_shown_only(caster)` trước khi nối.
 
-Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái tạo ra vật thể mới: xem `CoopScenery.PROPS`.
+Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Cảnh vật và hiệu ứng mới của quái, server phải nói thì máy người chơi mới thấy:
+
+- Hàm `static` vẽ một hiệu ứng ngắn: dòng đầu gọi `CoopMode.echo(&"<tên>", &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopScenery.ECHOED`. Hiệu ứng do hiệu ứng khác gọi thì không gửi lần hai. Hiệu ứng kéo dài mãi (giây là `INF`) không gửi được.
+- Vật tự dựng từ các biến của nó trong `_ready`: thêm file vào `CoopThings.BY_FIELDS`.
+- Vật dựng bằng một hàm (`setup`, `open`, `fall`): dòng đầu hàm đó gọi `CoopMode.repeat(self, &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopThings.BY_CALLS`.
+
+Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
 
 ## Chưa có
 
@@ -116,7 +123,8 @@ Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Quái t
 - Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
 - Cảnh boss ra sân, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
-- Màn 2, Hỏa Ngục và Điểm Tối: phần lớn đạn, xích, cổng và hiệu ứng riêng của boss chưa hiện trên máy người chơi. Vùng báo đỏ, dáng đánh và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
+- Boss mặt đất của Hỏa Ngục và Viêm Long: cục đất ném, vệt kiếm, lốc lửa, tia và cầu lửa chưa hiện trên máy người chơi. Vết nứt, nổ, lửa trên đất, đá văng và khói thì có.
+- Còn thiếu hình: vệt đòn của Bulwark, dấu và tảng rơi của boss Vực Thẳm, xích và lồng của Rồng Xích, xích máu của Tế Sư, bẫy của Kiếm Sĩ Vực Thẳm, bàn tay bóng tối. Vùng báo đỏ và sát thương thì có. Hiệu ứng làm mờ mắt của Rồng Bóng Tối và lượt mặc cả ở Bàn Thờ Sống chưa chạy.
 
 ## Chưa chặn
 
@@ -127,7 +135,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
 - `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
-- `test_coop_field_runner`: máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.
+- `test_coop_field_runner`: hiệu ứng và vật tự chạy được gửi và hiện lại, máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.
 - `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.

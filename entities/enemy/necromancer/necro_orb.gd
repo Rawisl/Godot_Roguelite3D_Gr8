@@ -19,6 +19,7 @@ var _floor: MeshInstance3D
 
 
 func setup(radius: float, p_lifetime: float, material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [radius, p_lifetime, material])
 	lifetime = p_lifetime
 	_radius = radius
 	var shield := style == &"shield"

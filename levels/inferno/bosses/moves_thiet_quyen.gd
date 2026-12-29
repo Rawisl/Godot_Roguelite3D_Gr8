@@ -203,7 +203,8 @@ func _tom_thieu() -> void:
 	if not await _until(1.08):
 		return
 	Fx.dust(_stage, _on_ground(_bone("foot_L")), 0.8, 8)
-	if _in_box(from, yaw, 4.0, 1.9) and _hero.grab(self):
+	# In a co-op run nobody can be held: their own machine moves them.
+	if _in_box(from, yaw, 4.0, 1.9) and _hero.has_method(&"grab") and _hero.grab(self):
 		await _burn_the_held()
 		return
 	if not await _until(1.7):

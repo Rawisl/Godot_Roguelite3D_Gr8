@@ -12,6 +12,8 @@ const BEAT_SWELL := 0.22
 const WAVE_TIME := 1.4
 
 var furnace: LivingFurnace
+const FURNACE: DemonData = preload("res://data/enemies/living_furnace.tres")
+
 ## Game seconds from beat to beat; the first comes after half of it.
 var _between := 1.0
 var _beats := 0
@@ -22,7 +24,7 @@ var _swell := 0.0
 
 func _ready() -> void:
 	super()
-	var numbers := furnace.demon()
+	var numbers := _numbers()
 	life = numbers.elite_life
 	_between = numbers.elite_life / (numbers.elite_count + 1)
 	_gap_at = hero_rng.randf() * TAU
@@ -32,7 +34,12 @@ func _ready() -> void:
 
 ## Metres its breath reaches.
 func reach() -> float:
-	return furnace.demon().aura_radius * furnace.demon().elite_scale
+	return _numbers().aura_radius * _numbers().elite_scale
+
+
+## Its copy in a co-op run has no furnace of its own.
+func _numbers() -> DemonData:
+	return furnace.demon() if furnace != null else FURNACE
 
 
 func _tick_prop(delta: float) -> void:

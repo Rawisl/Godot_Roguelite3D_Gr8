@@ -12,6 +12,7 @@ var _tall := 1.0
 
 ## Stands for time seconds; let_go() ends it sooner.
 static func rise(parent: Node, at: Vector3, wide: float, tall: float, time: float, look: DemonFxLook, top: float = 0.5) -> BloodColumn:
+	CoopMode.echo(&"blood_column", &"rise", [parent, at, wide, tall, time, look, top])
 	var column := BloodColumn.new()
 	column.name = "BloodColumn"
 	column._wide = wide

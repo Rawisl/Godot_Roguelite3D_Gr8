@@ -21,6 +21,7 @@ var _circle: MeshInstance3D
 
 ## model_scene: the boss model to show; model_scale: its size; material: the see-through look.
 func setup(model_scene: PackedScene, model_scale: float, material: ShaderMaterial) -> void:
+	CoopMode.repeat(self, &"setup", [model_scene, model_scale, material])
 	add_to_group(&"necro_phantom")
 	_model = model_scene.instantiate() as Node3D
 	_model.scale = Vector3.ONE * model_scale
@@ -53,6 +54,7 @@ func clip_length(p_clip: StringName) -> float:
 
 ## Starts the clip at speed; the phantom is gone when the clip ends. The clip is driven by tick.
 func play(p_clip: StringName, p_speed: float, p_fade_in: float, p_fade_out: float) -> void:
+	CoopMode.repeat(self, &"play", [p_clip, p_speed, p_fade_in, p_fade_out])
 	clip = p_clip
 	speed = maxf(0.05, p_speed)
 	fade_in = p_fade_in

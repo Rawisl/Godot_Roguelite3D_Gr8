@@ -64,6 +64,7 @@ static func glow_material(color: Color, additive: bool = true) -> StandardMateri
 ## Crystals bursting out of the floor on a ring of radius around at, leaning outward, then sinking.
 static func spikes(holder: Node, at: Vector3, radius: float, count: int, height: float, delay: float = 0.0,
 		hold: float = 0.45) -> void:
+	CoopMode.echo(&"cave_fx", &"spikes", [holder, at, radius, count, height, delay, hold])
 	var root := _root(holder, at)
 	var start := randf() * TAU
 	for i in count:
@@ -89,6 +90,7 @@ static func spikes(holder: Node, at: Vector3, radius: float, count: int, height:
 
 ## Lumps of ice thrown up and out from at, falling back to the floor.
 static func shards(holder: Node, at: Vector3, count: int, spread: float, size: float, seconds: float = 0.6) -> void:
+	CoopMode.echo(&"cave_fx", &"shards", [holder, at, count, spread, size, seconds])
 	var root := _root(holder, at)
 	for i in count:
 		var shard := _mesh(root, spike_mesh(), ice_material())
@@ -107,6 +109,7 @@ static func shards(holder: Node, at: Vector3, count: int, spread: float, size: f
 
 ## The floor height effects fall back to: the holder's own.
 static func holder_floor(holder: Node) -> float:
+	CoopMode.echo(&"cave_fx", &"holder_floor", [holder])
 	var body := holder as Node3D
 	return body.global_position.y if body != null else 0.0
 
@@ -114,6 +117,7 @@ static func holder_floor(holder: Node) -> float:
 ## A flat shockwave running out to radius.
 static func ring(holder: Node, at: Vector3, radius: float, color: Color, seconds: float = 0.4,
 		width: float = 0.35) -> void:
+	CoopMode.echo(&"cave_fx", &"ring", [holder, at, radius, color, seconds, width])
 	var material := glow_material(color)
 	var node := _mesh(_root(holder, at + Vector3.UP * 0.08), _band(0.0, TAU, 1.0 - width, 1.0, false), material)
 	node.scale = Vector3.ONE * radius * 0.15
@@ -141,6 +145,7 @@ static func curtain(from: float, to: float) -> ArrayMesh:
 
 ## Frozen cracks splitting the floor out to radius, then fading.
 static func cracks(holder: Node, at: Vector3, radius: float, seconds: float = 1.4) -> void:
+	CoopMode.echo(&"cave_fx", &"cracks", [holder, at, radius, seconds])
 	var material := ShaderMaterial.new()
 	material.shader = CRACKS
 	material.set_shader_parameter(&"core_color", PALE)
@@ -161,6 +166,7 @@ static func cracks(holder: Node, at: Vector3, radius: float, seconds: float = 1.
 ## A blade's path: a crescent sweeping past the front of yaw.
 static func arc(holder: Node, at: Vector3, yaw: float, radius: float, color: Color, sweep_deg: float = 150.0,
 		tilt: float = 0.35, width: float = 0.45, seconds: float = 0.24) -> void:
+	CoopMode.echo(&"cave_fx", &"arc", [holder, at, yaw, radius, color, sweep_deg, tilt, width, seconds])
 	var root := _root(holder, at)
 	root.rotation.y = yaw
 	var material := glow_material(color)
@@ -189,6 +195,7 @@ static func orb_mesh(radius: float) -> SphereMesh:
 
 ## A soft ball of light that swells and goes out.
 static func flash(holder: Node, at: Vector3, color: Color, size: float, seconds: float = 0.22) -> void:
+	CoopMode.echo(&"cave_fx", &"flash", [holder, at, color, size, seconds])
 	var material := _puff_material().duplicate() as StandardMaterial3D
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -206,6 +213,7 @@ static func flash(holder: Node, at: Vector3, color: Color, size: float, seconds:
 
 ## A line of light from one point to another that thins out.
 static func link(holder: Node, from: Vector3, to: Vector3, color: Color, seconds: float = 0.45) -> void:
+	CoopMode.echo(&"cave_fx", &"link", [holder, from, to, color, seconds])
 	var way := to - from
 	if way.length_squared() < 0.01:
 		return
@@ -223,6 +231,7 @@ static func link(holder: Node, from: Vector3, to: Vector3, color: Color, seconds
 ## A stream of frost mist from from toward to, spread degrees wide, for seconds.
 static func stream(holder: Node, from: Vector3, to: Vector3, spread: float, seconds: float, amount: int,
 		size: float, color: Color) -> void:
+	CoopMode.echo(&"cave_fx", &"stream", [holder, from, to, spread, seconds, amount, size, color])
 	var mist := _particles(amount, 0.45, size, color)
 	mist.direction = (to - from).normalized()
 	mist.spread = spread
@@ -241,6 +250,7 @@ static func stream(holder: Node, from: Vector3, to: Vector3, spread: float, seco
 
 ## One puff of mist or dust billowing out from at.
 static func cloud(holder: Node, at: Vector3, radius: float, amount: int, size: float, color: Color) -> void:
+	CoopMode.echo(&"cave_fx", &"cloud", [holder, at, radius, amount, size, color])
 	var mist := _particles(amount, 0.6, size, color)
 	mist.one_shot = true
 	mist.explosiveness = 0.95
@@ -259,6 +269,7 @@ static func cloud(holder: Node, at: Vector3, radius: float, amount: int, size: f
 
 ## A claw or fang pair snapping shut in front of yaw.
 static func bite(holder: Node, at: Vector3, yaw: float, size: float, color: Color) -> void:
+	CoopMode.echo(&"cave_fx", &"bite", [holder, at, yaw, size, color])
 	var root := _root(holder, at)
 	root.rotation.y = yaw
 	for side: float in [-1.0, 1.0]:

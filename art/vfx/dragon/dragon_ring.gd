@@ -16,6 +16,7 @@ var _wait := 0.0
 
 
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, height: float = 1.6, seconds: float = 0.6, wait: float = 0.0) -> DragonRing:
+	CoopMode.echo(&"dragon_ring", &"roll", [parent, at, reach, look, height, seconds, wait])
 	var ring := AbyssPool.take(parent, DragonRing) as DragonRing
 	ring.name = "Ring"
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

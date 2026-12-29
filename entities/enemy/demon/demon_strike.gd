@@ -48,6 +48,8 @@ func land_in(tree: SceneTree, area: DemonArea) -> Array[Node3D]:
 	if for_ally:
 		return _land_for_hero(tree, area)
 	var hits: Array[Node3D] = []
+	if CoopMode.is_client():
+		return hits
 	for hero in BattleSide.foes(tree, false):
 		if not spared.has(hero) and area.touches(hero.global_position, Enemy.HERO_HIT_RADIUS):
 			hero.call(&"take_damage", _hit(1.0, _source.get_ref(), hero.global_position - area.origin, push))

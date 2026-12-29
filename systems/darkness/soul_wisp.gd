@@ -28,6 +28,7 @@ var _flames: Array[MeshInstance3D] = []
 
 ## landed is called as it arrives.
 static func fly(level: Node, from: Vector3, to: Vector3, look: DemonFxLook, landed: Callable) -> SoulWisp:
+	CoopMode.echo(&"soul_wisp", &"fly", [level, from, to, look, landed])
 	var wisp := SoulWisp.new()
 	wisp._from = from
 	wisp._to = to

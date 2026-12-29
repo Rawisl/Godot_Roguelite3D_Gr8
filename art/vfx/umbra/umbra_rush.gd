@@ -13,6 +13,7 @@ var _age := 0.0
 
 ## From a point along way for length metres, run through in seconds.
 static func run(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook, seconds: float, linger: float = 0.5) -> UmbraRush:
+	CoopMode.echo(&"umbra_rush", &"run", [parent, from, way, length, width, look, seconds, linger])
 	var rush := UmbraRush.new()
 	rush.name = "Rush"
 	rush.mesh = UmbraShapes.ribbons(RIBBONS)

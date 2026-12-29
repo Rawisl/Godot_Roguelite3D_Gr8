@@ -40,6 +40,9 @@ static func foes(tree: SceneTree, for_ally: bool) -> Array[Node3D]:
 			if unit != null and not unit.is_dead and unit.can_be_targeted():
 				found.append(unit)
 		return found
+	# A player's machine only shows what the units of the server do.
+	if CoopMode.is_client():
+		return found
 	for hero in Heroes.all(tree):
 		found.append(hero as Node3D)
 	for unit in Enemy.allies:

@@ -20,6 +20,7 @@ var _look: DemonFxLook
 ## Round a middle, from the left of way to the right, or back with a negative arc.
 static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, wide: float = 0.9,
 		seconds: float = 0.14) -> AbyssScar:
+	CoopMode.echo(&"abyss_scar", &"arc", [parent, middle, way, radius, arc_deg, look, wide, seconds])
 	var points := PackedVector3Array()
 	var steps := maxi(6, ceili(deg_to_rad(absf(arc_deg)) * radius / STEP))
 	for i in steps + 1:
@@ -29,6 +30,7 @@ static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_
 
 ## Straight from a point along way.
 static func line(parent: Node, from: Vector3, way: Vector3, length: float, look: DemonFxLook, wide: float = 1.0, seconds: float = 0.12) -> AbyssScar:
+	CoopMode.echo(&"abyss_scar", &"line", [parent, from, way, length, look, wide, seconds])
 	var points := PackedVector3Array()
 	var steps := maxi(4, ceili(length / STEP))
 	for i in steps + 1:

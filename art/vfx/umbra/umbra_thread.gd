@@ -15,6 +15,7 @@ var _age := 0.0
 
 ## Holds for hold seconds, then closes in shut.
 static func tie(parent: Node, from: Vector3, to: Vector3, look: DemonFxLook, hold: float, shut: float = 0.12, width: float = 0.5) -> UmbraThread:
+	CoopMode.echo(&"umbra_thread", &"tie", [parent, from, to, look, hold, shut, width])
 	var thread := UmbraThread.new()
 	thread.name = "Thread"
 	var ribbon := QuadMesh.new()

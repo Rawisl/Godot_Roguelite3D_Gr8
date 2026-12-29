@@ -15,6 +15,7 @@ var _look: DemonFxLook
 
 ## It faces toward a point, for so many seconds. width is in metres.
 static func open(parent: Node, at: Vector3, toward: Vector3, width: float, look: DemonFxLook, seconds: float) -> DragonPortal:
+	CoopMode.echo(&"dragon_portal", &"open", [parent, at, toward, width, look, seconds])
 	var portal := DragonPortal.new()
 	portal.name = "Portal"
 	var quad := QuadMesh.new()

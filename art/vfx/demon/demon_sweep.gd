@@ -14,6 +14,7 @@ var _age := 0.0
 ## the left of way to the right, or the other way with a negative arc_deg. band is how deep it is, in from the radius.
 static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook,
 		swing: float = 0.15, band: float = 0.9) -> DemonSweep:
+	CoopMode.echo(&"demon_sweep", &"arc", [parent, middle, way, radius, arc_deg, look, swing, band])
 	var sweep := _make(parent, middle, way, radius, look, swing)
 	ShaderParams.set_param(sweep, &"straight", 0.0)
 	ShaderParams.set_param(sweep, &"half_arc", deg_to_rad(absf(arc_deg)) * 0.5)
@@ -25,6 +26,7 @@ static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_
 ## A straight cut from a point along way. lines above 1 draws that many side by side, like claws.
 static func cut(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook,
 		swing: float = 0.12, lines: int = 1) -> DemonSweep:
+	CoopMode.echo(&"demon_sweep", &"cut", [parent, from, way, length, width, look, swing, lines])
 	var sweep := _make(parent, from, way, maxf(length, width), look, swing)
 	ShaderParams.set_param(sweep, &"straight", 1.0)
 	ShaderParams.set_param(sweep, &"length", length)

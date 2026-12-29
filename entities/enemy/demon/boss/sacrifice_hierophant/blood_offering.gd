@@ -17,6 +17,7 @@ var _veins: BloodVeins
 
 
 func take(unit: Enemy, seconds: float, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"take", [unit, seconds, look])
 	_unit = unit
 	_seconds = maxf(seconds, 0.05)
 	_model = unit.get_node_or_null(^"Model") as Node3D

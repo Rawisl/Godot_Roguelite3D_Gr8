@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 9
+const VERSION := 10
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -69,6 +69,8 @@ const UNIT_SCENES: Array[String] = [
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/sacrifice_hierophant.tscn", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_altar.tscn",
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/ring_offerling.tscn", "res://entities/enemy/demon/boss/chained_dragon/chained_dragon.tscn",
 	"res://entities/enemy/demon/boss/chained_dragon/dragon_chain.tscn",
+	"res://entities/enemy/demon/elite/corpse_piece.tscn", "res://entities/enemy/demon/elite/furnace_core.tscn",
+	"res://entities/enemy/demon/elite/return_rock.tscn", "res://entities/enemy/demon/elite/ward_totem.tscn",
 	# The Inferno.
 	"res://levels/inferno/enemies/units/fire_slime.tscn", "res://levels/inferno/enemies/units/cinder_spider.tscn",
 	"res://levels/inferno/enemies/units/ash_wolf.tscn", "res://levels/inferno/enemies/units/cinder_beetle.tscn",
@@ -140,7 +142,7 @@ enum Ask {
 }
 
 ## What a unit does to a commander besides damage.
-enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE }
+enum Grip { STUN, SLOW, PULL, STRONG_PULL, SILENCE, WEIGH }
 
 ## What else a player can do to a unit. x and y are the numbers of the Enemy call of the same name. The way of a BURN
 ## points anywhere when it is the fire of a skill; the y of a PULL is the height the unit hangs at, 0 for the ground.

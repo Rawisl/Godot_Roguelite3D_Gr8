@@ -17,6 +17,7 @@ var _spin := 0.0
 ## Hangs on part (a hand, a jaw, a blade) at offset in that part's own space, and gathers for seconds. size is its width
 ## in metres at the end, whatever the scale of the part.
 static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float = 1.0, offset := Vector3.ZERO) -> DemonCharge:
+	CoopMode.echo(&"demon_charge", &"gather", [part, seconds, look, size, offset])
 	var charge := DemonCharge.new()
 	charge.name = "Charge"
 	charge._seconds = maxf(seconds, 0.05)

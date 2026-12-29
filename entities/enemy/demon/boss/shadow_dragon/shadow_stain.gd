@@ -45,6 +45,7 @@ func _enter_tree() -> void:
 
 ## Starts it. Call it once it is in the tree.
 func spread(radius: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"spread", [radius, seconds])
 	_radius = radius
 	_left = seconds
 	var room: Variant = ShaderParams.get_param(self, &"room")
@@ -61,6 +62,7 @@ func lie_along(way: Vector3, stretch: float) -> void:
 
 ## Slides over the ground to a point, drawn out along its way.
 func run_to(goal: Vector3, seconds: float) -> void:
+	CoopMode.repeat(self, &"run_to", [goal, seconds])
 	_run_from = global_position
 	_run_to = goal
 	_run_time = maxf(seconds, 0.01)

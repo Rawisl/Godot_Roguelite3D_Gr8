@@ -295,6 +295,8 @@ func take_control(event: Dictionary) -> void:
 				commander.call(&"apply_stun", event["seconds"])
 		CoopProtocol.Grip.SLOW:
 			commander.call(&"apply_slow_status")
+		CoopProtocol.Grip.WEIGH:
+			commander.call(&"weigh_down", event["speed"], event["stop"], event["seconds"])
 		CoopProtocol.Grip.SILENCE:
 			(load(SPORE_GOO) as GDScript).call(&"cling", commander, event["seconds"])
 		CoopProtocol.Grip.PULL:

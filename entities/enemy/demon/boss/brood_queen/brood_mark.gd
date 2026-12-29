@@ -12,6 +12,7 @@ var _age := 0.0
 
 
 func follow(unit: Node3D, metres: float, look: Material, seconds: float) -> void:
+	CoopMode.repeat(self, &"follow", [unit, metres, look, seconds])
 	_unit = unit
 	_metres = metres
 	_seconds = maxf(seconds, 0.05)
