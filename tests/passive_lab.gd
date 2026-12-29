@@ -90,8 +90,14 @@ func _index_of(id: StringName) -> int:
 
 ## The slots on the screen show the active skill and the card taken last: a run has room for one.
 func _announce_slots() -> void:
-	super()
 	var runner := _runner()
+	# The tiers go first, as in a run, so that every ring has the colour of its tier.
+	var tiers := {}
+	for id: StringName in runner.state.active + _held:
+		if id != &"":
+			tiers[id] = SkillRunner.REWARD_CONFIG.tier_of(id)
+	EventBus.skill_tiers_changed.emit(tiers)
+	super()
 	var levels := runner.state.levels.duplicate()
 	var cards := _held.duplicate()
 	cards.reverse()

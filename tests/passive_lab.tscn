@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://tests/passive_lab.gd" id="2_cards"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/plate/commander_plate.tscn" id="3_plate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/skill_round_bar.tscn" id="4_skills"]
-[ext_resource type="PackedScene" path="res://ui/hud/parts/passive_row.tscn" id="5_passives"]
 
 [node name="PassiveLab" instance=ExtResource("1_lab")]
 script = ExtResource("2_cards")
@@ -126,11 +125,3 @@ offset_left = 38.0
 offset_top = -148.0
 offset_right = 38.0
 offset_bottom = -148.0
-
-[node name="PassiveRow" parent="UI" instance=ExtResource("5_passives")]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 430.0
-offset_top = -123.0
-offset_right = 430.0
-offset_bottom = -63.0
