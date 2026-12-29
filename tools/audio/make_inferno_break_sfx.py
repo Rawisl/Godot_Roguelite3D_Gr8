@@ -191,40 +191,40 @@ def dragon(name, pace=1.0, low=30, high=4000):
 
 
 def viem_long_rise():
-    burst_at, roar_at, leap_at = 5.75, 0.75, 4.9
-    wing_roar = 6.7 - burst_at
-    drone = fade(band(stretch(speed(load("skills/gravity_well_hum.ogg"), 0.45), leap_at - roar_at), 30, 260), 3.0, 0.2)
+    burst_at, roar_at, leap_at = 2.5, 0.2, 2.07
+    wing_roar = 2.84 - burst_at
+    drone = fade(band(stretch(speed(load("skills/gravity_well_hum.ogg"), 0.45), leap_at - roar_at), 30, 260), 1.3, 0.12)
     scene("break_charge_viem_long_rise", burst_at + 0.1, -9.0, 0.2, 0.6,
           # The crust breaking off it.
           (hit("table_collapse.wav", 0.8, 90, 3000), 0.75, 0.0), (hit("inferno/crack.wav", 0.55, 100, 3600), 0.8, 0.02),
           (hit("bulwark/armor_break.wav", 0.6, 60, 2400), 0.6, 0.04),
           # The great roar, the ground splitting under it.
-          (hit(CRY, 0.5, 70, 2200), 1.0, roar_at + 1.1), (dragon("dark_roar_hit", 0.8, 40, 3000), 0.7, roar_at + 1.2),
-          (dragon("rage", 0.85, 80, 3000), 0.5, roar_at + 2.2), (drone, 0.6, roar_at),
+          (hit(CRY, 0.5, 70, 2200), 1.0, roar_at + 0.2), (dragon("dark_roar_hit", 0.8, 40, 3000), 0.7, roar_at + 0.32),
+          (dragon("rage", 0.85, 80, 3000), 0.5, roar_at + 0.85), (drone, 0.6, roar_at),
           *[(hit(f"skills/ground_pound_{i % 3 + 1}.ogg", 0.4 + 0.02 * i, 35, 700), 0.2 + 0.02 * i,
-             roar_at + 1.35 + 0.22 * i) for i in range(8)],
+             roar_at + 0.39 + 0.116 * i) for i in range(8)],
           # The spring, and the fire gathering on it as it climbs.
           (load("fortress_heavy_hit.wav"), 0.75, leap_at), (dragon("takeoff", 0.9, 50, 3600), 0.8, leap_at - 0.05),
           (hit("inferno/gather.wav", 0.6, 100, 2600), 0.7, leap_at - 0.2),
           (hit("inferno/flame_throw.wav", 0.55, 80, 2400), 0.6, leap_at + 0.15))
-    scene("break_viem_long_rise", 9.8 - burst_at, -8.0, 0.26, 0.9,
+    scene("break_viem_long_rise", 4.2 - burst_at, -8.0, 0.26, 0.9,
           (load("fortress_heavy_hit.wav"), 0.85, 0.0), (hit("inferno/blast_2.wav", 0.55, 35, 3200), 1.0, 0.0),
           (dragon("meteor_hit", 0.75, 40, 3000), 0.6, 0.02), (hit("inferno/flame_cast.wav", 0.6, 80, 3600), 0.7, 0.0),
-          (dragon("flap_1", 0.85, 60, 2600), 0.6, 0.25), (dragon("flap_2", 0.85, 60, 2600), 0.55, 0.9),
+          (dragon("flap_1", 0.85, 60, 2600), 0.6, 0.1), (dragon("flap_2", 0.85, 60, 2600), 0.55, 0.3),
           (hit(CRY, 0.68, 100, 3200), 1.0, wing_roar), (dragon("dark_roar_hit", 1.0, 60, 3200), 0.55, wing_roar + 0.05),
-          (dragon("flap_1", 0.8, 60, 2600), 0.6, 1.9), (dragon("jet", 0.8, 80, 3000), 0.55, 8.4 - burst_at),
-          (dragon("flap_2", 0.75, 60, 2200), 0.45, 9.1 - burst_at))
+          (dragon("flap_1", 0.8, 60, 2600), 0.6, 0.7), (dragon("jet", 0.8, 80, 3000), 0.55, 3.35 - burst_at),
+          (dragon("flap_2", 0.75, 60, 2200), 0.45, 3.7 - burst_at))
 
 
 def viem_long_fall():
-    burst_at, down_at, rise_at, roar_at = 6.7, 1.6, 7.5, 10.3
-    volleys = (3.9, 4.75, 5.5)
+    burst_at, down_at, rise_at, roar_at = 2.15, 0.8, 2.3, 3.15
+    volleys = (1.3, 1.5)
 
     def after(t):
         return t - burst_at
 
     def bolt(when, gain):
-        lands = when + 0.42
+        lands = when + 0.3
         return [(hit("enemy/archer_loose.wav", 0.5, 60, 3000), gain, when),
                 (hit("bulwark/impact_2.wav", 0.85, 80, 2400), gain * 0.5, when),
                 (hit("enemy/scythe_fly.wav", 1.3, 300, 3000), gain * 0.35, when + 0.08),
@@ -232,35 +232,35 @@ def viem_long_fall():
                 (hit("combat/sword_hit_armor_2.wav", 0.5, 150, 3200), gain * 0.7, lands),
                 (hit(CRY, 0.85 + 0.05 * gain, 200, 2400), gain * 0.3, lands + 0.03)]
 
-    scrape = stretch(load("defeat/wall_crumble.wav"), 1.0)
+    scrape = stretch(load("defeat/wall_crumble.wav"), 0.55)
     hiss = load("53413__bernzsed__spray.mp3")[RATE:RATE * 3]
     scene("break_charge_viem_long_fall", burst_at + 0.1, -9.0, 0.18, 0.6,
           # Struck, and crying as it drops.
           (load("fortress_heavy_hit.wav"), 0.7, 0.0), (dragon("death_cry", 1.0, 80, 3200), 0.9, 0.08),
-          (dragon("dive", 0.75, 80, 3000), 0.7, 0.35),
+          (dragon("dive", 0.75, 80, 3000), 0.7, 0.1),
           # The ground, and the furrow.
           (load("fortress_heavy_hit.wav"), 1.0, down_at), (dragon("landing_hit", 0.7, 30, 3000), 1.0, down_at),
           (hit("table_collapse.wav", 0.6, 60, 2200), 0.7, down_at + 0.04),
           (hit("skills/ground_pound_1.ogg", 0.5, 30, 1800), 0.7, down_at),
           (fade(band(scrape, 70, 2000), 0.05, 0.4), 0.8, down_at + 0.1),
-          (dragon("idle_breath", 0.8, 60, 2000), 0.55, 2.6), (dragon("idle_breath", 0.7, 60, 1800), 0.5, 3.35),
-          *bolt(volleys[0], 0.75), *bolt(volleys[1], 0.85), *bolt(volleys[2], 1.0),
-          (dragon("death_fall", 0.9, 60, 2400), 0.4, volleys[0] + 0.5),
+          (dragon("idle_breath", 0.8, 60, 2000), 0.55, 1.1),
+          *bolt(volleys[0], 0.85), *bolt(volleys[1], 1.0),
+          (dragon("death_fall", 0.9, 60, 2400), 0.4, volleys[0] + 0.35),
           # The fire going out of it.
-          (fade(band(hiss, 700, 5200), 0.15, 0.2), 0.45, 6.25))
-    scene("break_viem_long_fall", 12.6 - burst_at, -8.5, 0.22, 0.9,
+          (fade(band(hiss, 700, 5200), 0.15, 0.2), 0.45, 1.9))
+    scene("break_viem_long_fall", 4.4 - burst_at, -8.5, 0.22, 0.9,
           (fade(band(hiss, 500, 4200), 0.01, 1.2), 0.7, 0.0),
           (hit("centipede/sizzle_loop.wav", 0.8, 300, 3600)[:RATE * 2], 0.35, 0.05),
           (hit("inferno/crack.wav", 0.5, 100, 2600), 0.6, 0.15),
           # Up: claws, the arm giving, its weight, the shake.
-          (hit("inferno/golem_wrench.wav", 0.55, 60, 1600), 0.5, after(rise_at + 0.2)),
-          (hit("inferno/step_heavy_1.wav", 0.6, 35, 1400), 0.8, after(rise_at + 0.95)),
-          (dragon("idle_breath", 0.65, 50, 1800), 0.6, after(rise_at + 1.0)),
-          (hit("inferno/step_heavy_3.wav", 0.6, 35, 1400), 0.8, after(rise_at + 2.1)),
-          (hit("table_collapse.wav", 1.3, 200, 2600), 0.25, after(rise_at + 2.3)),
-          (hit(CRY, 0.46, 60, 2000), 1.0, after(roar_at + 1.05)),
-          (dragon("dark_roar_hit", 0.7, 40, 2600), 0.7, after(roar_at + 1.1)),
-          (load("fortress_heavy_hit.wav"), 0.5, after(roar_at + 1.15)))
+          (hit("inferno/golem_wrench.wav", 0.55, 60, 1600), 0.5, after(rise_at + 0.03)),
+          (hit("inferno/step_heavy_1.wav", 0.6, 35, 1400), 0.8, after(rise_at + 0.28)),
+          (dragon("idle_breath", 0.65, 50, 1800), 0.6, after(rise_at + 0.32)),
+          (hit("inferno/step_heavy_3.wav", 0.6, 35, 1400), 0.8, after(rise_at + 0.78)),
+          (hit("table_collapse.wav", 1.3, 200, 2600), 0.25, after(rise_at + 0.84)),
+          (hit(CRY, 0.46, 60, 2000), 1.0, after(roar_at + 0.38)),
+          (dragon("dark_roar_hit", 0.7, 40, 2600), 0.7, after(roar_at + 0.43)),
+          (load("fortress_heavy_hit.wav"), 0.5, after(roar_at + 0.46)))
 
 
 def main():

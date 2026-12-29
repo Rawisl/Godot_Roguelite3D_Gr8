@@ -290,6 +290,12 @@ func run_break(_seconds: float) -> void:
 	pass
 
 
+## How it comes, for a boss with a scene of its own that is not one of the dark point's: a script with TITLE,
+## SHOT and STYLE (levels/inferno/bosses/entrances/). Null, boss_entrance.gd has its way by its id.
+func entrance() -> GDScript:
+	return null
+
+
 ## A stage takes it, or gives it back. For a boss that has more to it than a clip and a model.
 func be_filmed(_on: bool) -> void:
 	pass

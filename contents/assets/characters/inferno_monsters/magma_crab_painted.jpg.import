@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce7jf0tlpxw4t"
-path="res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.ctex"
+path.s3tc="res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.s3tc.ctex"
+path.etc2="res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a61f0605107543a91e5696811980215b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/magma_crab_painted.jpg"
-dest_files=["res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.ctex"]
+dest_files=["res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.s3tc.ctex", "res://.godot/imported/magma_crab_painted.jpg-413a045c29620cfa7c61b51f1e9dbf9c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

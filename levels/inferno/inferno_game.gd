@@ -26,6 +26,10 @@ const UNITS: Dictionary[StringName, PackedScene] = {
 	&"basalt_golem": preload("res://levels/inferno/enemies/units/basalt_golem.tscn"),
 }
 
+## Named here, so it is read with the map: the dragon loads it as it is made, and stood the game still for a sixth of
+## a second as it came.
+const DRAGON_MIND := preload("res://levels/inferno/bosses/dragon_fight_moves.gd")
+
 ## Boss id -> scene.
 const BOSSES: Dictionary[StringName, PackedScene] = {
 	&"vac_lua": preload("res://levels/inferno/bosses/units/vac_lua.tscn"),

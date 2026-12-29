@@ -26,6 +26,7 @@ import dragon_stand
 from decimate import decimate
 from handpaint import atlas, cells, edge_lines, grad, mix, noise, sharp_edges, soften, srgb, stick_eyes
 from handpaint import paint as hand_paint
+from join_surfaces import join
 from lowpoly import Sculpt
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "contents", "assets", "characters", "inferno_monsters")
@@ -2605,7 +2606,7 @@ def spore_fiend(source):
                                                                                      size=(1.2, 1.16, 1.2))}),
         (0.62, spat, "in"), (0.78, {**spat, "motion": pose(x=8, size=(1.1, 0.88, 1.1))}, "out"), (1.0, {})))
     model.build(height=1.5)
-    return model.glb
+    return join(model.glb)
 
 
 def fire_slime(source):

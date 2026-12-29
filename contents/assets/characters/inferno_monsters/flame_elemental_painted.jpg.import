@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://plyq11pdcua7"
-path="res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.ctex"
+path.s3tc="res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.s3tc.ctex"
+path.etc2="res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "130e211ee1af996c76bb4d1da9254b0b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/flame_elemental_painted.jpg"
-dest_files=["res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.ctex"]
+dest_files=["res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.s3tc.ctex", "res://.godot/imported/flame_elemental_painted.jpg-0bfce7bb37466082f87eadbd8bc2adbe.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

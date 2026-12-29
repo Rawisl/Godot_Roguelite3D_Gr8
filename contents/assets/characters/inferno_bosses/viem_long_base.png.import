@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b02we4iogga71"
-path="res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.ctex"
+path.s3tc="res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.s3tc.ctex"
+path.etc2="res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "014e68d3b4c505b4de5878b05edd895b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/viem_long_base.png"
-dest_files=["res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.ctex"]
+dest_files=["res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.s3tc.ctex", "res://.godot/imported/viem_long_base.png-5b8b4828d09f3ce07fd18ddb9fee2e47.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

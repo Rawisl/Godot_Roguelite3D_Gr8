@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cedp1hjcbqk0o"
-path="res://.godot/imported/spore_fiend_glow_cap.jpg-26448efb90e5df9494f06ade3040d499.ctex"
+uid="uid://fwki5lxcm0gr"
+path="res://.godot/imported/viem_long_title.png-89df222b95928846e1d73dad9783cafb.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "95031306d6b4af348667d3de2d2037a4"
 }
 
 [deps]
 
-source_file="res://contents/assets/characters/inferno_monsters/spore_fiend_glow_cap.jpg"
-dest_files=["res://.godot/imported/spore_fiend_glow_cap.jpg-26448efb90e5df9494f06ade3040d499.ctex"]
+source_file="res://ui/screens/bulwark_intro/inferno/viem_long_title.png"
+dest_files=["res://.godot/imported/viem_long_title.png-89df222b95928846e1d73dad9783cafb.ctex"]
 
 [params]
 

@@ -6,6 +6,8 @@ extends Node
 ## The wave opened at the start brings its real boss.
 ## dark_entrance_test.tscn: the dark point's seven, in the order of DarkPointGame.BOSSES, 1 to 7 for --shots;
 ## --still leaves the wave at the start out, --first <number> has it bring that boss: how long its frames are is printed.
+## inferno_entrance_test.tscn: the Inferno's six, in the order of InfernoGame.BOSSES, 1 to 6; K breaks its armour.
+## The dragon turns once it has landed, as in a run; K again, with it in the air, shoots it down.
 ## Pictures: godot --path . tools/boss_entrance_test/boss_entrance_test.tscn -- --shots <folder> <wave>... [--warm] [--phone]
 ## --chase <pitch> <yaw> plays them from the third-person view, looking that way in degrees (yaw 0: toward the boss).
 ## --break also films its armour break, as break_<wave>.png.
@@ -13,17 +15,23 @@ extends Node
 
 const Entrance := preload("res://entities/enemy/cutscene/boss_entrance.gd")
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
+const InfernoGame := preload("res://levels/inferno/inferno_game.gd")
+## Frames the dragon is given to come down, or to be up in the air.
+const DRAGON_WAIT := 1200
 const CAVE_WAVES: Array[int] = [5, 10, 15, 20, 25, 30, 31]
 ## A run draws its bosses; here each has a wave of its own.
 const CAMPAIGN: Dictionary[int, StringName] = {3: &"gatebreaker", 6: &"white_bone", 9: &"iron_wall", 12: &"stinger",
 		15: &"butcher", 18: &"night_blade"}
 const KEYS_HINT := "1 Phá Thành   2 Bạch Cốt   3 Thiết Bích   4 Độc Vĩ   5 Đồ Tể   6 Dạ Đao   7 Necromancer\nK: vỡ giáp   Enter: xem lại   F8: chậm 1/4"
+const INFERNO_HINT := "1 Vạc Lửa   2 Hỏa Sơn   3 Thiết Quyền   4 Xích Kiếm   5 Tàn Kỳ   6 Viêm Long\nK: đổi phase (Viêm Long đáp xuống rồi mới đổi, bấm K lần nữa để bắn rơi)   Enter: xem lại   F8: chậm 1/4"
 ## Not a wave of his own: the hidden boss after the last one.
 const NECROMANCER := 31
 ## In cave_entrance_test.tscn: the cave's waves and bosses.
 @export var cave := false
 ## In dark_entrance_test.tscn: the dark point's bosses, by number.
 @export var dark := false
+## In inferno_entrance_test.tscn: the Inferno's bosses, by number.
+@export var inferno := false
 const CHASE_TIMES: Array[float] = [0.02, 0.06, 0.14, 0.2, 0.3, 0.6, 0.78, 1.35, 2.0, 2.17, 2.26, 2.34]
 const TIMES: Array[float] = [0.15, 0.4, 0.6, 0.72, 0.78, 0.95, 1.15, 1.35, 1.5, 1.75, 1.95, 2.25]
 
@@ -35,6 +43,8 @@ var _last := 5
 var _guest: BossEnemy
 var _lane := 1
 var _way_in := 0.0
+## The dragon has been told to turn, and it is waited for.
+var _dragon_due := false
 var _waves: WaveManager
 
 
@@ -45,12 +55,17 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	stage = get_tree().get_first_node_in_group(&"boss_entrance_stage") as Entrance
-	if not dark and not cave:
+	if inferno:
+		_last = 1
+		_waves.fixed_bosses.assign({wave: InfernoGame.BOSSES.keys()[0]})
+		if not "--shots" in OS.get_cmdline_user_args():
+			_show_keys(INFERNO_HINT)
+	elif not dark and not cave:
 		_waves.fixed_bosses.assign(CAMPAIGN)
 		wave = CAMPAIGN.keys()[0]
 		_last = wave
 		if not "--shots" in OS.get_cmdline_user_args():
-			_show_keys()
+			_show_keys(KEYS_HINT)
 	if "--phone" in OS.get_cmdline_user_args():
 		PhoneInput.enabled = true
 	if "--old" in OS.get_cmdline_user_args():
@@ -85,14 +100,16 @@ func _ready() -> void:
 				await _shots(args[1], int(text))
 				if "--break" in args:
 					await _break_shots(args[1], int(text))
+					if _is_dragon():
+						await _break_shots(args[1], int(text), "_2")
 		get_tree().quit()
 
 
-func _show_keys() -> void:
+func _show_keys(hint: String) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	var label := Label.new()
-	label.text = KEYS_HINT
+	label.text = hint
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override(&"font_size", 22)
@@ -106,7 +123,7 @@ func _show_keys() -> void:
 
 ## The wave whose boss a key brings, by its place in the list.
 func _wave_of(place: int) -> int:
-	if dark:
+	if dark or inferno:
 		return place + 1
 	if cave:
 		return CAVE_WAVES[place]
@@ -135,17 +152,20 @@ func _find_seed(boss_id: StringName) -> void:
 func bring(for_wave: int) -> void:
 	if stage.playing or TimeManager.is_paused:
 		return
+	if inferno and for_wave > InfernoGame.BOSSES.size():
+		return
 	_last = for_wave
 	if is_instance_valid(_guest):
 		_guest.queue_free()
-	var scene: PackedScene = DarkPointGame.BOSSES.values()[for_wave - 1] if dark else _waves.hidden_boss_scene if for_wave == NECROMANCER and not cave else _waves.get_boss_scene(for_wave)
+	var listed: Array = DarkPointGame.BOSSES.values() if dark else InfernoGame.BOSSES.values()
+	var scene: PackedScene = listed[for_wave - 1] if dark or inferno else _waves.hidden_boss_scene if for_wave == NECROMANCER and not cave else _waves.get_boss_scene(for_wave)
 	_guest = scene.instantiate() as BossEnemy
 	var spot := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
 	if dark:
 		spot.global_position = _place_on_lane()
 	_guest.position = Vector3(spot.global_position.x, 0.0, spot.global_position.z) if spot != null else _waves.spawn_point
 	_look_from_behind()
-	_waves.apply_wave_scale_to(_guest, wave if dark else for_wave, 1.0, 1.0)
+	_waves.apply_wave_scale_to(_guest, wave if dark or inferno else for_wave, 1.0, 1.0)
 	stage.speed = 0.25 if _slow else 1.0
 	GameConfig.boss_intro_duration = Entrance.TOTAL / stage.speed
 	TimeManager.begin_boss_intro()
@@ -275,6 +295,9 @@ func _shots(folder: String, for_wave: int) -> void:
 
 ## The armour of the boss brought last gives way, whatever it has left; again and again.
 func _break_armour() -> void:
+	if _is_dragon():
+		await _turn_dragon(_guest)
+		return
 	var boss := _guest as StagedBoss
 	boss.armorless = false
 	boss.phase_broken = false
@@ -285,16 +308,44 @@ func _break_armour() -> void:
 	boss._start_armor_break_transition()
 
 
+func _is_dragon() -> bool:
+	return is_instance_valid(_guest) and _guest.data.id == &"viem_long"
+
+
+## The dragon's next change of shape, brought on by what brings it on in a run: a blow once it stands on the ground, and the
+## last stone while it hangs in the air. Nothing hurts it before, so neither can come at another time.
+func _turn_dragon(dragon: Node) -> void:
+	if _dragon_due or dragon.mind.phase == 3:
+		return
+	_dragon_due = true
+	var source: Node = get_tree().get_first_node_in_group(&"commander" if dragon.mind.phase == 1 else &"siege_catapult")
+	for i in DRAGON_WAIT:
+		if not is_instance_valid(dragon) or not dragon.untouchable:
+			break
+		await get_tree().physics_frame
+	_dragon_due = false
+	if not is_instance_valid(dragon):
+		return
+	if dragon.mind.phase == 2:
+		dragon.mind.stones = dragon.mind.STONES - 1
+	dragon.take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL, source))
+	printerr("ENTRANCE dragon turns from phase %d at %s" % [dragon.mind.phase, dragon.global_position])
+
+
 ## A sheet of the armour break of the boss brought last.
-func _break_shots(folder: String, for_wave: int) -> void:
+func _break_shots(folder: String, for_wave: int, suffix := "") -> void:
 	_look_from_behind()
-	_break_armour()
+	await _break_armour()
 	await get_tree().process_frame
 	var film := get_tree().get_first_node_in_group(StagedBoss.BREAK_STAGE)
+	printerr("ENTRANCE break of wave %d: filmed=%s, it stands at %s" % [for_wave, film.playing, _guest.global_position])
 	var sheet := Image.create(1920, 1440, false, Image.FORMAT_RGB8)
 	var lowest := INF
 	for i in 12:
 		var at: float = [0.03, 0.08, 0.13, 0.2, 0.4, 1.0, 1.8, 2.4, 2.9, 3.2, 3.5, 3.8][i]
+		if _is_dragon():
+			# Its scenes are as long as this many of them.
+			at = 0.3 + 0.35 * i
 		while film.playing and film._time < at:
 			await get_tree().process_frame
 			if film.playing:
@@ -305,7 +356,7 @@ func _break_shots(folder: String, for_wave: int) -> void:
 		shot.resize(640, 360)
 		sheet.blit_rect(shot, Rect2i(0, 0, 640, 360), Vector2i(i % 3 * 640, i / 3 * 360))
 	printerr("ENTRANCE break of wave %d: lens never lower than %.2f m" % [for_wave, lowest])
-	sheet.save_png(folder.path_join("break_%d%s.png" % [for_wave, "_lane%d" % _lane if dark and _lane > 1 else ""]))
+	sheet.save_png(folder.path_join("break_%d%s.png" % [for_wave, "_lane%d" % _lane if dark and _lane > 1 else suffix]))
 	if film.playing:
 		await film.finished
 

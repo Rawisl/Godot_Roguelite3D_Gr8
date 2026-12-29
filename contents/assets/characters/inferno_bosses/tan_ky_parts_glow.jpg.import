@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://doe2bovmqviyv"
-path="res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.ctex"
+path.s3tc="res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.s3tc.ctex"
+path.etc2="res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "33df9ebf8a9c955a3040935e622f52ea"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/tan_ky_parts_glow.jpg"
-dest_files=["res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.ctex"]
+dest_files=["res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.s3tc.ctex", "res://.godot/imported/tan_ky_parts_glow.jpg-e861f5e8c37c1a730892fefe1dee8833.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

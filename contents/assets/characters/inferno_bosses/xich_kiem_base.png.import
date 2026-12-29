@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7edasp520ver"
-path="res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.ctex"
+path.s3tc="res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.s3tc.ctex"
+path.etc2="res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "57032e4c650c26f3b9abf8b5576dc672"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/xich_kiem_base.png"
-dest_files=["res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.ctex"]
+dest_files=["res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.s3tc.ctex", "res://.godot/imported/xich_kiem_base.png-b7440f6ecc9aef1a78fe71e5ac9a4afd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

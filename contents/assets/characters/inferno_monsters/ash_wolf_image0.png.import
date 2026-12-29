@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d336otqt8dcgc"
-path="res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.ctex"
+path.s3tc="res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.s3tc.ctex"
+path.etc2="res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a7b33224cc1d6c47b544c18c4c16bc30"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/ash_wolf_image0.png"
-dest_files=["res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.ctex"]
+dest_files=["res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.s3tc.ctex", "res://.godot/imported/ash_wolf_image0.png-cb51d1ea1dea75c3f0d41eb9d6b58cee.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

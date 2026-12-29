@@ -532,7 +532,7 @@ func _set_camera() -> void:
 		height = 2.0 * distance * tan(deg_to_rad(_previous.fov) * 0.5)
 	_from = {"at": _previous.global_position - back * distance, "yaw": was_yaw,
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
-	_cuts = ViewCut.is_needed(_previous) or (_boss is DemonBoss and ViewCut.is_far(_previous, _boss.global_position)) \
+	_cuts = ViewCut.is_needed(_previous) or ((_boss is DemonBoss or _about) and ViewCut.is_far(_previous, _boss.global_position)) \
 			or GameState.get_setting(&"reduced_motion", false) == true
 	if _directed:
 		_turned = 0.0

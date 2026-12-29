@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjdb3fvddatq0"
-path="res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.ctex"
+path.s3tc="res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "118304d01158583596db79a00ae29757"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/rock_dragon_painted.jpg"
-dest_files=["res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.ctex"]
+dest_files=["res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.s3tc.ctex", "res://.godot/imported/rock_dragon_painted.jpg-81411782c9b201a915da826f980ee419.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

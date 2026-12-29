@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q5eheiox5eqj"
-path="res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.ctex"
+path.s3tc="res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.s3tc.ctex"
+path.etc2="res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c342ed3bbce8e03c594dec446db0ba64"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/forge_knight_glow.jpg"
-dest_files=["res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.ctex"]
+dest_files=["res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.s3tc.ctex", "res://.godot/imported/forge_knight_glow.jpg-8c173f90a08c11b4b805e2bd07616986.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwqapogu72h8o"
-path="res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.ctex"
+path.s3tc="res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.s3tc.ctex"
+path.etc2="res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "242d3018423613581f4b06d9581a9316"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/hon_khien_parts_glow.jpg"
-dest_files=["res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.ctex"]
+dest_files=["res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.s3tc.ctex", "res://.godot/imported/hon_khien_parts_glow.jpg-1804c529ef6903c092de5c1daceba0ec.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
