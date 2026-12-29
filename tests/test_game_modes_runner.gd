@@ -4,6 +4,8 @@ extends Node
 ## how a run of each one ends, what it leaves in the save, and the mode page of the menu.
 
 const GRUNT_SPEED := 3.5
+## The units of the first campaign map that hit the commander softer there.
+const SOFTER_UNITS: Array[StringName] = [&"assassin", &"archer", &"sniper", &"rider", &"knight", &"brute", &"captain", &"undead"]
 
 class MemorySaveRepository extends SaveRepository:
 	var stored: Dictionary = {}
@@ -56,6 +58,7 @@ func _ready() -> void:
 	await test_endless_is_unchanged()
 	await test_rewards()
 	await test_damage()
+	await test_campaign_softer_hits()
 	await test_commander_fall()
 	await test_how_a_won_run_ends()
 	await test_mode_page()
@@ -196,7 +199,12 @@ func test_campaign_enemies() -> void:
 	slow.speed_cap_over_grunt = 1.1
 	assert_true(slow.limits_speed() and is_equal_approx(slow.speed_limit(&"grunt", GRUNT_SPEED), GRUNT_SPEED * 0.9)
 			and is_equal_approx(slow.speed_limit(&"rider", GRUNT_SPEED), GRUNT_SPEED * 0.9 * 1.1), "A mode can still slow the Grunt and hold the others to it")
-	assert_true(_wm.get_wave_curse(1) == null, "No early curse card")
+	var cursed := 0
+	for s in 50:
+		_wm.run_seed = s
+		for w in range(1, GameConfig.victory_wave + 1):
+			cursed += int(_wm.get_wave_curse(w) != null)
+	assert_true(cursed == 0, "No wave of the first map draws a curse card (%d did)" % cursed)
 	await _teardown()
 
 
@@ -368,13 +376,73 @@ func test_damage() -> void:
 		await _teardown()
 	var campaign: Array = taken[&"campaign"]
 	var full: Array = taken[&"endless"]
-	assert_true(full[0] > 0 and campaign[0] == full[0], "The Fortress takes full hits in the campaign (%d of %d)" % [campaign[0], full[0]])
-	assert_true(full[1] > 0 and campaign[1] == full[1], "So does the commander (%d of %d)" % [campaign[1], full[1]])
+	assert_true(full[0] > 0 and absi(campaign[0] - roundi(full[0] * 0.6)) <= 1, "The Fortress takes 60%% of a unit's hit in the campaign (%d of %d)" % [campaign[0], full[0]])
+	assert_true(full[1] > 0 and campaign[1] == full[1], "The commander takes a Grunt's whole hit (%d of %d)" % [campaign[1], full[1]])
 	assert_true(campaign[2] == full[2], "A fall hurts the same")
 	var unit := Enemy.new()
 	assert_true(GameModeData.scale_hit(DamageInfo.new(1000, Enums.DamageType.PHYSICAL, unit), 0.5) == 500
 			and GameModeData.scale_hit(DamageInfo.true_damage(100), 0.5) == 100, "A mode can still soften attacks, and a fall is none")
 	unit.free()
+
+
+## What the first campaign map takes off the hits of its units and bosses, next to the endless mode.
+func test_campaign_softer_hits() -> void:
+	print("\n[CASE] test_campaign_softer_hits")
+	var rates := {}
+	for id: StringName in [&"campaign", &"endless"]:
+		await _setup(id)
+		var commander := (load("res://entities/commander/commander.tscn") as PackedScene).instantiate() as Node3D
+		add_child(commander)
+		commander.process_mode = Node.PROCESS_MODE_DISABLED
+		var fortress := (load("res://entities/fortress/fortress.tscn") as PackedScene).instantiate() as Node3D
+		add_child(fortress)
+		fortress.process_mode = Node.PROCESS_MODE_DISABLED
+		await get_tree().process_frame
+		EventBus.state_changed.emit(&"COMBAT", &"PREP")
+		var row := {}
+		for unit_id: StringName in SOFTER_UNITS + [&"grunt", &"suicide_squad"]:
+			row[unit_id] = _loss(commander, _spawn(unit_id, 1))
+		var gone := DamageInfo.new(1000)
+		gone.unit_id = &"archer"
+		row["arrow of a dead archer"] = _loss_to(commander, gone)
+		for wave: int in [5, 10, GameConfig.victory_wave]:
+			if wave == GameConfig.victory_wave:
+				_wm.hidden_wave = WaveManager.HiddenWave.FIGHT
+			_wm._spawn_boss(wave)
+			var boss := _wm._boss_instance as BossEnemy
+			boss.set_physics_process(false)
+			await get_tree().process_frame
+			EventBus.state_changed.emit(&"BOSS_COMBAT", &"BOSS_INTRO")
+			row[boss.data.id] = _loss(commander, boss)
+			row["%s on the Fortress" % boss.data.id] = _loss(fortress, boss)
+			boss.is_enraged = true
+			row["enraged %s" % boss.data.id] = _loss(commander, boss)
+		rates[id] = row
+		commander.free()
+		fortress.free()
+		await _teardown()
+	var soft: Dictionary = rates[&"campaign"]
+	var plain: Dictionary = rates[&"endless"]
+	assert_true(soft.has(&"necromancer") and soft.size() == plain.size() and soft.size() == 20, "Three bosses and ten units struck (%d hits)" % soft.size())
+	for key: Variant in soft:
+		var want := 1.0
+		if key in SOFTER_UNITS or key is String and key == "arrow of a dead archer":
+			want = 0.6
+		elif key in [&"bulwark", &"skeletal_centipede"]:
+			want = 0.7
+		assert_true(plain[key] > 0 and absf(float(soft[key]) / plain[key] - want) < 0.01, "%s: x%.1f of its plain hit (%d of %d)" % [key, want, soft[key], plain[key]])
+
+
+func _loss(target: Node3D, from: Enemy) -> int:
+	return _loss_to(target, DamageInfo.new(1000, Enums.DamageType.PHYSICAL, from))
+
+
+func _loss_to(target: Node3D, info: DamageInfo) -> int:
+	var health := target.get(&"health") as HealthComponent
+	health.max_hp = 100000
+	health.hp = 100000
+	target.call(&"take_damage", info)
+	return 100000 - health.hp
 
 
 func test_commander_fall() -> void:

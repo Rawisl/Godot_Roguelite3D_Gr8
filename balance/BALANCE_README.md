@@ -23,7 +23,7 @@ Khóa chính trong `targets`:
 | --- | --- | --- |
 | `kill_share_commander` | 1.0 | Phần quân chỉ huy đánh trúng (nhận XP ×`xp_commander_pct`) và kết liễu (nhận đủ gold). 1.0 là người chơi tự tay đánh gần hết quân, đúng như bot đo |
 | `hit_uptime` | 0.6 | Phần thời gian người chơi trung bình chém trúng boss |
-| `boss_avg_seconds` | 37.5 | Thời gian người chơi trung bình hạ boss trước `hp_tune`; người mạnh khoảng 30 s, người yếu khoảng 60 s. Boss nổi giận sau 30 s đánh (`GameConfig.boss_timer_base`, mọi wave boss như nhau), gold boss vẫn trả đủ (`enrage_reward_mult` 1.0) |
+| `boss_avg_seconds` | 37.5 | Thời gian người chơi trung bình hạ boss trước `hp_tune`; người mạnh khoảng 30 s, người yếu khoảng 60 s. Boss nổi giận sau 30 s đánh (`GameConfig.boss_timer_base`, mọi wave boss như nhau; màn 1 là 45 s, `enrage_time` trong `campaign.tres`), gold boss vẫn trả đủ (`enrage_reward_mult` 1.0) |
 | `group_center_C/B/A` | 3 / 5 / 7.5 | Máu tâm nhóm tính theo damage một nhát kiếm trần ở cấp đầu wave: chết ở nhát 3 / 5 / 7 của combo |
 | `damage_fill_C/B/A` | 1.0 / 0.9 / 0.9 | Damage một đòn đặt bằng bao nhiêu phần trần của nhóm (C 4%, B 10%, A 6% máu chỉ huy; Suicide Squad 10%, Assassin 20%) |
 | `structure_dmg_linear/quadratic` | 0.0768 / 0.00437 | Đường damage quân đánh Fortress và tower, riêng với đường đánh chỉ huy |

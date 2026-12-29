@@ -545,9 +545,9 @@ static func in_strip(offset: Vector3, forward: Vector3, reach: float, width: flo
 
 
 ## One hit on the commander from a skill or from something a skill left in the world, whose source may
-## be gone by then. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
+## be gone by then; unit_id then names the unit it was. A dodge, a parry or the fortress quarter makes it a miss. Returns true on a hit that landed.
 static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, from: Variant, knockback: float,
-		away: Vector3, is_dot := false, is_ranged := false) -> bool:
+		away: Vector3, is_dot := false, is_ranged := false, unit_id: StringName = &"") -> bool:
 	if hero == null or not is_instance_valid(hero) or not hero.has_method(&"take_damage") or amount <= 0:
 		return false
 	if hero.has_method(&"is_untouchable") and hero.is_untouchable():
@@ -556,6 +556,7 @@ static func hurt_commander(hero: Node3D, amount: int, type: Enums.DamageType, fr
 	var direction := away.normalized() if away.length_squared() > 0.001 else Vector3.FORWARD
 	var info := DamageInfo.new(amount, type, from, knockback, direction)
 	info.is_dot = is_dot
+	info.unit_id = unit_id
 	info.is_area = true
 	# What a unit that shoots does is always from afar: an aimed shot, a rain of arrows.
 	info.is_ranged = is_ranged or (is_instance_valid(from) and from is Enemy and from.data != null and from.data.is_ranged)

@@ -21,6 +21,8 @@ var pool_key: String = ""
 @export var arc_height: float = 2.5
  
 var source: Node = null
+## Id of the enemy that shot it, which may be gone by the time it hits.
+var unit_id: StringName = &""
 var target: Node3D = null
 ## Damage multiplier of the tower that fired this shot.
 var dealt_mult: float = 1.0
@@ -81,6 +83,7 @@ func launch(
 	source = p_source
 	source_is_enemy = (p_source != null and is_instance_valid(p_source) and p_source.is_in_group(&"enemy"))
 	source_is_ally = BattleSide.is_ally(p_source)
+	unit_id = DamageInfo.enemy_id_of(p_source)
 	collision_mask = HitboxQuery.ENEMY_HURT_LAYER if source_is_ally else _own_mask
 	damage_type = p_damage_type
 	is_parabolic = p_parabolic
@@ -189,6 +192,7 @@ func _apply_hit(target_node: Node) -> void:
 		var valid_src: Node = source if is_instance_valid(source) else null
 		var info := DamageInfo.new(damage, damage_type, valid_src, 0.0, hit_dir)
 		info.is_ranged = true
+		info.unit_id = unit_id
 		target_node.take_damage(info)
 		if tower_fire_slow_pct > 0.0 and target_node.has_method(&"apply_fire_slow"):
 			target_node.apply_fire_slow(tower_fire_slow_pct, tower_fire_slow_duration)
@@ -309,6 +313,7 @@ func release() -> void:
 	source = null
 	source_is_enemy = false
 	source_is_ally = false
+	unit_id = &""
 	_has_hit = false
 	tower_fire_slow_pct = 0.0
 	tower_fire_slow_duration = 0.0

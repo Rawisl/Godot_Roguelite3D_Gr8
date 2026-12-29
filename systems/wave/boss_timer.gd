@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 
 ## Sets up a fresh countdown for a boss wave. Does not start it: BOSS_COMBAT does.
 func start_for_wave(wave_index: int) -> void:
-	time_left = GameConfig.get_boss_timer(_boss_order(wave_index))
+	time_left = GameModeData.of_run(get_tree()).get_enrage_time(_boss_order(wave_index))
 	running = false
 	enraged = false
 	_expired = false

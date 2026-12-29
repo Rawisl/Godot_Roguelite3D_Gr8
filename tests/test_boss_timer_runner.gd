@@ -152,6 +152,12 @@ func test_duration() -> void:
 	assert_true(is_equal_approx(_timer.time_left, GameConfig.get_boss_timer(2)), "test_duration: wave 10 uses the second boss timer")
 	_start_boss_wave(155)
 	assert_true(is_equal_approx(_timer.time_left, GameConfig.boss_timer_max), "test_duration: late wave is capped at boss_timer_max")
+	_run_state.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	_start_boss_wave(5)
+	assert_true(is_equal_approx(_timer.time_left, 45.0), "test_duration: a boss of the first campaign map enrages after 45 s")
+	_run_state.mode = GameModeData.load_mode(GameModeData.ENDLESS)
+	_start_boss_wave(5)
+	assert_true(is_equal_approx(_timer.time_left, GameConfig.get_boss_timer(1)), "test_duration: the other modes keep the plain timer")
 	assert_true(_timer.running, "test_duration: timer runs in BOSS_COMBAT")
 
 
