@@ -24,8 +24,6 @@ extends Resource
 @export var hero_hit_cap: int
 ## Share of max HP the commander is put at before a potion lesson of the practice.
 @export var drink_hp: float
-## Seconds the commander walks around, from the first press of a movement key, before the tower lesson.
-@export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
 ## Metres from the commander the first enemy of wave 1 is at when the attack is shown, and the first of
@@ -94,6 +92,8 @@ extends Resource
 @export_group("Places")
 ## Metres behind the entry point, deeper in the quarter, the commander starts the walking lesson from.
 @export var move_from: float
+## Metres from the gate at which that lesson is done and the tower lesson comes.
+@export var move_near: float
 ## Metres from the smithy the arrow that leads there goes.
 @export var smithy_near: float
 ## Radius of the circle the commander must stand in for the emergency repair.

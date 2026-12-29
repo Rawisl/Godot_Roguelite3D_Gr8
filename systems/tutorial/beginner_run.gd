@@ -79,8 +79,8 @@ var _is_gone := false
 var _back: StringName = BeginnerSteps.OFF
 ## Whether the scene of the step that runs has played to its end.
 var _scene_over := false
-## Real time of the first press of a movement key in the walking lesson, INF before it.
-var _moved_at := INF
+## A movement key was pressed in the walking lesson.
+var _has_moved := false
 var _dashed := false
 var _drunk := 0
 var _repaired := false
@@ -455,7 +455,20 @@ static func _flat_distance(a: Vector3, b: Vector3) -> float:
 
 ## True once the commander has taken its first steps in the walking lesson.
 func has_moved() -> bool:
-	return _moved_at != INF
+	return _has_moved
+
+
+## Where the walking lesson leads: inside the gate, close to the Fortress. INF without a quarter.
+func walk_goal() -> Vector3:
+	var area := TownArea.find(get_tree())
+	return area.inside_gate.global_position if area != null and area.inside_gate != null else Vector3.INF
+
+
+## The walking lesson is over once the commander has come close to the Fortress.
+func _is_walk_done() -> bool:
+	var goal := walk_goal()
+	var hero := stage.commander()
+	return not goal.is_finite() or (hero != null and _flat_distance(hero.global_position, goal) <= data.move_near)
 
 
 func holds_clicks() -> bool:
@@ -1369,11 +1382,10 @@ func _watch_commander() -> void:
 	var hero := stage.commander()
 	if hero == null:
 		return
-	# The walking lesson counts from the first press of a movement key, wherever it leads.
-	if step == BeginnerSteps.MOVE and _moved_at == INF:
+	if step == BeginnerSteps.MOVE and not _has_moved:
 		var input: Variant = hero.command_input()
 		if input != null and input.get_move_vector() != Vector2.ZERO:
-			_moved_at = TimeManager.pausable_real_time
+			_has_moved = true
 	# Only the dodge the lesson asks for, once the fight moves again.
 	if step == BeginnerSteps.DASH and not stage.is_fight_frozen() and bool(hero.get(&"is_dodging")):
 		_dashed = true
@@ -1444,7 +1456,7 @@ func _is_done() -> bool:
 	var bag := stage.supplies()
 	match step:
 		BeginnerSteps.MOVE:
-			return TimeManager.pausable_real_time - _moved_at >= data.move_time
+			return _is_walk_done()
 		BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON:
 			return not guided_slot().is_free()
 		BeginnerSteps.BUILD_REST:
@@ -1636,7 +1648,7 @@ func _go(next: StringName) -> void:
 	match step:
 		BeginnerSteps.MOVE:
 			stage.hold_gate(true)
-			_moved_at = INF
+			_has_moved = false
 		BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON:
 			if _quiet:
 				stage.free_build()

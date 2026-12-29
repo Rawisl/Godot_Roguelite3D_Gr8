@@ -295,7 +295,7 @@ func _play(step: StringName) -> void:
 			_view_key(true)
 			_view_key(false)
 		S.MOVE:
-			_run._moved_at = TimeManager.pausable_real_time - _run.data.move_time
+			_hero.global_position = _run.walk_goal()
 		S.BUILD_ARROW, S.BUILD_CANNON:
 			_run.stage.builds().build(_run.guided_slot().slot_id, S.BUILDS[step])
 		S.LEAVE_TOWN when not _hero.town_state.in_town:
@@ -505,6 +505,11 @@ func test_opening_order() -> void:
 			assert_true(not body.contains("{") and not body.contains("phím") and not body.contains("chuột") and not body.begins_with("practice."), "Touch instructions for %s" % step)
 	assert_true(_run.step == S.MOVE and _hero.town_state.in_town, "It opens inside the quarter with the first step")
 	await _until(func() -> bool: return false, 1.0)
+	assert_true(_pointer()._guide_arrow.visible and _hero.global_position.distance_to(_run.walk_goal()) > _run.data.move_near + 3.0, "An arrow leads to the Fortress, some way off")
+	_run._has_moved = true
+	_hero.global_position += (_hero.global_position - _run.walk_goal()).normalized() * 2.0
+	await _until(func() -> bool: return false, 3.5)
+	assert_true(_run.step == S.MOVE, "Walking about, away from it, does not end the lesson")
 	assert_true(_hero.health.hp == _hero.health.max_hp, "The commander starts with full HP")
 	assert_true(not _pointer().reward_pick.get(&"opened"), "The skill cards do not open over it")
 	var clocks := get_tree().current_scene.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.has_method(&"show_time"))

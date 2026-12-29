@@ -1873,9 +1873,9 @@ beginner.title,Trận đầu tiên
 beginner.title_late,Hướng dẫn
 beginner.key.leave,Ra khỏi thành
 beginner.key.pick_buff,Chọn một buff
-beginner.move.action,Đi lại trong thành
-beginner.move.where,Giữ các phím di chuyển để đi.
-phone.beginner.move,Kéo cần bên trái để đi.
+beginner.move.action,Đi tới gần Thành Trì
+beginner.move.where,Giữ phím di chuyển để đi theo mũi tên tới gần Thành Trì
+phone.beginner.move,Kéo cần bên trái để đi theo mũi tên tới gần Thành Trì
 beginner.leave_town.action,Ra khỏi thành
 beginner.leave_town.where,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
 phone.beginner.leave_town,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
