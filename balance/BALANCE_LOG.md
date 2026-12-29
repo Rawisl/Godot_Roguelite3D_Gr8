@@ -1335,3 +1335,5 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 
 - Lý do: chơi thử thấy boss nửa đầu map còn hơi yếu. Từ wave 9 tăng hai lần x1.1, nên boss wave 9 trâu hơn boss wave 8 khoảng 10%.
 - Chưa đo bằng bot.
+
+

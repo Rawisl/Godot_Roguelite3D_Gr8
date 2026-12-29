@@ -157,3 +157,4 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"take_off": SubResource("Cue_take_off"),
 &"wrath_full": SubResource("Cue_wrath_full")
 })
+shaking = Array[StringName]([&"nest_fire", &"tail_lash", &"killed", &"first_fall", &"last_fall", &"last_light"])

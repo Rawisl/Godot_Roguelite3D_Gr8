@@ -8,7 +8,12 @@ var lord: DemonLord
 var _marks: Array = []
 
 
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/demon_lord_feel.tres") as BossFeel
+
+
 func run() -> void:
+	_whole_feel.shaking.clear()
 	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _t: float) -> void: _marks.append(kind))
 	EventBus.band_telegraph_started.connect(func(kind: StringName, _p: Vector3, _i: float, _r: float, _t: float) -> void: _marks.append(kind))
 	EventBus.melee_telegraph_started.connect(func(kind: StringName, _p: Vector3, _f: Vector3, _r: float, _a: float, _w: float, _t: float) -> void:

@@ -123,7 +123,6 @@ func _land() -> void:
 	_centre = Vector3.INF
 	var close := _close
 	beats += 1
-	EventBus.screen_shake_requested.emit(d.stomp_screen_shake, &"stomp")
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"impact")
 	if close:
 		EventBus.boss_slam_impacted.emit(at, d.tremor_inner)

@@ -139,7 +139,6 @@ func _land_sweep(size: float) -> void:
 	Fx.arc(holder, global_position + Vector3.UP * 1.0, rotation.y, reach, Fx.PALE, _golem_data().sweep_arc)
 	Fx.cloud(holder, _ahead(reach * 0.6) + Vector3.UP * 0.4, reach * 0.4, 16, 0.9, Fx.FROST)
 	Fx.shards(holder, _ahead(reach * 0.6) + Vector3.UP * 0.6, 10, 2.6, 0.25, 0.5)
-	EventBus.screen_shake_requested.emit(0.3, &"cave_boss")
 	var cmd := _get_valid_commander()
 	if cmd == null:
 		return
@@ -197,7 +196,6 @@ func _make_rock(size: float) -> void:
 	Fx.cracks(holder, hole, 1.4 * size, 1.6)
 	Rubble.burst(holder, hole, 9, 3.6, 0.2 * size)
 	Fx.cloud(holder, hole + Vector3.UP * 0.2, 0.9 * size, 10, 0.8, Fx.FROST)
-	EventBus.screen_shake_requested.emit(0.2, &"cave_boss")
 
 
 func _release_rock() -> void:
@@ -267,7 +265,6 @@ func _land_ring(index: int, size: float) -> void:
 	Rubble.burst(holder, global_position + _facing() * size, 6, 3.5, 0.2 * size)
 	Fx.ring(holder, global_position, outer, Fx.PALE, 0.5)
 	Fx.cracks(holder, global_position, outer, 1.6)
-	EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 	var cmd := _get_valid_commander()
 	if cmd != null and _flat_distance(cmd.global_position) >= inner - 0.5:
 		_strike_hero(global_position, outer, _golem_data().erupt_damage, 7.0)

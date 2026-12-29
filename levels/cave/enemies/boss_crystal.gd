@@ -77,7 +77,6 @@ func _tick_move(delta: float) -> void:
 func _plant() -> void:
 	_plant_left = _crystal_data().plant_cooldown
 	_sound(&"impact")
-	EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 	var free_towers: Array[Node3D] = []
 	for tower in get_tree().get_nodes_in_group(&"tower"):
 		if tower is Tower and not in_hazard_room:

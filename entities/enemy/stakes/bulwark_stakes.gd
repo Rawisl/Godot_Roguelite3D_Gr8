@@ -295,7 +295,6 @@ func _plant() -> void:
 	# Time to get to it and break it.
 	hammer_cooldown_left = maxf(hammer_cooldown_left, d.hammer_first_delay)
 	EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"bash")
-	EventBus.screen_shake_requested.emit(0.3, &"stomp")
 	CentipedeFlair.burst(_boss.get_parent(), _land + Vector3.UP * 0.2, 16, CentipedeFlair.DUST, 1.3, Vector2(1.5, 4.5),
 			Vector3(0, -2, 0), 80.0, 0.5)
 	var hits: Array[Node3D] = []
@@ -468,7 +467,6 @@ func _miss() -> void:
 	var d := _boss.data as BossData
 	_next(Step.DAZED)
 	EventBus.telegraph_cancelled.emit(&"stab", _origin)
-	EventBus.screen_shake_requested.emit(0.3, &"stomp")
 	_boss.attack_step_started.emit(HAMMER_ID, &"HAMMER_MISS", Bulwark.CLIP_SLAM_2H, d.hammer_miss_time / _boss._combo_speed())
 	# Hauling at the stuck hammer: he is dazed, not stopped.
 	var player := _boss.anim_player
@@ -518,7 +516,6 @@ func _tick_crack(crack: Crack, into: float, step: float) -> void:
 		crack.look.setup(d.split_length, d.split_width)
 		if crack.at > 0.0:
 			EventBus.bulwark_sfx.emit(_boss.get_instance_id(), &"impact")
-			EventBus.screen_shake_requested.emit(0.25, &"stomp")
 	var from := crack.front
 	crack.front = minf(from + d.split_speed * step, d.split_length)
 	crack.look.reach(crack.front)

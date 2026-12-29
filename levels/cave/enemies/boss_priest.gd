@@ -145,7 +145,6 @@ func _land_pillar(at: Vector3, first: bool) -> void:
 	Fx.flash(holder, at + Vector3.UP * 1.2, FIRE, radius * 2.4, 0.3)
 	Fx.ring(holder, at, radius * 1.1, FIRE, 0.35)
 	Fx.stream(holder, at, at + Vector3.UP * 3.5, 12.0, 0.35, 18, 0.5, FIRE)
-	EventBus.screen_shake_requested.emit(0.15, &"cave_boss")
 	if not _row_hit and _strike_hero(at, radius, _priest_data().row_damage, 3.0):
 		_row_hit = true
 

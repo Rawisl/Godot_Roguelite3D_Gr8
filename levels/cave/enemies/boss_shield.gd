@@ -134,7 +134,6 @@ func _tick_move(delta: float) -> void:
 				_strikes = 1
 				var reach := _shield_data().shield_bash_reach * _size()
 				Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, reach, Fx.PALE, _shield_data().shield_bash_arc)
-				EventBus.screen_shake_requested.emit(0.3, &"cave_boss")
 				_strike_hero_arc(_facing(), reach, _shield_data().shield_bash_arc, _shield_data().shield_bash_damage, 14.0)
 				if not _at_hero:
 					_execute_melee_strike()
@@ -156,7 +155,6 @@ func _tick_move(delta: float) -> void:
 				Fx.ring(get_parent(), global_position, radius * 1.15, Fx.PALE, 0.45)
 				Fx.cracks(get_parent(), global_position, radius, 2.0)
 				Fx.spikes(get_parent(), global_position, radius * 0.8, 14, 1.4, 0.04)
-				EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 				_strike_hero(global_position, radius, 1.2, 8.0)
 			if move_time >= _shield_data().quake_warning + 0.8:
 				_end_move()

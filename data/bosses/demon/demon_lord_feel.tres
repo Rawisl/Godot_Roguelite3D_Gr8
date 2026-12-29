@@ -180,5 +180,6 @@ cues = Dictionary[StringName, ExtResource("2_cue")]({
 &"wing_glide": SubResource("Cue_medium_only_as_it_hits"),
 &"wings_out": SubResource("Cue_heavy")
 })
+shaking = Array[StringName]([&"hammer_quake", &"black_apocalypse", &"ruin_gathers", &"armour_crack", &"armour_burst", &"body_opens", &"wings_out", &"death_struck", &"death_knees", &"death_falls", &"death_burns"])
 far_share = 0.0
 ground_stop_reach = 20.0

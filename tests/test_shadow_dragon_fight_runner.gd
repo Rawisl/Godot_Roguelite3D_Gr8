@@ -5,10 +5,16 @@ extends DemonBossTest
 ## - the copies: they bite and break, have no eyes, hide in the dark while the true dragon's eyes stay
 ## - changing places, the eclipse, the stages, a copy more for each notch, the armour break
 
-const HOME_DEG := 79.0
+## An opening between two lanes: the lamps of a lane would light what is to be in the dark.
+const HOME_DEG := 132.0
+
+
+## Every cue moves the camera here, not only those of one or two moves: how each is felt is under test.
+var _whole_feel := load("res://data/bosses/demon/shadow_dragon_feel.tres") as BossFeel
 
 
 func run() -> void:
+	_whole_feel.shaking.clear()
 	await test_slows()
 	await test_sink()
 	await test_lock()
