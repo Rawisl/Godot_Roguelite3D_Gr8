@@ -117,7 +117,8 @@ func _cards() -> Array[StringName]:
 ## Not over a dialog, a lesson or cards risen for a quick buy, in the Hazard room, or while the commander is down: the reward cards the
 ## wheel leads to are away then.
 func _can_open() -> bool:
-	if TimeManager.is_paused or ScreenManager.has_dialog() or GameState.wave_state == &"HAZARD_TRIAL":
+	if TimeManager.is_paused or TimeManager.is_screen_over_run() or ScreenManager.has_dialog() \
+			or GameState.wave_state == &"HAZARD_TRIAL":
 		return false
 	if BeginnerRun.is_explaining(get_tree()):
 		return false

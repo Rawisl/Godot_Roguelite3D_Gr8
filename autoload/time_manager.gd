@@ -40,6 +40,9 @@ const REASON_BOSS_ARMOR := &"BOSS_ARMOR"
 const REASON_OPENING := &"OPENING"
 const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK, REASON_BOSS_WHEEL, REASON_SWORD_DRAW, REASON_BOSS_ARMOR]
 
+## The pauses of a screen the player answers with the mouse.
+const SCREEN_REASONS: Array[StringName] = [REASON_WEAPON_PICK, REASON_GUIDE, REASON_BOSS_WHEEL]
+
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
 
@@ -68,6 +71,8 @@ var _delta_scale: float = 0.0
 var _counted_frame: int = -1
 var _counted_scale: float = 1.0
 var _pause_requests: Dictionary = {}  # used as a set
+## SCREEN_REASONS asked for in a co-op run, which goes on behind their screens; used as a set.
+var _screens_over_run: Dictionary[StringName, bool] = {}
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
 ## Real seconds left of the boss intro pause; 0 when none is running.
@@ -196,9 +201,11 @@ func restore_time_scale(level: int) -> void:
 func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)
 
-## Refused in a co-op run: the other player's fight goes on.
+## Refused in a co-op run: the other player's fight goes on. A screen is still noted (is_screen_over_run).
 func request_pause(reason: StringName) -> void:
 	if CoopMode.is_on():
+		if reason in SCREEN_REASONS:
+			_screens_over_run[reason] = true
 		return
 	if not REASONS.has(reason):
 		push_warning("TimeManager: unknown pause reason '%s'" % reason)
@@ -210,10 +217,15 @@ func request_pause(reason: StringName) -> void:
 
 ## The game resumes only when no reason is left.
 func release_pause(reason: StringName) -> void:
+	_screens_over_run.erase(reason)
 	if not _pause_requests.erase(reason):
 		return
 	if not is_paused:
 		_apply_pause(false)
+
+## Whether a screen that waits for the mouse is up over a run that goes on.
+func is_screen_over_run() -> bool:
+	return not _screens_over_run.is_empty()
 
 func has_pause_reason(reason: StringName) -> bool:
 	return _pause_requests.has(reason)
@@ -250,6 +262,7 @@ func reset_clocks() -> void:
 func reset() -> void:
 	_intro_left = 0.0
 	_pause_requests.clear()
+	_screens_over_run.clear()
 	_apply_pause(false)
 	_stop = 1.0
 	_stop_ready_at = 0.0

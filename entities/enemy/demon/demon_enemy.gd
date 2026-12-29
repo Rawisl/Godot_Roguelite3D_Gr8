@@ -406,7 +406,9 @@ func cancel_blow() -> void:
 		return
 	blow_left = -1.0
 	_blow_rest_left = demon().blow_rest * CUT_REST_SHARE
-	_blow_area.unmark()
+	# The copy of a co-op run winds up by the server's clock and marks no ground of its own.
+	if _blow_area != null:
+		_blow_area.unmark()
 	_drop_charges()
 
 

@@ -27,6 +27,8 @@ func _ready() -> void:
 	test_late_wave_button()
 	await test_menu_frees_cursor()
 	await test_menu_by_mouse()
+	await test_wheel_by_mouse()
+	test_screens_over_a_run()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -458,6 +460,58 @@ func test_late_wave_button() -> void:
 	CoopMode.stop()
 	waves.free()
 	button.queue_free()
+
+
+## The wheel of a fallen boss in a run that goes on, by mouse: its button counts, and so does the skill to give up.
+func test_wheel_by_mouse() -> void:
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	CoopMode.start(CoopMode.Role.CLIENT)
+	var rig: Node3D = load("res://systems/camera/camera_rig.gd").new()
+	rig._chase_on = true
+	add_child(rig)
+	rig.set_process(false)
+	var wheel: CanvasLayer = load("res://ui/hud/parts/boss_wheel.tscn").instantiate()
+	add_child(wheel)
+	var slots: Array[int] = []
+	var note := func(slot: int) -> void: slots.append(slot)
+	EventBus.boss_wheel_closed.connect(note)
+	var cards: Array[StringName] = [&"nine_tails:S", &"arcane_lance:A", &"star_shower:A", &"triple_dash:A"]
+	var held: Array[StringName] = [&"arcane_lance:A", &"star_shower:A", &"triple_dash:A"]
+	TimeManager.request_pause(TimeManager.REASON_BOSS_WHEEL)
+	EventBus.boss_wheel_opened.emit(cards, BossWheel.award({}, &"nine_tails:S").merged({"slot": -1, "has_skill": false, "held": held}))
+	await _frames(2)
+	assert_true(not get_tree().paused and not rig._wants_captured_cursor(), "the wheel frees the mouse, though the run goes on")
+	wheel.show_at(wheel._done_from() + 0.05)
+	await _frames(2)
+	await _click(wheel._go_on)
+	assert_true(wheel._leaving >= 0.0, "a click on its button goes on")
+	await get_tree().create_timer(wheel._leave_length() + 0.2).timeout
+	await get_tree().create_timer(wheel._swap._up_from() + 0.3).timeout
+	assert_true(wheel._swap.is_waiting(), "the held skills come up to give one of them up")
+	await _click(wheel._swap.choices()[1])
+	await get_tree().create_timer(wheel._swap._turn_length() + wheel._swap.back_time + 0.3).timeout
+	assert_true(slots == [1], "a click on one of them gives it up")
+	TimeManager.release_pause(TimeManager.REASON_BOSS_WHEEL)
+	assert_true(rig._wants_captured_cursor(), "and the camera has the mouse again")
+	EventBus.boss_wheel_closed.disconnect(note)
+	wheel.queue_free()
+	rig.queue_free()
+	CoopMode.stop()
+	GameState.current = before
+	await _frames(2)
+
+
+## Only the screens that wait for the mouse are noted, and leaving the run forgets them.
+func test_screens_over_a_run() -> void:
+	CoopMode.start(CoopMode.Role.CLIENT)
+	TimeManager.request_pause(TimeManager.REASON_BOSS_INTRO)
+	assert_true(not TimeManager.is_screen_over_run(), "a boss coming in is no such screen")
+	TimeManager.request_pause(TimeManager.REASON_WEAPON_PICK)
+	assert_true(TimeManager.is_screen_over_run() and not TimeManager.is_paused, "the weapon panel is one, and nothing pauses")
+	TimeManager.reset()
+	assert_true(not TimeManager.is_screen_over_run(), "leaving the run forgets it")
+	CoopMode.stop()
 
 
 ## Down and up some frames apart, as from a hand.

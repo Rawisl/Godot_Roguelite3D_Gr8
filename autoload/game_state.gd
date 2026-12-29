@@ -213,7 +213,10 @@ func resume() -> void:
 func _on_gui_focus_changed(control: Control) -> void:
 	if control is LineEdit:
 		return
-	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or control is DialogueChoice or is_menu_over_run():
+	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or control is DialogueChoice:
+		return
+	# A button that loses the focus while it is held down does not count the click.
+	if is_menu_over_run() or TimeManager.is_screen_over_run():
 		return
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():

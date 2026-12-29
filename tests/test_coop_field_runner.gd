@@ -4,7 +4,7 @@ extends Node3D
 ## - the Inferno: its units and bosses are known to the players, a stone thrower serves one player at a time, stones
 ##   thrown and loosed by hand, the dragon in its three phases, a wagon and its load
 ## - the dark point: soul lamps with a load for each player, a burst, a tower the souls bring back
-## - every unit of the Inferno comes out, is shown and falls on a player's machine
+## - every unit of the Inferno comes out, is shown and falls on a player's machine, and the demons in the middle of a blow
 
 const Catapult := preload("res://levels/inferno/siege_catapult.gd")
 const Dragon := preload("res://levels/inferno/bosses/dragon_boss.gd")
@@ -17,6 +17,14 @@ var run: CoopHostRun
 var heroes: Array[CoopHeroProxy] = []
 var _told: Array[Array] = []
 var _link := Link.new()
+
+
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		count += int(error_type == ERROR_TYPE_SCRIPT)
 
 
 func _ready() -> void:
@@ -414,6 +422,31 @@ func test_guest_inferno() -> void:
 	await _close_guest(client)
 
 
+## The demons of the dark point as copies, killed in the middle of a blow: a copy winds up without an area of its own.
+func _fall_mid_blow(client: CoopClient) -> void:
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
+	var demons := 0
+	var fallen := 0
+	for type in CoopProtocol.UNIT_SCENES.size():
+		if not CoopProtocol.UNIT_SCENES[type].begins_with("res://entities/enemy/demon/"):
+			continue
+		var puppet := _copy(client, type, 200 + type)
+		var demon := puppet.enemy as DemonEnemy
+		if demon != null:
+			demons += 1
+			puppet._show_act(demon, CoopProtocol.Act.BLOW, 0.5)
+			puppet.die(&"TOWER", false, true)
+			fallen += int(demon.is_dead and not demon.is_blowing())
+		else:
+			puppet.enemy.queue_free()
+		client.units.erase(200 + type)
+		await _frames(1)
+	OS.remove_logger(errors)
+	assert_true(demons > 10 and fallen == demons and errors.count == 0,
+			"every demon can fall in the middle of a blow (%d of %d, %d script errors)" % [fallen, demons, errors.count])
+
+
 func _copy(client: CoopClient, type: int, id: int) -> CoopPuppet:
 	var unit := (load(CoopProtocol.UNIT_SCENES[type]) as PackedScene).instantiate() as Enemy
 	unit.position = Vector3(10.0, 0.0, 0.0)
@@ -452,4 +485,5 @@ func test_guest_lamps() -> void:
 	assert_true(lamps._revivals[slot.slot_id].souls == 7, "the souls given to it are counted")
 	builds.follow(slot.slot_id, &"arrow", 1, 40)
 	assert_true(slot.state == Enums.SlotState.OCCUPIED and slot.tower.health.hp == 40, "and stands again when it does there")
+	await _fall_mid_blow(client)
 	await _close_guest(client)
