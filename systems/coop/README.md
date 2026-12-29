@@ -54,9 +54,9 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 | Battle Cry | Quái theo người hô trước, tới khi hết giờ hoặc người đó gục, vào thành hay rời trận |
 | Vết thương, thiêu đốt | Của người mạnh hơn được giữ |
 | Sửa thành khẩn cấp | Chung lượt và hồi chiêu; người bấm trả Mithril |
-| Sửa toàn bộ | Một lần mỗi wave cho cả đội |
+| Sửa toàn bộ | Một lần mỗi wave cho cả đội. Có người mua rồi thì cửa hàng của những người khác khóa mục này |
 | Một người gục | Thành mất một phần giá của chơi đơn, chia theo số người |
-| Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ |
+| Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ. Trong lúc đó không mua được thẻ trụ và không sửa được thành |
 | Độ khó | Có thêm người vào giữa trận thì tăng lên. Có người rời thì không giảm |
 | Thời gian | Luôn x1. Mở menu không dừng trận |
 
@@ -93,7 +93,7 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ |
 | `coop_hud.gd`, `coop_bot.gd` | Giao diện trong trận, người chơi giả để test |
 
-Mình có trúng đòn không: máy của người bị đánh quyết định. Đòn có báo vùng trên đất thì chỉ trúng khi đang đứng trong vùng đó trên màn hình của mình.
+Mình có trúng đòn không: máy của người bị đánh quyết định. Đòn có báo vùng trên đất thì chỉ trúng khi đang đứng trong vùng đó trên màn hình của mình. Gói tin không nói đòn thuộc vùng nào, nên chỉ vùng mà mình vừa bước ra trong 0,6 giây trước đó mới gạt được đòn. Sát thương theo giây luôn trúng.
 
 Kỹ năng của đồng đội được chạy lại trên máy mình với con cáo đồng đội là người tung chiêu (`SkillRunner.show_cast`). Trong lúc đó `SkillActor.current` khác null và quái không nhận tác động nào; sát thương thật do server báo về (`CoopProtocol.hits`). Kỹ năng mới dùng `TimedSkill` thì tự chạy được. Nếu nó nghe tín hiệu của tướng, kiểm `SkillActor.is_shown_only(caster)` trước khi nối.
 

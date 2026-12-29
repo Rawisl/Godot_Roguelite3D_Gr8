@@ -83,7 +83,7 @@ func block_reason(item: StringName) -> StringName:
 		if repair_used:
 			return BLOCK_USED
 		var fortress := _fortress()
-		if fortress != null and fortress.is_destroyed():
+		if (fortress != null and fortress.is_destroyed()) or not CoopMode.is_heard():
 			return BLOCK_UNAVAILABLE
 		if not _has_damage():
 			return BLOCK_NOTHING
@@ -108,6 +108,14 @@ func buy(item: StringName) -> bool:
 			_repair_everything()
 	_changed()
 	return true
+
+
+## Co-op: another player bought the one full repair of this wave.
+func share_repair() -> void:
+	if repair_used:
+		return
+	repair_used = true
+	_changed()
 
 
 ## A potion handed over by the beginner run.

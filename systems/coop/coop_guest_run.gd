@@ -10,6 +10,10 @@ const NOT_HERE: Array[NodePath] = [^"Gameplay/TutorialService", ^"Gameplay/Begin
 const ZONE_SLACK := 0.25
 ## Metres past the drawn edge that still count as out of it.
 const ZONE_EDGE := 0.1
+## Seconds back the server may have seen this commander, a trip and the lag of the picture together, and metres next to
+## a warning where it may still have been hit.
+const SEEN_AGO := 0.6
+const NEAR_WARNING := 1.0
 ## Looks at the state of the run for which a refused tower card is not drawn again.
 const REFUSED_FOR := 3
 
@@ -41,6 +45,9 @@ var _players := 1
 var _refused: Dictionary[StringName, int] = {}
 ## Warnings on the ground: {kind, at, forward, reach, arc, width, inner, full_at}.
 var _zones: Array[Dictionary] = []
+## Where the commander has been in the last SEEN_AGO seconds, oldest first: [time, position].
+var _places: Array[Array] = []
+var _clock := 0.0
 
 
 func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
@@ -101,6 +108,11 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
+	if commander != null:
+		_places.append([_clock, commander.global_position])
+	while not _places.is_empty() and _places[0][0] < _clock - SEEN_AGO:
+		_places.pop_front()
 	for i in range(_zones.size() - 1, -1, -1):
 		_zones[i]["left"] -= delta
 		if _zones[i]["left"] < -ZONE_SLACK:
@@ -123,6 +135,9 @@ func follow(state: Dictionary) -> void:
 		_players = state["players"]
 		# This machine judges the blows at its own commander, so it needs the server's rules.
 		_scaling.apply(_run_state.mode, _map_rules, _players)
+	var supplies := commander.get(&"town_supplies") as TownSupplies
+	if state.get("restored", false) and supplies != null:
+		supplies.share_repair()
 	for i in TowerCards.ALL.size():
 		_run_state.stat_stacks[TowerCards.ALL[i]] = int(state["card_levels"][i])
 	for card: StringName in _refused.keys():
@@ -230,27 +245,36 @@ static func _is_zone(zone: Dictionary, kind: StringName, at: Vector3) -> bool:
 	return zone["kind"] == kind and (zone["at"] as Vector3).distance_to(at) < 0.1
 
 
-static func covers(zone: Dictionary, point: Vector3) -> bool:
+## margin: metres past the drawn edge that still count as in it; below 0 the edge itself counts as out.
+static func covers(zone: Dictionary, point: Vector3, margin := -ZONE_EDGE) -> bool:
 	var offset := point - (zone["at"] as Vector3)
 	offset.y = 0.0
-	var reach: float = zone["reach"] - ZONE_EDGE
-	if zone["width"] > 0.0:
-		return SkillEnemy.in_strip(offset, zone["forward"], reach, zone["width"] - 2.0 * ZONE_EDGE)
-	if offset.length() < zone["inner"] + ZONE_EDGE and zone["inner"] > 0.0:
+	var reach: float = zone["reach"] + margin
+	if zone["inner"] > 0.0 and offset.length() < zone["inner"] - margin:
 		return false
+	if margin > 0.0 and (zone["width"] > 0.0 or zone["arc"] < 360.0):
+		# Wider to the sides and behind as well.
+		offset += (zone["forward"] as Vector3) * margin
+		reach += margin
+	if zone["width"] > 0.0:
+		return SkillEnemy.in_strip(offset, zone["forward"], reach, zone["width"] + 2.0 * margin)
 	return SkillEnemy.in_cone(offset, zone["forward"] if zone["arc"] < 360.0 else Vector3.FORWARD, reach, zone["arc"])
 
 
 ## The server saw this blow land, but from where the player stood a trip ago. What the player sees decides:
-## a warned blow only hurts inside a warning that is full now.
+## a warned blow only hurts inside a warning that is full now. A blow does not say which warning is its own, so only one
+## this commander has just come out of can be; the others on the map say nothing about it.
 func is_out_of_it() -> bool:
 	var full := _zones.filter(func(zone: Dictionary) -> bool: return absf(zone["left"]) <= ZONE_SLACK)
-	return not full.is_empty() and not full.any(func(zone: Dictionary) -> bool: return covers(zone, commander.global_position))
+	if full.any(func(zone: Dictionary) -> bool: return covers(zone, commander.global_position)):
+		return false
+	return full.any(func(zone: Dictionary) -> bool: return _places.any(func(place: Array) -> bool: return covers(zone, place[1], NEAR_WARNING)))
 
 
 func take_hurt(event: Dictionary, unit: Enemy) -> void:
 	stats["blows"] += 1
-	if event["flags"] & CoopProtocol.HIT_TRUE == 0 and is_out_of_it():
+	# What burns or poisons by the second has no warning of its own.
+	if event["flags"] & (CoopProtocol.HIT_TRUE | CoopProtocol.HIT_DOT) == 0 and is_out_of_it():
 		stats["blows_outside"] += 1
 		return
 	var way := Vector3(sin(event["yaw"]), 0.0, cos(event["yaw"]))

@@ -465,7 +465,11 @@ func is_all_loaded() -> bool:
 func _take_loaded(client: Dictionary, packet: Dictionary) -> bool:
 	if packet["what"] != CoopProtocol.Ask.LOADED:
 		return false
-	client["loaded"] = clampf(packet["number"], 0.0, 1.0)
+	var share := clampf(packet["number"], 0.0, 1.0)
+	if share >= 1.0 and client["loaded"] < 1.0:
+		# Nothing was heard of the commander all the while; the time to be silent begins now.
+		(client["proxy"] as CoopHeroProxy).silent = 0.0
+	client["loaded"] = share
 	return true
 
 

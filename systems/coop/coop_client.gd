@@ -62,7 +62,7 @@ var clock := CoopClock.new()
 var state := State.IDLE
 ## Why the last try ended, for the screen.
 var problem := ""
-var player_name := "Cáo"
+var player_name := ""
 var room_code := ""
 var _url := ""
 var _ticket := 0
@@ -86,6 +86,7 @@ var _deaf := 0
 var _loaded_told := -1.0
 var _loaded_in := 0.0
 var _is_entering := false
+var _is_leaving := false
 var commander: CharacterBody3D
 ## The other players who are in, by slot.
 var allies: Dictionary[int, CoopAlly] = {}
@@ -135,6 +136,7 @@ func _ready() -> void:
 	# Loaded while the player types; what only the map of the room needs comes after it.
 	add_child(loader)
 	loader.want(CoopMaps.ALL[0])
+	player_name = tr("coop.default_name")
 	EventBus.commander_revived.connect(_on_revived)
 	EventBus.commander_died.connect(func() -> void: stats["falls"] += 1)
 	var url := ""
@@ -313,6 +315,12 @@ func may_draw(card: StringName) -> bool:
 	return run == null or run.may_draw(card)
 
 
+## Whether a wish reaches the server now. While the line is broken it would be lost, and with it what was paid for it
+## (CoopMode.is_heard).
+func is_heard() -> bool:
+	return state == State.PLAYING and transport.is_open()
+
+
 ## The owner gives the run up, for everybody.
 func abandon() -> void:
 	if state == State.PLAYING and is_owner:
@@ -320,11 +328,14 @@ func abandon() -> void:
 
 
 ## Leaves whatever room this is in for the main menu. Out of a run nothing else comes on screen: it stands as it is
-## until the menu is there.
+## until the menu is there. A map that is still loading gets its last part first (CoopLoader.stop).
 func to_menu() -> void:
-	if ScreenManager.is_fading():
+	if ScreenManager.is_fading() or _is_leaving:
 		return
-	loader.stop()
+	_is_leaving = true
+	await loader.stop()
+	if not is_inside_tree():
+		return
 	if run != null:
 		_close_run()
 		run.process_mode = PROCESS_MODE_DISABLED

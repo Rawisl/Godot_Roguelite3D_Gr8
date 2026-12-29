@@ -191,8 +191,11 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	return true
 
 ## Co-op: the towers belong to everybody, so the server raises them. A card that has nothing left to raise by now
-## (its tower fell, or is at its top level) is paid for all the same and does nothing.
+## (its tower fell, or is at its top level) is paid for all the same and does nothing. None is sold while the server
+## cannot hear of it.
 func _pick_tower_card(card: Dictionary) -> bool:
+	if not CoopMode.is_heard():
+		return false
 	if not _try_pay(int(card.get("price", 0))):
 		return false
 	var data := card["data"] as SkillData

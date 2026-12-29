@@ -8,6 +8,8 @@ extends Node3D
 ## - the rules grow with the players and never shrink in a run
 ## - two players on one unit: the first Battle Cry keeps it, the deeper wound and the hotter fire stay
 ## - every boss pays every player, not only the first
+## - the full repair is sold once a wave to all of them together
+## - who comes in late may load for long
 
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 	test_clashes()
 	test_every_boss_pays()
 	test_places()
+	test_late_comer()
 	await test_results()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -161,6 +164,14 @@ func test_shared_run() -> void:
 	run.waves._pay_cycle_bonus(60.0, 5)
 	assert_true(_shown.size() == 1 and _shown[0][0] == "bonus" and _shown[0][1] > 0, "the bonus of a wave cleared early goes to everybody (%s)" % [_shown])
 
+	# The one full repair of a wave.
+	assert_true(not _world()["restored"], "at first nobody has bought the full repair")
+	_ask(0, CoopProtocol.Ask.REPAIR, 1.0)
+	assert_true(_world()["restored"], "once one has, everybody hears that it is gone")
+	run.waves.current_wave += 1
+	assert_true(not _world()["restored"], "until the next wave")
+	run.waves.current_wave -= 1
+
 	for hero in heroes:
 		hero.queue_free()
 	heroes.clear()
@@ -258,6 +269,28 @@ func test_results() -> void:
 		await get_tree().process_frame
 	GameState.last_run_end_type = before[0]
 	GameState.last_run_summary = before[1]
+
+
+## Somebody who comes into a run that goes on is not heard of while the map loads, however long that takes.
+func test_late_comer() -> void:
+	for load_time: float in [30.0, 100.0]:
+		var server := CoopServer.new()
+		server.run = CoopHostRun.new()
+		server._has_begun = true
+		server._on_peer_joined(7)
+		var hero := CoopHeroProxy.new()
+		add_child(hero)
+		server._peers[7]["proxy"] = hero
+		for i in int(load_time):
+			server._on_packet(7, CoopProtocol.ask(CoopProtocol.Ask.LOADED, i / load_time, "", ""))
+			server._watch_peer(7, 1.0)
+		server._on_packet(7, CoopProtocol.ask(CoopProtocol.Ask.LOADED, 1.0, "", ""))
+		server._watch_peer(7, 0.1)
+		assert_true(server._peers.has(7), "a player who loads for %d s still comes in" % load_time)
+		server._watch_peer(7, CoopServer.GIVE_UP_AFTER)
+		assert_true(not server._peers.has(7), "but not one who then falls silent")
+		server.run.free()
+		server.free()
 
 
 func test_places() -> void:

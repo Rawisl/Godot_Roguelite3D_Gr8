@@ -4,6 +4,8 @@ extends Node
 ## - nothing of the run reaches the account
 ## - the config both sides build is the same, and pays a unit of the bigger waves in full
 ## - a blow the server saw land is refused outside its warning, and only then
+## - nothing is sold while the line is broken
+## - leaving while the map loads does not hold the game
 ## - the lobby lists rooms and goes into them, by mouse, also when its scene is opened on its own
 ## - a run for two keeps its rules when one leaves
 
@@ -16,6 +18,9 @@ func _ready() -> void:
 	test_account()
 	test_rules()
 	test_warnings()
+	test_blows_without_warning()
+	test_broken_line()
+	await test_loader_stops()
 	await test_lobby()
 	await test_focus_in_a_run()
 	test_kept_rules()
@@ -103,7 +108,12 @@ func test_warnings() -> void:
 	add_child(run.commander)
 	run._lay(&"slam", Vector3.ZERO, Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
 	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
-	assert_true(run.is_out_of_it(), "outside a warning that is full the blow is refused")
+	run._physics_process(0.01)
+	assert_true(not run.is_out_of_it(), "a full warning this commander never stood in says nothing about the blow")
+	run.commander.global_position = Vector3(2.0, 0.0, 0.0)
+	run._physics_process(0.01)
+	run.commander.global_position = Vector3(5.0, 0.0, 0.0)
+	assert_true(run.is_out_of_it(), "out of a warning that is full in time, the blow is refused")
 	run.commander.global_position = Vector3(2.0, 0.0, 0.0)
 	assert_true(not run.is_out_of_it(), "inside it is not")
 	run._zones[0]["left"] = 1.0
@@ -112,6 +122,7 @@ func test_warnings() -> void:
 	run._zones.clear()
 	run._lay(&"line", Vector3.ZERO, Vector3.FORWARD, 6.0, 0.0, 2.0, 0.0, 0.0)
 	run.commander.global_position = Vector3(0.0, 0.0, -4.0)
+	run._physics_process(0.01)
 	assert_true(not run.is_out_of_it(), "a strip covers what lies along it")
 	run.commander.global_position = Vector3(2.0, 0.0, -4.0)
 	assert_true(run.is_out_of_it(), "and not what lies beside it")
@@ -121,6 +132,107 @@ func test_warnings() -> void:
 	assert_true(run.is_out_of_it(), "the middle of a band is safe")
 	run.commander.free()
 	run.free()
+
+
+## What a blow of the server does here while a warning elsewhere on the map is full.
+func test_blows_without_warning() -> void:
+	var run := CoopGuestRun.new()
+	run.stats = {"blows": 0, "blows_outside": 0}
+	var body := HitCounter.new()
+	run.commander = body
+	add_child(body)
+	run._physics_process(0.01)
+	run._lay(&"slam", Vector3(60.0, 0.0, 0.0), Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
+	var blow := {"flags": 0, "damage": 9, "damage_type": Enums.DamageType.PHYSICAL, "knockback": 0.0, "yaw": 0.0}
+	run.take_hurt(blow, null)
+	assert_true(body.hits == 1, "a blow with no warning hurts, whatever is full far away")
+	run._lay(&"slam", Vector3.ZERO, Vector3.ZERO, 3.0, 360.0, 0.0, 0.0, 0.1)
+	run._physics_process(0.01)
+	body.global_position = Vector3(5.0, 0.0, 0.0)
+	run.take_hurt(blow, null)
+	assert_true(body.hits == 1, "one whose warning was left in time does not")
+	blow["flags"] = CoopProtocol.HIT_DOT
+	run.take_hurt(blow, null)
+	assert_true(body.hits == 2, "poison burns on all the same")
+	for i in 70:
+		run._physics_process(0.01)
+	assert_true(run._places.size() <= 61, "only the last moments are remembered (%d)" % run._places.size())
+	body.free()
+	run.free()
+
+
+class HitCounter extends CharacterBody3D:
+	var hits := 0
+
+	func take_damage(_info: Variant) -> void:
+		hits += 1
+
+
+## Whether the server hears a wish, as CoopClient tells.
+class Line extends Node:
+	var is_open := true
+	var asked: Array = []
+
+	func is_heard() -> bool:
+		return is_open
+
+	func may_draw(_card: StringName) -> bool:
+		return true
+
+	func ask(what: int, _number: float, _text: StringName, _other: StringName) -> void:
+		asked.append(what)
+
+
+## Nothing is sold while the line is broken: the server would never hear of it.
+func test_broken_line() -> void:
+	var line := Line.new()
+	add_child(line)
+	CoopMode.start(CoopMode.Role.CLIENT, line)
+	var gold := GoldManager.new()
+	add_child(gold)
+	gold.add(1000, false)
+	var had := gold.gold
+	var service := RewardService.new()
+	add_child(service)
+	var card := {"id": TowerCards.WOUND, "price": 100, "data": load("res://data/skills/%s.tres" % TowerCards.WOUND), "next_level": 1}
+	service._offer.assign([card])
+	line.asked.clear()
+	line.is_open = false
+	assert_true(not service.pick(TowerCards.WOUND) and gold.gold == had and line.asked.is_empty(), "a tower card is not sold while the line is broken")
+	var repair := EmergencyRepair.new()
+	add_child(repair)
+	assert_true(repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_LINE], "nor is the Fortress repaired")
+	line.is_open = true
+	assert_true(repair.get_denial_reasons() != [EmergencyRepair.REASON_NO_LINE], "with the line back it asks for the usual again")
+	assert_true(service.pick(TowerCards.WOUND) and gold.gold == had - 100, "and the card is sold")
+	CoopMode.stop()
+	for node: Node in [repair, service, gold, line]:
+		node.free()
+
+
+## A player goes while the map is loading: the game must go on, whichever part is on its way.
+func test_loader_stops() -> void:
+	var big := "res://levels/arena_blockout/arena_blockout.tscn"
+	for way: String in ["stopped", "freed"]:
+		var loader := CoopLoader.new()
+		add_child(loader)
+		loader._parts.assign([big, "res://main.tscn"])
+		while loader._batch == null:
+			await get_tree().process_frame
+		if way == "stopped":
+			await loader.stop()
+			assert_true(loader._batch == null and loader.share() < 1.0, "a loader that is stopped ends with the part on its way")
+			loader.queue_free()
+			await _frames(2)
+			continue
+		loader.queue_free()
+		await _frames(2)
+		var rests := func() -> Array: return get_tree().root.get_children().filter(func(node: Node) -> bool: return node is CoopLoader.Rest)
+		var frames := 0
+		while not rests.call().is_empty() and frames < 3000:
+			frames += 1
+			await get_tree().process_frame
+		assert_true(rests.call().is_empty(), "one that goes with its page leaves nothing behind")
 
 
 class MemoryRepository extends SaveRepository:
@@ -255,6 +367,7 @@ func test_lobby() -> void:
 	lobby._look()
 	await _frames(3)
 	assert_true(not lobby.can_play() and not lobby.get_node("%Rows").get_child(1).can_enter(), "with another version nothing can be entered")
+	await game.loader.stop()
 	game.queue_free()
 	GameState.current = before
 

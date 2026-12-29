@@ -47,6 +47,12 @@ static func may_draw(card: StringName) -> bool:
 	return not is_client() or not is_instance_valid(link) or bool(link.call(&"may_draw", card))
 
 
+## Client: whether the server can hear a wish now. Whoever takes a price for one asks this first: a wish sent while the
+## line is broken is lost.
+static func is_heard() -> bool:
+	return not is_client() or not is_instance_valid(link) or bool(link.call(&"is_heard"))
+
+
 ## Server: something every player gets or sees on their own machine (CoopGuestRun.show).
 static func tell(what: Array) -> void:
 	if role == Role.SERVER and is_instance_valid(link):

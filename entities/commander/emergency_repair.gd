@@ -24,6 +24,8 @@ const REASON_FORTRESS_FULL: StringName = &"FORTRESS_FULL"
 const REASON_NO_CHARGE: StringName = &"NO_CHARGE"
 const REASON_NO_MITHRIL: StringName = &"NO_MITHRIL"
 const REASON_NOT_NEAR: StringName = &"NOT_NEAR_FORTRESS"
+## Co-op: the line to the server is broken.
+const REASON_NO_LINE: StringName = &"NO_LINE"
 ## Reason -> text key for the HUD slot and the Fortress panel. Each text may use {value} (Mithril).
 const REASON_TEXT_KEYS := {
 	REASON_PAUSED: &"repair.reason.paused",
@@ -33,6 +35,7 @@ const REASON_TEXT_KEYS := {
 	REASON_NO_CHARGE: &"repair.reason.no_charge",
 	REASON_NO_MITHRIL: &"repair.reason.no_mithril",
 	REASON_NOT_NEAR: &"repair.reason.not_near",
+	REASON_NO_LINE: &"coop.reconnecting",
 }
 
 var charges: int = 0
@@ -99,13 +102,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Every reason the repair cannot run now; empty when it can. Pause, the boss
-## intro, a broken or full Fortress stand alone. Otherwise each missing condition is listed:
+## intro, a broken or full Fortress and a broken line of a co-op run stand alone. Otherwise each missing condition is listed:
 ## NO_CHARGE (no charge left or still cooling down), NO_MITHRIL, NOT_NEAR_FORTRESS.
 func get_denial_reasons() -> Array[StringName]:
 	if TimeManager.is_paused or get_tree().paused:
 		return [REASON_PAUSED]
 	if GameState.wave_state == &"BOSS_INTRO":
 		return [REASON_BOSS_INTRO]
+	if not CoopMode.is_heard():
+		return [REASON_NO_LINE]
 	var fortress := _fortress()
 	if fortress == null or fortress.is_destroyed():
 		return [REASON_FORTRESS_UNAVAILABLE]
