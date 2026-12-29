@@ -1523,3 +1523,14 @@ Tất cả nằm trong `data/config/game_modes/campaign.tres`, chỉ có tác d�
 - Đòn cuối mở 15 giây đó cũng có rồng và một sóng. Đòn cuối đánh lúc đang hồi thì không có.
 - Chém liên tục thì 15 giây có khoảng 34 nhát, tức 34 sóng, thêm một sóng của đòn cuối mở đầu (cũ: 14). Ước tính với một mục tiêu đứng cạnh Chỉ huy, rồng và sóng gây khoảng 350% Tấn công mỗi giây tính cả lúc hồi (cũ: khoảng 130%). Ngừng chém thì không có thêm.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: trả độ bền kiếm boss về 40
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Độ bền tối đa của năm kiếm boss | `balance.xlsx`, sheet `weapons`, `max_durability` | 20 | 40 |
+| Độ bền kiếm trong bài học lò rèn | `data/config/beginner_run.tres`, `weapon_durability` | 10 | 20 |
+
+- Bỏ lần giảm một nửa ngày 26/12, vì nó cũng làm tiền sửa đầy một cây kiếm giảm một nửa.
+- Giá sửa không đổi: 1 Mithril cho 10 độ bền. Sửa đầy một cây kiếm hỏng giờ lại tốn 4 Mithril (cũ: 2).
+- Chiến dịch không bị ảnh hưởng, kiếm ở đó không mòn.
