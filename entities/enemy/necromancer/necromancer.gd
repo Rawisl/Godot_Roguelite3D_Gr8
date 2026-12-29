@@ -673,6 +673,15 @@ func summons_alive() -> int:
 
 #region Update
 ## The elite column goes where the model goes: into the ground, away, and down from the portal.
+## Both sides of a co-op run make the clips of every form at once, for a clip travels by its place in the list.
+func make_all_clips() -> void:
+	if anim_player == null:
+		return
+	for form: StringName in NecromancerPosture.POSES:
+		for base: StringName in NecromancerPosture.POSES[form]:
+			NecromancerPosture.clip(anim_player, base, form)
+
+
 func _process(_delta: float) -> void:
 	if not is_elite or _markers == null:
 		return

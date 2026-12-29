@@ -10,6 +10,8 @@ const BREAKS := [preload("res://entities/enemy/cutscene/gatebreaker_break.gd"),
 		preload("res://entities/enemy/cutscene/butcher_break.gd")]
 const STRIKE_FX := preload("res://art/vfx/bulwark_strike_fx.gd")
 var _strike_fx: STRIKE_FX
+## A co-op player's copy only.
+var _show: BulwarkShow
 
 var stomp_damage: int:
 	get:
@@ -292,8 +294,43 @@ func _ready() -> void:
 	_set_style(_pick_style())
 
 
+## Co-op: what shows of his moves, told by the server's boss and put on by his copy (BulwarkShow).
+func pack() -> Array:
+	return BulwarkShow.pack(self)
+
+
+func follow(state: Array) -> void:
+	if _show == null:
+		_show = BulwarkShow.new(self)
+	_show.follow(state)
+
+
+func roll_along(delta: float) -> void:
+	if _show == null:
+		return
+	if is_dead:
+		_show.clear()
+		_show = null
+		return
+	_show.tick(delta)
+
+
+## Clips he otherwise makes as he needs them. Both sides of a co-op run make them all at once, for a clip travels by its
+## place in the list.
+func make_all_clips() -> void:
+	if anim_player == null or not anim_player.has_animation(CLIP_IDLE):
+		return
+	_march._walk_clip()
+	BulwarkMarch.reel_clip(anim_player, BulwarkMarch.CLIP_KNEEL, BulwarkMarch.KNEEL_AT, &"daze")
+	BulwarkMarch.reel_clip(anim_player, CLIP_IDLE, 0.0, &"reel")
+	BulwarkMarch.reel_clip(anim_player, CLIP_IDLE, 0.0, &"pant", BulwarkGore.PANT_SWAY, BulwarkGore.PANT_TIME)
+	BulwarkMarch.reel_clip(anim_player, CLIP_SLAM_2H, STOMP_CLIP_IMPACT, &"tug", BulwarkTremor.TUG_SWAY, BulwarkTremor.TUG_TIME)
+
+
 func _exit_tree() -> void:
 	super()
+	if _show != null:
+		_show.clear()
 	# A thrown axe is its parent's child, not its own, and would stay when the boss is freed mid-throw.
 	if _gear != null:
 		_gear.catch_axe()

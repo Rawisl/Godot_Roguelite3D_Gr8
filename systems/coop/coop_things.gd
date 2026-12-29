@@ -11,6 +11,7 @@ const BY_FIELDS: Array[String] = [
 	"res://levels/cave/enemies/frost_pool.gd", "res://levels/cave/enemies/blizzard.gd", "res://levels/cave/enemies/spider_web.gd",
 	"res://levels/inferno/enemies/fissure.gd", "res://levels/inferno/enemies/ember_fist.gd",
 	"res://levels/cave/enemies/bone_pile.gd", "res://levels/cave/enemies/head_bomb.gd",
+	"res://levels/cave/enemies/rock_pillar.gd",
 ]
 ## Built by the functions called on them (CoopMode.repeat), each of which is called there too.
 const BY_CALLS: Array[String] = [
@@ -77,7 +78,7 @@ func _tell_fields(node: Variant) -> void:
 ## A function that builds thing, or changes it, is called with args.
 func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 	var which := BY_CALLS.find(CoopScenery.script_of(thing))
-	if which < 0:
+	if which < 0 and not _numbers.has(thing):
 		return
 	var plain := args.map(scenery.pack)
 	if _numbers.has(thing):

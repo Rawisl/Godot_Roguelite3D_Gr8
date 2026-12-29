@@ -23,6 +23,7 @@ const SEAL_EVERY := 0.4
 const SHELL_WAIT := 1.0
 ## Metres up a unit somebody else threw is shown to fly.
 const THROWN_UP := 1.6
+const CHAIN := "res://levels/cave/enemies/chain_fx.gd"
 
 var id := 0
 var enemy: Enemy
@@ -40,6 +41,13 @@ var _seal_left := 0.0
 var _shown_for := 0.0
 ## Speed of the clip as last set here.
 var _clip_speed := 1.0
+## How the server holds the model of a boss: from where and to where it goes now, [turn, place], and how far it is.
+var _pose_from := []
+var _pose_to := []
+var _pose_age := 0.0
+var _links: Array[Node] = []
+var _chain_ends: Array[Array] = []
+var _chain_age := 0.0
 
 
 func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
@@ -56,6 +64,8 @@ func setup(p_enemy: Enemy, p_id: int, p_link: Node) -> void:
 	enemy.nav.avoidance_enabled = false
 	# A hit shown early never empties the bar: the death comes from the server.
 	enemy.health.min_hp = 1
+	if enemy.has_method(&"make_all_clips"):
+		enemy.call(&"make_all_clips")
 	_clips = clip_names(enemy.anim_player)
 
 
@@ -72,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	_seal_left = maxf(0.0, _seal_left - delta)
 	enemy._tick_aloft(delta)
 	_shown_for += delta
+	_move_body(delta)
 	if enemy.has_method(&"roll_along"):
 		enemy.call(&"roll_along", delta)
 	if enemy is DemonBoss and (enemy as DemonBoss).move != null:
@@ -149,6 +160,56 @@ func act(pose: StringName, move_id: StringName, stage: int) -> void:
 	if stage != boss.stage:
 		boss.stage = stage
 		boss.stage_changed.emit(stage)
+
+
+## A boss that whirls, leans, leaps or dives does so with its model alone (CoopServer._tell_bodies).
+func pose(turn: Vector3, place: Vector3, is_seen: bool) -> void:
+	var model := enemy.get_node_or_null(^"Model") as Node3D
+	if model == null or enemy.is_dead:
+		return
+	model.visible = is_seen
+	_pose_from = [model.rotation, model.position]
+	_pose_to = [turn, place]
+	_pose_age = 0.0
+
+
+## The chains it throws: [from, to, whether a hook hangs on it, the glow of an anchor] each.
+func chain(told: Array) -> void:
+	if told.size() != _links.size():
+		for each in _links:
+			each.queue_free()
+		_links.clear()
+		_chain_ends.clear()
+		for row: Array in told:
+			var node: Node = (load(CHAIN) as GDScript).new()
+			node.set(&"with_hook", row[2])
+			if row[3] != Color.TRANSPARENT:
+				node.call(&"wear_anchor", row[3])
+			enemy.add_child(node)
+			_links.append(node)
+			_chain_ends.append([row[0], row[1], row[0], row[1]])
+	for i in told.size():
+		_chain_ends[i] = [_chain_ends[i][2], _chain_ends[i][3], told[i][0], told[i][1]]
+	_chain_age = 0.0
+
+
+func _move_body(delta: float) -> void:
+	if enemy.is_dead:
+		if not _links.is_empty():
+			chain([])
+		return
+	if not _pose_to.is_empty() and _pose_age < 1.0:
+		_pose_age = minf(_pose_age + delta / BulwarkShow.STEP, 1.0)
+		var model := enemy.get_node(^"Model") as Node3D
+		var from: Vector3 = _pose_from[0]
+		var to: Vector3 = _pose_to[0]
+		model.rotation = Vector3(lerp_angle(from.x, to.x, _pose_age), lerp_angle(from.y, to.y, _pose_age), lerp_angle(from.z, to.z, _pose_age))
+		model.position = (_pose_from[1] as Vector3).lerp(_pose_to[1], _pose_age)
+	if not _links.is_empty() and _chain_age < 1.0:
+		_chain_age = minf(_chain_age + delta / BulwarkShow.STEP, 1.0)
+		for i in _links.size():
+			var row := _chain_ends[i]
+			_links[i].call(&"span", (row[0] as Vector3).lerp(row[2], _chain_age), (row[1] as Vector3).lerp(row[3], _chain_age))
 
 
 ## What else the server says of a unit with a state of its own (its pack()): the dragon's shapes, a wagon's load.

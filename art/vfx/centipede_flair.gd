@@ -236,6 +236,9 @@ func _burst(at: Vector3, amount: int, color: Color, size: float, speed: Vector2,
 ## One puff thrown up at a place in world, which it outlives by itself.
 static func burst(world: Node, at: Vector3, amount: int, color: Color, size: float, speed: Vector2, gravity: Vector3,
 		spread: float, radius: float) -> void:
+	# The sparks an axe sheds one by one as it flies are too many to tell.
+	if amount > 1:
+		CoopMode.echo(&"centipede_flair", &"burst", [world, at, amount, color, size, speed, gravity, spread, radius])
 	var particles := _particles(amount, 0.75, true, color, size, speed, gravity, spread, radius)
 	world.add_child(particles)
 	particles.global_position = at

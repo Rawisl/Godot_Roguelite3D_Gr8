@@ -77,6 +77,8 @@ const RETARGET_EVERY := 0.5
 const TAUNT_TIME := 3.0
 ## Metres round a decoy it calls units from: as MirrorFoxSkill, with room for a longer card.
 const LURE_RADIUS := 10.0
+## A model that stands as its scene has it: turn, place, whether it is seen.
+const REST := [Vector3.ZERO, Vector3.ZERO, true]
 const SPAWN_RADIUS := 12.0
 const SPAWN_EVERY := 0.25
 const STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -136,6 +138,8 @@ var _types: Dictionary[int, int] = {}
 var _clip_ids: Dictionary = {}
 ## Id of a boss without clips -> [pose, move, stage] as the clients know it.
 var _acts: Dictionary[int, Array] = {}
+## id -> how its model was last told to stand (_tell_bodies).
+var _bodies := {}
 ## id -> last positions, oldest first: [time, position]
 var _trail: Dictionary = {}
 var _forced: Dictionary = {}
@@ -960,6 +964,8 @@ func _adopt(unit: Enemy) -> int:
 		_next_id = _next_id % 60000 + 1
 	var id := _next_id
 	_next_id = _next_id % 60000 + 1
+	if unit.has_method(&"make_all_clips"):
+		unit.call(&"make_all_clips")
 	_units[id] = unit
 	_types[id] = type
 	unit.swing_started.connect(_on_swing_started.bind(id, unit))
@@ -1017,6 +1023,8 @@ func _forget(id: int) -> void:
 	_types.erase(id)
 	_trail.erase(id)
 	_acts.erase(id)
+	_acts.erase(-id)
+	_bodies.erase(id)
 	_forced.erase(id)
 	for slot in PLAYERS_MAX:
 		for damage_type: int in Enums.DamageType.values():
@@ -1165,6 +1173,7 @@ func _send_full_to_all() -> void:
 func _send_full(peer: int) -> void:
 	# Told again to everybody: a player who has just come knows none of them.
 	_acts.clear()
+	_bodies.clear()
 	_peers[peer]["full_at"] = now
 	_peers[peer]["wants_full"] = false
 	var names := {}
@@ -1199,9 +1208,38 @@ func _tell_acts() -> void:
 			_send_event(CoopProtocol.show.bind(["act", id] + act))
 
 
+## How a boss holds its model against its body: it whirls, leans, leaps, sinks into the floor. A demon boss is moved by its
+## own model on both sides. A regular unit only tells that it is gone from sight until it stands up again.
+func _tell_bodies() -> void:
+	for id: int in _units:
+		var unit := _unit_at(id)
+		if unit == null or unit.is_dead or unit is DemonBoss:
+			continue
+		var model := unit.get_node_or_null(^"Model") as Node3D
+		if model == null:
+			continue
+		var body := [Vector3.ZERO, Vector3.ZERO, model.visible or not unit.is_reviving]
+		if unit.is_boss():
+			body = [model.rotation.snappedf(0.01), model.position.snappedf(0.01), model.visible]
+		if _bodies.get(id, REST) != body:
+			_bodies[id] = body
+			_send_event(CoopProtocol.show.bind(["body", id] + body))
+		if not unit.is_boss():
+			continue
+		var chains := []
+		for child in unit.get_children():
+			if &"anchor_color" in child and not (child.get(&"ends") as PackedVector3Array).is_empty() and not child.is_queued_for_deletion():
+				var ends: PackedVector3Array = child.get(&"ends")
+				chains.append([ends[0].snappedf(0.01), ends[1].snappedf(0.01), child.get(&"with_hook"), child.get(&"anchor_color")])
+		if _acts.get(-id, []) != chains:
+			_acts[-id] = chains
+			_send_event(CoopProtocol.show.bind(["chains", id, chains]))
+
+
 func _send_snapshots() -> void:
 	_send_losses()
 	_tell_acts()
+	_tell_bodies()
 	var heroes: Array[Dictionary] = []
 	for hero in _heroes():
 		heroes.append(hero.pose())

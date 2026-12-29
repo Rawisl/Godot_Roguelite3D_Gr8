@@ -77,7 +77,8 @@ const ECHOED: Dictionary[StringName, String] = {
 	&"inferno_fx": "res://levels/inferno/enemies/inferno_fx.gd",
 	&"blow_fx": "res://levels/inferno/enemies/blow_fx.gd",
 	&"demon_mark": "res://entities/enemy/demon/demon_mark.gd",
-	&"soul_wisp": "res://systems/darkness/soul_wisp.gd"
+	&"soul_wisp": "res://systems/darkness/soul_wisp.gd",
+	&"centipede_flair": "res://art/vfx/centipede_flair.gd"
 }
 ## What draws with the scripts above and is shown on the clients in its own way, or runs there as well.
 const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd", "res://entities/enemy/demon/demon_pool.gd",
@@ -346,6 +347,13 @@ func show(what: Array) -> void:
 			var unit_of_state: Node = unit_of.call(what[1])
 			if unit_of_state is Enemy and (unit_of_state as Enemy).net_link != null:
 				(unit_of_state as Enemy).net_link.follow(what[2])
+		"body", "chains":
+			var bearer: Node = unit_of.call(what[1])
+			if bearer is Enemy and (bearer as Enemy).net_link != null:
+				if what[0] == "body":
+					(bearer as Enemy).net_link.pose(what[2], what[3], what[4])
+				else:
+					(bearer as Enemy).net_link.chain(what[2])
 		"thrower", "lamp":
 			CoopField.show(get_tree(), what)
 		"shed":

@@ -9,6 +9,7 @@ extends Node3D
 ## - what a demon sets down is hit as what hit it, and a rock is sent back
 ## - a demon's blow holds every player it has hurt, a seal on the ground is set off by any of them
 ## - what an elite of the cave leaves is cut by whoever swings at it, and its copy with it
+## - the moves of a boss show on its copy: the whirl and the thrown axe of a Bulwark, chains, a rock, a dive, clips made late
 ## - a clip the server holds still for a moment goes on afterwards, and a hit still stops one for a moment
 ## - a kill pays both players, and is a kill of the commander only for the one who made it
 
@@ -57,6 +58,7 @@ func _ready() -> void:
 	test_demon_blows()
 	test_trap()
 	test_cuts()
+	test_boss_moves()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	server.free()
 	get_tree().quit(0 if fails == 0 else 1)
@@ -474,6 +476,122 @@ func test_cuts() -> void:
 	other.free()
 	scenery.relay.free()
 	scenery.free()
+
+
+## What the server sends, instead of a network.
+class Post extends CoopTransport:
+	var sent: Array[Dictionary] = []
+
+	func send(_peer: int, bytes: PackedByteArray) -> void:
+		sent.append(CoopProtocol.decode(bytes))
+
+
+## Two words of the server, and time for the copy to get to where they say.
+func _tell(post: Post, scenery: CoopScenery, copy: Enemy) -> int:
+	post.sent.clear()
+	server._tell_acts()
+	server._tell_bodies()
+	for packet in post.sent:
+		scenery.show(packet["what"])
+	for i in 6:
+		copy.net_link._physics_process(1.0 / 60.0)
+	return post.sent.size()
+
+
+func test_boss_moves() -> void:
+	var post := Post.new()
+	var kept := server.transport
+	server.transport = post
+	server._peers[7] = {"proxy": hero}
+	server._seq[7] = 0
+	var scenery := CoopScenery.new()
+	add_child(scenery)
+	var pair := []
+	scenery.unit_of = func(_id: int) -> Node: return pair[1]
+
+	pair.assign(_pair(BULWARK))
+	var boss := pair[0] as Bulwark
+	var copy := pair[1] as Bulwark
+	for each: Bulwark in [boss, copy]:
+		each._set_style(Bulwark.Style.BUTCHER)
+	_tell(post, scenery, copy)
+	assert_true(_tell(post, scenery, copy) == 0, "a boss that does nothing new is told once")
+	var model := copy.get_node(^"Model") as Node3D
+	boss.play_spin()
+	var numbers := boss.data as BossData
+	for i in ceili((numbers.spin_windup + 0.3) * 60.0):
+		boss._process(1.0 / 60.0)
+	_tell(post, scenery, copy)
+	var turned := (boss.get_node(^"Model") as Node3D).rotation.y
+	assert_true(absf(turned) > 0.1 and absf(angle_difference(model.rotation.y, turned)) < 0.02, "the copy whirls with the boss (%.2f of %.2f)" % [model.rotation.y, turned])
+	assert_true((copy._gear._material.get_shader_parameter(&"glow") as Color).is_equal_approx(BulwarkGear.SPIN_GLOW), "in the same glow")
+	boss.stop_attack_sequence()
+	_tell(post, scenery, copy)
+	assert_true(absf(model.rotation.y) < 0.02 and not (copy._gear._material.get_shader_parameter(&"glow") as Color).is_equal_approx(BulwarkGear.SPIN_GLOW), "and stands still again after it")
+
+	boss.play_axe_throw()
+	for i in ceili((numbers.axe_throw_windup + 0.2) * 60.0):
+		boss._process(1.0 / 60.0)
+	_tell(post, scenery, copy)
+	assert_true(is_instance_valid(copy._gear._flying_axe) and not copy._gear.held_visible()
+			and copy._gear._flying_axe.global_position.distance_to(boss._gear._flying_axe.global_position) < 0.05, "his axe flies there too")
+	boss.stop_attack_sequence()
+	_tell(post, scenery, copy)
+	assert_true(copy._gear.held_visible() and not is_instance_valid(copy._gear._flying_axe) or copy._gear._flying_axe.is_queued_for_deletion(), "and is back in his hand")
+
+	boss.play_axe_rally()
+	boss._rally._lean(-12.0)
+	boss._rally._meter.set_fill(0.5)
+	_tell(post, scenery, copy)
+	assert_true(is_equal_approx(copy._show._meter.fill(), 0.5) and absf(rad_to_deg(model.rotation.x) + 12.0) < 1.0, "the meter over his head and his lean are shown")
+	boss.stop_attack_sequence()
+	_tell(post, scenery, copy)
+	assert_true(copy._show._meter == null, "and gone with the move")
+	var late := BulwarkMarch.reel_clip(boss.anim_player, Bulwark.CLIP_IDLE, 0.0, &"reel")
+	assert_true(CoopPuppet.clip_names(boss.anim_player) == CoopPuppet.clip_names(copy.anim_player) and late in CoopPuppet.clip_names(copy.anim_player),
+			"the clips he makes in the fight are known to both")
+	_done(pair)
+	server._acts.clear()
+	server._bodies.clear()
+
+	pair.assign(_pair(preload("res://entities/enemy/necromancer/necromancer.tscn")))
+	assert_true(CoopPuppet.clip_names((pair[0] as Enemy).anim_player) == CoopPuppet.clip_names((pair[1] as Enemy).anim_player)
+			and CoopPuppet.clip_names((pair[1] as Enemy).anim_player).has("posture/underlord_Idle_A"), "so are those of every form of the Necromancer")
+	(pair[0] as Node).get_node(^"Model").set(&"visible", false)
+	_tell(post, scenery, pair[1])
+	assert_true(not (pair[1] as Node).get_node(^"Model").get(&"visible"), "a boss out of sight is out of sight there")
+	_done(pair)
+	server._acts.clear()
+	server._bodies.clear()
+
+	pair.assign(_pair(preload("res://levels/cave/enemies/units/cave_jailer.tscn")))
+	var chain: Node3D = (load(CoopPuppet.CHAIN) as GDScript).new()
+	(pair[0] as Node).add_child(chain)
+	chain.call(&"span", Vector3.UP, Vector3(4.0, 1.0, 0.0))
+	(pair[0] as Node).get_node(^"Model").set(&"position", Vector3(0.0, 2.0, 0.0))
+	_tell(post, scenery, pair[1])
+	var links := (pair[3] as CoopPuppet)._links
+	assert_true(links.size() == 1 and (links[0].get(&"ends") as PackedVector3Array)[1].distance_to(Vector3(4.0, 1.0, 0.0)) < 0.02, "a chain it throws runs the same way there")
+	assert_true(absf((pair[1] as Node).get_node(^"Model").get(&"position").y - 2.0) < 0.02, "and a leap lifts the copy")
+	chain.free()
+	_tell(post, scenery, pair[1])
+	assert_true((pair[3] as CoopPuppet)._links.is_empty(), "the chain goes when the boss lets go of it")
+	_done(pair)
+	server._acts.clear()
+	server._bodies.clear()
+
+	pair.assign(_pair(preload("res://levels/cave/enemies/units/ice_golem.tscn")))
+	(pair[0] as Node).call(&"_make_rock", 1.0)
+	(pair[0] as Node).get(&"_rock").global_position = Vector3(3.0, 2.0, 1.0)
+	_tell(post, scenery, pair[1])
+	assert_true((pair[1].get(&"_rock") as Node3D).global_position.distance_to(Vector3(3.0, 2.0, 1.0)) < 0.02, "the rock of the golem is seen")
+	_done(pair)
+	server._acts.clear()
+	server._bodies.clear()
+	server._peers.clear()
+	server.transport = kept
+	post.free()
+	scenery.free()
 #endregion
 
 
@@ -490,6 +608,9 @@ func _unit(scene: PackedScene) -> Enemy:
 ## The server's unit and the client's copy of it, joined by a Wire.
 func _pair(scene: PackedScene) -> Array:
 	var unit := _unit(scene)
+	# As the server does when it takes one in (CoopServer._adopt).
+	if unit.has_method(&"make_all_clips"):
+		unit.call(&"make_all_clips")
 	server._units[1] = unit
 	server.stats["refused"] = 0
 	server.stats["refused_why"].clear()

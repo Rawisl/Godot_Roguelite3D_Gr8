@@ -17,6 +17,9 @@ const ANCHOR_LENGTH := (SHANK + BEND) * ANCHOR_SCALE
 
 ## Off for a length of chain with nothing on its end, such as the one between two hands.
 var with_hook := true
+## Where it runs now, and the glow of the anchor on it: a co-op server tells it to the players (CoopServer).
+var ends := PackedVector3Array()
+var anchor_color := Color.TRANSPARENT
 
 var _hook_scale := HOOK_SCALE
 
@@ -58,6 +61,7 @@ func _init() -> void:
 
 ## Hangs an anchor glowing in color on the end in place of the grapnel.
 func wear_anchor(color: Color) -> void:
+	anchor_color = color
 	_hook.mesh = grapnel(2, true)
 	_hook_scale = ANCHOR_SCALE
 	var steel := (_hook.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -68,6 +72,7 @@ func wear_anchor(color: Color) -> void:
 
 
 func span(from: Vector3, to: Vector3) -> void:
+	ends = [from, to]
 	global_transform = Transform3D.IDENTITY
 	var way := to - from
 	var length := way.length()
@@ -94,6 +99,7 @@ func span(from: Vector3, to: Vector3) -> void:
 
 ## Hides chain and hook together.
 func hide_all() -> void:
+	ends.clear()
 	multimesh.visible_instance_count = 0
 	_hook.visible = false
 
