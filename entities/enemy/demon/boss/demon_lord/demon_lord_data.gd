@@ -26,6 +26,16 @@ extends DemonBossData
 @export var claw_slam: float = 5.5
 @export var shadow_thrust: float = 11.0
 
+@export_group("Call")
+## Game seconds between two groups of demons it calls, how many come at a time, and how long their portals show before.
+@export var call_every: float = 30.0
+@export var call_count: int = 3
+@export var call_warning: float = 1.6
+## Metres from it they come out at, and the most of them alive at once: past that no more come.
+@export var call_reach: float = 6.0
+@export var call_most: int = 9
+@export var call_kinds: Array[StringName] = [&"blade_breaker", &"mana_leech", &"meteor_caller", &"ward_bearer", &"life_trader"]
+
 @export_group("Finishers")
 ## Share of its whole HP the commander loses when it is caught, and the game seconds the lord rests after that.
 @export_range(0.0, 1.0) var finisher_share: float = 0.4

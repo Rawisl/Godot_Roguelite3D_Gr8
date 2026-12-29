@@ -25,6 +25,7 @@ func run() -> void:
 	await test_stages()
 	await test_feet()
 	await test_feel()
+	await test_call()
 	await test_voice_and_weight()
 	await test_alone()
 	await test_false_death()
@@ -329,6 +330,42 @@ func test_feet() -> void:
 			was[k] = at if stands else Vector3.INF
 	assert_true(flat(from, lord.global_position) > 2.0 and steps[0] >= 2, "it walks up step by step (%.1f m, %d steps)" % [flat(from, lord.global_position), steps[0]])
 	assert_true(worst < 0.01, "a standing foot does not slide (%.3f m)" % worst)
+
+
+## Three demons of three kinds come out of portals round it every 30 seconds, whatever else it does.
+func test_call() -> void:
+	await setup(8.0)
+	var numbers := lord.own()
+	var called := func() -> Array: return get_tree().get_nodes_in_group(&"enemy").filter(func(unit: Node) -> bool: return unit != lord and not (unit as Enemy).is_dead)
+	assert_true(is_equal_approx(numbers.call_every, 30.0) and numbers.call_count == 3, "three every 30 seconds")
+	var before: int = called.call().size()
+	lord.call_up.left = numbers.call_warning + 0.1
+	await until(func() -> bool: return not get_tree().root.find_children("*", "AbyssPortal", true, false).is_empty(), 2.0)
+	assert_true(called.call().size() == before and lord.call_up._spots.size() == 3, "their portals show first")
+	await until(func() -> bool: return lord.call_up.alive() == 3, 4.0)
+	var kinds := {}
+	var near := true
+	for unit: Enemy in lord.call_up._called:
+		kinds[unit.data.id] = true
+		near = near and flat(unit.global_position, lord.global_position) < numbers.call_reach + 4.0
+	assert_true(lord.call_up.alive() == 3 and kinds.size() == 3 and near, "then three of three kinds stand round it %s" % [kinds.keys()])
+	assert_true(lord.call_up.left > 28.0 and lord.call_up._spots.is_empty(), "and the clock starts anew (%.1f s)" % lord.call_up.left)
+	for i in 2:
+		lord.call_up.left = numbers.call_warning + 0.05
+		await until(func() -> bool: return lord.call_up.alive() == 6 + 3 * i, 4.0)
+	lord.call_up.left = numbers.call_warning + 0.05
+	await frames(150)
+	assert_true(lord.call_up.alive() == 9 and lord.call_up._spots.is_empty(), "no more than nine of them at once (%d)" % lord.call_up.alive())
+	for unit: Enemy in lord.call_up._called.duplicate():
+		unit.health.died.emit()
+	await frames(3)
+	lord.call_up.left = numbers.call_warning + 0.05
+	await frames(20)
+	assert_true(lord.call_up._spots.size() == 3, "with room again it calls again")
+	lord._fall_down()
+	await frames(5)
+	assert_true(lord.call_up._spots.is_empty() and lord.call_up.alive() == 0, "as it falls the portals shut and nobody comes")
+	await clean()
 
 
 ## A heavy blow shakes the camera once and holds the game for a moment; one that strikes nothing or falls far off does not.

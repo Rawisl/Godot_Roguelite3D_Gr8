@@ -5,6 +5,7 @@ extends DemonBoss
 ## - the rite (LordEclipse): out of its armour under a black sun, which burns the ground near it or far from it in turn
 ## Its HP ends there, and it falls as if it were dead; a while later it rises with all of it back:
 ## - the true body (LordTrueBody): wings, dashes and leaps close to the ground, and an echo that does its blows again
+## Every so often it calls a few demons to its side (LordCall).
 ## What a move puts down only for itself goes through lend() and is gone with the move, cut short or not.
 
 const PILLAR_GROUP := StonePillars.GROUP
@@ -22,6 +23,7 @@ var armour := LordArmour.new(self)
 var eclipse := LordEclipse.new(self)
 var true_body := LordTrueBody.new(self)
 var fx := LordFx.new(self)
+var call_up := LordCall.new(self)
 var voice: DemonLordSfx
 
 ## Called every tick of the running move, with its game seconds.
@@ -265,6 +267,10 @@ func _drop_charges() -> void:
 #region Its false death
 func is_down() -> bool:
 	return _is_down
+
+
+func is_gone() -> bool:
+	return _is_gone
 
 
 ## The blow that empties it before its last stage is no kill. One that fights for the commander has only the one life.
@@ -553,6 +559,7 @@ func _process(delta: float) -> void:
 	fx.tick(delta)
 	armour.show(delta)
 	eclipse.show()
+	call_up.tick(delta)
 	if _pillar_lands_in < 0.0:
 		return
 	_pillar_lands_in -= delta
