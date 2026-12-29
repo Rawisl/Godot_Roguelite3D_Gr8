@@ -1318,7 +1318,7 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 | Bùng sáng, choáng | như trên, `burst_stun` | 2 giây | 4 giây (vượt trần 3 giây của choáng thường) |
 | Bùng sáng, damage theo máu tối đa, trừ boss | như trên, `burst_burn_share` (mới, thay `burst_share` và `burst_burn_part`) | 21% ngay + 14% cháy | 30% cháy trong 3 giây |
 | Bùng sáng phá khiên | `systems/darkness/soul_lamp.gd` | không | có, trừ boss |
-| Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 100 linh hồn |
+| Trụ đổ sống lại, giữ cấp, đầy máu | `revive_souls` (mới) | không có | 32 linh hồn |
 | Tầm bắn của trụ | `entities/tower/tower.gd` | tối đa 11 m, chỉ trong ánh sáng của nó | Cung 14 / 16 / 20 m, Pháo 12 / 14 / 16 m theo cấp (`common/darkness_data.gd`, `tower_ranges`), bắn cả vào bóng tối; các map khác không đổi |
 | Số đường wave 1-6 | `data/config/game_modes/dark_point.tres`, `single_lane_last_wave` (mới) | 1-2 | 1 |
 
@@ -1336,4 +1336,22 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 - Lý do: chơi thử thấy boss nửa đầu map còn hơi yếu. Từ wave 9 tăng hai lần x1.1, nên boss wave 9 trâu hơn boss wave 8 khoảng 10%.
 - Chưa đo bằng bot.
 
+## 2026-12-27: Chúa quỷ gọi quái, boss chỉ còn 1-2 chiêu rung camera
 
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Chúa quỷ gọi quái | `DemonLordData`, `call_every`, `call_count`, `call_most` (mới) | không có | 3 quái mỗi 30 giây, tối đa 9 con còn sống |
+| Chiêu rung camera của mỗi boss | `data/bosses/demon/*_feel.tres`, `shaking` (mới); mã của boss map 1 và 2 | gần như mọi chiêu | 1-2 chiêu, cùng lúc đổi giai đoạn, nổi điên và chết |
+
+- Quái Chúa quỷ gọi không cho vàng hay XP, và phải dọn hết mới thắng.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: máu boss Điểm hắc ám từ wave 9 tăng đều
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Máu boss wave 9-18 (boss 1300 máu gốc) | `data/config/game_modes/dark_point.tres`, `boss_hp_scale` | 3937 -> 26740, wave 13 và 15 thấp hơn wave trước | 4300 / 5300 / 6500 / 8000 / 9050 / 10250 / 11600 / 13100 / 14800 / 16700 |
+| Máu Demon Lord ở WAVE ???, mỗi thanh | như trên, hệ số cuối | 14965 | 12000 |
+
+- Mốc: wave 12 là 8000, không boss nào quá 18000 ở wave 18 (boss 1400 máu gốc: 17985). Từ đây đường máu không còn chép theo map 1 ở wave 9 trở đi.
+- Wave 3-8 giữ nguyên.

@@ -487,7 +487,7 @@ func test_revival() -> void:
 	_lamps.carried = 5
 	await _put_commander(ground + Vector3(_data.revive_reach - 1.0, 0, 0))
 	await _seconds(_data.feed_interval * 5 + 0.5)
-	assert_true(_data.revive_souls == 100 and slot.state == Enums.SlotState.OCCUPIED and _lamps.carried == 3, "with 100 souls it stands again and takes no more")
+	assert_true(_data.revive_souls == 32 and slot.state == Enums.SlotState.OCCUPIED and _lamps.carried == 3, "with 32 souls it stands again and takes no more")
 	assert_true(slot.tower != null and slot.tower.level == 2 and slot.tower.health.hp == whole and slot.tower.data.id == &"arrow",
 			"the same tower, at its level and with all its HP")
 	assert_true(_lamps._revivals.is_empty(), "nothing is left to feed")

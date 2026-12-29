@@ -49,7 +49,7 @@ extends Resource
 @export_group("Tower revival")
 ## Souls that bring a fallen tower back, and the metres from the commander to the middle of its rubble they are given
 ## from: the islands of rock keep the commander 3.5 m off.
-@export var revive_souls: int = 100
+@export var revive_souls: int = 32
 @export var revive_reach: float = 5.0
 
 @export_group("Lamp burst")
