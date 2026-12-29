@@ -1,44 +1,41 @@
 extends RefCounted
 ## The two things that break in DarkFall, built of loose pieces: each corner carries the middle of its piece and a number
-## of chance in CUSTOM0, and the shaders (dark_fall_barrier, dark_fall_crystal) throw the pieces by them.
+## of chance in CUSTOM0, and the shaders (dark_point_barrier, dark_fall_barrier, dark_fall_crystal) throw the pieces by them.
 
 ## Pieces of the crystal; the array in dark_fall_crystal.gdshader has the same size.
 const PIECES := 16
-const AROUND := 30
-const ROWS := 3
+## Panes along each side of a quarter of the dome.
+const ROWS := 9
 
 
-## The wall of the barrier. The colour is the place inside the triangle, for its
-## edges, and UV2 how the glass of it catches the light.
-static func barrier(radius: float, height: float, rng: RandomNumberGenerator) -> ArrayMesh:
-	var corners: Array[Vector2] = []
-	for row in ROWS + 1:
-		for i in AROUND:
-			var stray := Vector2(rng.randf_range(-0.46, 0.46), rng.randf_range(-0.42, 0.42) if row > 0 and row < ROWS else 0.0)
-			corners.append(Vector2((i + stray.x) / AROUND, (row + stray.y) / ROWS))
+## The dome of the barrier. The colour is the place inside the pane, for its edges, and UV2 how the glass of it catches
+## the light. The same seed gives the same panes.
+static func dome(radius: float, rng: RandomNumberGenerator) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var sheens := PackedVector2Array()
 	var colors := PackedColorArray()
 	var custom := PackedFloat32Array()
-	for row in ROWS:
-		for i in AROUND:
-			var next := (i + 1) % AROUND
-			var wrap := Vector2(1.0 if next == 0 else 0.0, 0.0)
-			var a := corners[row * AROUND + i]
-			var b := corners[row * AROUND + next] + wrap
-			var c := corners[(row + 1) * AROUND + next] + wrap
-			var d := corners[(row + 1) * AROUND + i]
-			for triangle: Array in ([[a, b, c], [a, c, d]] if rng.randf() < 0.5 else [[a, b, d], [b, c, d]]):
-				var middle := Vector3.ZERO
-				for at: Vector2 in triangle:
-					middle += _on_wall(at, radius, height) / 3.0
-				var chance := rng.randf()
-				var sheen := Vector2(rng.randf() * 0.6, rng.randf())
-				for k in 3:
-					points.append(_on_wall(triangle[k], radius, height))
-					sheens.append(sheen + Vector2(k * 0.2, 0.0))
-					colors.append([Color.RED, Color.GREEN, Color.BLUE][k])
-					custom.append_array([middle.x, middle.y, middle.z, chance])
+	var strayed: Dictionary[Vector3i, Vector3] = {}
+	for quarter in 4:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.5 * quarter)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, PI * 0.5 * (quarter + 1))
+		for row in ROWS:
+			for i in ROWS - row:
+				var here := _corner(a, b, i, row, strayed, rng)
+				var right := _corner(a, b, i + 1, row, strayed, rng)
+				var above := _corner(a, b, i, row + 1, strayed, rng)
+				var panes: Array[PackedVector3Array] = [[here, right, above]]
+				if i + row < ROWS - 1:
+					panes.append(PackedVector3Array([right, _corner(a, b, i + 1, row + 1, strayed, rng), above]))
+				for pane in panes:
+					var middle := (pane[0] + pane[1] + pane[2]) / 3.0 * radius
+					var chance := rng.randf()
+					var sheen := Vector2(rng.randf() * 0.6, rng.randf())
+					for k in 3:
+						points.append(pane[k] * radius)
+						sheens.append(sheen + Vector2(k * 0.2, 0.0))
+						colors.append([Color.RED, Color.GREEN, Color.BLUE][k])
+						custom.append_array([middle.x, middle.y, middle.z, chance])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -47,8 +44,15 @@ static func barrier(radius: float, height: float, rng: RandomNumberGenerator) ->
 	return _mesh(arrays, custom)
 
 
-static func _on_wall(at: Vector2, radius: float, height: float) -> Vector3:
-	return Vector3(cos(at.x * TAU) * radius, at.y * height, sin(at.x * TAU) * radius)
+## A corner of the panes of one quarter, on a dome of radius 1: i steps from a toward b, row steps up. Each has strayed a
+## little from its even place, and the same way for all the panes that meet there. Those on the ground stay on it.
+static func _corner(a: Vector3, b: Vector3, i: int, row: int, strayed: Dictionary[Vector3i, Vector3], rng: RandomNumberGenerator) -> Vector3:
+	var even := (a * (ROWS - i - row) + b * i + Vector3.UP * row).normalized()
+	var key := Vector3i((even * 1000.0).round())
+	if not strayed.has(key):
+		var stray := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0) if row > 0 else 0.0, rng.randf_range(-1.0, 1.0))
+		strayed[key] = (even + stray * 0.3 / ROWS).normalized()
+	return strayed[key]
 
 
 ## Middles of the pieces a model falls into.

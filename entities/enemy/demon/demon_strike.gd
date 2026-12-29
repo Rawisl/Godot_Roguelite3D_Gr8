@@ -61,7 +61,7 @@ func land_in(tree: SceneTree, area: DemonArea) -> Array[Node3D]:
 			hits.append(tower)
 	var fortress := tree.get_first_node_in_group(&"fortress") as Fortress
 	if fortress != null and not spared.has(fortress) and area.touches(fortress.global_position, Enemy._ring_radius(fortress)):
-		fortress.take_damage(_hit(fortress_factor))
+		fortress.take_damage(_hit(fortress_factor, null, fortress.global_position - area.origin))
 		hits.append(fortress)
 	return hits
 

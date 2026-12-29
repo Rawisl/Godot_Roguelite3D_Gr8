@@ -49,10 +49,12 @@ const BACK_AT := 6.75
 const SHUT_AT := 7.75
 const END_SECONDS := 8.4
 
-const WALL_HEIGHT := 3.0
-## The colours of the curtain of light, blue and red: it can be red as the run is lost (RingGate).
+## Metres up the dome the two foremost claws strike it at.
+const BLOW_HEIGHTS: Array[float] = [3.9, 3.1]
+## The colours of the dome of light, blue and red: it can be red as the run is lost (RingGate).
 const CURTAIN_COLORS: Array[StringName] = [&"wall_color", &"line_color", &"shut_wall_color", &"shut_line_color",
-		&"shut_crest_color", &"open_crest_color"]
+		&"shut_crest_color", &"open_crest_color",
+		&"hit_color", &"crack_color", &"last_crack_color"]
 ## Degrees of the view: down from the level.
 const PITCH := 6.0
 const ROUND := 10.0
@@ -76,7 +78,7 @@ const HELD := Vector3(0.0, 2.1, 0.0)
 const HOLD := Vector3(0.0, 0.98, 0.50)
 ## Metres it is back along its way: unseen, at the barrier.
 const FAR := 25.0
-const AT_WALL := 11.6
+const AT_WALL := 10.4
 const LIFT := 1.5
 
 ## Whether the film ends in black, for a run that leaves from here without a RunOutro.
@@ -100,7 +102,7 @@ var _dark: ShaderMaterial
 var _overlay: MeshInstance3D
 var _overlay_was: Material
 var _wall: ShaderMaterial
-## The curtain of light, a stand-in with a material of its own, and its colours as the film began.
+## The dome of light, a stand-in with a material of its own, and its colours as the film began.
 var _curtain: ShaderMaterial
 var _curtain_colors: Array[Color] = []
 var _crystal: ShaderMaterial
@@ -211,16 +213,23 @@ func _set_stage() -> void:
 	_stage.global_position = _home.global_position
 	_add_camera()
 	_take_dark()
-	var ring := _home.find_child("Blockout", true, false) as MeshInstance3D
-	if ring != null:
-		_radius = (ring.mesh as CylinderMesh).top_radius
-		_hide(ring)
-		_curtain = (ring.mesh as CylinderMesh).material.duplicate() as ShaderMaterial
+	_wall = _material(BARRIER, 17)
+	var dome := _home.find_child("Blockout", true, false) as BarrierDome
+	if dome != null:
+		_radius = dome.radius
+		_hide(dome)
+		_curtain = dome.material_override.duplicate() as ShaderMaterial
+		_curtain.set_shader_parameter(&"hit_count", 0)
+		_curtain.set_shader_parameter(&"jolt", 0.0)
+		# As broken as the battle left it: what was on its way out is out.
+		var gone: float = _curtain.get_shader_parameter(&"hole_to")
+		_curtain.set_shader_parameter(&"hole_from", gone)
+		_wall.set_shader_parameter(&"hole_from", gone)
+		_wall.set_shader_parameter(&"wounds", _curtain.get_shader_parameter(&"wounds"))
 		for called in CURTAIN_COLORS:
 			_curtain_colors.append(_curtain.get_shader_parameter(called))
-		_piece(ring.mesh, _curtain).global_transform = ring.global_transform
-	_wall = _material(BARRIER, 17)
-	_piece(ShardMeshes.barrier(_radius, WALL_HEIGHT, _random), _wall)
+		_piece(dome.mesh, _curtain).global_transform = dome.global_transform
+		_piece(dome.mesh, _wall).global_transform = dome.global_transform
 	_wall.set_shader_parameter(&"blows", _blow_places(0.0))
 	for node in get_parent().find_children("*", "KitPieces", true, false):
 		var kit := node as KitPieces
@@ -254,7 +263,7 @@ static func samples() -> Array[Node]:
 	var nodes: Array[Node] = [DemonHand.new()]
 	var chance := RandomNumberGenerator.new()
 	var crystal := KitPieces.mesh_of(CORE_CRYSTAL, CORE)
-	var pieces: Array[Array] = [[ShardMeshes.barrier(6.5, WALL_HEIGHT, chance), BARRIER],
+	var pieces: Array[Array] = [[ShardMeshes.dome(6.5, chance), BARRIER],
 			[ShardMeshes.crystal(crystal, ShardMeshes.middles(crystal, chance), chance), CRYSTAL],
 			[QuadMesh.new(), FLASH], [QuadMesh.new(), EYE], [QuadMesh.new(), DARK]]
 	for piece in pieces:
@@ -402,8 +411,9 @@ func _blow_places(run: float) -> PackedVector4Array:
 	var out := (_hand_way() * Vector3(-1.0, 0.0, -1.0)).normalized()
 	var places := PackedVector4Array()
 	for i in 2:
-		var at := out.rotated(Vector3.UP, deg_to_rad(9.0 if i == 0 else -9.0)) * _radius
-		places.append(Vector4(at.x, 2.2 - i * 0.8, at.z, run))
+		var up := BLOW_HEIGHTS[i]
+		var at := out.rotated(Vector3.UP, deg_to_rad(9.0 if i == 0 else -9.0)) * sqrt(maxf(_radius * _radius - up * up, 0.0))
+		places.append(Vector4(at.x, up, at.z, run))
 	return places
 
 

@@ -3,7 +3,7 @@ extends TownGate
 ## The gateway of a round home zone: the whole circle is one gate. The node stands in the middle of
 ## the zone. The commander crosses the line anywhere, by the same rules as the timber gate: free at
 ## any time, shut from the outside for a moment after it went out, always open on the way out.
-## What is seen is the curtain of the barrier: it turns red from the spot the commander went out while it
+## What is seen is the dome of the barrier (BarrierDome): it turns red from the spot the commander went out while it
 ## keeps the commander out, and blue again as it opens.
 
 const SEGMENTS := 64
