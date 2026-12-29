@@ -108,6 +108,8 @@ func _test_desktop() -> void:
 	await test_low_hp_reminder()
 	await test_card_rises()
 	await test_fourth_skill()
+	await test_weapon_lesson_in_a_fight()
+	await test_weapon_lesson_left_alone()
 	await test_lessons_left_for_a_later_run()
 	await test_boss_in_the_hazard_room()
 	await test_boss_killed_on_the_map()
@@ -1590,6 +1592,81 @@ func test_fourth_skill() -> void:
 	await _play_to(S.FREE)
 	await _frames(3)
 	await _check_fourth_skill("Wave 2")
+	await _close()
+
+
+## A sword pulled out after the break: its lesson comes over the wave, which goes on as ever, and makes room for a fall
+## or a boss.
+func test_weapon_lesson_in_a_fight() -> void:
+	print("\n[CASE] test_weapon_lesson_in_a_fight")
+	await _open(false)
+	BeginnerRun.mark_learned(S.LESSON_CARDS)
+	var reminders := _arrows().reminders()
+	for id: StringName in [PlayReminders.SPEED, PlayReminders.WEATHER, PlayReminders.VIEW]:
+		reminders.skip_for_run(id)
+	_wm.start_combat()
+	_spawn_wave()
+	_kill_all()
+	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP, 6.0), "The first break")
+	_wm.wave_timer = 20.0
+	reminders.make_due(PlayReminders.CALL)
+	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The call has its arrow")
+	_run._sword_wave = _wm.current_wave
+	assert_true(await _until(func() -> bool: return _arrows().showing() == &"", 1.0) and _run.expects_weapon_lesson(), "A first sword in the ground takes it away")
+	_wm.start_combat()
+	_spawn_wave()
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT, "The next wave is on")
+	_rs.dropped_weapons.append(&"frost")
+	_rs.take_dropped_weapon(&"frost")
+	var at := TimeManager.pausable_real_time
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 4.0) and _wm.wave_state == Enums.WaveState.COMBAT, "The lesson comes in the fight")
+	assert_true(TimeManager.pausable_real_time - at >= 1.4, "After a moment with the sword")
+	for action: StringName in [&"attack", &"battle_cry", &"dodge", &"skill_1", &"move_up", &"weapon_swap", &"use_potion"]:
+		assert_true(_run.allows(action), "It holds nothing back: %s" % action)
+	assert_true(not _run.holds_clicks() and not _run.stage.is_fight_frozen() and not TimeManager.is_paused, "The fight goes on")
+	await _frames(3)
+	assert_true((_pointer().material as ShaderMaterial).get_shader_parameter(&"highlight_only"), "On a screen as bright as ever")
+	_fall()
+	assert_true(await _until(func() -> bool: return _run.step == S.OFF, 1.0) and _rs.equipped_weapon == &"frost" and not BeginnerRun.is_learned(S.LESSON_WEAPON), "A fall puts it off, the sword back in hand")
+	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall is explained as ever")
+	EventBus.revive_buff_pick_requested.emit(CommanderRevive.BUFF_NORMAL)
+	await _until(func() -> bool: return not _hero.is_dead, 8.0)
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 15.0), "Then the lesson is back")
+	_wm.wave_state = Enums.WaveState.BOSS_INTRO
+	_rs._current_state = &"BOSS_INTRO"
+	await _frames(3)
+	assert_true(_run.step == S.OFF and _rs.equipped_weapon == &"frost", "It makes room for a boss too, the sword in hand")
+	await _wait_unpaused(2.0)
+	assert_true(_run.step == S.OFF, "And stays away from it")
+	_wm.wave_state = Enums.WaveState.COMBAT
+	_rs._current_state = &"COMBAT"
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 3.0), "Back once it fell")
+	_play(S.WHEEL_SWAP)
+	assert_true(await _until(func() -> bool: return BeginnerRun.is_learned(S.LESSON_WEAPON) and not _run.is_active(), 8.0) and _rs.equipped_weapon == &"frost", "Changed once, it is learned")
+	await _close()
+
+
+## Left alone, the lesson about changing weapons is over after five seconds and never comes again.
+func test_weapon_lesson_left_alone() -> void:
+	print("\n[CASE] test_weapon_lesson_left_alone")
+	await _open(false)
+	BeginnerRun.mark_learned(S.LESSON_CARDS)
+	_rs.dropped_weapons.append(&"frost")
+	_rs.take_dropped_weapon(&"frost")
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP and not _run.prompt_pending(), 5.0), "The lesson shows")
+	var at := TimeManager.pausable_real_time
+	await _wait_unpaused(3.0)
+	assert_true(_pointer()._strength >= 1.0, "Lit all along")
+	var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
+	swap.press()
+	await _wait_unpaused(2.6)
+	assert_true(_run.step == S.WHEEL_SWAP, "It does not go while the key is held")
+	swap.cancel()
+	assert_true(await _until(func() -> bool: return _run.step == S.OFF, 1.0) and TimeManager.pausable_real_time - at >= 5.0, "Then its five seconds are over")
+	assert_true(_rs.equipped_weapon == &"frost" and BeginnerRun.is_learned(S.LESSON_WEAPON) and swap.only_way == &"", "The sword is back in hand, and the lesson is done for the account")
+	assert_true(not _run.expects_weapon_lesson(), "Nothing waits for it any more")
+	await _wait_unpaused(2.5)
+	assert_true(_run.step == S.OFF, "It does not come again")
 	await _close()
 
 

@@ -389,6 +389,11 @@ func teach_swap(way: StringName) -> void:
 		run_state.reset_weapon_change()
 
 
+func is_swap_key_down() -> bool:
+	var swap := commander().get_node_or_null(^"WeaponSwap") as WeaponSwap if commander() != null else null
+	return swap != null and swap.is_down()
+
+
 ## Walks the commander to the gate from outside, as its keys would. False when cleared meanwhile.
 func play_gate_walk() -> bool:
 	var area := TownArea.find(get_tree())

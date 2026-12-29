@@ -137,7 +137,8 @@ func _process(_delta: float) -> void:
 	shown[PlayReminders.SPEED] = not _aside and _shown(speed_buttons) and (_run == null or _run.allows_speed())
 	# Never before wave 1 has come: the opening break has nothing to call early yet.
 	shown[PlayReminders.CALL] = not _aside and _shown(start_button) and not (start_button as BaseButton).disabled \
-			and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0)
+			and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0) \
+			and (_run == null or not _run.expects_weapon_lesson())
 	shown[PlayReminders.WEATHER] = not _aside and _shown(chip)
 	# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
 	shown[PlayReminders.VIEW] = not PhoneInput.enabled and rig != null and rig.corridor_chase != null \

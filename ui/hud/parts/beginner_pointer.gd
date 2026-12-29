@@ -207,6 +207,8 @@ func _hand_to_shader(lit: Array[Dictionary]) -> void:
 	_shader.set_shader_parameter(&"shapes", shapes)
 	_shader.set_shader_parameter(&"size", size)
 	_shader.set_shader_parameter(&"strength", _strength)
+	# A lesson that runs on into a wave leaves the fight as bright as ever.
+	_shader.set_shader_parameter(&"highlight_only", _run.teaches_weapon_in_fight())
 
 
 ## The light comes in turns: on for frame_time, away for frame_pause.
@@ -217,7 +219,7 @@ func _is_frame_due() -> bool:
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.FIRST_ATTACK]:
+			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.WHEEL_SWAP]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + frame_pause) < frame_time

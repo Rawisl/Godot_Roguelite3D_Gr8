@@ -70,6 +70,11 @@ func press() -> void:
 	_pressed_at = TimeManager.pausable_real_time
 
 
+## The key is down right now.
+func is_down() -> bool:
+	return _down
+
+
 func release() -> void:
 	_set_down(false)
 	if not _held:

@@ -65,6 +65,7 @@ first_pick_time = 6.0
 first_pick_slow = 0.5
 weapon_durability = 20
 swap_back_time = 5.0
+weapon_hint = 5.0
 wave1_glide = 4.0
 wave2_glide = 2.0
 siege_glide = 0.9

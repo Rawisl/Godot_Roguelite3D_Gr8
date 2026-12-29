@@ -40,7 +40,7 @@ const TRY_COOLDOWN := 2.0
 ## one turn of the light (BeginnerPointer.frame_time), so it never blinks.
 const BUFF_LIT := 2.0
 ## Real seconds the commander keeps the first sword it pulled out before the lesson about changing weapons starts.
-const WEAPON_REST := 4.0
+const WEAPON_REST := 1.5
 ## From this wave on the speed button always works.
 const SPEED_FROM_WAVE := 3
 ## Key of a late lesson among the guide pages the account has seen.
@@ -91,6 +91,8 @@ var _weapon: StringName = &""
 ## When the first sword of the account came, and whether the player has changed weapons since without being told how.
 var _weapon_at := INF
 var _changed_alone := false
+## The wave that left the account its first sword in the ground, 0 for none yet.
+var _sword_wave := 0
 var _striker: Enemy
 ## The units of wave 1 from its second group on: the dash is handed over as they come near.
 var _later_groups: Array[Node] = []
@@ -221,6 +223,8 @@ func _ready() -> void:
 	if run_state.is_beginner:
 		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.weapon_gained.connect(_on_weapon_gained)
+	EventBus.sword_drawn.connect(_on_sword_drawn)
+	EventBus.sword_dropped.connect(func(_id: StringName) -> void: _sword_wave = wave_manager.current_wave)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.potion_used.connect(_on_potion_used)
@@ -395,6 +399,9 @@ func allows(action: StringName) -> bool:
 	if practice.is_empty() and action == &"dodge" and step != BeginnerSteps.OFF and BeginnerSteps.is_before(step, BeginnerSteps.DASH) \
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
+	if practice.is_empty() and step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_DONE]:
+		# It may run into a wave.
+		return true
 	if _quiet:
 		return action != &"battle_cry" or _handed.has(BeginnerSteps.GIFT_BATTLE_CRY)
 	if step in BeginnerSteps.HAND_STEPS:
@@ -969,6 +976,13 @@ func _process(_delta: float) -> void:
 	if step == BeginnerSteps.SMITHY:
 		# Mithril also pays the Fortress repair, so it may be spent before the weapon is mended.
 		stage.ensure_mithril(run_state.repair_full_cost(_weapon))
+	if practice.is_empty() and step == BeginnerSteps.WHEEL_SWAP:
+		if _is_boss_about():
+			_put_off_weapon_lesson()
+		elif TimeManager.pausable_real_time >= _prompt_at + data.weapon_hint and not stage.is_swap_key_down():
+			# Left alone, it does not come again: not in this run, nor in a later one.
+			mark_learned(BeginnerSteps.LESSON_WEAPON)
+			_put_off_weapon_lesson()
 	_look_for_lesson()
 	_look_for_trigger()
 	while step != BeginnerSteps.OFF and _is_done():
@@ -1006,7 +1020,7 @@ func _can_teach() -> bool:
 func _look_for_lesson() -> void:
 	if practice != &"" or not _can_teach():
 		return
-	if step == BeginnerSteps.OFF and _weapon != &"" and wave_manager.wave_state == Enums.WaveState.PREP \
+	if step == BeginnerSteps.OFF and _weapon != &"" and not _is_boss_about() \
 			and TimeManager.pausable_real_time - _weapon_at >= WEAPON_REST and not is_learned(BeginnerSteps.LESSON_WEAPON):
 		if _changed_alone:
 			# The player already changed weapons alone: the sword is not taken back to be lit again.
@@ -1014,6 +1028,33 @@ func _look_for_lesson() -> void:
 			_go(BeginnerSteps.CALL_WAVE)
 			return
 		_go(BeginnerSteps.WHEEL_SWAP)
+
+
+func _is_boss_about() -> bool:
+	return wave_manager.wave_state in [Enums.WaveState.BOSS_INTRO, Enums.WaveState.BOSS_COMBAT]
+
+
+## The lesson about changing weapons makes room for a boss, or a fall of the commander: the sword it took out of the
+## hand goes back there, and the lesson starts again later.
+func _put_off_weapon_lesson() -> void:
+	run_state.give_weapon_back(_weapon)
+	_weapon_at = TimeManager.pausable_real_time
+	_go(BeginnerSteps.OFF)
+
+
+## The first sword of the account stands in the ground since the wave that just ended, or is in hand with its lesson
+## still to come: the next wave is not to be called over it.
+func expects_weapon_lesson() -> bool:
+	if practice != &"" or step != BeginnerSteps.OFF or not _is_over:
+		return false
+	if _weapon == &"" and (_sword_wave == 0 or _sword_wave != wave_manager.current_wave):
+		return false
+	return not is_learned(BeginnerSteps.LESSON_WEAPON)
+
+
+## The lesson about changing weapons runs over a fight: nothing dims and every key works.
+func teaches_weapon_in_fight() -> bool:
+	return practice.is_empty() and step == BeginnerSteps.WHEEL_SWAP and wave_manager.wave_state != Enums.WaveState.PREP
 
 
 ## The speed buttons work once the guided waves are behind, and while the player is on their own. In
@@ -2025,7 +2066,14 @@ func _on_weapon_gained(id: StringName) -> void:
 	if _is_gone or not _is_over or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
 		return
 	_weapon = id
-	_weapon_at = TimeManager.pausable_real_time
+	var drops := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
+	# Out of the ground, the lesson waits for the end of the scene (_on_sword_drawn).
+	_weapon_at = INF if drops != null and drops.is_drawing() else TimeManager.pausable_real_time
+
+
+func _on_sword_drawn(id: StringName) -> void:
+	if id == _weapon and _weapon_at == INF:
+		_weapon_at = TimeManager.pausable_real_time
 
 
 ## The sword is taken in hand in the frame it is gained; any change after that is the player's own.
@@ -2044,6 +2092,8 @@ func _on_commander_died() -> void:
 	# A lesson in the fight ends with the one it is for, cut short.
 	if _is_aside(step):
 		_end_aside(false)
+	elif practice.is_empty() and step == BeginnerSteps.WHEEL_SWAP:
+		_put_off_weapon_lesson()
 	if _is_gone or practice != &"" or is_learned(BeginnerSteps.LESSON_FALL) or _fell_once:
 		return
 	_fell_once = true

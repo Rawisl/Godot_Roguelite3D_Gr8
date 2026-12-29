@@ -412,6 +412,12 @@ func reset_weapon_change() -> void:
 		_set_equipped(BASE_WEAPON)
 
 
+## Puts the weapon reset_weapon_change took away back in hand, whatever the wave is at.
+func give_weapon_back(id: StringName) -> void:
+	if equipped_weapon == BASE_WEAPON and owned_weapons.has(id) and not is_weapon_broken(id):
+		_set_equipped(id)
+
+
 ## The next weapon after the equipped one, in the order they were gained, broken ones skipped.
 ## &"" when no other weapon can be used.
 func next_usable_weapon() -> StringName:

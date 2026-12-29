@@ -120,6 +120,8 @@ extends Resource
 ## Seconds the new weapon stays in hand after each lesson about changing it, before the base sword
 ## comes back.
 @export var swap_back_time: float
+## Real seconds the lesson about changing weapons stays, in a real run. Unused by then, it is over for good.
+@export var weapon_hint: float
 
 @export_group("Camera")
 ## Seconds the view takes to come back to the commander from the spawn point and from the siege, and
