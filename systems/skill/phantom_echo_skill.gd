@@ -57,6 +57,11 @@ func _exit_tree() -> void:
 	_give_speed_back()
 
 
+## The faster swings belong to the new echo; this one only plays out its time.
+func _on_cast_again() -> void:
+	_stats = null
+
+
 func _give_speed_back() -> void:
 	if _stats != null:
 		_stats.clear_source(SPEED_SOURCE)
