@@ -1477,3 +1477,21 @@ Sát thương mỗi vụ nổ (90%) không đổi. Với một mục tiêu, ba h
 - Danh vọng thắng map 2 (4 boss) lên khoảng 251; `tests/cheat_profile.gd` cập nhật theo.
 - Chưa chơi thử.
 
+## 2026-12-29: màn 1 nhẹ đòn hơn
+
+### Lý do
+- Màn đầu của campaign còn nặng tay với người mới: quân và boss đánh đau, boss Cuồng nộ sớm.
+
+### Thay đổi
+Tất cả nằm trong `data/config/game_modes/campaign.tres`, chỉ có tác dụng ở màn 1. Các màn khác, Vô tận và Ác mộng giữ nguyên.
+
+| Tham số | Khóa | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thẻ nguyền rủa (Linh hoạt, Bền bỉ) | `curse_flat_chance` | theo `GameConfig` | 0 (không ra thẻ) |
+| Damage quân thường lên thành | `unit_damage_to_fortress_mult` (mới) | 1 | 0.6 |
+| Damage lên chỉ huy của Assassin, Archer, Sniper, Rider, Knight, Brute, Captain, Undead | `softer_units`, `softer_units_mult` (mới) | 1 | 0.6 |
+| Damage boss lên chỉ huy khi chưa Cuồng nộ, trừ Necromancer | `calm_boss_damage_mult`, `calm_boss_exempt` (mới) | 1 | 0.7 |
+| Thời gian tới lúc boss Cuồng nộ | `enrage_time` (mới) | 30 giây | 45 giây |
+
+- Damage lên trụ, damage boss lên thành và đòn của boss sau Cuồng nộ giữ nguyên.
+- Chưa chơi thử.

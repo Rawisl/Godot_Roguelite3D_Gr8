@@ -30,6 +30,8 @@ var damage_type := Enums.DamageType.PHYSICAL
 var source: Node
 ## Loosed by a unit that fights for the commander: it hurts the wild units.
 var for_ally := false
+## Id of the unit behind it, which may be gone by the time it hits.
+var unit_id: StringName = &""
 
 var _time := 0.0
 var _ticks_done := 0
@@ -45,6 +47,7 @@ var _heard := -1
 func _ready() -> void:
 	add_to_group(&"enemy_skill_object")
 	for_ally = BattleSide.is_ally(source)
+	unit_id = DamageInfo.enemy_id_of(source)
 	_build_zone()
 	_build_arrows()
 	_show()
@@ -72,7 +75,7 @@ func _strike() -> void:
 		var away := foe.global_position - global_position
 		away.y = 0.0
 		if away.length() <= radius:
-			SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away)
+			SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away, false, false, unit_id)
 
 
 func _build_zone() -> void:

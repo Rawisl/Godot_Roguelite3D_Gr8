@@ -51,6 +51,8 @@ var sword_knockback: float = 0.0
 ## Name the run statistics file this hit under when source cannot tell: the skill or passive card that dealt
 ## it, or the unit behind an area hit. Never read by combat.
 var cause: StringName = &""
+## Id of the enemy behind the hit, kept by what outlives it (an arrow, a bomb, a fire pool); empty when source tells.
+var unit_id: StringName = &""
 ## Written by the commander's take_damage: a passive card parried it, so nothing else it brings (a slow, a stun, a pull) may follow.
 var parried: bool = false
 ## Written by DamageCalc.resolve.
@@ -134,6 +136,12 @@ static func attack_of(p_caster: Node) -> float:
 func caused_by(id: StringName) -> DamageInfo:
 	cause = id
 	return self
+
+
+## Id of the enemy a node is, empty for anything else.
+static func enemy_id_of(node: Variant) -> StringName:
+	var unit := node as Enemy if is_instance_valid(node) else null
+	return unit.data.id if unit != null and unit.data != null else &""
 
 
 func is_from_commander() -> bool:

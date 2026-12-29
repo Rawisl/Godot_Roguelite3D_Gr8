@@ -99,7 +99,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if not info.is_true and _commander_away():
 		info.amount = maxi(1, roundi(float(info.amount) * GameConfig.fortress_unmanned_damage_taken))
 
-	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).damage_to_fortress_mult)
+	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).fortress_hit_mult(info))
 	var final_amount := compute_damage(amount, info.is_true, stats.armor_pct)
 	if final_amount <= 0:
 		return

@@ -40,6 +40,8 @@ var hit_budget: Dictionary = {}
 
 ## Thrown by a unit that fights for the commander: it hurts the wild units.
 var for_ally := false
+## Id of the unit behind it, which may be gone by the time it hits.
+var unit_id: StringName = &""
 
 var _source: Node = null
 var _from := Vector3.ZERO
@@ -56,6 +58,7 @@ var _tail: CPUParticles3D
 func setup(source: Node, from: Vector3, to: Vector3, flight: float, p_radius: float, p_damage: int) -> void:
 	_source = source
 	for_ally = BattleSide.is_ally(source)
+	unit_id = DamageInfo.enemy_id_of(source)
 	_from = from
 	_to = to
 	_flight = maxf(flight, 0.01)
@@ -158,6 +161,7 @@ func _land() -> void:
 		var pool := FirePool.new()
 		pool.setup(_source if is_instance_valid(_source) else null, radius, fire_seconds, fire_tick, fire_damage)
 		pool.for_ally = for_ally
+		pool.unit_id = unit_id
 		get_parent().add_child(pool)
 		pool.global_position = _to
 	_scatter()
@@ -173,7 +177,7 @@ func _blast() -> void:
 		var id := foe.get_instance_id()
 		if away.length() > radius or (not hit_budget.is_empty() and int(hit_budget.get(id, 0)) >= int(hit_budget["max"])):
 			continue
-		if SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away, false, true) and not hit_budget.is_empty():
+		if SkillEnemy.hurt_commander(foe, damage, damage_type, from, 0.0, away, false, true, unit_id) and not hit_budget.is_empty():
 			hit_budget[id] = int(hit_budget.get(id, 0)) + 1
 
 
@@ -189,6 +193,7 @@ func _scatter() -> void:
 				cluster_delay + cluster_ripple * i / cluster_points.size(), cluster_radius,
 				cluster_damage)
 		small.for_ally = for_ally
+		small.unit_id = unit_id
 		small.damage_type = damage_type
 		small.hit_budget = budget
 		small.body_radius = body_radius * 0.6
