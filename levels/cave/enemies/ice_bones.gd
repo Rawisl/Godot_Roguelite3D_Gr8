@@ -1,10 +1,14 @@
 extends "res://levels/cave/enemies/cave_enemy.gd"
 ## Ice bones. Each blow that lands on the commander chills it: slower with every stack, and the
 ## third freezes it where it stands for a moment. The stacks are shared by the whole pack.
+## An elite killed the first time falls into a pile of bones and stands up again, unless the sword scatters the pile.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 
+const BonePile := preload("res://levels/cave/enemies/bone_pile.gd")
 const CHILL := &"cave_chill"
+
+var _pile: Node3D
 
 
 static var _bones_data_defaults: IceBonesData
@@ -17,6 +21,65 @@ func _bones_data() -> IceBonesData:
 	if _bones_data_defaults == null:
 		_bones_data_defaults = IceBonesData.new()
 	return _bones_data_defaults
+
+
+func _rises_again() -> bool:
+	return not cleansed and not is_ally and revives_used < 1 and has_elite_skill()
+
+
+func _will_revive() -> bool:
+	return _rises_again() or super()
+
+
+func has_death_trick() -> bool:
+	return _rises_again() or super()
+
+
+func _start_revive() -> void:
+	super()
+	_revive_timer = _bones_data().rise_seconds
+	(get_node(^"Model") as Node3D).visible = false
+	Fx.shards(get_parent(), global_position + Vector3.UP, 14, 1.8, 0.3, 0.5)
+	Fx.cloud(get_parent(), global_position + Vector3.UP * 0.5, 0.8, 12, 0.8, Fx.PALE)
+	_pile = BonePile.new()
+	_pile.setup(_bones_data().rise_seconds, _bones_data().pile_cuts, is_ally)
+	get_parent().add_child(_pile)
+	_pile.global_position = global_position
+	_pile.scattered.connect(_on_pile_scattered)
+
+
+func _tick_revive(delta: float) -> void:
+	super(delta)
+	if is_reviving:
+		return
+	health.hp = maxi(1, roundi(health.max_hp * _bones_data().rise_hp))
+	health.hp_changed.emit(health.hp, health.max_hp)
+	_clear_pile()
+	Fx.spikes(get_parent(), global_position, 0.9, 8, 1.2)
+	Fx.ring(get_parent(), global_position, 2.0, Fx.FROST, 0.35)
+
+
+## The sword scattered the bones: a kill of the commander's like any other.
+func _on_pile_scattered() -> void:
+	if is_dead or not is_reviving:
+		return
+	is_reviving = false
+	health.hp = 1
+	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+	take_damage(DamageInfo.new(health.max_hp, Enums.DamageType.PHYSICAL, hero))
+
+
+func _clear_pile() -> void:
+	(get_node(^"Model") as Node3D).visible = true
+	if is_instance_valid(_pile):
+		_pile.queue_free()
+	_pile = null
+
+
+func _exit_tree() -> void:
+	super()
+	if is_instance_valid(_pile):
+		_pile.queue_free()
 
 
 func _execute_melee_strike() -> void:

@@ -103,12 +103,14 @@ const FALLBACK_ENEMY_ID := &"grunt"
 const GUIDED_BOSS := &"gatebreaker"
 ## Metres round a portal its units appear in.
 const PORTAL_SPREAD := 1.4
+## Real seconds the last boss is seen to fall where no film follows it.
+const LAST_FALL_SECONDS := 2.8
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
 @export var enable_victory_screen: bool = true
 ## The film of the win before its panel (WinningOutro). The game scene turns it on; it shows only with
-## the victory screen.
+## the victory screen, and in the modes that have one (GameModeData.has_win_film).
 @export var enable_winning_outro: bool = false
 ## Off: no wave starts on a timer and the next wave button only shows in PREP.
 @export var wave_clock_enabled: bool = true
@@ -785,6 +787,8 @@ func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, da
 	var mults := get_wave_mults(wave_num)
 	var mode := _mode()
 	mults.x *= hp_factor * mode.enemy_hp_mult
+	if not enemy.data is BossData and wave_num >= 1 and wave_num <= mode.unit_hp_by_wave.size():
+		mults.x *= mode.unit_hp_by_wave[wave_num - 1]
 	mults.y *= damage_factor
 	if enemy.data != null and mode.limits_speed():
 		enemy.mode_speed_limit = mode.speed_limit(enemy.data.id, get_enemy_data(FALLBACK_ENEMY_ID).move_speed)
@@ -2229,6 +2233,24 @@ func spawn_wave_unit(scene: PackedScene, wave_num: int, spawn_pos: Vector3, extr
 	return enemy
 
 
+## Puts one of the wave's own units, taken off the spawn queue before, on the field as the spawner would: the
+## Inferno's wagons let their riders out this way.
+func spawn_held_unit(scene: PackedScene, at: Vector3, wave_num: int) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	_flag_spawned[wave_num] = _flag_spawned.get(wave_num, 0) + 1
+	enemy.reward_scale = get_reward_scale(wave_num)
+	total_wave_enemies += 1
+	_place_spawned_unit(enemy, at, wave_num, _elite_slots.get(wave_num, []).has(_flag_spawned[wave_num]))
+	return enemy
+
+
+## Picks the wave's elites again among the units still in its queue, for a mode that has taken some of them off it.
+func repick_elite_slots(wave_num: int) -> void:
+	var out: int = _flag_spawned.get(wave_num, 0)
+	_elite_slots[wave_num] = get_elite_slots(wave_num, queued_units(wave_num).size()).map(
+			func(slot: int) -> int: return slot + out)
+
+
 ## The scenes of wave_num still in the queue, front first.
 func queued_units(wave_num: int) -> Array[PackedScene]:
 	_sync_spawn_waves(wave_num)
@@ -2634,20 +2656,22 @@ func _announce_victory() -> void:
 		return
 	# Taken now, so the seconds before the film do not count into the time of the win.
 	var snapshot := GameState.run_snapshot()
-	if enable_victory_screen:
+	# The panel was up before the hidden boss already (VictoryScreen shows it once): the run goes straight on.
+	var goes_on := hidden_wave == HiddenWave.DONE and not _mode().has_win_film
+	if enable_victory_screen and not goes_on:
 		_waiting_victory_continue = true
 		_refresh_next_wave_available()
 		if enable_winning_outro:
-			await _play_winning_outro()
+			await _see_the_win()
 	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
 
 
-## A mode without endless waves: the film, then the run is over and RunEnd shows the win.
+## A mode without endless waves: its last boss falls, then the run is over and RunEnd shows the win.
 func _end_won_run() -> void:
 	_waiting_victory_continue = true
 	_refresh_next_wave_available()
 	if enable_winning_outro:
-		await _play_winning_outro()
+		await _see_the_win()
 	var rs := _get_run_state()
 	if rs != null:
 		rs.end_run(GameState.VICTORY)
@@ -2678,11 +2702,26 @@ func debug_win_run() -> void:
 func _play_winning_outro() -> void:
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	# A map without a gate brings a film of its own, about what the group fortress holds there.
+	var film: PackedScene = null
+	if battlefield != null and battlefield.has_meta(GameState.WIN_FILM):
+		film = battlefield.get_meta(GameState.WIN_FILM)
+		fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if fortress == null:
 		return
-	var outro := (load("res://ui/screens/winning_outro.tscn") as PackedScene).instantiate() as WinningOutro
+	if film == null:
+		film = load("res://ui/screens/winning_outro.tscn")
+	var outro := film.instantiate() as WinningOutro
 	battlefield.add_child(outro)
 	await outro.play(fortress)
+
+
+## The film of the mode; without one the last boss is only seen to fall.
+func _see_the_win() -> void:
+	if _mode().has_win_film:
+		await _play_winning_outro()
+	else:
+		await TimeManager.wait_pausable_real(LAST_FALL_SECONDS)
 
 
 func _on_victory_continue_requested() -> void:

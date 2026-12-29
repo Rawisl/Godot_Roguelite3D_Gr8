@@ -96,6 +96,9 @@ func test_setup(fx: FortressDamageFx, model: Node3D, quarter: Node3D) -> void:
 	var shared := load("res://contents/assets/fortress/texture/fortress_material.tres") as ShaderMaterial
 	assert_true(shared.get_shader_parameter(&"shows_wear") != true, "The material resource towers may share stays clean")
 	assert_true(_burning(fx) == 0 and _blocks_shown(fx) == 0, "Nothing shows on a whole fortress")
+	var crackle := fx.find_children("*", "AudioStreamPlayer", true, false)[0] as AudioStreamPlayer
+	assert_true((crackle.stream as AudioStreamOggVorbis).loop and crackle.stream == WebAudio.looped(FortressDamageFx.CRACKLE),
+			"The fire crackles without end, from the copy every run shares")
 
 
 func test_follows_the_hp(fx: FortressDamageFx) -> void:

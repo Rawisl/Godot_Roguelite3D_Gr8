@@ -1,6 +1,6 @@
 extends Node
 ## Shows BossEntrance over a real fight: open boss_entrance_test.tscn and press F6. Nothing is saved.
-##   F1 Pha Thanh, F2 Bach Cot, F3 Thiet Bich, F4 Doc Vi, F5 Do Te, F6 Da Dao, F7 Necromancer
+##   F1 or 1 Pha Thanh, 2 Bach Cot, 3 Thiet Bich, 4 Doc Vi, 5 Do Te, 6 Da Dao, 7 Necromancer
 ##   On the dark point 1 to 4 pick the lane it comes by, 5 puts it half way in, 6 back at the mouth.
 ##   Enter plays the last one again, F8 quarter speed, K breaks its armour, PageUp the cheat panel.
 ## The wave opened at the start brings its real boss.
@@ -13,7 +13,11 @@ extends Node
 
 const Entrance := preload("res://entities/enemy/cutscene/boss_entrance.gd")
 const DarkPointGame := preload("res://levels/dark_point/dark_point_game.gd")
-const WAVES: Array[int] = [5, 10, 15, 20, 25, 30, 31]
+const CAVE_WAVES: Array[int] = [5, 10, 15, 20, 25, 30, 31]
+## A run draws its bosses; here each has a wave of its own.
+const CAMPAIGN: Dictionary[int, StringName] = {3: &"gatebreaker", 6: &"white_bone", 9: &"iron_wall", 12: &"stinger",
+		15: &"butcher", 18: &"night_blade"}
+const KEYS_HINT := "1 Phá Thành   2 Bạch Cốt   3 Thiết Bích   4 Độc Vĩ   5 Đồ Tể   6 Dạ Đao   7 Necromancer\nK: vỡ giáp   Enter: xem lại   F8: chậm 1/4"
 ## Not a wave of his own: the hidden boss after the last one.
 const NECROMANCER := 31
 ## In cave_entrance_test.tscn: the cave's waves and bosses.
@@ -41,6 +45,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	stage = get_tree().get_first_node_in_group(&"boss_entrance_stage") as Entrance
+	if not dark and not cave:
+		_waves.fixed_bosses.assign(CAMPAIGN)
+		wave = CAMPAIGN.keys()[0]
+		_last = wave
+		if not "--shots" in OS.get_cmdline_user_args():
+			_show_keys()
 	if "--phone" in OS.get_cmdline_user_args():
 		PhoneInput.enabled = true
 	if "--old" in OS.get_cmdline_user_args():
@@ -76,6 +86,31 @@ func _ready() -> void:
 				if "--break" in args:
 					await _break_shots(args[1], int(text))
 		get_tree().quit()
+
+
+func _show_keys() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	var label := Label.new()
+	label.text = KEYS_HINT
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override(&"font_size", 22)
+	label.add_theme_constant_override(&"outline_size", 8)
+	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	layer.add_child(label)
+	add_child(layer)
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	label.offset_top = 150.0
+
+
+## The wave whose boss a key brings, by its place in the list.
+func _wave_of(place: int) -> int:
+	if dark:
+		return place + 1
+	if cave:
+		return CAVE_WAVES[place]
+	return CAMPAIGN.keys()[place] if place < CAMPAIGN.size() else NECROMANCER
 
 
 ## Pictures are taken with nobody at the window: the pause menu it opens then is shut again.
@@ -123,7 +158,9 @@ func _input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo or _waves == null:
 		return
 	if key.keycode >= KEY_F1 and key.keycode <= KEY_F7:
-		bring(key.keycode - KEY_F1 + 1 if dark else WAVES[key.keycode - KEY_F1])
+		bring(_wave_of(key.keycode - KEY_F1))
+	elif not dark and key.keycode >= KEY_1 and key.keycode <= KEY_7:
+		bring(_wave_of(key.keycode - KEY_1))
 	elif dark and key.keycode >= KEY_1 and key.keycode <= KEY_6:
 		if key.keycode <= KEY_4:
 			_lane = key.keycode - KEY_1 + 1

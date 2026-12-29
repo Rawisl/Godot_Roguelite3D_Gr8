@@ -35,6 +35,7 @@ class Hero extends Node3D:
 func _ready() -> void:
 	# The chance of using a skill has cases of its own in test_enemy_skill_base_runner.
 	GameConfig.enemy_skill_chance = 1.0
+	GameConfig.enemy_skill_hesitation = Vector2.ZERO
 	EventBus.telegraph_started.connect(func(kind: StringName, _p: Vector3, _r: float, _d: float) -> void:
 		_warned.append(kind))
 	EventBus.melee_telegraph_started.connect(
@@ -129,7 +130,9 @@ func test_who_has_a_skill() -> void:
 		var unit := _unit(scene, true, hero)
 		for i in 5:
 			unit._update_state(STEP)
-		assert_true(unit.skill == &"" and _warned.is_empty(), "An elite %s has no skill" % unit.data.id)
+		# What they can do of their own is in test_cave_elite_skills_runner.
+		assert_true(not unit.has_skill() and not unit.skill in [&"blade_combo", &"arrow_rain"],
+				"An elite %s has none of the arena's skills" % unit.data.id)
 		unit.free()
 	_clear([hero])
 

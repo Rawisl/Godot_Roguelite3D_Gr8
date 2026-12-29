@@ -22,6 +22,7 @@
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
+[ext_resource type="Resource" path="res://data/config/hazard_theme_campaign.tres" id="22_hazardtheme"]
 [ext_resource type="Script" uid="uid://orfh3cxbo0go" path="res://levels/arena/town_area.gd" id="23_townarea"]
 [ext_resource type="Script" path="res://levels/arena/town_gate.gd" id="24_towngate"]
 [ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
@@ -292,6 +293,7 @@ shape = SubResource("Box_townBrazierSouth")
 [node name="HazardRoom" parent="." unique_id=2013969149 node_paths=PackedStringArray("sun") instance=ExtResource("22_hazardroom")]
 transform = Transform3D(0.8290376, 0, -0.5591929, 0, 1, 0, 0.5591929, 0, 0.8290376, 0, 0, 100)
 sun = NodePath("../DirectionalLight3D")
+theme = ExtResource("22_hazardtheme")
 
 [node name="SpawnMain" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone", "spawn_zone_main"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 2, -0.75)

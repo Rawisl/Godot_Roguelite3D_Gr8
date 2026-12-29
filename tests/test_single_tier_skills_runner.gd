@@ -871,8 +871,8 @@ func _tick_steps(effect: TimedSkill, seconds: float, step := 0.02) -> void:
 func test_nine_tails() -> void:
 	print("\n[GROUP 11c] Nine Tails")
 	var data := _skill("nine_tails")
-	assert_true(data.get_value(&"damage", 1) == 52.0
-			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "52 percent a fireball, 6 s, fireballs look 12 m round them")
+	assert_true(data.get_value(&"damage", 1) == 34.0
+			and data.get_value(&"duration", 1) == 6.0 and data.get_value(&"range", 1) == 12.0, "34 percent a fireball, 6 s, fireballs look 12 m round them")
 	var commander := _new_commander()
 	commander.face_toward(Vector3.FORWARD)
 	commander.aim_dir = Vector3.FORWARD

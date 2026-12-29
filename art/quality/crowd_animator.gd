@@ -64,8 +64,11 @@ class Clip extends RefCounted:
 		left_at = player.current_animation_position
 		is_fresh = true
 
+	## owed is below 0 for a clip played backwards, which ends at its start.
 	func has_ended() -> bool:
-		return not loops and owed >= length - left_at
+		if loops:
+			return false
+		return -owed >= left_at if owed < 0.0 else owed >= length - left_at
 
 	func pose() -> void:
 		player.advance(owed / player.speed_scale)
@@ -144,7 +147,7 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(clip.player) or not clip.player.can_process() or not clip.player.is_playing():
 			continue
 		clip.tick(delta)
-		if clip.player.speed_scale <= 0.0:
+		if clip.player.speed_scale == 0.0:
 			continue
 		var wait := _wait_of(clip, view, hero)
 		if wait == 0:

@@ -3,11 +3,14 @@ extends Node
 ##   godot --headless --path . res://levels/cave/bake_cave_nav.tscn
 ## Run it again after changing the rock's outline or the Fortress.
 
+## The level to bake; another level on the same layout sets its own.
+@export_file("*.tscn") var level_path := "res://levels/cave/cave_level.tscn"
+
 const REGIONS: Array[NodePath] = [^"NavigationRegion3D", ^"NavigationRegionLarge"]
 
 
 func _ready() -> void:
-	var level := (load("res://levels/cave/cave_level.tscn") as PackedScene).instantiate()
+	var level := (load(level_path) as PackedScene).instantiate()
 	add_child(level)
 	for i in 3:
 		await get_tree().physics_frame

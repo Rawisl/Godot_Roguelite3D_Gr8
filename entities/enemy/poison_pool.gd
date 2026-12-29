@@ -62,10 +62,7 @@ func _ready() -> void:
 	if trail:
 		_update_look()
 		return
-	var sizzle := SIZZLE.duplicate() as AudioStreamWAV
-	sizzle.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	sizzle.loop_end = int(sizzle.get_length() * sizzle.mix_rate)
-	_sizzle.stream = sizzle
+	_sizzle.stream = WebAudio.looped(SIZZLE)
 	_sizzle.bus = &"SFX"
 	add_child(_sizzle)
 	_update_look()

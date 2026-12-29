@@ -2,7 +2,7 @@ extends Node3D
 ## What every staged armour break shares: it follows the boss's break clip while the boss
 ## gathers itself, so it keeps step when that is slowed, lights it, throws what flies at the burst and
 ## frees itself. How it looks is each boss's own, in breaks/ (the campaign's in
-## entities/enemy/cutscene/). Add it under the boss's holder after setup.
+## entities/enemy/cutscene/, the Inferno's in levels/inferno/bosses/breaks/). Add it under the boss's holder after setup.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 const Pieces := preload("res://levels/cave/enemies/break_pieces.gd")
@@ -24,6 +24,13 @@ const STYLES := {
 	&"stinger": {"color": Color("8fe05a")},
 	&"butcher": {"color": Color("ffb03a")},
 	&"night_blade": {"color": Color("c98bff")},
+	&"vac_lua": {"color": Color("ff7a1e")},
+	&"hoa_son": {"color": Color("ff5a14")},
+	&"thiet_quyen": {"color": Color("ffb04a")},
+	&"xich_kiem": {"color": Color("ff4a1e")},
+	&"tan_ky": {"color": Color("ffc14d")},
+	&"viem_long_rise": {"color": Color("ff7a1e")},
+	&"viem_long_fall": {"color": Color("ff5a14")},
 }
 ## Seconds the burst lasts before the node goes.
 const AFTER := 2.6

@@ -108,8 +108,8 @@ func _apply_start_level() -> void:
 	_announce_start_level.call_deferred()
 
 
-## level_up goes out once so the commander takes its stats. A level up only raises the max HP, and
-## the run filled the commander at level 0, so the gained HP is filled here.
+## level_up goes out once so the commander takes its stats. The run starts with a full commander,
+## also after a restart that left it hurt, so it is filled here.
 func _announce_start_level() -> void:
 	EventBus.level_up.emit(commander_level, pending_picks)
 	var commander := get_tree().get_first_node_in_group(&"commander")

@@ -1004,6 +1004,14 @@ func flat_hit_reach() -> float:
 	return reach
 
 
+## True for an elite outside the tutorial: it has the elite part of its skill.
+func has_elite_skill() -> bool:
+	if not is_elite:
+		return false
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	return run_state == null or not run_state.is_tutorial
+
+
 ## Factor on the size of this unit's skills (SkillEnemy makes an elite's bigger).
 func skill_size_mult() -> float:
 	return 1.0
@@ -2914,6 +2922,13 @@ func _get_valid_hero() -> Node3D:
 	if cmd != null and _is_target_valid(cmd):
 		return cmd
 	return null
+
+
+## Lets go of a unit a mode made work at a spot (the Inferno's sappers): the hold ends and it picks a target again.
+func release_hold() -> void:
+	_clear_taunt_flags()
+	taunt_timer = 0.0
+	_find_best_target()
 
 
 ## The nearest one of the other side. The one it already goes for counts as FOE_KEEP_MARGIN nearer, so a unit

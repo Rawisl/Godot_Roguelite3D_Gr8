@@ -3,7 +3,7 @@ extends Node
 ## every mode over many seeds.
 
 const SEEDS := 1500
-const MODES: Array[StringName] = [&"campaign", &"endless", &"nightmare", &"cave", &"dark_point"]
+const MODES: Array[StringName] = [&"campaign", &"endless", &"nightmare", &"cave", &"inferno", &"dark_point"]
 
 
 class QuietRunState:
@@ -23,6 +23,7 @@ func _ready() -> void:
 	for id in MODES:
 		test_bosses_of_a_run(id)
 	test_bosses_come_anywhere()
+	test_pools_by_stretch()
 	test_same_seed_same_bosses()
 	test_sure_boss_waves()
 	test_guided_run_starts_with_its_boss()
@@ -60,6 +61,8 @@ func _setup(id: StringName, run_seed: int) -> void:
 	match id:
 		&"cave":
 			preload("res://levels/cave/cave_game.gd").dress_waves(_wm)
+		&"inferno":
+			preload("res://levels/inferno/inferno_game.gd").dress_waves(_wm)
 		&"dark_point":
 			preload("res://levels/dark_point/dark_point_game.gd").dress_waves(_wm)
 		_:
@@ -115,6 +118,38 @@ func test_bosses_come_anywhere() -> void:
 				who[schedule[wave]] = int(who.get(schedule[wave], 0)) + 1
 	assert_true(on.size() == GameConfig.mid_boss_last_wave - GameConfig.mid_boss_first_wave + 1, "Every wave between can have a boss (%s)" % on)
 	assert_true(who.size() == mode.boss_pool.size() and who.values().min() * 1.3 > who.values().max(), "Every boss is about as likely (%s)" % who)
+
+
+## The inferno's bosses come on their own stretch of the map only, each of a stretch about as often, the dragon last.
+func test_pools_by_stretch() -> void:
+	var mode := GameModeData.load_mode(&"inferno")
+	var spans := {&"vac_lua": [3, 7], &"hoa_son": [3, 7], &"thiet_quyen": [8, 13], &"xich_kiem": [8, 13], &"tan_ky": [14, 15],
+			&"viem_long": [18, 18]}
+	var who := {}
+	var strays := 0
+	for run_seed in range(1, SEEDS + 1):
+		var schedule := BossSchedule.build(run_seed, mode)
+		for wave in schedule:
+			var id := schedule[wave]
+			who[id] = int(who.get(id, 0)) + 1
+			strays += 0 if wave >= spans[id][0] and wave <= spans[id][1] else 1
+	assert_true(strays == 0 and who.size() == spans.size(), "The inferno's six each keep to their stretch (%s)" % who)
+	for pair: Array in [[&"vac_lua", &"hoa_son"], [&"thiet_quyen", &"xich_kiem"]]:
+		assert_true(absf(float(who[pair[0]]) / who[pair[1]] - 1.0) < 0.15, "%s and %s are about as likely" % pair)
+	# Two of a stretch that has one: the second comes from what is left.
+	var short := mode.duplicate() as GameModeData
+	short.boss_pool_from = [3, 8, 8, 8, 8]
+	var full := true
+	for run_seed in range(1, 201):
+		var schedule := BossSchedule.build(run_seed, short)
+		full = full and not schedule.values().has(&"") and schedule.values().all(func(id: StringName) -> bool: return schedule.values().count(id) == 1)
+	assert_true(full, "A stretch with nobody left takes one of the others")
+	var game := preload("res://levels/inferno/inferno_game.gd")
+	for id: StringName in spans:
+		var boss := game.BOSSES[id].instantiate() as BossEnemy if game.BOSSES.has(id) else null
+		assert_true(boss != null and boss.data.id == id, "%s has a scene of its own" % id)
+		if boss != null:
+			boss.free()
 
 
 ## The campaign has a boss on one of its sure waves in every run, the guided one too. The others keep their draw, and

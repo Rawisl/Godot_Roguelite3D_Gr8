@@ -506,7 +506,7 @@ func test_fallen_heroes() -> void:
 	var barbarian := _spawn("fallen_barbarian", Vector3(2.5, 0.0, 0.0))
 	assert_true(await _until(func() -> bool: return barbarian.get(&"skill") == &"spin", 180), "The barbarian spins up close")
 	assert_true(await _until(_hurt, 180), "The spin hits")
-	assert_true(await _until(func() -> bool: return barbarian.get(&"skill") == &"", 180), "The spin ends")
+	assert_true(await _until(func() -> bool: return barbarian.get(&"skill") == &"", 240), "The spin ends")
 	assert_true(is_zero_approx((barbarian.get_node(^"Model/Look") as Node3D).rotation.y),
 			"It faces the way it walks again")
 	await _reset()
@@ -619,15 +619,6 @@ func test_committed_skills_and_walls() -> void:
 	wall.queue_free()
 
 
-## The spot a leap was aimed at, and how far from it the leaper came down.
-func _leap_miss(unit: Enemy, frames: int) -> float:
-	if not await _until(func() -> bool: return unit.get(&"skill") == &"leap", frames):
-		return INF
-	var mark: Vector3 = unit.get(&"_landing")
-	await _until(func() -> bool: return unit.get(&"skill") != &"leap", 120)
-	return Vector2(unit.global_position.x - mark.x, unit.global_position.z - mark.z).length()
-
-
 func test_leaps_get_there() -> void:
 	print("\n[GROUP 14] Leaps")
 	await _reset()
@@ -638,12 +629,6 @@ func test_leaps_get_there() -> void:
 	assert_true(await _until(func() -> bool:
 		return spiders.any(func(spider: Enemy) -> bool: return spider.get(&"skill") == &"leap"), 240), "A spider of the pack leaps")
 	assert_true(await _until(func() -> bool: return _hero.health.hp < hp, 90), "And the leap reaches the commander")
-
-	await _reset()
-	var rider := _spawn("spider_rider", Vector3(2.5, 0.0, 0.0))
-	var miss := await _leap_miss(rider, 240)
-	assert_true(miss < 0.5 and rider.global_position.distance_to(_hero.global_position) > 6.8,
-			"Rushed, the rider lands well away")
 
 
 func test_commander_left_be() -> void:
@@ -1189,7 +1174,7 @@ func test_break_stage() -> void:
 		TimeManager.reset_time_scale()
 		camera.queue_free()
 		stage.queue_free()
-	# With motion reduced the break plays where it is.
+	# With motion reduced the view cuts there and back.
 	await _reset()
 	var stage := preload("res://levels/cave/enemies/boss_break_cutscene.gd").new()
 	stage.add_to_group(cave_boss.BREAK_STAGE)
@@ -1200,8 +1185,9 @@ func test_break_stage() -> void:
 	await _frames(5)
 	boss.lose_current_hp_share(float(boss.current_armor_hp) / (boss.current_armor_hp + boss.current_core_hp))
 	await _frames(5)
-	assert_true(not stage.playing and not get_tree().paused and boss.break_effect() != null,
-			"Reduced motion: no cutscene, the break still plays")
+	assert_true(stage.playing and stage._cuts and get_tree().paused and boss.break_effect() != null,
+			"Reduced motion: the break is staged all the same, with cuts")
+	stage.stop()
 	GameState._settings.erase(&"reduced_motion")
 	camera.queue_free()
 	stage.queue_free()

@@ -98,6 +98,8 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		_count.add_theme_constant_override(&"outline_size", 0)
 	else:
 		_bar.remove_theme_stylebox_override(&"fill")
+		_count.add_theme_color_override(&"font_color", Color.WHITE)
+		_count.add_theme_constant_override(&"outline_size", 4)
 	var frame := StyleBoxFlat.new()
 	frame.bg_color = panel_color if owned else locked_panel_color
 	frame.set_border_width_all(border_width)

@@ -49,6 +49,14 @@ func _ready() -> void:
 	mesh = surface.commit()
 
 
+func paint(theme: HazardTheme) -> void:
+	_mountain_material.set_shader_parameter(&"crevices", theme.mountain_crevices)
+	_mountain_material.set_shader_parameter(&"exposed_faces", theme.mountain_faces)
+	_mountain_material.set_shader_parameter(&"haze", theme.mountain_haze)
+	_mountain_material.set_shader_parameter(&"edge_light", theme.mountain_edge)
+	_mountain_material.set_shader_parameter(&"cloud_sea", theme.mountain_sea)
+
+
 func set_backdrop_sweep(sweep: Vector4, backdrop_fade: float) -> void:
 	_mountain_material.set_shader_parameter(&"light_sweep", sweep)
 	_mountain_material.set_shader_parameter(&"backdrop_fade", backdrop_fade)

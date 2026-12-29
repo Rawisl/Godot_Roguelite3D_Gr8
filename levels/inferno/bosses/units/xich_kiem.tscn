@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/inferno_boss.gd" id="2_script"]
+[ext_resource type="Resource" path="res://data/bosses/xich_kiem_boss.tres" id="3_data"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/boss_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/moves_xich_kiem.gd" id="5_moves"]
+[ext_resource type="Script" path="res://levels/inferno/bosses/breaks/xich_kiem.gd" id="6_break"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 1.05
+height = 3.0
+
+[node name="XichKiem" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+moves_script = ExtResource("5_moves")
+break_script = ExtResource("6_break")
+data = ExtResource("3_data")
+
+[node name="CollisionShape3D" parent="." index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Capsule")
+
+[node name="Look" type="Node3D" parent="Model"]
+script = ExtResource("4_model")
+monster = "xich_kiem"
+
+[node name="CollisionShape3D" parent="HurtBox" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Capsule")

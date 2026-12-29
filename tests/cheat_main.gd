@@ -6,6 +6,7 @@ extends Node
 ## answers offline while the scene is open.
 
 const RUN_STATE_PATH := ^"Gameplay/RunState"
+const CheatProfile := preload("res://tests/cheat_profile.gd")
 
 ## The account API used while this scene is open, so the cheated data in memory never reaches the
 ## cloud: the sync held back during the run would otherwise go out when the run ends.
@@ -33,10 +34,21 @@ func _enter_tree() -> void:
 		SaveManager.set_repository(LocalSaveRepository.new())
 		SaveManager.load_save()
 		SaveManager.can_write = false
+	_use_profile()
 	var run_state := _run_state()
 	if run_state == null:
 		return
 	run_state.init_from_config(_run_config())
+
+
+## Maps the account of this run has won before it (cheat_profile.gd); 0 keeps the account of the save.
+func _maps_won() -> int:
+	return 0
+
+
+func _use_profile() -> void:
+	if _maps_won() > 0:
+		CheatProfile.apply(_maps_won())
 
 
 ## The config of the run this scene starts; a scene for another mode overrides it.
@@ -60,6 +72,10 @@ func _start_run() -> void:
 	# SaveManager._ready (F6) and load_save() both set can_write back to true, so block the
 	# writes again now that every autoload is ready and before start_run() records the run.
 	SaveManager.can_write = false
+	# With F6 SaveManager._ready has read the save again since _enter_tree.
+	_use_profile()
+	if _maps_won() > 0:
+		print("Cheat run: ", CheatProfile.describe())
 	# Swapped here, not in _enter_tree: with F6 the SyncService autoload sets its api in _ready.
 	_real_sync_api = SyncService.api
 	SyncService.api = OfflineApi.new()

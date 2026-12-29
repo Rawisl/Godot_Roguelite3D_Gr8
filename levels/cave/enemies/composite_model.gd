@@ -69,6 +69,20 @@ func shatter_head(side: int) -> Vector3:
 	return at
 
 
+## A copy of one of the giant's heads that hangs in no skeleton, its middle on the origin and as big as it is worn.
+func copy_head(side: int) -> Node3D:
+	var copy := Node3D.new()
+	var middle := head_position(side)
+	for mesh: MeshInstance3D in _heads[side]:
+		var part := MeshInstance3D.new()
+		part.mesh = mesh.mesh
+		part.material_override = mesh.material_override
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.transform = Transform3D(mesh.global_basis, mesh.global_position - middle)
+		copy.add_child(part)
+	return copy
+
+
 ## Middle of one of the giant's heads.
 func head_position(side: int) -> Vector3:
 	var mesh := _heads[side][0] as MeshInstance3D

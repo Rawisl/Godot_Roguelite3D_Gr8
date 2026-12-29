@@ -47,6 +47,8 @@ static var _by_id: Dictionary = {}
 @export_flags_3d_navigation var nav_layers: int = 2
 
 @export_group("Timer & Rewards")
+## Whether the Hazard Trial may come on its wave: not for one that fights over the whole field.
+@export var has_hazard_trial: bool = true
 @export var boss_timer: float = 90.0
 @export var boss_gold: int = 100
 @export var boss_prestige: int = 15

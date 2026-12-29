@@ -1,6 +1,7 @@
 extends Node
 ## A boss's entrance in a run: it is staged and gives everything back, holds
-## for the pause menu, is left out for reduced_motion and for a boss that has none, where the fight goes on at once, and is lighter on
+## for the pause menu, cuts for reduced_motion, from far away and from the
+## Hazard room, is left out for a boss that has none, where the fight goes on at once, and is lighter on
 ## a phone.
 
 const CaveGame := preload("res://levels/cave/cave_game.gd")
@@ -29,6 +30,8 @@ func _ready() -> void:
 	await _test_pause()
 	await _test_phone()
 	await _test_reduced_motion()
+	await _test_far()
+	await _test_hazard_room()
 	await _test_unknown_boss()
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -41,7 +44,7 @@ func _check(cond: bool, text: String) -> void:
 
 
 ## Starts the intro the way WaveManager does, and puts the boss on the map in the same frame.
-func _bring(id: StringName, renamed := &"") -> BossEnemy:
+func _bring(id: StringName, renamed := &"", at := Vector3(0.0, 0.0, 6.0)) -> BossEnemy:
 	var scene: PackedScene = _waves.hidden_boss_scene if id == &"necromancer" else _waves.boss_scenes.get(id)
 	if scene == null:
 		scene = CaveGame.BOSSES[id]
@@ -49,7 +52,7 @@ func _bring(id: StringName, renamed := &"") -> BossEnemy:
 	if renamed != &"":
 		boss.data = boss.data.duplicate()
 		boss.data.id = renamed
-	boss.position = Vector3(0.0, 0.0, 6.0)
+	boss.position = at
 	_waves.apply_wave_scale_to(boss, 5, 1.0, 1.0)
 	TimeManager.begin_boss_intro()
 	EventBus.state_changed.emit(&"BOSS_INTRO", &"COMBAT")
@@ -168,9 +171,28 @@ func _test_reduced_motion() -> void:
 	var was: Variant = GameState.get_setting(&"reduced_motion", false)
 	GameState._settings[&"reduced_motion"] = true
 	var boss := _bring(&"bulwark")
-	await _check_not_staged("reduced_motion")
+	await get_tree().process_frame
+	_check(_stage.playing and _stage._cuts, "reduced_motion: still staged, with cuts")
 	await _finish(boss)
 	GameState._settings[&"reduced_motion"] = was
+
+
+## The commander at the other end of the map from where the boss comes.
+func _test_far() -> void:
+	var boss := _bring(&"skeletal_centipede", &"", Vector3(150.0, 0.0, 6.0))
+	await get_tree().process_frame
+	_check(_stage.playing and _stage._cuts, "from far away: staged all the same, with cuts")
+	await _finish(boss)
+
+
+func _test_hazard_room() -> void:
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	rig._hazard = true
+	var boss := _bring(&"bulwark")
+	await get_tree().process_frame
+	_check(_stage.playing and _stage._cuts, "with the commander in the Hazard room: staged all the same, with cuts")
+	rig._hazard = false
+	await _finish(boss)
 
 
 func _test_unknown_boss() -> void:

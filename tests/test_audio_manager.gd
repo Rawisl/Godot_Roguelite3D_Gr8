@@ -352,11 +352,13 @@ func _run_music() -> void:
 	var muted := shipped.entries.filter(func(entry: SfxEntry) -> bool: return entry.muted_in_room) \
 			.map(func(entry: SfxEntry) -> StringName: return entry.id)
 	# Not compared as a sorted array: StringNames do not sort by their letters.
+	# The Inferno's siege engines (siege_*) are out in the world too.
+	var towers := muted.filter(func(id: StringName) -> bool: return not String(id).begins_with("siege_"))
 	_check("tower shots and blows on towers are the sounds muted in the room",
-			muted.size() == 8 and muted.has(&"enemy_siege") and muted.has(&"tower_arrow_shot")
-			and muted.has(&"tower_cannon_shot") and muted.has(&"tower_chain_zap") and muted.has(&"tower_laser_shot")
-			and muted.has(&"tower_giant_arrow_shot") and muted.has(&"tower_gravity_field")
-			and muted.has(&"tower_smoke_cloud"))
+			towers.size() == 8 and towers.has(&"enemy_siege") and towers.has(&"tower_arrow_shot")
+			and towers.has(&"tower_cannon_shot") and towers.has(&"tower_chain_zap") and towers.has(&"tower_laser_shot")
+			and towers.has(&"tower_giant_arrow_shot") and towers.has(&"tower_gravity_field")
+			and towers.has(&"tower_smoke_cloud"))
 	_am._on_hazard_trial_exited(&"CLEARED", 5, 20, 3.0, 1)
 	_check("leaving the room goes back to the PREP track, no sting", _am.current_music() == lib.prep and not _am._sting.playing)
 	_am._on_wave_state_changed(&"PREP")

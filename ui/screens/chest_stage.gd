@@ -476,6 +476,18 @@ func show_name(text: String, color: Color, outline: Color) -> void:
 	_name_tween.tween_property(_name, ^"outline_modulate:a", outline.a, name_fade_time)
 
 
+## The chest with all it can show at once, the light of the seam and of the open box and its name, and nothing moves:
+## for ChestWarmup, which draws it once.
+func show_samples() -> void:
+	set_process(false)
+	show_chest()
+	_seam_material.albedo_color = Color(warm_color, 1.0)
+	_seam.show()
+	_inside.show()
+	_light.light_energy = light_open_energy
+	show_name("0", Color.WHITE, Color.BLACK)
+
+
 func hide_name() -> void:
 	if _name_tween != null:
 		_name_tween.kill()

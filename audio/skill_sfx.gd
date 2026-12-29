@@ -32,7 +32,7 @@ const BULWARK_CUES: Dictionary[StringName, Dictionary] = {
 	&"death": {files = ["death"], db = -2.0},
 }
 ## The bosses' staged armour breaks (tools/audio/make_break_sfx.py for the cave's,
-## make_campaign_break_sfx.py for the campaign's), layered from recordings and sent on
+## make_campaign_break_sfx.py for the campaign's, make_inferno_break_sfx.py the Inferno's), layered from recordings and sent on
 ## bulwark_sfx like the rest of what those bosses sound like. A break_charge_ cue is cut by the burst.
 const BREAK_DIR := "res://audio/sfx/boss_break/"
 const BREAK_CUES: Dictionary[StringName, float] = {
@@ -61,6 +61,21 @@ const BREAK_CUES: Dictionary[StringName, float] = {
 	&"break_stinger": -5.0,
 	&"break_butcher": -5.0,
 	&"break_night_blade": -5.0,
+	# The Inferno's (make_inferno_break_sfx.py).
+	&"break_charge_vac_lua": -8.0,
+	&"break_charge_hoa_son": -8.0,
+	&"break_charge_thiet_quyen": -8.0,
+	&"break_charge_xich_kiem": -8.0,
+	&"break_charge_tan_ky": -8.0,
+	&"break_vac_lua": -5.0,
+	&"break_hoa_son": -5.0,
+	&"break_thiet_quyen": -5.0,
+	&"break_xich_kiem": -5.0,
+	&"break_tan_ky": -5.0,
+	&"break_charge_viem_long_rise": -6.0,
+	&"break_charge_viem_long_fall": -6.0,
+	&"break_viem_long_rise": -5.0,
+	&"break_viem_long_fall": -5.0,
 }
 const PITCH_FIT_MIN := 0.85
 const PITCH_FIT_MAX := 1.2

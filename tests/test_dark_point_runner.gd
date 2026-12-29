@@ -480,6 +480,9 @@ func _walk(degrees: float, outward: bool, frames: int = 100) -> void:
 
 
 func test_gate() -> void:
+	var run := RunState.new()
+	run.mode = GameModeData.load_mode(GameModeData.DARK_POINT)
+	add_child(run)
 	for degrees: float in [-75.0, 0.0, 78.0, 180.0]:
 		EventBus.state_changed.emit(&"COMBAT", &"PREP")
 		_commander.town_state.reopen_left = 0.0
@@ -488,9 +491,11 @@ func test_gate() -> void:
 		assert_true(_commander.is_in_town(), "in a wave the commander walks in at %d degrees" % degrees)
 		await _walk(degrees, true)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME, "and out again in a wave at %d" % degrees)
+		assert_true(_commander.town_state.reopen_left > 4.0, "the gate stays shut for the 5 s of this mode (%.2f)" % _commander.town_state.reopen_left)
 		await _walk(degrees, false, 60)
 		assert_true(not _commander.is_in_town() and _flat(_commander.global_position) > HOME - 0.3, "but not back in right after at %d" % degrees)
 		await _check_curtain()
+	run.free()
 	_commander.town_state.reopen_left = 0.0
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
 

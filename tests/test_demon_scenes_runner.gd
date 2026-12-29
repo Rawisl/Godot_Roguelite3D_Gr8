@@ -26,6 +26,9 @@ var _hero: Node3D
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("\n=== DEMON SCENES ===")
+	# Whatever the player of this computer has set, and without writing over it.
+	GameState.settings_path = "user://_test_demon_scenes.cfg"
+	GameState._settings[&"reduced_motion"] = false
 	await EventBus.run_started
 	await get_tree().process_frame
 	_stage = get_tree().get_first_node_in_group(&"boss_entrance_stage") as Entrance
@@ -228,7 +231,9 @@ func _test_reduced_motion() -> void:
 	_hurt_to(boss, 0.5)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_check(boss.stage == 2 and not _film.playing and not boss.is_showing_break(), "reduced_motion: the fight just turns")
+	_check(_film.playing and _film._cuts, "reduced_motion: the turn is filmed all the same, with cuts")
+	_film.stop()
+	_check(boss.stage == 2 and not _film.playing, "and the fight turns")
 	await _gone(boss)
 	GameState._settings[&"reduced_motion"] = was
 

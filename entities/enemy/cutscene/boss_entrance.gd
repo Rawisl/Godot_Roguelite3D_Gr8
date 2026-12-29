@@ -6,8 +6,8 @@ extends Node
 ## cave's bosses each have their own way (entrance_cave.gd), the dark point's a scene of their own with
 ## the shot it is taken in (DemonScene).
 ## The game's own boss intro pause (TimeManager.begin_boss_intro) holds the battle and ends it;
-## GameConfig.boss_intro_duration has to be TOTAL. The reduced_motion setting leaves the stage out, and a
-## boss that is not staged is fought at once; screen_shake and reduce_flash tone it down.
+## GameConfig.boss_intro_duration has to be TOTAL. With the reduced_motion setting the view cuts there and back
+## (ViewCut) in place of gliding; screen_shake and reduce_flash tone it down. A boss that is not staged is fought at once.
 
 signal finished
 
@@ -78,8 +78,9 @@ const WALL_REACH := 9.0
 const OTHER_SIDES: Array[float] = [0.0, NAN, 90.0, -90.0, 180.0]
 ## The boss looks this far off the lens, for a three-quarter face.
 const FACE_OFF := 0.35
-## Farther than this from the view (the commander is in the Hazard room) it is not staged.
-const TOO_FAR := 90.0
+## Farther than this from the view, or with the commander in the Hazard room, it cuts there: a glide would
+## race over the whole map.
+const GLIDE_MOST := 90.0
 const BAR_SHARE := 0.11
 const SHAKE := 0.34
 const KICK := 0.1
@@ -183,15 +184,11 @@ func _on_enemy_spawned(enemy: Node) -> void:
 
 ## Stages the entrance of a boss that has just been put where it is to stand. False when it is not.
 func play(boss: BossEnemy) -> bool:
-	if playing or not is_instance_valid(boss) or not boss.is_inside_tree() \
-			or GameState.get_setting(&"reduced_motion", false) == true:
+	if playing or not is_instance_valid(boss) or not boss.is_inside_tree():
 		return false
 	_previous = get_viewport().get_camera_3d()
 	_model = boss.get_node_or_null(^"Model") as Node3D
 	if _previous == null or _model == null or not (COMES.has(boss.data.id) or DemonScene.has(boss.data.id)):
-		return false
-	var off := _previous.global_position - boss.global_position
-	if Vector2(off.x, off.z).length() > TOO_FAR:
 		return false
 	playing = true
 	_boss = boss
@@ -550,7 +547,12 @@ func _set_camera() -> void:
 	_from = {"at": _previous.global_position - back * distance, "yaw": atan2(back.x, back.z),
 			"pitch": asin(clampf(back.y, -1.0, 1.0)), "height": height, "distance": distance}
 	_base_yaw = ViewCut.base_yaw(_previous) if ViewCut.is_needed(_previous) else float(_from.yaw)
-	_cuts = ViewCut.is_needed(_previous) or (_way == SCENE and ViewCut.is_far(_previous, _boss.global_position))
+	var off := _previous.global_position - _boss.global_position
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	_cuts = ViewCut.is_needed(_previous) or Vector2(off.x, off.z).length() > GLIDE_MOST \
+			or (rig != null and rig.is_in_hazard_trial()) \
+			or (_way == SCENE and ViewCut.is_far(_previous, _boss.global_position)) \
+			or GameState.get_setting(&"reduced_motion", false) == true
 	_turned = RockSight.find_turn(_boss, _shot, _base_yaw) if _way == SCENE else _clear_side(_base_yaw)
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_camera.make_current()

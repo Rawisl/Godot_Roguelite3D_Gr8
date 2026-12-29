@@ -57,6 +57,7 @@
 [ext_resource type="PackedScene" path="res://systems/demon/demon_altar.tscn" id="51_t0184"]
 [ext_resource type="Script" path="res://systems/darkness/soul_lamps.gd" id="53_nlxyn"]
 [ext_resource type="PackedScene" path="res://systems/darkness/soul_lamp.tscn" id="54_v8ugb"]
+[ext_resource type="PackedScene" path="res://levels/corridor/hazard_room.tscn" id="55_hazard"]
 
 [sub_resource type="Environment" id="Environment_d156d"]
 background_mode = 1
@@ -5441,3 +5442,7 @@ lane = &"LaneCurve4"
 [node name="Lamp8" parent="SoulLamps" unique_id=311451420 instance=ExtResource("54_v8ugb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.650764, 0, -4.8799605)
 lane = &"LaneCurve4"
+
+[node name="HazardRoom" parent="." unique_id=121629625 node_paths=PackedStringArray("sun") instance=ExtResource("55_hazard")]
+transform = Transform3D(0.8290376, 0, -0.5591929, 0, 1, 0, 0.5591929, 0, 0.8290376, 0, 0, 150)
+sun = NodePath("../DirectionalLight3D")

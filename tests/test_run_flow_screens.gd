@@ -130,6 +130,15 @@ func _check_victory() -> void:
 	_victory._left = 0.05
 	await _frames(90)
 	_expect(_continue_count == 2 and not _victory.visible, "victory: closes by itself when the countdown ends")
+	EventBus.hidden_victory_shown.emit(_victory_stats())
+	await get_tree().process_frame
+	_expect(_victory.visible, "victory: the fake one before the hidden boss opens it")
+	_victory.close()
+	await _frames(60)
+	EventBus.run_victory.emit(30, _victory_stats())
+	await get_tree().process_frame
+	_expect(not _victory.visible and _continue_count == 2, "victory: the fall of the hidden boss brings no second panel")
+	_victory._on_run_started()
 	_victory.show_stats(_victory_stats())
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_victory._left = 0.05

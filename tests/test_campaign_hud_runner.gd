@@ -25,7 +25,7 @@ var _bar: WaveProgress
 func _ready() -> void:
 	MemorySave.use()
 	test_maps()
-	for id: StringName in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT]:
+	for id: StringName in [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]:
 		await test_bar(id)
 	await test_clock_slides()
 	await test_skip_button()
@@ -64,9 +64,9 @@ func _teardown() -> void:
 
 
 func test_maps() -> void:
-	var maps := [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT, GameModeData.ENDLESS, GameModeData.NIGHTMARE].filter(
+	var maps := [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT, GameModeData.ENDLESS, GameModeData.NIGHTMARE].filter(
 			func(id: StringName) -> bool: return GameModeData.load_mode(id).campaign_map)
-	assert_true(maps == [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.DARK_POINT], "the three maps of the campaign page are campaign maps: %s" % [maps])
+	assert_true(maps == [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT], "the four maps of the campaign are campaign maps: %s" % [maps])
 
 
 func test_bar(mode_id: StringName) -> void:

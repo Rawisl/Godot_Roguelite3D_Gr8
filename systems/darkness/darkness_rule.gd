@@ -32,6 +32,7 @@ var _veils: Array[DarkVeil] = []
 var _commander: Node3D
 var _strength := 1.0
 var _commander_zone: LightZone
+var _room_zone: LightZone
 ## The commander's light is held to _dim_to metres for _dim_left game seconds (dim_commander).
 var _dim_left := 0.0
 var _dim_to := 0.0
@@ -48,6 +49,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	# WAVE ??? is fought with the whole map in sight.
 	EventBus.hidden_wave_started.connect(light_map.unbind(1))
+	EventBus.hazard_trial_entered.connect(_light_hazard_room.unbind(2))
+	EventBus.hazard_trial_exited.connect(_darken_hazard_room.unbind(5))
 	_add_light(self, home_light)
 
 
@@ -145,6 +148,19 @@ func light_map() -> void:
 		veil.burn_shell()
 		veil.refresh()
 		veil.queue_free()
+
+
+## The Hazard Trial room is off the map and has no towers: it is lit whole while the fight is in it.
+func _light_hazard_room() -> void:
+	var room := get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
+	if room != null and not is_instance_valid(_room_zone):
+		_room_zone = _add_light(room.get_commander_spawn(), HazardRoom.CONTAINS_RADIUS)
+
+
+func _darken_hazard_room() -> void:
+	if is_instance_valid(_room_zone):
+		_room_zone.queue_free()
+	_room_zone = null
 
 
 func _add_light(source: Node3D, light_radius: float) -> LightZone:
