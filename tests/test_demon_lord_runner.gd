@@ -368,6 +368,15 @@ func test_call() -> void:
 	lord.call_up.left = numbers.call_warning + 0.05
 	await frames(20)
 	assert_true(lord.call_up._spots.size() == 3, "with room again it calls again")
+	# Gone into the dark just before they come.
+	lord.call_up.left = 0.1
+	lord.vanish(true)
+	await frames(3)
+	assert_true(lord.call_up._spots.is_empty(), "gone into the dark its portals shut")
+	lord.vanish(false)
+	await frames(3)
+	assert_true(lord.call_up._spots.size() == 3 and lord.call_up.alive() == 0 and lord.call_up.left > numbers.call_warning - 0.5,
+		"back again, new ones give their whole warning (%.2f s)" % lord.call_up.left)
 	lord._fall_down()
 	await frames(5)
 	assert_true(lord.call_up._spots.is_empty() and lord.call_up.alive() == 0, "as it falls the portals shut and nobody comes")

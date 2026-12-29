@@ -2,7 +2,8 @@ class_name LordCall
 extends RefCounted
 ## The demons the Demon Lord calls to its side, on a clock of its own whatever else it does: portals open round it, and a
 ## while later one comes out of each. They count for the wave and pay nothing (DemonRules.raise_unit). While it lies as if
-## dead, bursts out of its armour or is gone into the dark it calls nobody, and the clock stands.
+## dead, bursts out of its armour or is gone into the dark it calls nobody, and the clock stands. Portals that shut
+## before anyone came out open anew with their whole warning.
 
 const UNIT := "res://entities/enemy/demon/%s.tscn"
 const PORTAL_SIZE := Vector2(2.2, 2.8)
@@ -31,6 +32,8 @@ func tick(delta: float) -> void:
 	if left == INF:
 		left = numbers.call_every
 	if not _can_call():
+		if not _spots.is_empty():
+			left = numbers.call_warning
 		_shut()
 		return
 	left -= delta
