@@ -31,6 +31,7 @@ func _ready() -> void:
 	await test_aftershock()
 	await test_spirit_fox()
 	test_fox_rounds()
+	test_fox_tails()
 	await test_guard_breaker()
 	await test_guard_breaker_cut_swing()
 	await test_frost_circle()
@@ -420,6 +421,50 @@ func test_fox_rounds() -> void:
 	assert_true(seen.near > 1.0, "no fox ever runs through its master (%.2f m at the nearest)" % seen.near)
 	for node: Node in foxes + [prey, master]:
 		node.free()
+
+
+## The tails of a fox have a weight: they trail behind a turn, swing past, settle, and go through neither ground nor commander.
+func test_fox_tails() -> void:
+	var tails := FoxTails.new()
+	var root := Transform3D(Basis.IDENTITY, PassiveShapes.FOX_RUMP)
+	var far := Vector3(50.0, 0.0, 0.0)
+	var run := func(count: int, body: Transform3D, way := Vector3.ZERO, master := far, delta := 1.0 / 60.0) -> void:
+		for i in count:
+			body.origin += way * delta
+			tails.follow(body, root, 0.0, master, delta)
+	var still := Transform3D.IDENTITY
+	run.call(120, still)
+	assert_true(tails.tip().z > 0.95 and tails.tip().y > 0.3 and absf(tails.tip().x) < 0.35, "a tail hangs behind the fox (%s)" % tails.tip())
+	# A quarter turn as sharp as a fox makes it.
+	for i in 11:
+		run.call(1, Transform3D(Basis(Vector3.UP, PI * 0.5 * (i + 1) / 11.0), Vector3.ZERO))
+	var behind := 90.0 - rad_to_deg(atan2(tails.tip().x, tails.tip().z))
+	assert_true(behind > 15.0, "as the fox turns the tip is left behind (%.0f degrees)" % behind)
+	var turned := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+	var past := 0.0
+	for i in 60:
+		run.call(1, turned)
+		past = maxf(past, rad_to_deg(atan2(tails.tip().x, tails.tip().z)) - 90.0)
+	assert_true(past > 5.0, "swings past (%.0f degrees)" % past)
+	run.call(60, turned)
+	assert_true(tails.tip().x > 0.95 and absf(tails.tip().z) < 0.35, "and settles behind the fox again (%s)" % tails.tip())
+	var length := 0.0
+	for link in FoxTails.LINKS:
+		length += tails.bones[5 + link].distance_to(tails.bones[6 + link])
+	assert_true(absf(length - PassiveShapes.FOX_TAIL) < 0.02, "it is as long as ever (%.2f)" % length)
+	run.call(40, Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.0, 0.1, 0.0)))
+	var low := INF
+	var near := INF
+	for i in tails.bones.size():
+		if i % 5 > 0:
+			low = minf(low, (Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.0, 0.1, 0.0)) * tails.bones[i]).y)
+	assert_true(low >= FoxTails.THICK - 0.001, "it lies on the ground, not under it (%.2f)" % low)
+	run.call(60, still, Vector3.ZERO, Vector3(0.0, 0.0, 1.2))
+	for i in tails.bones.size():
+		near = minf(near, Vector2(tails.bones[i].x, tails.bones[i].z - 1.2).length())
+	assert_true(near > FoxTails.KEEP_OFF - 0.02, "and against the commander, not through it (%.2f)" % near)
+	run.call(90, still, Vector3.ZERO, far, 0.2)
+	assert_true(tails.tip().is_finite() and tails.tip().z > 0.8, "a slow machine does not throw it about")
 
 
 func test_guard_breaker() -> void:
@@ -1133,6 +1178,8 @@ func test_passive_lab() -> void:
 		assert_true(lab._held == [data.id] and runner.has_card(data.id) and runner._effects.size() == 1,
 				"The passive lab's button takes %s alone" % data.id)
 		assert_true(lab._kinds == data.counters and not lab._crowd.is_empty(), "and all it answers can be dropped")
+		var shown := lab.find_children("*", "SkillCell", true, false).filter(func(cell: SkillCell) -> bool: return cell.skill == data)
+		assert_true(shown.size() == 1 and shown[0].tier == SkillRunner.REWARD_CONFIG.tier_of(data.id), "with the ring of its tier")
 	(lab.get_node(^"%Together") as CheckButton).button_pressed = true
 	for i in IDS.size() - 1:
 		(lab._cards.get_child(i) as Button).pressed.emit()

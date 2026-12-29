@@ -15,6 +15,10 @@ const GALLOP: Array[float] = [0.0, 0.12, 0.5, 0.62]
 ## Share of a stride a paw is on the ground, and the metres a stride takes it on: at a trot, at a gallop.
 const ON_GROUND := Vector2(0.5, 0.32)
 const STRIDE := Vector2(0.95, 1.9)
+## Metres behind its hip a hind paw stands, so that the hock is over it.
+const HIND_BACK := 0.08
+## The height of its spine, about which spirit_fox.gdshader bends its back.
+const SPINE := 0.57
 ## Metres from its middle to its throat and to the root of its tails, and how near those come to its master.
 const LENGTH := 0.85
 const NARROW := 0.9
@@ -91,6 +95,7 @@ var _height := 0.0
 var _curl := 0.0
 var _arch := 0.0
 var _paws: Array[Vector3] = []
+var _tails := FoxTails.new()
 var _ember_wait := 0.0
 ## The pounce: {prey (untyped: may be freed), from, speed and looked (as it began), crouch (seconds), outwards (it turns to the right, whichever way is shorter), up (where it leaves the ground), to, round (from
 ## its master to the point it bends round, or INF), age, time}; empty while it follows.
@@ -109,6 +114,7 @@ func _ready() -> void:
 	_fire.set_shader_parameter(&"hips", PackedVector3Array(PassiveShapes.FOX_HIPS))
 	_fire.set_shader_parameter(&"thigh", PassiveShapes.FOX_THIGH)
 	_fire.set_shader_parameter(&"shin", PassiveShapes.FOX_SHIN)
+	_fire.set_shader_parameter(&"tail_length", PassiveShapes.FOX_TAIL)
 	for hip in PassiveShapes.FOX_HIPS:
 		_paws.append(Vector3(hip.x, 0.0, hip.z))
 	_size = small
@@ -181,8 +187,7 @@ func _process(delta: float) -> void:
 	_ember_wait -= delta
 	if _ember_wait <= 0.0:
 		_ember_wait = ember_gap
-		var tail := global_transform * Vector3(sin(_time * 5.0) * 0.25, 1.05, 0.95)
-		_sprites.spawn(SkillSprites.KIND_SPARK, tail, Vector3.UP * 0.7, 0.1, 0.45, ember_color, 1.0)
+		_sprites.spawn(SkillSprites.KIND_SPARK, _tails.tip(), Vector3.UP * 0.7, 0.1, 0.45, ember_color, 1.0)
 
 
 func _fly(delta: float) -> void:
@@ -424,16 +429,28 @@ func _run(delta: float) -> void:
 	_fire.set_shader_parameter(&"bends", bends)
 	_fire.set_shader_parameter(&"curl", _curl)
 	_fire.set_shader_parameter(&"arch", _arch)
+	_tails.follow(global_transform * _body.transform, _rump(), minf(master.global_position.y, global_position.y), master.global_position, delta)
+	_fire.set_shader_parameter(&"joints", _tails.bones)
+
+
+## Where the tails grow on the bent back, as spirit_fox.gdshader bends it.
+func _rump() -> Transform3D:
+	var root := PassiveShapes.FOX_RUMP
+	var aside := -_curl * root.z
+	var turned := Basis(Vector3.UP, aside) * Basis(Vector3.RIGHT, _arch * root.z)
+	return Transform3D(turned, turned * Vector3(0.0, root.y - SPINE, 0.0) + Vector3(-_curl * root.z * root.z * 0.5,
+			SPINE - _arch * root.z * root.z * 0.5, root.z * (1.0 - aside * aside / 6.0)))
 
 
 ## Where the paw under hip is at that share of its own stride: it goes back along the ground, then is lifted and swung forward.
 func _paw_on_ground(hip: Vector3, share: float) -> Vector3:
 	var down := lerpf(ON_GROUND.x, ON_GROUND.y, _gallop)
 	var wide := lerpf(STRIDE.x, STRIDE.y, _gallop) * down * 0.5 * _pace
+	var under := hip.z + (HIND_BACK * (1.0 - _gallop) if hip.z > 0.0 else 0.0)
 	if share < down:
-		return Vector3(hip.x, 0.0, hip.z + lerpf(-wide, wide, share / down))
+		return Vector3(hip.x, 0.0, under + lerpf(-wide, wide, share / down))
 	var swing := (share - down) / (1.0 - down)
-	return Vector3(hip.x, sin(PI * swing) * lift * _pace, hip.z + lerpf(wide, -wide, smoothstep(0.0, 1.0, swing)))
+	return Vector3(hip.x, sin(PI * swing) * lift * _pace, under + lerpf(wide, -wide, smoothstep(0.0, 1.0, swing)))
 
 
 ## The turns of thigh, shin and paw that bring the sole to that place from the hip. A hind leg bends its hock back, a front one its

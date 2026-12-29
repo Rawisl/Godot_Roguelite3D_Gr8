@@ -460,7 +460,7 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng quanh người, tinh thể đếm lớp lạnh quanh quân và băng dựng dưới chân quân bị đóng băng của Vòng Sương | `passive_gem.gdshader` |
 | `passive_magic_sword` | `#32108F` / `#9A55FF` / `#F1E2FF` | Ba kiếm phép của Đoạt Chú, cả lúc bay | `passive_gem.gdshader` |
 | `passive_spirit_sword` | `#11408F` / `#5AA8FF` / `#EAF6FF` | Linh kiếm cắm trên quân của Linh Kiếm Ấn | `passive_gem.gdshader` |
-| `passive_spirit_fox` | lông tối `#0C2C82`, lông `#2E8CFF`, lông sáng (mõm, má, ngực, trong tai, chóp đuôi) `#D8F4FF`, tất chân `#0A1955`, mắt và mũi `#FFDB6B`, viền `#9EE6FF` | Hồ linh ba đuôi, thân đặc, sáng dần khi sắp vồ | `spirit_fox.gdshader` |
+| `passive_spirit_fox` | lông tối `#0C2C82`, lông `#2E8CFF`, lông sáng (hàm, má, ngực, bụng, trong tai, chóp đuôi) `#D8F4FF`, lông sẫm (chân, chóp tai, mí mắt, mũi) `#0A1955`, mắt `#FFDB6B`, viền `#9EE6FF` | Hồ linh ba đuôi, thân đặc, sáng dần khi sắp vồ | `spirit_fox.gdshader` |
 | `passive_soul_body` | `#04584A` / `#22D9AE` / `#E2FFF6` | Hồn của Đoạt Hồn | `passive_spirit.gdshader` |
 | `passive_orb_physical` | `#5E1C04` / `#FF8A1F` / `#FFEDC2` | Cầu vật lý của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
 | `passive_orb_magic` | `#3A0C6B` / `#C44DFF` / `#FBE4FF` | Cầu phép của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
