@@ -6,8 +6,8 @@ extends "res://levels/inferno/bosses/breaks/dragon_film.gd"
 const Camp := preload("res://levels/inferno/inferno_camp.gd")
 
 const STYLE := &"viem_long_rise"
-const LENGTH := 9.8
-const BURST := 5.75
+const LENGTH := 4.2
+const BURST := 2.5
 const SHOT := {"directed": true, "length": LENGTH, "shade": 0.2, "clear": 11.0}
 ## Degrees off the way it faces that the lens is laid about, tried in turn until one sees clear, and
 ## those behind it, tried only when it faces the wall from closer than WALLED metres: there is no lens
@@ -16,10 +16,14 @@ const AXES: Array[float] = [0.0, 30.0, -30.0]
 const BEHIND: Array[float] = [180.0, 150.0, -150.0]
 const WALLED := 11.0
 ## Seconds in: the great roar's clip begins, its feet leave the ground, the roar on the wing, and away.
-const ROAR_AT := 0.75
-const LEAP_AT := 4.9
-const WING_ROAR_AT := 6.15
-const AWAY_AT := 8.4
+## The roar's clip is taken up ROAR_FROM seconds in and runs at ROAR_PACE; it leaves the ground at 4.15 of its own.
+const ROAR_AT := 0.2
+const ROAR_FROM := 0.6
+const ROAR_PACE := 1.9
+const LEAP_AT := ROAR_AT + (4.15 - ROAR_FROM) / ROAR_PACE
+const WING_ROAR_AT := 2.55
+const WING_PACE := 1.7
+const AWAY_AT := 3.4
 ## Metres the leap carries it above what the clip itself lifts it, how much higher the clips on the wing
 ## hold it than that clip left it, and where it is as the fight takes it back.
 const CARRIED := 4.5
@@ -57,34 +61,28 @@ func _open() -> void:
 	world.add_child(_trail)
 	clip(&"hit", 0.1)
 	cue(0.04, _shed)
-	cue(ROAR_AT, clip.bind(&"roar_rise", 0.2))
-	cue(ROAR_AT + 1.25, _roar)
+	cue(ROAR_AT, clip.bind(&"roar_rise", 0.15, ROAR_PACE, ROAR_FROM))
+	cue(ROAR_AT + (1.25 - ROAR_FROM) / ROAR_PACE, _roar)
 	for i in 8:
-		cue(ROAR_AT + 1.35 + i * 0.22, _ripple.bind(i))
-	cue(ROAR_AT + 3.5, func() -> void: InfernoFx.dust(world, home, 3.0, some(14)))
+		cue(ROAR_AT + (1.35 - ROAR_FROM + i * 0.22) / ROAR_PACE, _ripple.bind(i))
+	cue(ROAR_AT + (3.5 - ROAR_FROM) / ROAR_PACE, func() -> void: InfernoFx.dust(world, home, 3.0, some(14)))
 	cue(LEAP_AT, _spring)
 	cue(WING_ROAR_AT, _wing_roar)
-	cue(WING_ROAR_AT + 0.55, _cry)
+	cue(WING_ROAR_AT + 0.55 / WING_PACE, _cry)
 	cue(AWAY_AT, clip.bind(&"hover", 0.3, 1.5))
 
 
 func _lay_camera() -> void:
 	var right := _forward.cross(Vector3.UP) * side
 	var near := home + right * 5.0 * wide + _forward * 8.0 * wide
-	_stretch(0.0, near + Vector3.UP * 1.6, near * 0.9 + home * 0.1 + Vector3.UP * 1.4,
-			home + Vector3.UP * 1.8, home + Vector3.UP * 1.9, 38.0, 36.0)
-	var flank := home - right * 9.0 * wide + _forward * 5.0 * wide
-	_stretch(2.1, flank + Vector3.UP * 0.8, flank + _forward * 1.6 + Vector3.UP * 1.0,
-			home + Vector3.UP * 2.2, home + Vector3.UP * 2.8, 42.0, 40.0)
+	_stretch(0.0, near + Vector3.UP * 1.6, near * 0.9 + home * 0.1 + Vector3.UP * 1.1,
+			home + Vector3.UP * 2.0, home + Vector3.UP * 3.2, 40.0, 50.0)
 	# Low under it as it goes up.
 	var under := home + right * 3.4 * wide + _forward * 7.0 * wide + Vector3.UP * 1.1
-	_stretch(LEAP_AT - 0.35, under, under, home + Vector3.UP * 2.2, following(), 50.0, 60.0)
+	_stretch(LEAP_AT - 0.2, under, under, home + Vector3.UP * 2.2, following(), 50.0, 60.0)
 	var high := home + Vector3.UP * 11.0
 	_stretch(WING_ROAR_AT, high + _forward * 9.0 * wide + right * 4.5 * wide + Vector3.DOWN * 1.2,
-			high + _forward * 7.2 * wide + right * 3.0 * wide + Vector3.DOWN * 1.0, following(), following(), 40.0, 34.0)
-	# Level with it as it climbs, so the field and the far hills are behind it and not the bare sky.
-	var off := home + right * 7.0 * wide + _forward * 12.0 * wide + Vector3.UP * 13.0
-	_stretch(AWAY_AT, off, off, following(-1.0), following(-1.0), 34.0, 40.0)
+			high + _forward * 8.0 * wide + right * 3.4 * wide + Vector3.UP * 0.6, following(0.3), following(1.0), 42.0, 46.0)
 
 
 func _play(t: float, step: float) -> void:
@@ -105,9 +103,9 @@ func _play(t: float, step: float) -> void:
 	else:
 		dragon.position.y += (2.0 + 14.0 * (t - AWAY_AT)) * step
 		_trail.position = chest + Vector3.DOWN
-	_ground.set_shader_parameter(&"reach", clampf((t - ROAR_AT - 1.0) / 1.6, 0.0, 0.8))
+	_ground.set_shader_parameter(&"reach", clampf((t - ROAR_AT - 0.3) * 1.4, 0.0, 0.8))
 	_ground.set_shader_parameter(&"strength",
-			clampf((t - ROAR_AT - 1.0) / 0.5, 0.0, 1.0) * clampf(1.0 - (t - LEAP_AT) / 1.6, 0.0, 1.0))
+			clampf((t - ROAR_AT - 0.3) / 0.2, 0.0, 1.0) * clampf(1.0 - (t - LEAP_AT) / 1.6, 0.0, 1.0))
 
 
 ## Its crust breaks off it.
@@ -164,7 +162,7 @@ func _swap() -> void:
 
 
 func _wing_roar() -> void:
-	clip(&"air_roar", 0.25)
+	clip(&"air_roar", 0.2, WING_PACE)
 
 
 func _cry() -> void:

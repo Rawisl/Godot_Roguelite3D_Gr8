@@ -120,6 +120,12 @@ func look(at: Vector3, _since_burst: float) -> Vector3:
 	return at
 
 
+## For a boss that comes by a scene of its own (boss_entrance.gd): the stage is t seconds in. Such
+## a scene also has place(t): where the model is then, from where the boss stands.
+func run(_t: float) -> void:
+	pass
+
+
 ## Each boss's own: what it sets up, shows while gathering, does at the burst and after it.
 func _build() -> void:
 	pass

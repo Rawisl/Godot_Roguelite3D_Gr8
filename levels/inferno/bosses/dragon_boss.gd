@@ -18,6 +18,7 @@ const LENT: Array[StringName] = [&"claw", &"roar_rise", &"sky_roar", &"fire_brea
 
 ## Its own names for the clips every unit plays as it dies or is stunned.
 const ALIASES := {&"Idle_A": &"idle", &"Hit_B": &"hit", &"Death_A": &"death"}
+const ENTRANCE := preload("res://levels/inferno/bosses/entrances/viem_long.gd")
 ## Loaded as it is made: the mind names this script in turn.
 const MIND := "res://levels/inferno/bosses/dragon_fight_moves.gd"
 
@@ -88,6 +89,10 @@ func film(scene: GDScript) -> bool:
 		_crack_due = false
 		_burst_due = false
 	return _filmed
+
+
+func entrance() -> GDScript:
+	return ENTRANCE
 
 
 func is_filmed() -> bool:

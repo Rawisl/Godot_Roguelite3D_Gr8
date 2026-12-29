@@ -5,12 +5,12 @@ extends "res://levels/inferno/bosses/breaks/dragon_film.gd"
 ## third shape.
 
 const STYLE := &"viem_long_fall"
-const LENGTH := 12.6
-const BURST := 6.7
+const LENGTH := 4.4
+const BURST := 2.15
 const SHOT := {"directed": true, "length": LENGTH, "shade": 0.2, "clear": 12.0}
 ## Seconds in the air, then seconds it slides.
-const FALL := 1.6
-const SKID := 0.8
+const FALL := 0.8
+const SKID := 0.45
 ## The speed the blow throws it upward, and how much higher than its own place the fly clip held it.
 const THROWN_UP := 2.0
 const WING_LIFT := 2.4
@@ -24,15 +24,20 @@ const BOLTS := [
 	["spine", Vector3(2.08, 47.37, -5.87), Vector3(0.933, 0.332, -0.14), 0.2],
 ]
 ## [when loosed, which of BOLTS].
-const VOLLEYS := [[3.9, [1]], [4.75, [0]], [5.5, [2, 3]]]
-const BOLT_FLIGHT := 0.42
+const VOLLEYS := [[1.3, [0, 1]], [1.5, [2, 3]]]
+const BOLT_FLIGHT := 0.3
 const BOLT_DROOP := 0.7
 ## Metres out and up a bolt is first seen from, well out of the picture: they rain in from on high.
 const BOLT_FROM := 11.0
 const BOLT_HEIGHT := 9.0
-const QUENCH_AT := 6.3
-const RISE_AT := 7.5
-const ROAR_AT := 10.3
+const QUENCH_AT := 1.95
+const RISE_AT := 2.3
+const ROAR_AT := 3.15
+## How much faster than they were made its getting up and its roar run, and how far in each clip is taken up.
+const RISE_PACE := 2.3
+const RISE_FROM := 0.3
+const ROAR_PACE := 1.4
+const ROAR_FROM := 0.5
 
 var _from := Vector3.ZERO
 var _land := Vector3.ZERO
@@ -87,14 +92,14 @@ func _open() -> void:
 	for volley: Array in VOLLEYS:
 		cue(volley[0], _loose.bind(volley[1]))
 	# The hard breathing of the crash eases.
-	cue(FALL + SKID + 0.5, clip.bind(&"downed", 0.4))
+	cue(FALL + SKID + 0.1, clip.bind(&"downed", 0.4))
 	for i in 7:
-		cue(QUENCH_AT + i * 0.11, _steam.bind(i))
-	cue(RISE_AT, clip.bind(&"rise", 0.25))
-	cue(RISE_AT + 0.95, _stumble)
-	cue(RISE_AT + 2.1, func() -> void: InfernoFx.dust(world, _rest, 3.0, some(16)))
-	cue(ROAR_AT, clip.bind(&"roar", 0.3))
-	cue(ROAR_AT + 1.15, _cry)
+		cue(QUENCH_AT + i * 0.04, _steam.bind(i))
+	cue(RISE_AT, clip.bind(&"rise", 0.15, RISE_PACE, RISE_FROM))
+	cue(RISE_AT + (0.95 - RISE_FROM) / RISE_PACE, _stumble)
+	cue(RISE_AT + (2.1 - RISE_FROM) / RISE_PACE, func() -> void: InfernoFx.dust(world, _rest, 3.0, some(16)))
+	cue(ROAR_AT, clip.bind(&"roar", 0.15, ROAR_PACE, ROAR_FROM))
+	cue(ROAR_AT + (1.15 - ROAR_FROM) / ROAR_PACE, _cry)
 
 
 func _lay_camera() -> void:
@@ -110,27 +115,17 @@ func _lay_camera() -> void:
 	# Then always before its head, on one quarter or the other.
 	_stretch(FALL - 0.1, _land + across * 7.5 * wide + along * 6.0 + Vector3.UP * 1.4,
 			_rest + (across * 6.5 + along * 5.0) * wide + Vector3.UP * 1.8, following(0.3), following(0.3), 44.0, 40.0)
-	# Stood back and above as the bolts come in, so they are seen on their way.
-	_stretch(3.7, _rest + (along * 9.0 + across * 5.5) * wide + Vector3.UP * 5.5,
-			_rest + (along * 8.0 + across * 5.0) * wide + Vector3.UP * 4.8,
-			_rest + Vector3.UP * 0.6, _rest + Vector3.UP * 0.8, 46.0, 42.0)
-	_stretch(4.75, _rest + (along * 7.0 - across * 6.0) * wide + Vector3.UP * 2.6,
-			_rest + (along * 6.2 - across * 5.0) * wide + Vector3.UP * 2.3,
-			_rest + Vector3.UP * 1.1, _rest + Vector3.UP * 1.2, 44.0, 40.0)
-	# Still before the head it lies with as the steam takes it, no lower than the clutter the field is
-	# strewn with.
-	_stretch(QUENCH_AT - 0.2, _rest + (along * 8.0 + across * 4.0) * wide + Vector3.UP * 2.3,
-			_rest + (along * 6.8 + across * 3.2) * wide + Vector3.UP * 1.9,
-			_rest + Vector3.UP * 1.0, _rest + Vector3.UP * 1.5, 42.0, 40.0)
+	# Stood back and above as the bolts come in, so they are seen on their way, then down to it as the steam
+	# takes it, before the head it lies with and no lower than the clutter the field is strewn with.
+	_stretch(FALL + SKID, _rest + (along * 9.0 + across * 5.5) * wide + Vector3.UP * 4.6,
+			_rest + (along * 6.8 + across * 3.4) * wide + Vector3.UP * 2.0,
+			_rest + Vector3.UP * 0.7, _rest + Vector3.UP * 1.5, 45.0, 41.0)
 	# Then, as it turns, before the way it will face.
 	var ahead := Vector3(sin(_end_yaw), 0.0, cos(_end_yaw))
 	var right := ahead.cross(Vector3.UP) * side
-	_stretch(RISE_AT + 1.5, _rest + ahead * 8.0 * wide + right * 4.0 + Vector3.UP * 2.3,
-			_rest + ahead * 6.6 * wide + right * 2.8 + Vector3.UP * 1.9,
-			_rest + Vector3.UP * 1.3, _rest + Vector3.UP * 1.8, 42.0, 40.0)
-	_stretch(ROAR_AT - 0.1, _rest + ahead * 6.4 * wide - right * 2.4 + Vector3.UP * 1.8,
-			_rest + ahead * 5.2 * wide - right * 1.8 + Vector3.UP * 1.5,
-			_rest + Vector3.UP * 1.9, _rest + Vector3.UP * 2.5, 48.0, 44.0)
+	_stretch(RISE_AT + 0.6, _rest + ahead * 7.4 * wide + right * 3.2 + Vector3.UP * 2.1,
+			_rest + ahead * 6.6 * wide + right * 2.6 + Vector3.UP * 1.6,
+			_rest + Vector3.UP * 1.7, _rest + Vector3.UP * 3.0, 46.0, 50.0)
 
 
 func _play(t: float, step: float) -> void:
@@ -141,9 +136,9 @@ func _play(t: float, step: float) -> void:
 	# Its own fire lights it till that goes out; a light from the field's side picks it out as it gets up.
 	var ahead := Vector3(sin(_end_yaw), 0.0, cos(_end_yaw))
 	_light.global_position = chest + ahead * 3.0 * smoothstep(QUENCH_AT, RISE_AT, t) + Vector3.UP * 1.5
-	_light.light_energy = 5.0 * clampf(1.0 - (t - QUENCH_AT) / 1.4, 0.0, 1.0) + 4.0 * smoothstep(RISE_AT, ROAR_AT, t)
+	_light.light_energy = 5.0 * clampf(1.0 - (t - QUENCH_AT) / 0.5, 0.0, 1.0) + 4.0 * smoothstep(RISE_AT, ROAR_AT, t)
 	_smoke.position = chest
-	_smoke.emitting = t < RISE_AT + 1.5
+	_smoke.emitting = t < RISE_AT + 0.6
 	if t > FALL and t < FALL + SKID:
 		_dust_due -= step
 		if _dust_due <= 0.0:
@@ -175,7 +170,7 @@ func _move(t: float) -> void:
 		roll = -0.25 * sin(TAU * u) * (1.0 - u)
 	else:
 		# It lies as it came to rest till it gets up, and only then turns.
-		yaw = lerp_angle(_flight_yaw, _end_yaw, smoothstep(RISE_AT + 0.7, RISE_AT + 2.2, t))
+		yaw = lerp_angle(_flight_yaw, _end_yaw, smoothstep(RISE_AT + 0.15, RISE_AT + 0.85, t))
 	# A bolt going home jerks it the way it was driven.
 	dragon.position = at + _kicked * _kick * 0.14
 	dragon.rotation = Vector3(pitch, yaw, roll + _kick * 0.05 * sin(t * 31.0))

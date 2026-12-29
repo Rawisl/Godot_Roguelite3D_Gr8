@@ -231,10 +231,12 @@ func jolt(strength: float) -> void:
 	_jolt = maxf(_jolt, strength)
 
 
-## Plays one of its clips, coming into it over so many seconds.
-func clip(name: StringName, blend := 0.15, speed := 1.0) -> void:
+## Plays one of its clips, coming into it over so many seconds; from: seconds into the clip that it is taken up.
+func clip(name: StringName, blend := 0.15, speed := 1.0, from := 0.0) -> void:
 	dragon.anim_player.speed_scale = speed
 	dragon.anim_player.play(name, blend)
+	if from > 0.0:
+		dragon.anim_player.seek(from)
 
 
 ## Where one of its bones is in the world.

@@ -2,8 +2,8 @@ extends Node
 
 ## Automated test runner for the reward cards loop with real nodes: RunState, GoldManager, XpTracker,
 ## RewardService and SkillRunner. Covers paying for cards and
-## rerolls from the first one, the reroll price by level, swapping a held skill out (the new skill starts ready, locked while its
-## effect runs), the same swap with Ctrl+number, the tier the card brings, and a reload drawing the same cards.
+## rerolls from the first one, the reroll price by level, swapping a held skill out (the new skill starts ready, also while the old one's
+## effect runs or it casts), the same swap with Ctrl+number, the tier the card brings, and a reload drawing the same cards.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
 const TRAY_SCENE: PackedScene = preload("res://ui/screens/reward_pick.tscn")
@@ -56,7 +56,8 @@ func _ready() -> void:
 	await test_meta_head_start()
 	await test_reroll_price_follows_level()
 	await test_swap_takes_chosen_slot()
-	await test_swap_locked_while_effect_runs()
+	await test_swap_while_effect_runs()
+	await test_swap_while_casting()
 	await test_cooldown_runs_with_effect()
 	await test_tier_from_card()
 	await test_tiers_for_every_kind()
@@ -229,23 +230,45 @@ func test_swap_takes_chosen_slot() -> void:
 		assert_true(env.runner.get_cooldown_left(2) == 0.0, "a skill swapped in over a ready one is ready too")
 	await _teardown(env)
 
-func test_swap_locked_while_effect_runs() -> void:
-	print("\n--- Swap lock ---")
+func test_swap_while_effect_runs() -> void:
+	print("\n--- Swap during an effect ---")
 	var env := await _build()
 	_fill_actives(env)
 	env.service.state.picks_used = 1
 	var effect := Node.new()
 	env.world.add_child(effect)
 	env.runner._effects[&"whirlwind"] = effect
+	env.runner._cooldowns[&"whirlwind"] = 9.0
 	assert_true(env.runner.is_effect_running(0), "slot 1 has an effect on the field")
-	assert_true(env.service.is_slot_locked(0) and not env.service.is_slot_locked(1), "only that slot is locked")
 	var card := _offer_with_swap(env)
 	env.gold.gold = 5000
+	assert_true(not card.is_empty(), "a new active card needs a slot")
 	if not card.is_empty():
-		assert_true(not env.service.pick(card["id"], 0), "a locked slot cannot be swapped out")
-		effect.free()
-		assert_true(not env.runner.is_effect_running(0), "the lock ends with the effect")
-		assert_true(env.service.pick(card["id"], 0), "then the swap works")
+		assert_true(env.service.pick(card["id"], 0), "a slot whose effect runs can be swapped out")
+		assert_true(env.runner.get_skill_id(0) != &"whirlwind" and env.runner.get_cooldown_left(0) == 0.0, "the new skill is in the slot, ready")
+		assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "the old effect plays on")
+		assert_true(not env.runner.is_effect_running(0), "the new skill has no effect of its own yet")
+	await _teardown(env)
+
+func test_swap_while_casting() -> void:
+	print("\n--- Swap during a cast ---")
+	var env := await _build()
+	_fill_actives(env)
+	env.service.state.picks_used = 1
+	var caster := Node3D.new()
+	env.world.add_child(caster)
+	env.runner.caster = caster
+	env.runner.set_skill_slot(&"vortex_pull", 0, 1)
+	assert_true(env.runner.activate(0) != null and env.runner.is_effect_running(0), "the gathering skill is cast")
+	var effect: Node = env.runner._effects[&"vortex_pull"]
+	var card := _offer_with_swap(env)
+	env.gold.gold = 5000
+	assert_true(not card.is_empty(), "a new active card needs a slot")
+	if not card.is_empty():
+		assert_true(env.service.pick(card["id"], 0), "a skill still casting can be swapped out")
+		assert_true(is_instance_valid(effect) and not effect.is_queued_for_deletion(), "its cast goes on")
+		EventBus.skill_cast_interrupted.emit(&"vortex_pull")
+		assert_true(effect.is_queued_for_deletion(), "a cut cast still takes the old effect away")
 	await _teardown(env)
 
 func test_cooldown_runs_with_effect() -> void:
@@ -470,21 +493,20 @@ func test_swap_by_keyboard() -> void:
 	if index < 0:
 		await _teardown(env)
 		return
-	# Neither slot has the number of the card, so a key read as a card would show.
+	# The slot has another number than the card, so a key read as a card would show.
 	var slot := (index + 1) % 3
-	var locked := (index + 2) % 3
 	var held := env.service.state.active.duplicate()
 	var effect := Node.new()
 	env.world.add_child(effect)
-	env.runner._effects[held[locked]] = effect
+	env.runner._effects[held[slot]] = effect
 	var gold := env.gold.gold
 	var catcher := tray.get_node("SwapChoice").get_node("Catcher") as Control
 	assert_true(_press_number(index, true) and catcher.visible, "Ctrl+number on the card opens the swap choice")
+	assert_true(not (tray.get_swap_choices()[slot] as Button).disabled, "a skill whose effect runs can be chosen")
 	assert_true(not _press_number(slot, false) and catcher.visible, "a plain number is left to the skills and the choice stays")
-	assert_true(_press_number(locked, true) and catcher.visible, "Ctrl+number on a locked skill is taken but the choice stays")
 	await get_tree().process_frame
 	assert_true(env.service.state.active == held and env.gold.gold == gold and env.picked.is_empty(), "nothing is swapped or paid so far")
-	assert_true(_press_number(slot, true) and not catcher.visible, "Ctrl+number on a free skill closes the choice")
+	assert_true(_press_number(slot, true) and not catcher.visible, "Ctrl+number on the running skill closes the choice")
 	await get_tree().process_frame
 	var want := held.duplicate()
 	want[slot] = card["id"]

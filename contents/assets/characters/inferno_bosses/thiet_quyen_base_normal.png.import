@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b46g6qoa2l0bt"
-path="res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.ctex"
+path.s3tc="res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.s3tc.ctex"
+path.etc2="res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3e45f9d29391c5b4cd552419e4635bdf"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/thiet_quyen_base_normal.png"
-dest_files=["res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.ctex"]
+dest_files=["res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.s3tc.ctex", "res://.godot/imported/thiet_quyen_base_normal.png-f4b8094bef78d3953c2ff9573bdd5c54.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

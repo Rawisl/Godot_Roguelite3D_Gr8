@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf1eqhn72qox0"
-path="res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.ctex"
+path.s3tc="res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.s3tc.ctex"
+path.etc2="res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1e877e4b2fefc3182110ea45f4a10358"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/ember_fist_glow.jpg"
-dest_files=["res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.ctex"]
+dest_files=["res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.s3tc.ctex", "res://.godot/imported/ember_fist_glow.jpg-044cd95ee5bccc00809bfc4268fffa51.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

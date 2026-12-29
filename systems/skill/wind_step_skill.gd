@@ -3,7 +3,7 @@ extends TimedSkill
 ## Wind Step: for DURATION seconds the caster runs faster (speed, a share added to its move speed) and
 ## every PULSE seconds a circle of wind round its feet hits every enemy in it with damage and slides
 ## it straight out by push metres (bosses and knockback-immune units stay put). The effect follows the
-## caster and gives the speed back when it ends, whatever ends it. It is an instant skill (SkillData.instant): it starts
+## caster and gives the speed back when it ends, whatever ends it, unless a newer cast has the speed by then. It is an instant skill (SkillData.instant): it starts
 ## at the press, with no cast. A single tier skill.
 
 const DURATION := 3.0
@@ -31,6 +31,11 @@ func _exit_tree() -> void:
 	if _stats != null:
 		_stats.clear_source(SPEED_SOURCE)
 		_stats = null
+
+
+## The speed belongs to the new wind; this one only plays out its pulses.
+func _on_cast_again() -> void:
+	_stats = null
 
 
 func _advance(from: float, to: float) -> bool:

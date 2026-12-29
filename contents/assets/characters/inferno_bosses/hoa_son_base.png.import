@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy8yx1dhin363"
-path="res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.ctex"
+path.s3tc="res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.s3tc.ctex"
+path.etc2="res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "75982657d85d5cdf838da9cee4061638"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/hoa_son_base.png"
-dest_files=["res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.ctex"]
+dest_files=["res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.s3tc.ctex", "res://.godot/imported/hoa_son_base.png-357f68ef952ad0f3c18ce4b8db2c11c2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

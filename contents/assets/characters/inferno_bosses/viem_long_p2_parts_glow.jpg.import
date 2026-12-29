@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctbod335yssbi"
-path="res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.ctex"
+path.s3tc="res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.s3tc.ctex"
+path.etc2="res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "45c3699f29e17365b595b30ce5fc7b4a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/viem_long_p2_parts_glow.jpg"
-dest_files=["res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.ctex"]
+dest_files=["res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.s3tc.ctex", "res://.godot/imported/viem_long_p2_parts_glow.jpg-d86293aff97e5701a88a8e05739029bc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

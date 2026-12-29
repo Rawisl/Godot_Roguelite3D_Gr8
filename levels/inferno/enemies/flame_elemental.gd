@@ -84,9 +84,11 @@ func _physics_process(delta: float) -> void:
 	_scorch_wait -= delta
 	if _scorch_wait <= 0.0 and hero_within(SCORCH_RADIUS) != null:
 		_scorch_wait = SCORCH_EVERY
+		# Held on to: a burn that finishes the commander off leaves hero() with nobody.
+		var prey := hero()
 		if strike_hero(global_position, SCORCH_RADIUS, SCORCH_MULT, 0.0):
 			sfx(&"inf_burn")
-			Fx.flash(holder(), hero().global_position + Vector3.UP, Fx.FIRE, 1.2)
+			Fx.flash(holder(), prey.global_position + Vector3.UP, Fx.FIRE, 1.2)
 
 
 ## Removed without dying (a wave cleared away, the run left) takes them too.
