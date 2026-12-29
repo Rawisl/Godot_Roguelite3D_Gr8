@@ -1,7 +1,7 @@
 class_name BarrierDome
 extends MeshInstance3D
 ## What is seen of the barrier round the crystal: a dome of light. It lights up where it is struck, and shows how much HP
-## is left: at each line of `lines` it cracks further, and from the second on some of its panes fall out. A repair
+## is left: at each line of `lines` cracks run further over it, and from the second on some of its panes fall out. A repair
 ## brings them back. The red of a shut gate is RingGate's, on the same material.
 
 const ShardMeshes := preload("res://levels/dark_point/dark_fall/shard_meshes.gd")
@@ -128,7 +128,7 @@ func strike(share: float, way: Vector3) -> void:
 	var power := 2.0 if share >= great_blow else lerpf(0.35, 1.0, clampf(share / full_blow, 0.0, 1.0))
 	# A light blow lands low and beside its line, so that a crowd does not ring at one place.
 	var height := _random.randf_range(0.12, 0.35) + 0.25 * minf(power, 1.0)
-	var place := (out.rotated(Vector3.UP, _random.randf_range(-0.14, 0.14)) * cos(height) + Vector3.UP * sin(height)) * radius
+	var place := (out.rotated(Vector3.UP, _random.randf_range(-0.08, 0.08)) * cos(height) + Vector3.UP * sin(height)) * radius
 	_last_place = place
 	if power > 1.0:
 		_jolt = maxf(_jolt, 1.0)

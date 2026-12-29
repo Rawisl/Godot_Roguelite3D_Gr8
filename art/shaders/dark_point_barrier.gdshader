@@ -1,7 +1,7 @@
 shader_type spatial;
 // The magic barrier round the middle of the dark point map: a dome of light on a mesh of loose panes (ShardMeshes.dome).
 // Bright along its rim and on the ground, all but clear where one looks through it. Where it is struck, rings of light
-// run out over it. As its HP falls it cracks along the panes, loses some of them and pales (BarrierDome).
+// run out over it. As its HP falls cracks run over it, some panes fall out and it pales (BarrierDome).
 // While it keeps the commander out it is red (RingGate): the red runs round it both ways from where the commander went
 // out, a tall hot crest at each front, and the blue comes back the same way.
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -23,10 +23,13 @@ group_uniforms struck;
 uniform vec4 hit_color : source_color = vec4(0.72, 0.92, 1.0, 1.0);
 // Metres a second a ring runs, and how wide it is.
 uniform float ring_speed = 7.0;
-uniform float ring_width = 0.3;
+uniform float ring_width = 0.34;
+// Times the light of a blow, and of the cracks; both burn white in the middle.
+uniform float hit_light = 1.8;
 
 group_uniforms worn;
-uniform vec4 crack_color : source_color = vec4(0.62, 0.88, 1.0, 0.8);
+uniform vec4 crack_color : source_color = vec4(0.4, 0.8, 1.0, 1.0);
+uniform float crack_light = 1.7;
 uniform vec4 last_crack_color : source_color = vec4(1.0, 0.42, 0.14, 1.0);
 // Share of its light left with the last of its HP, and how deep it fails in fits then.
 uniform float worn_light = 0.5;
@@ -64,6 +67,7 @@ uniform float jolt = 0.0;
 varying vec3 spot;
 varying vec3 out_way;
 varying float gone;
+varying float loosened;
 
 void vertex() {
 	spot = VERTEX;
@@ -71,6 +75,7 @@ void vertex() {
 	vec3 middle = CUSTOM0.xyz;
 	float chance = CUSTOM0.w;
 	gone = loose_for(middle, chance);
+	loosened = shaky(middle, chance);
 	if (gone >= GONE_AFTER) {
 		VERTEX = middle;
 	} else if (gone > 0.0) {
@@ -112,7 +117,7 @@ void fragment() {
 	float red = shut.x * (1.0 - open.x);
 	float pulse = 1.0 - shut_pulse * red * (0.5 + 0.5 * sin(TIME * shut_pulse_speed * TAU));
 
-	// The edges of the panes: thin and uneven, seen only where something has happened to them.
+	// The edges of the panes, seen only by a hole and as one falls.
 	float side = min(COLOR.r, min(COLOR.g, COLOR.b));
 	float edge = (1.0 - smoothstep(0.0, fwidth(side) * mix(0.8, 1.9, UV2.y) + 0.004, side)) * mix(0.35, 1.0, UV2.x);
 	float glint = pow(UV2.y, 3.0);
@@ -128,9 +133,14 @@ void fragment() {
 	vec3 light = wall.rgb * wall.a * body * pulse * left;
 	light += foot.rgb * foot.a * smoothstep(mix(0.025, shut_line_height, red), 0.0, up) * mix(1.0, left, 0.5);
 
-	float cracks = cracked(spot);
+	float pixel = length(fwidth(spot)) * 0.7;
+	float cracks = 0.0;
+	for (int i = 0; i < 3; i++) {
+		cracks = max(cracks, cracks_of(spot, wounds[i], pixel));
+	}
 	vec4 crack = mix(crack_color, last_crack_color, smoothstep(0.7, 1.0, wear));
-	light += crack.rgb * crack.a * cracks * (edge + 0.12 * glint);
+	light += crack.rgb * crack.a * crack_light * (cracks + loosened * (0.8 * edge + 0.12 * glint));
+	light += vec3(0.9) * pow(min(cracks, 1.0), 4.0);
 
 	for (int i = 0; i < hit_count; i++) {
 		float power = hits[i].w;
@@ -145,10 +155,16 @@ void fragment() {
 		float wide = ring_width * mix(0.6, 1.5, min(power, 1.0));
 		float rings = exp(-run * run / (wide * wide)) + 0.45 * exp(-(run + 0.8) * (run + 0.8) / (wide * wide * 0.5));
 		float flash = exp(-far * far / (0.25 + 1.1 * power) - age * 8.0);
-		float sparks = edge * exp(-far / (reach * 0.3) - age * 4.5) * smoothstep(0.6, -0.4, run);
-		light += hit_color.rgb * hit_color.a * power * (rings * fade * 0.6 + flash + sparks);
+		// A few rays out of the place, none as long as the next.
+		vec3 beside = normalize(cross(hits[i].xyz, vec3(0.0, 1.0, 0.01)));
+		vec3 from = spot - hits[i].xyz;
+		float turn = atan(dot(from, normalize(cross(beside, hits[i].xyz))), dot(from, beside));
+		float odd = dot(hits[i].xyz, vec3(3.1, 5.7, 4.3));
+		float ray = max(sin(turn * 3.0 + odd) * 0.5 + sin(turn * 7.0 - odd * 1.7) * 0.32 + sin(turn * 11.0 + odd * 2.3) * 0.18, 0.0);
+		float sparks = pow(ray, 5.0) * 2.2 * exp(-far / (reach * 0.22) - age * 6.0) * smoothstep(0.6, -0.4, run);
+		light += hit_color.rgb * hit_color.a * hit_light * power * (rings * fade * 0.7 + flash + sparks);
 	}
-	light += hit_color.rgb * hit_color.a * jolt * (edge * 0.8 + rim * 0.5 + 0.05);
+	light += hit_color.rgb * hit_color.a * jolt * (cracks * 0.9 + rim * 0.5 + 0.05);
 
 	// A crest stands far taller than the light along the ground.
 	float tall = smoothstep(0.75, 0.0, up) * mix(0.6, 1.0, streak);

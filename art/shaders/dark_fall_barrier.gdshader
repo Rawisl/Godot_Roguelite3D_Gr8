@@ -1,6 +1,6 @@
 shader_type spatial;
 // The barrier of the dark point as it is lost (DarkFall), as a dome of loose panes over the light: nothing
-// at first, then cracks run along their edges from the blows, and at last every pane falls for itself.
+// at first, then cracks run over them from the blows, and at last every pane falls for itself.
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://art/shaders/dark_point_shards.gdshaderinc"
@@ -11,16 +11,13 @@ uniform vec4 blows[2];
 // Seconds since it burst, below 0 before.
 uniform float burst = -1.0;
 
-varying float crack;
+varying vec3 spot;
 varying float gone;
 
 void vertex() {
 	vec3 middle = CUSTOM0.xyz;
 	float chance = CUSTOM0.w;
-	crack = 0.0;
-	for (int i = 0; i < 2; i++) {
-		crack = max(crack, cracked_from(VERTEX, blows[i]));
-	}
+	spot = VERTEX;
 	float near = min(distance(middle, blows[0].xyz), distance(middle, blows[1].xyz));
 	float t = max(0.0, burst - near * 0.02);
 	gone = t;
@@ -30,7 +27,6 @@ void vertex() {
 		vec3 speed = inward * mix(1.0, 6.0, fract(chance * 13.7)) + vec3(0.0, mix(0.5, 4.5, fract(chance * 5.1)), 0.0);
 		VERTEX = middle + turned(axis, t * mix(2.0, 9.0, chance)) * (VERTEX - middle) * 0.85 + speed * t + vec3(0.0, -5.0 * t * t, 0.0);
 		VERTEX.y = max(VERTEX.y, 0.04);
-		crack = 1.0;
 	}
 	// The battle had it out already.
 	if (hold_of(middle, chance) < hole_from) {
@@ -44,7 +40,11 @@ void fragment() {
 	float wide = fwidth(side) * mix(0.7, 1.7, UV2.y) + 0.004;
 	float edge = (1.0 - smoothstep(0.0, wide, side)) * mix(0.25, 0.9, UV2.x);
 	float pane = 0.06 + 0.42 * pow(UV2.y, 3.0) * smoothstep(0.0, 1.0, UV2.x);
-	float shard = crack * (edge + pane * mix(1.0, 1.7, step(0.0001, gone))) * (1.0 - smoothstep(0.25, 1.1, gone));
+	float shard = (edge + pane * 1.7) * (1.0 - smoothstep(0.25, 1.1, gone));
+	if (gone <= 0.0) {
+		float pixel = length(fwidth(spot)) * 0.7;
+		shard = max(cracks_of(spot, blows[0], pixel), cracks_of(spot, blows[1], pixel));
+	}
 	ALBEDO = crack_color.rgb;
 	ALPHA = clamp(shard, 0.0, 1.0);
 }

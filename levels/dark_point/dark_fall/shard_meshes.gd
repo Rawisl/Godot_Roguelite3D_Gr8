@@ -51,7 +51,7 @@ static func _corner(a: Vector3, b: Vector3, i: int, row: int, strayed: Dictionar
 	var key := Vector3i((even * 1000.0).round())
 	if not strayed.has(key):
 		var stray := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0) if row > 0 else 0.0, rng.randf_range(-1.0, 1.0))
-		strayed[key] = (even + stray * 0.3 / ROWS).normalized()
+		strayed[key] = (even + stray * 0.55 / ROWS).normalized()
 	return strayed[key]
 
 
