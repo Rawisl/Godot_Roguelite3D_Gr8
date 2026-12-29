@@ -4,8 +4,9 @@ extends Node
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
 ## A skill whose effect stays on the field (a TimedSkill) counts its cooldown from the cast, over the
-## effect's length plus the skill's own cooldown, and its slot cannot be swapped out while the effect runs. A skill swapped into a slot starts
-## ready, with no cooldown.
+## effect's length plus the skill's own cooldown. A skill can be swapped out while it casts or its effect
+## runs: what it already sent out plays to its end. A skill swapped into a slot starts ready, with no
+## cooldown.
 
 const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/whirlwind.tres"),
@@ -369,7 +370,7 @@ func _effect_alive(skill_id: StringName) -> bool:
 	return false
 
 
-## Keeps the effect node of a cast so its slot stays locked, and lengthens the cooldown that started
+## Keeps the effect node of a cast so a second press can reach it, and lengthens the cooldown that started
 ## at the cast by the effect's length.
 func _track(skill_id: StringName, effect: TimedSkill) -> void:
 	if effect == null:
