@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwopf748a11v7"
-path="res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.ctex"
+path.s3tc="res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.s3tc.ctex"
+path.etc2="res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "126e8de2188f7e07ac69b2b7cdc2a71b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/forge_knight_painted.png"
-dest_files=["res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.ctex"]
+dest_files=["res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.s3tc.ctex", "res://.godot/imported/forge_knight_painted.png-3256334ff9f916f34281ca55ce38f433.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

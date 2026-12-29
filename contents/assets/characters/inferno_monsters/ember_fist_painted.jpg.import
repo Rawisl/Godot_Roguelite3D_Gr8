@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7tosw3bntlkn"
-path="res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.ctex"
+path.s3tc="res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.s3tc.ctex"
+path.etc2="res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d0826eaa3f684e961bdbca5e5f3b2645"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/ember_fist_painted.jpg"
-dest_files=["res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.ctex"]
+dest_files=["res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.s3tc.ctex", "res://.godot/imported/ember_fist_painted.jpg-4fc1db0aeb113547c89de5d85f9adff7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3xidnwjqqvva"
-path="res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.ctex"
+path.s3tc="res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.s3tc.ctex"
+path.etc2="res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b99a7a467b1624da3985ad996ba0f81f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/basalt_golem_image0.png"
-dest_files=["res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.ctex"]
+dest_files=["res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.s3tc.ctex", "res://.godot/imported/basalt_golem_image0.png-1dd74ba6167a553d3413a4d368281d5d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

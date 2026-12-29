@@ -2,23 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e32ha6wyce83"
-path="res://.godot/imported/spore_fiend_image0.jpg-c78c22084628798fb3a06d2db521aa92.ctex"
+uid="uid://27f86qqbx2je"
+path.s3tc="res://.godot/imported/spore_fiend_painted.jpg-3d0f72e086cf266add6b331292f09df4.s3tc.ctex"
+path.etc2="res://.godot/imported/spore_fiend_painted.jpg-3d0f72e086cf266add6b331292f09df4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "739bae74461392d5f758f45604041822"
+"md5": "dd0d626bc933e3ad39c9e3d70a5822de"
 }
 
 [deps]
 
-source_file="res://contents/assets/characters/inferno_monsters/spore_fiend_image0.jpg"
-dest_files=["res://.godot/imported/spore_fiend_image0.jpg-c78c22084628798fb3a06d2db521aa92.ctex"]
+source_file="res://contents/assets/characters/inferno_monsters/spore_fiend_painted.jpg"
+dest_files=["res://.godot/imported/spore_fiend_painted.jpg-3d0f72e086cf266add6b331292f09df4.s3tc.ctex", "res://.godot/imported/spore_fiend_painted.jpg-3d0f72e086cf266add6b331292f09df4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

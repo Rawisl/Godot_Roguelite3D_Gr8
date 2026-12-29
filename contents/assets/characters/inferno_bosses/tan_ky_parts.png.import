@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxu2o0ssr83yw"
-path="res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.ctex"
+path.s3tc="res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.s3tc.ctex"
+path.etc2="res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c9d087599e8544ec01ccf254184202c7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_bosses/tan_ky_parts.png"
-dest_files=["res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.ctex"]
+dest_files=["res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.s3tc.ctex", "res://.godot/imported/tan_ky_parts.png-939fcad2745cf753f6c3339f67e6dcb7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

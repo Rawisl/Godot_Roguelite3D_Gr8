@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://74c0bf7xs6xb"
-path="res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.ctex"
+path.s3tc="res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.s3tc.ctex"
+path.etc2="res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "32b3f888f91188c1a1c13f2c526a7d7e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/inferno_monsters/slag_brute_glow.jpg"
-dest_files=["res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.ctex"]
+dest_files=["res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.s3tc.ctex", "res://.godot/imported/slag_brute_glow.jpg-5d657c1b40e134e5e64cb4f92332f88b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
