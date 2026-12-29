@@ -86,6 +86,9 @@ var _deaf := 0
 var _loaded_told := -1.0
 var _loaded_in := 0.0
 var _is_entering := false
+## The line broke behind the loading card: dealt with once the card is off, for the card still draws the run.
+var _broke_entering := false
+var _wave_in := 0.0
 var _is_leaving := false
 var commander: CharacterBody3D
 ## The other players who are in, by slot.
@@ -296,7 +299,7 @@ func _exit_tree() -> void:
 
 ## Esc on the way in (ScreenManager asks the scene). False leaves the key to the run.
 func go_back() -> bool:
-	if state in [State.PLAYING, State.BROKEN, State.OVER]:
+	if state in [State.PLAYING, State.BROKEN, State.OVER] or _is_entering:
 		return false
 	if is_in_room():
 		leave()
@@ -384,6 +387,9 @@ func _lose(why: String) -> void:
 
 func _on_closed() -> void:
 	if state == State.OVER:
+		return
+	if _is_entering and run != null:
+		_broke_entering = true
 		return
 	if run != null and (state == State.PLAYING or state == State.BROKEN):
 		_break_off()
@@ -546,11 +552,15 @@ func _enter_run() -> void:
 	entering.emit()
 	for i in 2:
 		await get_tree().process_frame
+	await ScreenManager.cover_run()
+	if state == State.WAITING:
+		_open_run(_seed)
+		_ready_commander()
+	# What this machine draws for the first time is drawn behind the card, not in the fight.
+	await ScreenManager.uncover_run(RunLoader.scene_of(map) if run != null else "")
 	_is_entering = false
-	if state != State.WAITING:
+	if state != State.WAITING or run == null:
 		return
-	_open_run(_seed)
-	_ready_commander()
 	# What came meanwhile is told again, from where the run stands now.
 	_snapshots.clear()
 	_events.clear()
@@ -559,6 +569,9 @@ func _enter_run() -> void:
 	_set_state(State.PLAYING)
 	_meet_allies()
 	transport.send(CoopTransport.SERVER, CoopProtocol.resync())
+	if _broke_entering:
+		_broke_entering = false
+		_on_closed()
 
 
 func send_hit(id: int, info: DamageInfo) -> void:
@@ -575,7 +588,7 @@ func send_taunt(id: int, seconds: float, lure: Variant) -> void:
 	transport.send(CoopTransport.SERVER, CoopProtocol.taunt(id, seconds, lure))
 
 
-func _send_pose() -> void:
+func _send_pose(is_away := false) -> void:
 	var player: AnimationPlayer = commander.get(&"_anim_player")
 	if _hero_clips.is_empty():
 		_hero_clips = CoopServer._index_clips(player)
@@ -585,7 +598,7 @@ func _send_pose() -> void:
 		flags |= CoopProtocol.HERO_DODGING
 	if commander.get(&"is_dead"):
 		flags |= CoopProtocol.HERO_DEAD
-	if commander.call(&"is_in_town"):
+	if is_away or commander.call(&"is_in_town"):
 		flags |= CoopProtocol.HERO_AWAY
 	if commander.call(&"is_untouchable"):
 		flags |= CoopProtocol.HERO_UNTOUCHABLE
@@ -678,6 +691,13 @@ func _physics_process(delta: float) -> void:
 	if state == State.WAITING:
 		if is_bot and names.size() >= bot_party and is_all_loaded():
 			begin()
+		if run != null:
+			# Behind the loading card: it is still there, though not on the field yet.
+			_wave_in -= delta
+			if _wave_in <= 0.0:
+				_wave_in = PING_SLOW
+				_send_pose(true)
+			return
 		# Who comes into a run that goes on loads the map first.
 		if _has_begun and loader.is_done():
 			_enter_run()

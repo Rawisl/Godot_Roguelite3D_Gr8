@@ -65,6 +65,11 @@ static func scene_path() -> String:
 	var mode: StringName = _pending.mode.id if _pending != null else mode_id
 	if lesson != &"":
 		return RUN_SCENE
+	return scene_of(mode)
+
+
+## The run scene of a mode's map.
+static func scene_of(mode: StringName) -> String:
 	match mode:
 		GameModeData.CAVE:
 			return CAVE_SCENE
@@ -85,6 +90,11 @@ static func map_of(path: String) -> StringName:
 		DARK_POINT_SCENE:
 			return &"dark_point"
 	return &"arena"
+
+
+## The page of rooms, which opens its run later by itself: nothing of a run is made ready for it as it opens.
+static func opens_run_later(path: String) -> bool:
+	return path == COOP_SCENES[0]
 
 
 static func is_run_scene(path: String) -> bool:
