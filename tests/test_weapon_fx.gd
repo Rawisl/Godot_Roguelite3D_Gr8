@@ -78,6 +78,12 @@ func _ready() -> void:
 	_check("the flames stop when the burn ends", not fx.has_fire(b))
 	fx._update_burn_sound(0, fx.burn_sound_out)
 	_check("and the sound dies down with them", not fire.playing)
+	b.apply_laser_fire(10.0, 5.0, 1)
+	await _frames(2)
+	_check("the fire of a laser cannon shows its flames without the sound", b.burn_timer > 0.0 and fx.has_fire(b) and not fire.playing)
+	b._laser_fires.clear()
+	b.burn_timer = 0.0
+	await _frames(2)
 	ParticleBudget.limit = 0
 	c.apply_burn(50.0, 5.0, Enums.DamageType.PHYSICAL)
 	await _frames(2)

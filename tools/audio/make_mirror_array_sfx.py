@@ -91,6 +91,15 @@ def shatter(variant):
     return y
 
 
+def thud():
+    """The first beat of shatter alone: the blow and its burst, no glass."""
+    y = np.zeros(int(0.25 * SR))
+    add(y, 0.0, highpass(noise(0.09, 1500, 10000), 1200) * decay(0.09, 40), 0.35)
+    t = times(0.25)
+    add(y, 0.0, np.sin(2 * np.pi * (105 * t - 100 * t * t)) * decay(0.25, 15, 0.003), 0.9)
+    return y
+
+
 def tail():
     y = np.zeros(int(1.0 * SR))
     for _ in range(14):
@@ -112,6 +121,7 @@ def main():
     save("mirror_crack", crack(), 0.5)
     for variant in range(3):
         save(f"mirror_shatter_{variant + 1}", shatter(variant), 0.85)
+    save("mirror_thud", thud(), 0.85)
     save("mirror_tail", tail(), 0.45)
 
 

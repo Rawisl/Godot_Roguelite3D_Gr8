@@ -141,7 +141,7 @@ var cues := {
 	# and hitting and the flames dying play from moments, the low fire while they stand from its effect.
 	&"nine_tails": [{"at": 0.0, "sounds": ["tails_cast.ogg"], "volume_db": VOLUME_DB - 5.0, "cut": true}],
 	# Blood Pact (tools/audio/make_blood_pact_sfx.py): the life drawn out, pouring down and pressed together over the
-	# wind-up; the burst, the full height and the breaking play from moments.
+	# wind-up; the burst plays from its moment.
 	&"blood_pact": [{"at": 0.0, "sounds": ["pact_pay.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
 	# Soul Lantern (tools/audio/make_soul_lantern_sfx.py): each hit plays from its moment; the lantern's bell, hum,
 	# souls gathered, dashes and end come from its effect (soul_lantern_fx.gd).
@@ -149,11 +149,13 @@ var cues := {
 	# Eclipse (tools/audio/make_eclipse_sfx.py): the pull rising while the ring closes; it drops out at the hold (the
 	# hold moment), so the burst comes out of silence.
 	&"eclipse": [{"at": 0.0, "sounds": ["eclipse_close.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
-	# Spirit Line (tools/audio/make_spirit_line_sfx.py): the two pylons rising and the line joining them; the ticks,
-	# the runes running low, the break and the pylons coming apart play from their moments.
-	&"spirit_line": [{"at": 0.0, "sounds": ["line_summon.ogg"], "volume_db": VOLUME_DB - 3.0}],
+	# Spirit Line: the wind of the Whirlwind as the two pylons rise, very deep and quick: the fit raises the pitch by
+	# PITCH_FIT_MAX, so it plays at about half the clip's own. While it stands only the blows on the enemies are
+	# heard (HitReactionManager); the break, drawn in as it goes, plays from its moment.
+	&"spirit_line": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.3, "volume_db": VOLUME_DB + 2.0, "pitch": 0.42,
+		"offsets": {"whirlwind.ogg": 0.02}}],
 	# Mirror Array (tools/audio/make_mirror_array_sfx.py): the mirrors forming, charging and the beam loosed; its effect
-	# (mirror_array_fx.gd) plays each reflection in order, the cracks, every shatter and the end.
+	# (mirror_array_fx.gd) plays the cut of the Sword Wave for each leg of the beam and a thud for each mirror that breaks.
 	&"mirror_array": [{"at": 0.0, "sounds": ["mirror_summon.ogg"], "volume_db": VOLUME_DB - 5.0}],
 	# Ice Lotus (tools/audio/make_ice_lotus_sfx.py): the bud growing; each layer, the full bloom, the shatter and the
 	# ice crumbling off an enemy play from their moments. Not cut: the trap stays whatever happens to the commander.
@@ -161,12 +163,14 @@ var cues := {
 	# Chain Bolt (tools/audio/make_chain_bolt_sfx.py): the charge in the paw; its effect (chain_bolt_fx.gd)
 	# plays the strikes, which rise one by one, the last one and the dying crackle.
 	&"chain_bolt": [{"at": 0.0, "sounds": ["chain_charge.ogg"], "volume_db": VOLUME_DB - 7.0, "cut": true}],
-	# Star Shower (tools/audio/make_star_shower_sfx.py): a celestial bell, the runes and the wind of the falling stars;
-	# each landing and the last play from their moments, the tings and the last fall from its effect.
-	&"star_shower": [{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 6.0}],
-	# After Image (tools/audio/make_after_image_sfx.py): the air drawn back and cracks building to the burst, which
-	# plays from its moment. Not cut: the image bursts whatever happens to the commander.
-	&"after_image": [{"at": 0.0, "sounds": ["after_charge.ogg"], "volume_db": VOLUME_DB - 6.0}],
+	# Star Shower (tools/audio/make_star_shower_sfx.py): the start of Ice Lotus over a low murmur and the wind of the
+	# falling stars; each landing and the last play from their moments, the last fall from its effect.
+	&"star_shower": [
+		{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 6.0},
+		{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 6.0},
+	],
+	# After Image: the cut of the Sword Wave as the commander dashes; the burst plays from its moment.
+	&"after_image": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.45}],
 	# Moon Beat (tools/audio/make_moon_beat_sfx.py): a crystal chime and the first beat, with no fit so game speed
 	# cannot stretch or fade it; the later beats, the mark on the line, the waves and the end play from their moments.
 	&"moon_beat": [{"at": 0.0, "sounds": ["moon_cast.ogg"], "volume_db": VOLUME_DB - 4.0, "cut": true}],
@@ -201,7 +205,9 @@ var moment_cues := {
 		&"final": {"sounds": ["sword_wave.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 4.0, "pitch": 1.2, "blade": true},
 	},
 	&"torrent": {
-		&"tick": {"sounds": ["torrent_drip.ogg"], "fit": 0.3, "volume_db": VOLUME_DB - 8.0},
+		# The wind of the Whirlwind, deeper and shorter: the fit raises the pitch by PITCH_FIT_MAX, so it plays at
+		# about 0.74 of the clip's own.
+		&"tick": {"sounds": ["whirlwind.ogg"], "fit": 0.35, "volume_db": VOLUME_DB - 6.0, "pitch": 0.62},
 	},
 	&"wind_step": {
 		&"pulse": {"sounds": ["whirlwind.ogg"], "fit": 0.4, "volume_db": VOLUME_DB - 9.0, "pitch": 1.1},
@@ -221,30 +227,32 @@ var moment_cues := {
 		&"end": {"sounds": ["tails_end.ogg"], "volume_db": VOLUME_DB - 8.0},
 	},
 	&"blood_pact": {
-		&"burst": {"sounds": ["pact_burst.ogg"], "volume_db": VOLUME_DB - 1.0},
-		&"full": {"sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 7.0},
-		&"shatter": {"sounds": ["pact_shatter.ogg"], "volume_db": VOLUME_DB - 3.0},
+		# The rock smash of Ground Pound, as that skill plays it, as the spikes thrust up. Nothing sounds after it.
+		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
 	},
 	&"spirit_line": {
-		&"tick": {"sounds": ["line_zap.ogg"], "volume_db": VOLUME_DB - 8.0},
-		&"low": {"sounds": ["line_low.ogg"], "volume_db": VOLUME_DB - 9.0},
 		&"end": {"sounds": ["line_break.ogg"], "volume_db": VOLUME_DB - 5.0},
-		&"dissolve": {"sounds": ["line_dissolve.ogg"], "volume_db": VOLUME_DB - 8.0},
 	},
 	&"ice_lotus": {
-		&"layer_1": {"sounds": ["ice_layer_1.ogg"], "volume_db": VOLUME_DB - 6.0},
-		&"layer_2": {"sounds": ["ice_layer_2.ogg"], "volume_db": VOLUME_DB - 5.0},
-		&"layer_3": {"sounds": ["ice_layer_3.ogg"], "volume_db": VOLUME_DB - 4.0},
+		# The cut of the Sword Wave, higher for each layer; the steps are wider than PITCH_JITTER.
+		&"layer_1": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 6.0, "pitch": 0.85},
+		&"layer_2": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 5.0, "pitch": 1.05},
+		&"layer_3": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.3},
 		&"full": {"sounds": ["ice_full.ogg"], "volume_db": VOLUME_DB - 5.0},
-		&"shatter": {"sounds": ["ice_shatter.ogg"], "volume_db": VOLUME_DB},
-		&"crumble": {"sounds": ["ice_crumble.ogg"], "volume_db": VOLUME_DB - 10.0},
+		&"shatter": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB},
+		&"crumble": {"sounds": ["ice_flake.ogg"], "volume_db": VOLUME_DB - 10.0},
 	},
 	&"star_shower": {
-		&"star": {"sounds": ["star_hit_1.ogg", "star_hit_2.ogg", "star_hit_3.ogg"], "volume_db": VOLUME_DB - 9.0},
-		&"final": {"sounds": ["star_final.ogg"], "volume_db": VOLUME_DB},
+		# The rock smash of Ground Pound: light and short for the stars, ten a second, deep and whole for the last one.
+		# The third piece has a tenth of a second of silence at its start.
+		&"star": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.25, "volume_db": VOLUME_DB - 11.0,
+			"offsets": {"ground_pound_3.ogg": 0.1}},
+		&"final": {"sounds": ["ground_pound_3.ogg"], "volume_db": VOLUME_DB + 3.0, "pitch": 0.75,
+			"offsets": {"ground_pound_3.ogg": 0.1}},
 	},
 	&"after_image": {
-		&"burst": {"sounds": ["after_burst.ogg"], "volume_db": VOLUME_DB - 2.0},
+		# The burst of Ice Lotus, as that skill plays it.
+		&"burst": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB},
 	},
 	&"moon_beat": {
 		&"tick": {"sounds": ["moon_beat.ogg"], "volume_db": VOLUME_DB - 5.0},

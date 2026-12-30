@@ -103,7 +103,6 @@ var _drifting: Array[Dictionary] = []
 var _husk: MeshInstance3D
 var _end_age := 0.0
 var _initial_souls := 0
-var _shown_souls := 0
 var _pulse := 0.0
 var _mote_left := 0.0
 var _states: Array[int] = []
@@ -362,9 +361,6 @@ func _write_souls() -> void:
 			var lit := clampf((_time - form_time * 0.6 - soul_show_gap * float(count)) / 0.2, 0.0, 1.0)
 			width *= lit
 			long *= lit
-			if lit > 0.0 and count >= _shown_souls:
-				_shown_souls = count + 1
-				_play("soul_ting", -12.0, 1.0 + 0.12 * float(count))
 		if count >= _states.size():
 			_states.append(state)
 		if dashing and _states[count] != state:
