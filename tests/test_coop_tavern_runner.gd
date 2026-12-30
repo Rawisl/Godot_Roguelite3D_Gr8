@@ -5,6 +5,7 @@ extends Node3D
 ## - the way out ends on a white screen for a party of any make-up, with nobody left inside
 ## - a key cuts it short, but not the one that started it
 ## - whoever waits for its end hears of it when the room goes in the middle
+## - nothing it is made of is left out of an exported game
 ## - the page keeps the names over the heads and is gone while the party leaves
 
 const TAVERN := preload("res://levels/coop/tavern/coop_tavern.tscn")
@@ -20,6 +21,7 @@ func _ready() -> void:
 	await test_skip()
 	await test_gone_in_the_middle()
 	await test_page()
+	test_exports()
 	print("[TEST SUMMARY] %d passed, %d failed" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -177,3 +179,31 @@ func test_page() -> void:
 	game.queue_free()
 	await _frames(2)
 	GameState.current = before
+
+
+## Everything a file needs, and what those need.
+func _needs(path: String, known: Dictionary) -> void:
+	for entry in ResourceLoader.get_dependencies(path):
+		var needed := entry.get_slice("::", 2) if entry.contains("::") else entry
+		if not known.has(needed):
+			known[needed] = path
+			_needs(needed, known)
+
+
+func test_exports() -> void:
+	print("[TEST] exports")
+	var needed := {}
+	for start in ["res://levels/coop/coop_game.tscn", TAVERN.resource_path]:
+		_needs(start, needed)
+	assert_true(needed.has("res://levels/menu_room/menu_room.tscn"), "the look through what it needs goes deep enough (%d files)" % needed.size())
+	assert_true(not FileAccess.get_file_as_string("res://autoload/game_config.gd").contains("preload("),
+			"the settings preload nothing: what they need reads them, and an exported game would start without them")
+	var presets := ConfigFile.new()
+	assert_true(presets.load("res://export_presets.cfg") == OK, "the export presets load")
+	for section in presets.get_sections():
+		var left_out: Array[String] = []
+		for pattern in String(presets.get_value(section, "exclude_filter", "")).split(",", false):
+			for path: String in needed:
+				if path.trim_prefix("res://").match(pattern.strip_edges()):
+					left_out.append(path)
+		assert_true(left_out.is_empty(), "%s leaves out %s" % [presets.get_value(section, "name", section), left_out])

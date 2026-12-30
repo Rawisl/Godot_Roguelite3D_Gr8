@@ -171,6 +171,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | coop_player_card | nền `#21160F` đục 88%; ping tốt `#9ED973`, ping chậm (từ 100 ms) `#FFBF4D` | Thẻ tên trên đầu mỗi người ở phòng chờ co-op (`ui/screens/coop_player_card.tscn`: `good_ping`, `slow_ping`, `slow_from`) |
 | coop_tavern_spark_gold, coop_tavern_spark_white | `#FFE68C`, `#FFFFFF` | Hạt sáng chỗ trúng chân khi rời quán rượu (`art/materials/coop_tavern_spark_*.tres`) |
 | coop_tavern_star | `#FFC733` | Ngôi sao lóe ngoài cửa quán (`art/materials/coop_tavern_star.tres`) |
+| coop_tavern_mug | `#804A24` | Cốc rượu trong phòng chờ co-op (`art/materials/coop_tavern_mug.tres`, hình `art/intro_film/mug.res`) |
 | coop_tavern_stone | `#73787F` | Đá mài kiếm trong phòng chờ co-op (`art/materials/coop_tavern_stone.tres`) |
 | coop_tavern_shout | chữ `#FFD959`, viền `#1F0F08` | Tiếng reo của chủ quán (`Shout` trong `levels/coop/tavern/coop_tavern.tscn`); bốn đèn thêm `#FFBD7A` cũng ở đó |
 | coop_map_popup | nền `#21160F`, viền `#A47C4C`, dòng đang chọn `#5C3821` | Danh sách chọn màn khi tạo phòng (`ui/screens/coop_waiting_room.tscn`) |

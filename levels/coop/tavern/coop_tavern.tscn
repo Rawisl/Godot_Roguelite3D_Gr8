@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" uid="uid://djiw6srq1bvgm" path="res://levels/coop/tavern/coop_tavern.gd" id="1_tavern"]
 [ext_resource type="PackedScene" uid="uid://bu1qnijy8r2im" path="res://levels/menu_room/menu_room.tscn" id="2_room"]
-[ext_resource type="PackedScene" uid="uid://bnltv4di30t5p" path="res://contents/assets/characters/commander/Assets/gltf/mug_full.gltf" id="3_mug"]
+[ext_resource type="ArrayMesh" path="res://art/intro_film/mug.res" id="3_mug"]
+[ext_resource type="Material" uid="uid://0wul6uwnvyoq" path="res://art/materials/coop_tavern_mug.tres" id="3_wood"]
 [ext_resource type="Material" uid="uid://cft0mvfd25hp0" path="res://art/materials/coop_tavern_spark_gold.tres" id="4_gold"]
 [ext_resource type="Material" uid="uid://bcpgvuru6fpg6" path="res://art/materials/coop_tavern_spark_white.tres" id="5_white"]
 [ext_resource type="Material" uid="uid://c00l2ho3ub60h" path="res://art/materials/coop_tavern_star.tres" id="6_star"]
@@ -63,9 +64,11 @@ light_color = Color(1, 0.74, 0.48, 1)
 light_energy = 1.6
 omni_range = 5.5
 
-[node name="Mug" parent="." instance=ExtResource("3_mug")]
+[node name="Mug" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 visible = false
+material_override = ExtResource("3_wood")
+mesh = ExtResource("3_mug")
 
 [node name="Stone" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
