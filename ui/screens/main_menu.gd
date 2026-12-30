@@ -19,10 +19,6 @@ const UPGRADE_SCREEN := preload("res://ui/screens/skill_upgrade_screen.tscn")
 const BOARD_LAYER := 40
 
 var _rows: Array[TEXT_BUTTON] = []
-## Rows of the mode page, which takes the place of the menu rows after Play.
-var _mode_rows: Array[TEXT_BUTTON] = []
-## Rows of the campaign's maps, which take the place of the mode rows after Campaign.
-var _map_rows: Array[TEXT_BUTTON] = []
 ## Rows of the cards page, which takes the place of the menu rows after Cards: the deck and the upgrades.
 var _card_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
@@ -38,6 +34,8 @@ var _update_entries: Array[UpdateLogEntry] = []
 var _board: LessonBoard
 ## The chest screen while it is open.
 var _chest_screen: ChestScreen
+## Destination picker on the map on the bar.
+var _book_screen: PlayBookScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
 
@@ -54,17 +52,6 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _layout: Control = %Layout
 @onready var _title: Label3D = %Title
 @onready var _menu_page: Control = %Rows
-@onready var _mode_page: Control = %Modes
-@onready var _campaign: Button = %Campaign
-@onready var _endless: Button = %Endless
-@onready var _nightmare: Button = %Nightmare
-@onready var _cave: Button = %Cave
-@onready var _mode_back: Button = %ModeBack
-@onready var _map_page: Control = %CampaignMaps
-@onready var _citadel_map: Button = %CitadelMap
-@onready var _inferno_map: Button = %InfernoMap
-@onready var _dark_point_map: Button = %DarkPointMap
-@onready var _map_back: Button = %CampaignBack
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
@@ -105,9 +92,8 @@ func _ready() -> void:
 	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
-	_set_up_modes()
 	_set_up_card_page()
-	_play.pressed.connect(_open_modes)
+	_play.pressed.connect(_open_play_book)
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -149,14 +135,17 @@ func _ready() -> void:
 	elif GameState.open_shop_in_menu:
 		GameState.open_shop_in_menu = false
 		_open_shop(true)
+	elif GameState.open_map_in_menu:
+		GameState.open_map_in_menu = false
+		_open_play_book(true)
 	elif RunLoader.beginner_done():
 		_auto_open_update_log()
 	if SaveManager.has_smithy_news():
 		_tell_smithy_news()
 
-## The first menu after the campaign was won.
+## The first menu after the campaign was won. On the map, the sites that open come first.
 func _tell_smithy_news() -> void:
-	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog()):
+	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog() or (_book_screen != null and _book_screen.is_busy())):
 		await get_tree().process_frame
 	if is_inside_tree() and ScreenManager.open_dialog(SMITHY_UNLOCKED_SCENE.instantiate()):
 		SaveManager.mark_smithy_news_read()
@@ -196,82 +185,69 @@ func _unhandled_input(event: InputEvent) -> void:
 		_skip_hint.hide()
 	_room.skip()
 
-#region Mode page
-func _set_up_modes() -> void:
-	_mode_back.text = tr(&"menu.back")
-	_mode_rows.assign([_campaign, _endless, _nightmare, _mode_back])
-	_map_back.text = tr(&"menu.back")
-	_map_rows.assign([_citadel_map, _cave, _inferno_map, _dark_point_map, _map_back])
-	var modes: Dictionary[Button, StringName] = {_endless: GameModeData.ENDLESS, _nightmare: GameModeData.NIGHTMARE,
-		_citadel_map: GameModeData.CAMPAIGN, _cave: GameModeData.CAVE,
-		_inferno_map: GameModeData.INFERNO, _dark_point_map: GameModeData.DARK_POINT}
-	for button: Button in modes:
-		button.text = tr(GameModeData.load_mode(modes[button]).name_key)
-		button.pressed.connect(_pick_mode.bind(modes[button]))
-	_campaign.text = tr(&"mode.campaign_page")
-	for button: Button in _mode_rows + _map_rows:
-		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
-	_campaign.pressed.connect(_open_campaign)
-	_mode_back.pressed.connect(_close_modes)
-	_map_back.pressed.connect(_close_campaign)
-	_bind_rows(_mode_rows)
-	_bind_rows(_map_rows)
-	_refresh_mode_locks()
-	SaveManager.save_loaded.connect(_refresh_mode_locks)
-
-
-func _refresh_mode_locks() -> void:
-	_endless.set_dimmed(not RunLoader.mode_unlocked(GameModeData.ENDLESS))
-	_nightmare.set_dimmed(not RunLoader.mode_unlocked(GameModeData.NIGHTMARE))
-	_cave.set_dimmed(not RunLoader.mode_unlocked(GameModeData.CAVE))
-	_inferno_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.INFERNO))
-	_dark_point_map.set_dimmed(not RunLoader.mode_unlocked(GameModeData.DARK_POINT))
-
-
-func _open_modes() -> void:
-	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+#region Play map
+## The menu fades as the camera glides over the map, showing the mode played last. Instant after a run: the menu
+## arrives there.
+func _open_play_book(instant := false) -> void:
+	if _leaving_menu or ScreenManager.has_dialog() or (ScreenManager.is_fading() and not instant):
 		return
-	_menu_page.hide()
-	_mode_page.show()
-	_title.text = tr(&"mode.title").to_upper()
-	_campaign.grab_focus()
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	if instant:
+		_layout.modulate.a = 0.0
+		_layout.hide()
+	else:
+		var fade := create_tween()
+		fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+		fade.tween_callback(_layout.hide)
+	_room.play_book.wake()
+	if SaveManager.has_map_news():
+		_room.play_book.page_now.hold_new_sites()
+		SaveManager.mark_map_news_read()
+	_room.play_book.select_mode(RunLoader.mode_id, true)
+	await _room.go_to_book(instant)
+	if not is_inside_tree():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_book_screen = PlayBookScreen.new()
+	_book_screen.room = _room
+	_book_screen.closed.connect(_close_play_book)
+	_book_screen.picked.connect(_pick_mode)
+	layer.add_child(_book_screen)
 
 
-func _close_modes() -> void:
-	_mode_page.hide()
-	_menu_page.show()
-	_title.text = tr(&"menu.title").to_upper()
+## Roll up the map, pull the camera back and restore the menu.
+func _close_play_book() -> void:
+	_drop_book_screen()
+	await _room.return_from_book()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
 	_play.grab_focus()
 
 
-## The campaign is a list of maps in story order, each a mode of its own with its run scene.
-func _open_campaign() -> void:
-	if _leaving_menu or ScreenManager.has_dialog():
-		return
-	_mode_page.hide()
-	_map_page.show()
-	_title.text = tr(&"mode.campaign_page").to_upper()
-	_citadel_map.grab_focus()
+func _drop_book_screen() -> void:
+	if _book_screen != null:
+		_book_screen.get_parent().queue_free()
+		_book_screen = null
 
 
-func _close_campaign() -> void:
-	_map_page.hide()
-	_mode_page.show()
-	_title.text = tr(&"mode.title").to_upper()
-	_campaign.grab_focus()
-
-
-## A locked mode says what opens it. The campaign plays the guided waves until the account has learned
-## them, and the conditional lessons come in every mode (RunLoader.build_player_config).
+## Starts the mode chosen on the map. It rolls up, the camera turns back, and the fox jumps off his barrel. The
+## campaign plays the guided waves until the account has learned them, and the conditional lessons come in every mode
+## (RunLoader.build_player_config). A run that cannot start leads back to the menu.
 func _pick_mode(id: StringName) -> void:
-	if _leaving_menu or ScreenManager.has_dialog():
-		return
-	var mode := GameModeData.load_mode(id)
-	if not RunLoader.mode_unlocked(id):
-		ScreenManager.show_notice(mode.name_key, mode.locked_key)
-		return
 	RunLoader.mode_id = id
+	_leaving_menu = false
 	_start_run()
+	if not _leaving_menu:
+		_close_play_book()
 #endregion
 
 
@@ -323,7 +299,7 @@ func _start_lesson(id: StringName) -> void:
 		_board.close()
 
 ## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
-## The mode page sets the mode first (RunLoader.build_player_config).
+## The map sets the mode first (RunLoader.build_player_config).
 func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
@@ -352,6 +328,11 @@ func _start_run(quiet := false) -> void:
 	if quiet:
 		_room.fade_to_white()
 	else:
+		if _book_screen != null:
+			_drop_book_screen()
+			await _room.turn_back_from_book()
+			if not is_inside_tree():
+				return
 		_starting_run = true
 		_run_started = TimeManager.real_time
 		_skip_hint.text = tr(&"menu.skip_hint")
@@ -554,15 +535,13 @@ func _name_corner_button(button: Button, key: StringName) -> void:
 	button.accessibility_name = button.tooltip_text
 
 
-## Esc in the shop, on the mode page, on the campaign's maps and on the cards page does what their Back button does. False
+## Esc in the shop, over the book and on the cards page does what their Back button does. False
 ## otherwise, so that Esc reaches the page open over the menu (lessons, deck, chests), which closes itself.
 func go_back() -> bool:
 	if _shop != null:
 		_shop.go_back()
-	elif _map_page.visible and not _leaving_menu:
-		_close_campaign()
-	elif _mode_page.visible and not _leaving_menu:
-		_close_modes()
+	elif _book_screen != null:
+		_book_screen.go_back()
 	elif _card_page.visible and _collection_screen == null and _upgrade_screen == null and not _leaving_menu:
 		_close_card_page()
 	else:

@@ -2,7 +2,6 @@ keys,vi
 hud.wave,Wave
 hud.gold,Vàng
 menu.play,Chơi
-mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
@@ -13,6 +12,16 @@ mode.dark_point,Màn 4 · Điểm hắc ám
 mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
 mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
 mode.cave_locked,Thủ được Trấn Môn Quan (18 wave) rồi mới xuống được Vực Băng.
+play_book.endless,Vô tận
+play_book.nightmare,Ác mộng
+play_book.start,Bắt đầu
+play_book.unlock,Thắng màn này để mở mọi nơi còn lại.
+play_book.campaign.text,"Xác sống đang từ bìa rừng kéo tới. Giữ cổng thành, đừng để chúng lọt vào trong."
+play_book.cave.text,"Lần theo linh hồn những người đã hy sinh, cả nhóm đi sâu vào lòng núi và dựng trại ngay trên đường ray."
+play_book.inferno.text,"Pháo đài của người lùn nằm giữa vùng đất lửa. Máy bắn đá vẫn dùng được, còn lũ quỷ đang lao tới."
+play_book.dark_point.text,"Bóng tối nuốt chửng cả rừng lẫn thành, mặt trời không mọc nữa. Đây là trận cuối để đưa mọi người về nhà."
+play_book.endless.text,Giữ Trấn Môn Quan được càng lâu càng tốt.
+play_book.nightmare.text,"Mọi quái đều là tinh anh, boss to và trâu hơn."
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -83,7 +92,7 @@ photo_mode.rain_launch,Kiếm Vũ · Phóng kiếm
 dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
 run_end.play_again,Chơi lại
-run_end.main_menu,Về menu chính
+run_end.main_menu,Về bản đồ
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
 run_end.type.abandoned,Đã bỏ cuộc
 settings.tab.gameplay,Điều khiển
