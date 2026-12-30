@@ -7,7 +7,6 @@
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/kill_streak_icon.png" id="6"]
 [ext_resource type="Texture2D" path="res://art/icons/skills/spirit_charge_icon.png" id="7"]
-[ext_resource type="Texture2D" path="res://art/ui/hud/plate/dragon.png" id="8"]
 [ext_resource type="Texture2D" path="res://art/ui/hud/rage_bar/skull_lit.png" id="9"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/plate/plate_level.tscn" id="10"]
 
@@ -40,11 +39,6 @@ layout_mode = 2
 call_id = &"ALLIES"
 picture = ExtResource("9")
 out_color = Color(0.34902, 0.92549, 0.682353, 1)
-
-[node name="Dragon" parent="Box/Calls" instance=ExtResource("4")]
-layout_mode = 2
-call_id = &"DRAGON"
-picture = ExtResource("8")
 
 [node name="Top" type="HBoxContainer" parent="Box"]
 custom_minimum_size = Vector2(0, 28)

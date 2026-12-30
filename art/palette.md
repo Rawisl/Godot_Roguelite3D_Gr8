@@ -961,6 +961,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | Nền icon kiếm | `SHOTS` của `tools/weapons/icon_studio.gd` | giữa sáng, rìa tối: Kiếm thường `#7B8496`/`#2B2F3A`, Xích Tiêu Kiếm `#7A2F1C`/`#25100F`, Hàn Sương Trọng Kiếm `#3767A8`/`#12213F`, Lôi Kiếm `#5A3F9C`/`#1C1438`, Ma Kiếm `#E8543F`/`#5A0F1C`, Song Đao Phong Ba `#2F8F7F`/`#0F2F30`; khung vàng `#B58328`, `#EFCE4A`, `#7D5316` |
 | Vòng quân Ma Kiếm trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_call.gd`, chỉnh từng vòng trong `commander_plate.tscn` | quân Ma Kiếm `#59ECAE`, sắp hết giờ `#FF5A4D`, đang hồi `#8D93A3`, nền `#12131A`, rãnh `#F4F1EA` 28% |
 | Thanh nộ của Ma Kiếm (HUD) | `@export` `count_colour`, `full_colour` của `ui/hud/parts/rage_bar.gd`; ảnh ở `art/ui/hud/rage_bar/`, vẽ bằng `tools/ui/make_rage_bar.py` | số `#F3F0E8`, đầy thì `#83F7C0`; khung đá `#21212A` tới `#6A6A76`, gai và sọ xương `#F3F0E8`, rãnh `#92929E`, ánh ngọc `#14805F`, `#2BD39A`, `#83F7C0`, `#E8FFF4` |
+| Thanh sạc của Lôi Kiếm (HUD) | `@export` `cold_tint` của `ui/hud/parts/thunder_bar.gd`; ảnh ở `art/ui/hud/thunder_bar/`, vẽ bằng `tools/ui/make_thunder_bar.py` | rồng lúc chưa sạc `#6B6088`; sét khi còn 25% `#C41A1E`, `#FF5446`, `#FFAA8C`, `#FFF4EC`; khung thép `#1A1430` tới `#7666B2`, sừng `#ECE4FF`, rãnh `#3A3062`, sét `#552EF4`, `#8A6CFF`, `#C4B0FF`, `#F6F6FF` |
 
 ## Màn kết thúc run, bảng quầy và chọn buff hồi sinh
 
