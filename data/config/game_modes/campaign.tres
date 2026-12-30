@@ -6,6 +6,10 @@
 script = ExtResource("1_script")
 id = &"campaign"
 name_key = &"mode.campaign"
+boss_chests_base = 2
+boss_chests_from_wave = 18
+boss_chests_first = 4
+hidden_boss_chests = 6
 campaign_map = true
 has_tutorial = true
 ends_at_victory = true

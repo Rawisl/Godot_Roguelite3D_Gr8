@@ -6,6 +6,10 @@
 script = ExtResource("1_script")
 id = &"dark_point"
 name_key = &"mode.dark_point"
+boss_chest_id = &"dark_point"
+boss_chests_base = 4
+boss_chests_from_wave = 18
+boss_chests_first = 6
 campaign_map = true
 needs_campaign = true
 ends_at_victory = true

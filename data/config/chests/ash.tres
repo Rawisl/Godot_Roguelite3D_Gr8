@@ -8,6 +8,10 @@
 script = ExtResource("1_chest")
 id = &"ash"
 name_key = &"chest.ash.name"
+tab_key = &"chest.ash.tab"
+mode_key = &"mode.campaign"
 icon = ExtResource("2_icon")
 model = ExtResource("3_model")
 tier_weights = PackedFloat32Array(55, 30, 12, 3)
+shards_per_duplicate = 4
+cards = Array[StringName]([&"sword_wave:C", &"sky_blade:C", &"firebomb:C", &"fox_fire:C", &"sword_wave:B", &"sky_blade:B", &"blade_tempest:B", &"after_image:B", &"spirit_talisman:B", &"firebomb:B", &"lightning_strike:B", &"chain_bolt:B", &"blade_tempest:A", &"blade_rain:A", &"spirit_shield:A", &"blade_rain:S", &"phantom_echo:S"])
