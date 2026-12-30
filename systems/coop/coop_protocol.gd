@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 15
+const VERSION := 16
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -269,9 +269,11 @@ static func taunt(id: int, seconds: float, lure: Variant = null) -> PackedByteAr
 	return w.data_array
 
 
-static func ping(sent_usec: int) -> PackedByteArray:
+## trip_ms: how long the last trips there and back took, for the others to read.
+static func ping(sent_usec: int, trip_ms := 0) -> PackedByteArray:
 	var w := _start(Kind.PING)
 	w.put_u64(sent_usec)
+	w.put_u16(clampi(trip_ms, 0, 0xFFFF))
 	return w.data_array
 
 
@@ -478,7 +480,7 @@ static func hits(seq: int, now: float, rows: Array) -> PackedByteArray:
 
 ## The room before its run and after: whose it is, whether everybody goes into the run, and how much of the map has
 ## been loaded, in percent: by the server and by each player (slot -> percent).
-static func room(owner: int, has_begun: bool, server_load := 100, loads := {}) -> PackedByteArray:
+static func room(owner: int, has_begun: bool, server_load := 100, loads := {}, pings := {}) -> PackedByteArray:
 	var w := _start(Kind.ROOM)
 	w.put_u8(owner)
 	w.put_u8(int(has_begun))
@@ -487,6 +489,7 @@ static func room(owner: int, has_begun: bool, server_load := 100, loads := {}) -
 	for slot: int in loads:
 		w.put_u8(slot)
 		w.put_u8(loads[slot])
+		w.put_u16(pings.get(slot, 0))
 	return w.data_array
 
 
@@ -565,6 +568,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["lure"] = stands if by_lure else null
 		Kind.PING:
 			out["sent"] = r.u64()
+			out["trip"] = r.u16()
 		Kind.SWING_RESULT:
 			out["id"] = r.u16()
 			out["hit"] = r.u8() == 1
@@ -692,10 +696,13 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["begun"] = r.u8() == 1
 			out["server_load"] = r.u8()
 			var loads := {}
+			var pings := {}
 			for i in r.u8():
 				var of_slot := r.u8()
 				loads[of_slot] = r.u8()
+				pings[of_slot] = r.u16()
 			out["loads"] = loads
+			out["pings"] = pings
 		Kind.CONTROL:
 			out["target"] = r.u8()
 			out["what"] = r.u8()

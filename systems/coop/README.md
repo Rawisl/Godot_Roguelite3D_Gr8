@@ -16,7 +16,7 @@ godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:87
 godot --path . res://levels/coop/coop_game.tscn -- --service=http://127.0.0.1:8780
 ```
 
-Cửa sổ thứ nhất bấm **Tạo phòng**, chọn màn, bấm **Tạo phòng** lần nữa; cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ ngay, trong lúc máy chủ của phòng còn khởi động. Mỗi người có thanh tiến độ tải màn chơi, máy chủ cũng có một thanh; tất cả tải xong thì chủ phòng mới bấm được **Bắt đầu** để cùng vào trận. Ai vào khi trận đang chạy thì tải xong là vào luôn. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì bấm **Chơi nhiều người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
+Cửa sổ thứ nhất bấm **Tạo phòng**, chọn màn, bấm **Tạo phòng** lần nữa; cửa sổ thứ hai bấm **Vào** ở phòng đó hoặc **Nhập mã**. Cả hai vào phòng chờ ngay, trong lúc máy chủ của phòng còn khởi động. Phòng chờ là quán rượu của menu chính: mỗi người một con cáo theo màu của mình, trên đầu có tên, ping và tiến độ tải màn chơi; chủ phòng đứng giữa. Quán chỉ được vẽ trên máy người chơi, server không biết đến nó. Tất cả và máy chủ tải xong thì chủ phòng mới bấm được **Bắt đầu**. Khi đó mỗi máy tự diễn cảnh cả nhóm rời quán, dài 10 giây, bấm phím bất kỳ để bỏ qua; trận được dựng sau màn trắng ở cuối. Ai vào khi trận đang chạy thì tải xong là vào luôn. Chủ phòng là người vào trước nhất trong số còn ở phòng. Từ menu chính thì bấm **Chơi nhiều người**; khi đó game dùng địa chỉ `coop_service_url` trong `autoload/game_config.gd`.
 
 Trong trận: ai cũng xây được từ lượt trụ chung. Bấm nút gọi wave là bỏ phiếu, nút hiện số phiếu trên tổng số người; đủ phiếu thì wave ra. Từ wave 2, wave vẫn tự ra khi hết giờ. F1, F2, F3 là "Tới đây", "Cần giúp", "Về thành". Esc mở menu nhưng trận vẫn chạy: ai cũng có **Rời trận**, chỉ chủ phòng có **Bỏ cuộc**, kết thúc trận cho cả đội.
 
@@ -100,7 +100,9 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_things.gd` | Vật tự chạy sau khi quái thả ra (mảnh băng, vết nứt, thiên thạch, phép của Necromancer, vòng của boss): máy người chơi dựng bản sao |
 | `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
 | `common/skill_actor.gd` | Lúc này kỹ năng đang chạy là của ai |
-| `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ |
+| `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ: trang tạo phòng, thẻ tên trên đầu mỗi người |
+| `levels/coop/tavern/coop_tavern.gd` | Quán rượu của phòng chờ: chỗ ngồi, dáng từng con cáo |
+| `levels/coop/tavern/tavern_exit.gd`, `tavern_body.gd` | Cảnh rời quán theo một đồng hồ chung, và phần đặt xương bằng tay |
 | `coop_hud.gd`, `coop_bot.gd` | Giao diện trong trận, người chơi giả để test |
 
 Mình có trúng đòn không: máy của người bị đánh quyết định. Đòn có báo vùng trên đất thì chỉ trúng khi đang đứng trong vùng đó trên màn hình của mình. Gói tin không nói đòn thuộc vùng nào, nên chỉ vùng mà mình vừa bước ra trong 0,6 giây trước đó mới gạt được đòn. Sát thương theo giây luôn trúng.
@@ -149,6 +151,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 - `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
 - `test_heroes_runner`: quái, trụ, thành khi có hai tướng.
+- `test_coop_tavern_runner`: chỗ ngồi theo chủ phòng, cảnh rời quán với đủ kiểu nhóm, bỏ qua, mất mạng giữa chừng. Chạy với `--fixed-fps 60`, khoảng 20 giây.
 - `test_coop_ally_runner`: 32 kỹ năng của đồng đội, sát thương từ nơi khác, phòng chờ và chủ phòng.
 - `test_coop_rooms_runner`: khi nào phòng đóng, và dịch vụ phòng thật với hai phòng cùng lúc. Cần Python 3. Khoảng 1 phút.
 - `python -m unittest tools/coop_rooms/test_rooms.py`: dịch vụ phòng với phòng giả.

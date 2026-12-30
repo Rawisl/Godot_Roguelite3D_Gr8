@@ -1,0 +1,154 @@
+[gd_scene format=3 uid="uid://dogxxfojfnovq"]
+
+[ext_resource type="Script" uid="uid://djiw6srq1bvgm" path="res://levels/coop/tavern/coop_tavern.gd" id="1_tavern"]
+[ext_resource type="PackedScene" uid="uid://bu1qnijy8r2im" path="res://levels/menu_room/menu_room.tscn" id="2_room"]
+[ext_resource type="PackedScene" uid="uid://bnltv4di30t5p" path="res://contents/assets/characters/commander/Assets/gltf/mug_full.gltf" id="3_mug"]
+[ext_resource type="Material" uid="uid://cft0mvfd25hp0" path="res://art/materials/coop_tavern_spark_gold.tres" id="4_gold"]
+[ext_resource type="Material" uid="uid://bcpgvuru6fpg6" path="res://art/materials/coop_tavern_spark_white.tres" id="5_white"]
+[ext_resource type="Material" uid="uid://c00l2ho3ub60h" path="res://art/materials/coop_tavern_star.tres" id="6_star"]
+[ext_resource type="Material" uid="uid://c4tsnjrqbsbhp" path="res://art/materials/coop_tavern_stone.tres" id="7_stone"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="8_bold"]
+[ext_resource type="AudioStream" uid="uid://bvnona3x0k7hr" path="res://audio/sfx/impactPunch_heavy_001.wav" id="9_kick"]
+[ext_resource type="AudioStream" uid="uid://bv6vb5gxc4vl4" path="res://audio/sfx/siege/ram.wav" id="10_door"]
+[ext_resource type="AudioStream" uid="uid://b6ae7djtrb30n" path="res://audio/sfx/394186__saturdaysoundguy__slingshot-fly-by-2.wav" id="11_whoosh"]
+
+[sub_resource type="BoxMesh" id="stone"]
+material = ExtResource("7_stone")
+size = Vector3(0.13, 0.05, 0.07)
+
+[sub_resource type="SphereMesh" id="spark"]
+radius = 0.12
+height = 0.24
+radial_segments = 6
+rings = 3
+
+[sub_resource type="SphereMesh" id="ray"]
+material = ExtResource("6_star")
+radius = 0.05
+height = 1.5
+
+[node name="CoopTavern" type="Node3D"]
+script = ExtResource("1_tavern")
+spark_materials = Array[Material]([ExtResource("4_gold"), ExtResource("5_white")])
+
+[node name="Room" parent="." instance=ExtResource("2_room")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.99999, 0.0041, 0, -0.0041, 0.99999, -0.72, 1.75, 0.3)
+fov = 50.0
+
+[node name="LampBar" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.4, -4.2)
+light_color = Color(1, 0.74, 0.48, 1)
+light_energy = 2.3
+omni_range = 5.5
+
+[node name="LampBarrel" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 2.4, -4.6)
+light_color = Color(1, 0.74, 0.48, 1)
+light_energy = 1.5
+omni_range = 5.5
+
+[node name="LampWall" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 1.9, -5)
+light_color = Color(1, 0.74, 0.48, 1)
+light_energy = 1.2
+omni_range = 5.5
+
+[node name="LampBoard" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 2.6, -13)
+light_color = Color(1, 0.74, 0.48, 1)
+light_energy = 1.6
+omni_range = 5.5
+
+[node name="Mug" parent="." instance=ExtResource("3_mug")]
+unique_name_in_owner = true
+visible = false
+
+[node name="Stone" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+mesh = SubResource("stone")
+
+[node name="Spark" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("spark")
+
+[node name="Star" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 2.1, -15.3)
+visible = false
+
+[node name="Long" type="MeshInstance3D" parent="Star"]
+cast_shadow = 0
+mesh = SubResource("ray")
+
+[node name="Short" type="MeshInstance3D" parent="Star"]
+transform = Transform3D(0, -0.75, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("ray")
+
+[node name="Shout" type="Label3D" parent="."]
+unique_name_in_owner = true
+visible = false
+billboard = 1
+no_depth_test = true
+modulate = Color(1, 0.85, 0.35, 1)
+outline_modulate = Color(0.12, 0.06, 0.03, 1)
+font = ExtResource("8_bold")
+font_size = 150
+outline_size = 34
+
+[node name="Sounds" type="Node" parent="."]
+unique_name_in_owner = true
+
+[node name="Kick" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource("9_kick")
+bus = &"SFX"
+
+[node name="Door" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource("10_door")
+volume_db = -4.0
+bus = &"SFX"
+
+[node name="Whoosh" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource("11_whoosh")
+volume_db = -4.0
+bus = &"SFX"
+
+[node name="Front" type="CanvasLayer" parent="."]
+layer = 30
+
+[node name="SkipHint" type="Label" parent="Front"]
+unique_name_in_owner = true
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -90.0
+offset_right = 400.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 0.8)
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="White" type="ColorRect" parent="Front"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)

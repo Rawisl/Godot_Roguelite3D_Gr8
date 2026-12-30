@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c00l2ho3ub60h"]
+
+[resource]
+resource_name = "coop_tavern_star"
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.2, 1)

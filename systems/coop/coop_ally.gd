@@ -7,9 +7,9 @@ const MODEL := preload("res://contents/assets/characters/fox_commander/fox_comma
 const COMBO_LIBRARY := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
 ## Fur of each player, by slot; the first keeps the fox as it is.
 const FUR: Array[Material] = [null, preload("res://contents/assets/characters/fox_commander/fox_material_blue.tres"),
-	preload("res://contents/assets/characters/fox_commander/fox_material_green.tres"),
 	preload("res://contents/assets/characters/fox_commander/fox_material_violet.tres"),
-	preload("res://contents/assets/characters/fox_commander/fox_material_white.tres")]
+	preload("res://contents/assets/characters/fox_commander/fox_material_white.tres"),
+	preload("res://contents/assets/characters/fox_commander/fox_material_green.tres")]
 const RING := preload("res://art/materials/coop_ally_ring.tres")
 const BODY_MESH := "model_low_25"
 const NAME_HEIGHT := 2.5

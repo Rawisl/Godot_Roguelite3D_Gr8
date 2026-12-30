@@ -234,6 +234,8 @@ func test_room() -> void:
 	a.wish(CoopProtocol.Ask.LOADED, 1.0)
 	b.wish(CoopProtocol.Ask.LOADED, 0.4)
 	assert_true(await _until(func() -> bool: return a.room["loads"] == {a.slot: 100, b.slot: 40}), "and how far each of them is (%s)" % [a.room["loads"]])
+	b.send(CoopTransport.SERVER, CoopProtocol.ping(1, 164))
+	assert_true(await _until(func() -> bool: return a.room["pings"].get(b.slot) == 164), "and what ping the other has (%s)" % [a.room["pings"]])
 	a.wish(CoopProtocol.Ask.BEGIN)
 	await get_tree().create_timer(0.4).timeout
 	assert_true(not server._has_begun, "nobody can start it while one is still loading")

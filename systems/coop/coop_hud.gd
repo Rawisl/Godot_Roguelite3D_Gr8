@@ -4,6 +4,7 @@ extends CanvasLayer
 ## is off screen, and the line's delay. Nothing of it stays once the run is over or left.
 
 const EDGE := 60.0
+const TAVERN := "res://levels/coop/tavern/coop_tavern.tscn"
 const CALLS: Array[String] = ["coop.call_here", "coop.call_help", "coop.call_wall"]
 
 @export var client: CoopClient
@@ -24,6 +25,8 @@ var _rest_left := 0.0
 ## This player is setting up a room of their own.
 var _is_creating := false
 var _listening_to: CoopGuestRun = null
+## Where the party stands before its run; there only while this player is in a room.
+var _tavern: CoopTavern = null
 
 @onready var _lobby: CoopLobby = %Lobby
 @onready var _waiting: CoopWaitingRoom = %WaitingRoom
@@ -47,6 +50,7 @@ func _ready() -> void:
 	_waiting.begin_wanted.connect(client.begin)
 	_waiting.leave_wanted.connect(client.leave)
 	client.entering.connect(_waiting.show_entering)
+	client.covered.connect(_close_tavern)
 	client.state_changed.connect(_refresh)
 	_refresh()
 
@@ -87,8 +91,11 @@ func _refresh() -> void:
 		_is_creating = false
 	_lobby.visible = not inside and not waits and not _is_creating
 	_waiting.visible = waits or _is_creating
-	if waits:
+	if waits and client.run == null:
+		_open_tavern()
 		_show_room()
+	else:
+		_close_tavern()
 	_status.visible = inside
 	_notice.visible = inside
 	match client.state:
@@ -103,15 +110,46 @@ func _refresh() -> void:
 				_say(from, tr("skill.%s.name" % skill_id), cast_time, false))
 
 
+## The run is about to begin: the party leaves the tavern. Comes back on a white screen, or when the room is gone.
+func play_departure() -> void:
+	if _tavern == null or _tavern.is_departing():
+		return
+	_waiting.fade_out()
+	_tavern.depart()
+	await _tavern.departed
+
+
+func _open_tavern() -> void:
+	if _tavern != null:
+		return
+	_tavern = (load(TAVERN) as PackedScene).instantiate() as CoopTavern
+	client.add_child(_tavern)
+	_waiting.tavern = _tavern
+
+
+## At once: its lamps and its sky are not for the run.
+func _close_tavern() -> void:
+	if _tavern == null:
+		return
+	_waiting.tavern = null
+	var tavern := _tavern
+	_tavern = null
+	tavern.free()
+
+
 ## Before the server of a new room is there only this player is known to be in it.
 func _show_room() -> void:
 	if client.state == CoopClient.State.WAITING:
 		_waiting.show_room(client.names, client.slot, client.owner_slot, client.place, client.map)
-		_waiting.show_loads(client.loads(), client.server_load, client.is_all_loaded())
+		_waiting.show_loads(client.loads(), client.server_load, client.is_all_loaded(), client.pings())
+		# Nobody is known yet right after the welcome.
+		if not client.names.is_empty():
+			_tavern.show_party(client.names, client.owner_slot)
 		return
 	var is_mine: bool = client.place.get("mine", false)
 	_waiting.show_room({0: client.player_name}, 0, 0 if is_mine else CoopServer.NO_TARGET, client.place, client.map)
 	_waiting.show_loads({0: client.loader.share()}, 0.0, false)
+	_tavern.show_party({0: client.player_name}, 0)
 
 
 func _say(from: int, text: String, seconds: float, is_call: bool) -> void:

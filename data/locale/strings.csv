@@ -2689,7 +2689,6 @@ coop.waiting_title,Phòng chờ
 coop.code_title,Mã phòng
 coop.copy,Chép mã
 coop.copied,Đã chép
-coop.free_place,Đang chờ người chơi...
 coop.leave_room,Rời phòng
 coop.begin,Bắt đầu
 coop.entering,Đang vào trận...
@@ -2707,3 +2706,5 @@ coop.map_note.inferno,"Xe chở quái lao xuống hào. Giành máy bắn đá, 
 coop.map_note.campaign,Giữ thành trước ba ngả quân địch.
 coop.who_title,Ai vào được
 coop.map_title,Chọn màn
+coop.ping_ms,{ping} ms
+coop.tavern_shout,SIUUU!

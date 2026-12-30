@@ -1,10 +1,10 @@
 class_name CoopWaitingRoom
 extends MarginContainer
-## The page of a room before its run, the map on the right of it all the time. While the room is set up the left side
-## picks the map and who may come in; once it is open the party takes that place: who is in, the code for whoever is
-## still to come, how much of the map each has loaded, and the way out. The owner of the room starts the run for
-## everybody once all of them and the server have it; the others wait for that. The owner may start alone, others can
-## still come in later.
+## The page of a room before its run. While the room is set up it is a board: the map, and who may come in. Once it is
+## open the board goes and the party stands in the tavern behind (CoopTavern), with a card over each: who it is, the ping
+## and how much of the map is loaded there. The corners keep the code for whoever is still to come, the map, and the way
+## out. The owner of the room starts the run for everybody once all of them and the server have the map; the others wait
+## for that. The owner may start alone, others can still come in later.
 
 signal create_wanted(map: StringName, is_public: bool)
 ## Back out of a room that has not been opened yet.
@@ -15,7 +15,11 @@ signal leave_wanted
 ## The list of maps when it is open.
 @export var popup_panel: StyleBox
 @export var popup_hover: StyleBox
+## Seconds in which the page goes when the party leaves.
+@export var leave_fade := 0.3
 
+@onready var _board: Array[Control] = [%Background, %Title, %Panel]
+@onready var _content: BoxContainer = %Content
 @onready var _setup: Control = %Setup
 @onready var _party: Control = %Party
 @onready var _map_pick: OptionButton = %MapPick
@@ -26,11 +30,14 @@ signal leave_wanted
 @onready var _picture: TextureRect = %MapPicture
 @onready var _map_name: Label = %MapName
 @onready var _map_note: Label = %MapNote
+@onready var _small_picture: TextureRect = %SmallPicture
+@onready var _small_name: Label = %SmallName
 @onready var _title: Label = %RoomTitle
 @onready var _code_row: Control = %CodeRow
 @onready var _code: Label = %RoomCode
 @onready var _copy: Button = %Copy
 @onready var _hint: Label = %Hint
+@onready var _server_row: Control = %ServerRow
 @onready var _server_bar: CoopLoadBar = %ServerLoad
 @onready var _begin: Button = %Begin
 @onready var _leave: Button = %Leave
@@ -39,6 +46,8 @@ signal leave_wanted
 ## Kept while the game runs, so the same map is offered again after a run.
 static var _last_map := 0
 
+## Where the party stands; null while the room is set up.
+var tavern: CoopTavern = null
 var _is_entering := false
 var _is_opening := false
 
@@ -65,6 +74,7 @@ func _on_shown() -> void:
 	if not is_visible_in_tree():
 		return
 	_is_entering = false
+	modulate.a = 1.0
 	_copy.text = tr(&"coop.copy")
 	if is_setting_up():
 		_map_pick.grab_focus(true)
@@ -79,8 +89,7 @@ func is_setting_up() -> bool:
 #region Setting a room up
 ## A room that is not open yet.
 func show_setup() -> void:
-	_setup.show()
-	_party.hide()
+	_show_board(true)
 	say("", false)
 	_on_map_picked(_map_pick.selected)
 
@@ -111,8 +120,27 @@ func _on_map_picked(index: int) -> void:
 func _show_map(map: StringName) -> void:
 	_picture.texture = CoopMaps.picture_of(map)
 	_map_name.text = CoopMaps.name_of(map)
+	_small_picture.texture = _picture.texture
+	_small_name.text = _map_name.text
 	_map_note.text = tr("coop.map_note.%s" % map)
 #endregion
+
+
+func _show_board(is_setup: bool) -> void:
+	_setup.visible = is_setup
+	_party.visible = not is_setup
+	for part in _board:
+		part.visible = is_setup
+	# Without the board the buttons stay at the bottom.
+	_content.alignment = BoxContainer.ALIGNMENT_BEGIN if is_setup else BoxContainer.ALIGNMENT_END
+
+
+func _process(_delta: float) -> void:
+	if tavern == null or not _party.is_visible_in_tree():
+		return
+	for slot in _cards.size():
+		if _cards[slot].visible:
+			_cards[slot].hang_at(tavern.tag_spot(slot))
 
 
 func _on_begin() -> void:
@@ -136,8 +164,7 @@ func _copy_code() -> void:
 
 ## names: slot -> name of everybody here. place: what the room service gave out, empty without one.
 func show_room(names: Dictionary, my_slot: int, owner_slot: int, place: Dictionary, map: StringName) -> void:
-	_setup.hide()
-	_party.show()
+	_show_board(false)
 	_show_map(map)
 	var is_owner := my_slot == owner_slot
 	var owner_name := str(names.get(owner_slot, place.get("owner", "?")))
@@ -160,15 +187,25 @@ func show_room(names: Dictionary, my_slot: int, owner_slot: int, place: Dictiona
 		_hint.text = tr(&"coop.wait_others")
 
 
-## loads: slot -> how much of the map that player has, 0 to 1; server_load is 0 while the server still starts.
-## Follows show_room.
-func show_loads(loads: Dictionary, server_load: float, is_ready: bool) -> void:
+## loads: slot -> how much of the map that player has, 0 to 1; server_load is 0 while the server still starts;
+## pings: slot -> milliseconds. Follows show_room.
+func show_loads(loads: Dictionary, server_load: float, is_ready: bool, pings := {}) -> void:
 	for slot in _cards.size():
 		_cards[slot].show_load(loads.get(slot, 0.0))
+		_cards[slot].show_ping(pings.get(slot, 0))
+	_server_row.visible = server_load < 1.0
 	_server_bar.show_share(server_load, &"coop.server_starts")
 	_begin.disabled = _is_entering or not is_ready
 	if not is_ready and not _is_entering:
 		_hint.text = tr(&"coop.wait_loads")
+
+
+## The party leaves the tavern: nothing stands in front of that.
+func fade_out() -> void:
+	_is_entering = true
+	_begin.disabled = true
+	_leave.disabled = true
+	create_tween().tween_property(self, ^"modulate:a", 0.0, leave_fade)
 
 
 ## The run is being built: the screen stands still for some seconds.

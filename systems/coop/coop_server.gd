@@ -34,6 +34,8 @@ const GONE_AFTER := 12.0
 const KEEP_PLACE := 60.0
 ## Seconds between two reports of how far everybody has loaded.
 const LOADS_EVERY := 0.2
+## The same where only the pings have changed.
+const PINGS_EVERY := 1.0
 ## A client that has not said hello, or whose commander has not reported, by then is dropped or stands down.
 const HELLO_WITHIN := 5.0
 const SILENT_AFTER := 1.0
@@ -118,6 +120,8 @@ var _room_told := []
 var _loader: CoopLoader = null
 var _loads_told := {}
 var _loads_in := 0.0
+var _pings_told := {}
+var _pings_in := 0.0
 ## What units lost since the last snapshot, for CoopProtocol.hits.
 var _lost: Array[Dictionary] = []
 ## True while a hit is taken off that a player's own machine has shown already.
@@ -248,6 +252,7 @@ func _watch_room(delta: float) -> void:
 				_drop(peer, "the run is long over")
 	_tell_service()
 	_loads_in -= delta
+	_pings_in -= delta
 	_tell_room()
 	var is_empty := _heroes().is_empty() and _absent.is_empty()
 	if not is_empty or seconds_max > 0.0 or not (_seen_anybody or serves_room and now > FIRST_WITHIN):
@@ -373,7 +378,7 @@ func _send_world(state: Dictionary) -> void:
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
 		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
-		"loaded": 0.0}
+		"loaded": 0.0, "trip": 0}
 	_seq[peer] = 0
 
 
@@ -464,19 +469,25 @@ func _tell_room() -> void:
 	var state := [owner.slot if owner != null else NO_TARGET, _has_begun, is_all_loaded()]
 	# All of it can be there a moment before the run stands.
 	var loads := {NO_TARGET: 100 if run.is_open else mini(floori(_loader.share() * 100.0), 99)}
+	var pings := {}
 	for client: Dictionary in _peers.values():
 		if client["proxy"] != null:
 			loads[(client["proxy"] as CoopHeroProxy).slot] = floori(client["loaded"] * 100.0)
-	if state == _room_told and (loads == _loads_told or _loads_in > 0.0):
+			pings[(client["proxy"] as CoopHeroProxy).slot] = client["trip"]
+	# Nobody looks at them once the run is on.
+	var is_ping_due := not _has_begun and _pings_in <= 0.0 and pings != _pings_told
+	if state == _room_told and (loads == _loads_told or _loads_in > 0.0) and not is_ping_due:
 		return
 	_room_told = state
+	_pings_told = pings
+	_pings_in = PINGS_EVERY
 	_loads_told = loads.duplicate()
 	_loads_in = LOADS_EVERY
 	var server_load: int = loads[NO_TARGET]
 	loads.erase(NO_TARGET)
 	for peer: int in _peers:
 		if _peers[peer]["proxy"] != null:
-			transport.send(peer, CoopProtocol.room(state[0], state[1], server_load, loads))
+			transport.send(peer, CoopProtocol.room(state[0], state[1], server_load, loads, pings))
 
 
 ## Whether the server and everybody in the room have the map.
@@ -634,6 +645,7 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			(client["proxy"] as CoopHeroProxy).report(packet["pose"])
 			_take_ack(client, packet["ack"])
 		CoopProtocol.Kind.PING:
+			client["trip"] = packet["trip"]
 			transport.send(peer, CoopProtocol.pong(packet["sent"], now))
 		CoopProtocol.Kind.HIT:
 			client["hits"] += 1

@@ -167,7 +167,12 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
 | coop_fox_blue | xanh dương `#3B8CF0` (sắc độ 212) thay cho lông cam | Lông cáo của người chơi 2 trong co-op; mũ, quần và viền vàng giữ nguyên (`fox_material_blue.tres`, texture `fox_commander_blue.png`) |
-| coop_fox_green, coop_fox_violet, coop_fox_white | xanh lá (sắc độ 128), tím (sắc độ 282), trắng ngà, đổi từ texture xanh dương | Lông cáo của người chơi 3, 4, 5 trong co-op (`fox_material_green/violet/white.tres`). Màu chấm ở phòng chờ và mũi tên đồng đội: `CoopPlayerCard.FUR` |
+| coop_fox_violet, coop_fox_white, coop_fox_green | tím (sắc độ 282), trắng ngà, xanh lá (sắc độ 128), đổi từ texture xanh dương | Lông cáo của người chơi 3, 4, 5 trong co-op (`fox_material_violet/white/green.tres`). Màu tên ở phòng chờ và mũi tên đồng đội: `CoopPlayerCard.FUR` |
+| coop_player_card | nền `#21160F` đục 88%; ping tốt `#9ED973`, ping chậm (từ 100 ms) `#FFBF4D` | Thẻ tên trên đầu mỗi người ở phòng chờ co-op (`ui/screens/coop_player_card.tscn`: `good_ping`, `slow_ping`, `slow_from`) |
+| coop_tavern_spark_gold, coop_tavern_spark_white | `#FFE68C`, `#FFFFFF` | Hạt sáng chỗ trúng chân khi rời quán rượu (`art/materials/coop_tavern_spark_*.tres`) |
+| coop_tavern_star | `#FFC733` | Ngôi sao lóe ngoài cửa quán (`art/materials/coop_tavern_star.tres`) |
+| coop_tavern_stone | `#73787F` | Đá mài kiếm trong phòng chờ co-op (`art/materials/coop_tavern_stone.tres`) |
+| coop_tavern_shout | chữ `#FFD959`, viền `#1F0F08` | Tiếng reo của chủ quán (`Shout` trong `levels/coop/tavern/coop_tavern.tscn`); bốn đèn thêm `#FFBD7A` cũng ở đó |
 | coop_map_popup | nền `#21160F`, viền `#A47C4C`, dòng đang chọn `#5C3821` | Danh sách chọn màn khi tạo phòng (`ui/screens/coop_waiting_room.tscn`) |
 | coop_ally_ring | `#FFFFFF` 80% alpha, nét đứt | Vòng dưới chân đồng đội trong co-op (`art/materials/coop_ally_ring.tres`) |
 | danger_swing | `#FF2D2D` viền 55%, nền 16% alpha | Hình quạt báo đòn chém thường của quân địch nhắm vào chỉ huy, khi thời gian vung dưới 0.6 s. Nhạt hơn `danger` vì có tới 8 quạt chồng nhau quanh chỉ huy; đòn nặng (từ 0.6 s) và đòn boss vẫn dùng `telegraph_ring.tres` (`art/materials/telegraph_swing.tres`) |

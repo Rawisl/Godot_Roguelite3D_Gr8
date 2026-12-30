@@ -15,6 +15,8 @@ extends Node3D
 signal state_changed
 ## The run is about to be built.
 signal entering
+## The loading card is over everything: what stood there before the run can go.
+signal covered
 
 ## OPENING: with a place in a room whose server is still starting. WAITING: in the room, until everybody has loaded
 ## the map and its owner lets them into the run. BROKEN: the line of a run broke; the run waits
@@ -79,7 +81,10 @@ var map: StringName = CoopMaps.ALL[0]
 ## How much of the map the server and the others have loaded, 0 to 1.
 var server_load := 0.0
 var _loads := {}
+var _pings_told := {}
 var _has_begun := false
+## This player was in the room before the run began, and leaves the tavern with the others.
+var _saw_wait := false
 var _knock_in := 0.0
 var _is_knocking := false
 var _deaf := 0
@@ -205,6 +210,14 @@ func loads() -> Dictionary:
 	var all := _loads.duplicate()
 	if slot >= 0:
 		all[slot] = loader.share()
+	return all
+
+
+## Milliseconds of a trip to the server and back: slot -> ping, without those not known yet. One's own is measured here.
+func pings() -> Dictionary:
+	var all := _pings_told.duplicate()
+	if slot >= 0:
+		all[slot] = roundi(clock.rtt * 1000.0)
 	return all
 
 
@@ -461,7 +474,9 @@ func _clear() -> void:
 	owner_slot = -1
 	server_load = 0.0
 	_loads = {}
+	_pings_told = {}
 	_has_begun = false
+	_saw_wait = false
 	_loaded_told = -1.0
 	if run != null:
 		GameState.resume()
@@ -524,7 +539,9 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			_loads = packet["loads"]
 			for of: int in _loads:
 				_loads[of] /= 100.0
+			_pings_told = packet["pings"]
 			_has_begun = packet["begun"]
+			_saw_wait = _saw_wait or not _has_begun
 			state_changed.emit()
 		CoopProtocol.Kind.REJECT:
 			_lose(tr({CoopProtocol.Reject.FULL: "coop.full", CoopProtocol.Reject.CODE: "coop.wrong_code", CoopProtocol.Reject.OVER: "coop.room_gone"}.get(packet["reason"], "coop.other_version")))
@@ -554,10 +571,17 @@ func _enter_run() -> void:
 	if _is_entering:
 		return
 	_is_entering = true
+	if _saw_wait and not is_bot:
+		await (%CoopHud as CoopHud).play_departure()
+		# The line may have broken on the way out.
+		if state != State.WAITING or not is_inside_tree():
+			_is_entering = false
+			return
 	entering.emit()
 	for i in 2:
 		await get_tree().process_frame
 	await ScreenManager.cover_run()
+	covered.emit()
 	if state == State.WAITING:
 		_open_run(_seed)
 		_ready_commander()
@@ -694,7 +718,7 @@ func _physics_process(delta: float) -> void:
 	if _ping_left <= 0.0:
 		_ping_left = PING_FAST if _pings < CoopClock.SAMPLES else PING_SLOW
 		_pings += 1
-		transport.send(CoopTransport.SERVER, CoopProtocol.ping(int(CoopClock.real_now() * 1000000.0)))
+		transport.send(CoopTransport.SERVER, CoopProtocol.ping(int(CoopClock.real_now() * 1000000.0), roundi(clock.rtt * 1000.0)))
 	if state == State.WAITING:
 		if is_bot and names.size() >= bot_party and is_all_loaded():
 			begin()

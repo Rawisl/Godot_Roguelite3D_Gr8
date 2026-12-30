@@ -393,7 +393,12 @@ func test_lobby() -> void:
 	assert_true(begin.disabled and page._cards[3]._load._text.text == "40%" and page._cards[0]._load._text.text == tr("coop.loaded")
 			and (page.get_node("%Hint") as Label).text == tr("coop.wait_loads"), "each shows how much of the map is loaded, and the start waits for all")
 	assert_true(page._cards[0]._key.visible and not page._cards[1]._key.visible and not page._cards[3]._key.visible, "the key stands at the owner of the room alone")
-	assert_true(page._cards[0]._load.visible and not page._cards[1]._load.visible, "a free place shows none")
+	assert_true(page._cards[0].visible and not page._cards[1].visible, "nothing hangs over a free place")
+	page.show_loads({0: 1.0, 3: 0.4}, 1.0, false, {0: 38, 3: 164})
+	assert_true(page._cards[0]._ping.text.contains("38") and page._cards[3]._ping.text.contains("164")
+			and page._cards[0]._ping.get_theme_color(&"font_color") != page._cards[3]._ping.get_theme_color(&"font_color"), "each shows its ping, a slow one in another colour")
+	assert_true(not (page.get_node("%Background") as Control).visible and not (page.get_node("%ServerRow") as Control).visible,
+			"the board does not stand in front of the tavern, and a server that is ready takes no room")
 	page.show_loads({0: 1.0, 3: 1.0}, 1.0, true)
 	assert_true(not begin.disabled, "with everybody ready it can begin")
 	fake.answer = {"ok": true, "error": &"", "data": {"ticket": "t1", "code": "KX7M4P", "name": "Chi", "public": true, "map": "cave", "owner": "Chi",
@@ -404,7 +409,9 @@ func test_lobby() -> void:
 	assert_true(game.state == CoopClient.State.OPENING and page.is_visible_in_tree() and not page.is_setting_up()
 			and (page.get_node("%RoomCode") as Label).text == "KX7M4P", "a new room is there at once, with its code, while its server starts")
 	assert_true(begin.visible and begin.disabled and page._server_bar._text.text == tr("coop.server_starts"), "and says so")
+	assert_true(page.tavern != null and page.tavern.foxes.keys() == [CoopTavern.LEADER], "whoever opened it stands in the tavern already")
 	assert_true(game.go_back() and fake.given_up == "t1" and game.state == CoopClient.State.IDLE, "going back gives the place up")
+	assert_true(page.tavern == null and game.find_children("*", "CoopTavern", false, false).is_empty(), "and closes the tavern")
 	game._set_state(CoopClient.State.IDLE)
 	game.get_node("CoopHud")._set_creating(true)
 	fake.answer = {"ok": false, "error": &"FULL", "data": {}}
