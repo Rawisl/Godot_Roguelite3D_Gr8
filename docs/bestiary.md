@@ -1312,4 +1312,4 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Esc: đóng bảng, hoặc tạm dừng.
 
-  F1: ẩn hoặc hiện HUD.
+  F10: ẩn hoặc hiện HUD.
