@@ -631,33 +631,61 @@ func test_hud() -> void:
 	_click(face, Vector2(60, 260), true)
 	_move(face, Vector2(500, 400))
 	_click(face, Vector2(500, 400), false)
-	assert_true(auto.disabled and sent.is_empty(), "and takes no orders")
+	assert_true(not auto.visible and sent.is_empty(), "and takes no orders")
 	EventBus.ally_auto_requested.disconnect(ask)
 	EventBus.ally_move_requested.disconnect(send)
 	hud.queue_free()
 
 
 func test_screen() -> void:
-	print("\n--- The ally screen ---")
+	print("\n--- The heroes in the tavern ---")
 	_meta()["heroes"] = {String(KNIGHT): 3, String(ARCHER): 3, "ally_mage": 1}
 	_meta()["hero_party"] = [String(KNIGHT)]
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 300
 	var screen := SCREEN.instantiate() as AllyScreen
+	screen.blink_time = 0.02
+	screen.guest_stays = 0.1
 	add_child(screen)
 	await get_tree().process_frame
-	assert_true((screen.get_node("%Cards") as Control).get_child_count() == AllyRoster.all().size(), "it shows a card for every hero")
-	screen.card(ARCHER).pressed.emit()
-	assert_true(HeroCollection.party(_meta()) == [KNIGHT, ARCHER], "a press on a card picks the hero")
-	screen.card(&"ally_mage").pressed.emit()
-	screen.card(&"ally_healer").pressed.emit()
+	var stage := screen.stage
+	assert_true(stage.ids().size() == 3 and stage.figure(&"ally_healer") == null, "only the heroes the account has stand there")
+	var place := stage.figure(ARCHER).position
+	screen.pick(ARCHER)
+	await _wait(3.0)
+	assert_true(HeroCollection.party(_meta()) == [KNIGHT, ARCHER], "a press on a hero picks it")
+	assert_true(stage.figure(ARCHER).position.z > place.z + 1.0, "and it steps ahead")
+	var kept := stage.figure(ARCHER).position
+	screen.pick(&"ally_mage")
+	screen.pick(&"ally_healer")
 	assert_true(HeroCollection.party(_meta()) == [KNIGHT, ARCHER], "not a third one, nor one that is not owned")
-	screen.card(KNIGHT).pressed.emit()
+	screen.pick(KNIGHT)
+	await _wait(3.0)
 	assert_true(HeroCollection.party(_meta()) == [ARCHER], "a second press leaves it at home")
-	var button := screen.get_node("%Roll") as Button
-	assert_true(not button.disabled, "300 prestige opens the roll")
-	button.pressed.emit()
-	assert_true(button.disabled and int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"]) == 0, "and the roll spends it")
+	assert_true(stage.figure(ARCHER).position.is_equal_approx(kept), "and the other one keeps its side")
+	stage.lineup_camera.make_current()
+	await get_tree().process_frame
+	var door := stage.lineup_camera.unproject_position(Vector3(0, 2, -15.6))
+	assert_true(screen._under(door) == AllyScreen.DOOR, "the door can be pointed at")
+	var body := stage.lineup_camera.unproject_position(stage.figure(ARCHER).to_global(Vector3.UP))
+	assert_true(screen._under(body) == ARCHER, "and each hero")
+	var lives := _all_lives()
+	screen.roll()
+	await _wait(0.3)
+	assert_true(screen.is_rolling() and stage.guest() != null and not stage.figure(ARCHER).is_visible_in_tree(), "a roll shows the one hero who comes in and nobody else")
+	assert_true(not (stage.get_node("%Price") as Node3D).is_visible_in_tree() and not (screen.get_node("%Balance") as Control).visible, "with no price or purse")
+	await _wait(4.0)
+	assert_true(not screen.is_rolling() and stage.guest() == null and stage.figure(ARCHER).is_visible_in_tree(), "then the others are back")
+	assert_true(_all_lives() == lives + 3 and int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"]) == 0, "the roll was paid and its lives are on the card")
+	screen.roll()
+	assert_true(not screen.is_rolling(), "without prestige the door stays shut")
 	screen.queue_free()
+
+
+func _all_lives() -> int:
+	var sum := 0
+	for id: String in _meta()["heroes"]:
+		sum += int(_meta()["heroes"][id])
+	return sum
 
 
 func _click(face: AllyPortrait, at: Vector2, pressed: bool, twice := false) -> void:

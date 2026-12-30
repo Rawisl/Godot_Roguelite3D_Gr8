@@ -2236,16 +2236,6 @@ bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{
 menu.chests,Rương
 menu.cards,Thẻ Bài
 menu.allies,Đồng minh
-allies.roll,Chiêu mộ: {price} danh vọng
-allies.no_prestige,Không đủ danh vọng
-allies.gain,{name}: +{lives} mạng
-allies.roll_hint,"Mỗi lần chiêu mộ ra ngẫu nhiên một đồng minh, thẻ được thêm {lives} mạng."
-allies.party,Mang vào run: {count}/{most}
-allies.party_hint,Bấm vào thẻ để chọn. Mỗi lần gục mất 1 mạng.
-allies.party_full,Chỉ mang được {most} đồng minh. Bỏ chọn bớt trước.
-allies.lives,{lives} mạng
-allies.none,Chưa có
-allies.picked,Đã chọn
 menu.collection,Bộ thẻ kỹ năng
 menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương Tro Tàn

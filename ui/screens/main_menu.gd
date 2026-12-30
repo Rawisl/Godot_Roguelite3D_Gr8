@@ -483,19 +483,44 @@ func _close_chests(layer: CanvasLayer) -> void:
 	_chests_row.grab_focus()
 
 
-## The ally heroes over the menu room, on the same layer as the deck.
+## The menu fades out and the room camera glides to the door, where the ally heroes stand about.
 func _open_allies() -> void:
 	if _ally_screen != null or _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
 		return
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
-	add_child(layer)
 	_ally_screen = (load(ALLY_SCREEN_PATH) as PackedScene).instantiate() as AllyScreen
+	_ally_screen.room = _room
 	layer.add_child(_ally_screen)
-	_ally_screen.closed.connect(func() -> void:
-		_ally_screen = null
-		layer.queue_free()
-		_allies_row.grab_focus())
+	layer.hide()
+	add_child(layer)
+	_ally_screen.closed.connect(_close_allies.bind(layer))
+	await _room.go_to_view(_ally_screen.stage.lineup_camera)
+	layer.show()
+
+
+## Back from the ally heroes: the camera glides back and the menu returns.
+func _close_allies(layer: CanvasLayer) -> void:
+	_ally_screen = null
+	_room.set_door_ajar(false)
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	layer.hide()
+	await _room.return_from_view()
+	layer.queue_free()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
+	_allies_row.grab_focus()
 
 
 #region Cards page
