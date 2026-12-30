@@ -57,7 +57,7 @@ cards = Dictionary[StringName, PackedStringArray]({
 &"tower_wound": PackedStringArray("weaken"),
 &"triple_dash": PackedStringArray("area", "immune", "mobility"),
 &"vortex_pull": PackedStringArray("area", "slow"),
-&"whirlwind": PackedStringArray("burst"),
+&"whirlwind": PackedStringArray("burst", "area"),
 &"wind_step": PackedStringArray("area", "mobility")
 })
 cards_high = Dictionary[StringName, PackedStringArray]({
@@ -65,5 +65,5 @@ cards_high = Dictionary[StringName, PackedStringArray]({
 &"blade_tempest": PackedStringArray("combo", "area"),
 &"ground_pound": PackedStringArray("area", "push"),
 &"vortex_pull": PackedStringArray("area", "gather", "slow"),
-&"whirlwind": PackedStringArray("burst", "push")
+&"whirlwind": PackedStringArray("burst", "area", "push")
 })

@@ -100,7 +100,9 @@ func _run() -> void:
 	await _run_layout_checks("plain", false)
 	await _run_layout_checks("described", true)
 	PhoneInput.enabled = true
+	await _run_layout_checks("plain on a phone", false)
 	await _run_layout_checks("described on a phone", true)
+	await _run_phone_tag_checks()
 	PhoneInput.enabled = false
 	_run_tag_contrast_checks()
 	_check("the three kinds have different frame colours",
@@ -265,6 +267,23 @@ func _run_layout_checks(look: String, described: bool) -> void:
 	if described:
 		_check("%s: every description fits in %d lines %s" % [look, lines, long], long.is_empty())
 	tested.queue_free()
+
+
+## On a phone the tags are larger, and three long ones wrap inside the card instead of running off it.
+func _run_phone_tag_checks() -> void:
+	var card := _new_card(&"ACTIVE")
+	var data := load("res://data/skills/perfect_rhythm.tres") as SkillData
+	card.show_card({"id": data.id, "kind": &"PASSIVE", "data": data, "is_new": true, "level": 0, "next_level": 1})
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var row := card.find_child("Tags", true, false) as SkillTagRow
+	var chips := row.get_node("Chips") as Control
+	var inside := chips.get_children().all(func(chip: Control) -> bool:
+		return chips.get_global_rect().grow(0.5).encloses(chip.get_global_rect()))
+	_check("a phone shows larger tags", (chips.get_child(0).get_child(0) as Label).get_theme_font_size(&"font_size")
+		== row.phone_tag_size and row.phone_tag_size > row.tag_size)
+	_check("three long tags stay inside their rows on a phone", chips.get_child_count() == 3 and inside)
+	card.queue_free()
 
 
 func _run_tag_contrast_checks() -> void:

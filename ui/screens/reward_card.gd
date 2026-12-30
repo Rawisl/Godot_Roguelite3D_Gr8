@@ -57,9 +57,12 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var desc_font_size := 17
 @export var desc_lines := 3
 ## The same on phones, where the drawer is small.
-@export var phone_icon_side := 80.0
+@export var phone_icon_side := 74.0
+@export var phone_gap := 4
 @export var phone_desc_font_size := 20
 @export var phone_desc_lines := 4
+## Side of the picture on phones of a card without the description: the larger tags take some of its room.
+@export var phone_plain_icon_side := 160.0
 @export_group("Tier badge")
 ## Width (and height) of the tier rhombus, the same for every tier, as a share of the icon's side, and where its
 ## middle sits from the icon's middle, as a share of half that side.
@@ -115,6 +118,8 @@ func _ready() -> void:
 	_desc.visible = described
 	if described:
 		_make_room_for_desc()
+	elif PhoneInput.enabled:
+		_icon.custom_minimum_size = Vector2.ONE * phone_plain_icon_side
 	_build_price()
 	_build_lock()
 	_build_badge()
@@ -224,7 +229,7 @@ func _make_room_for_desc() -> void:
 	var lines := phone_desc_lines if PhoneInput.enabled else desc_lines
 	_icon.custom_minimum_size = Vector2.ONE * (phone_icon_side if PhoneInput.enabled else described_icon_side)
 	badge_ratio = described_badge_ratio
-	(%Body as VBoxContainer).add_theme_constant_override(&"separation", described_gap)
+	(%Body as VBoxContainer).add_theme_constant_override(&"separation", phone_gap if PhoneInput.enabled else described_gap)
 	_desc.add_theme_font_size_override(&"font_size", font_size)
 	_desc.custom_minimum_size.y = ceilf(_desc.get_theme_font(&"font").get_height(font_size)) * lines
 

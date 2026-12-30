@@ -1787,15 +1787,15 @@ skill.tower_frost.desc,"Vụ nổ của Tháp pháo làm chậm và giảm hồi
 skill.tower_chain.name,Lôi Tiễn
 skill.tower_chain.desc,"Mũi tên của Tháp cung phóng sét yếu lan sang quân địch đứng gần. Bị giật đủ 5 lần thì choáng."
 skill.tower_laser.name,Pháo Laser
-skill.tower_laser.desc,"Bắn laser ưu tiên kẻ địch mạnh. Cứ ba phát để lại một hố lửa và giảm hồi máu."
+skill.tower_laser.desc,"Tháp pháo bắn laser, ưu tiên kẻ địch mạnh. Cứ ba phát để lại một hố lửa và giảm hồi máu."
 skill.tower_mark.name,Tên Chỉ Điểm
-skill.tower_mark.desc,"Đổi sức mạnh lấy tốc độ, đồng thời địch trúng tên chịu thêm sát thương từ chỉ huy."
+skill.tower_mark.desc,"Tháp cung bắn nhanh hơn nhưng yếu đi. Địch trúng tên chịu thêm sát thương từ chỉ huy."
 skill.tower_giant.name,Cự Tiễn
-skill.tower_giant.desc,"Tháp cung bắn một mũi tên khổng lồ vào chỗ địch đông nhất và hất văng cả đám."
+skill.tower_giant.desc,"Cứ sau vài phát, Tháp cung bắn một mũi tên khổng lồ vào chỗ địch đông nhất, hất văng cả đám."
 skill.tower_gravity.name,Pháo Trọng Trường
-skill.tower_gravity.desc,"Tháp pháo bắn đạn trọng trường, hút địch dồn vào một chỗ."
+skill.tower_gravity.desc,"Cứ vài giây, Tháp pháo đổi một phát thành đạn trọng trường, hút địch dồn vào một chỗ."
 skill.tower_smoke.name,Đạn Khói
-skill.tower_smoke.desc,"Tháp pháo bắn đạn khói. Địch đánh yếu đi và hồi máu kém hơn."
+skill.tower_smoke.desc,"Cứ vài giây, Tháp pháo đổi một phát thành đạn khói. Địch trong khói đánh yếu đi, hồi máu kém hơn."
 reward.level.random_tower,Nâng 1 tháp ngẫu nhiên
 reward.price,{value} vàng
 reward.price.free,Miễn phí
@@ -2431,7 +2431,7 @@ skill.nine_tails.name,Cửu Vĩ
 skill.nine_tails.desc,"Đuôi linh hồn liên tục phóng cầu lửa tự tìm địch, trúng rồi nảy sang quân gần đó."
 bestiary.skill.nine_tails.notes,"Chín chiếc đuôi linh hồn xòe ra rồi lần lượt phóng cầu lửa về phía kẻ địch. Mỗi cầu lửa tự tìm mục tiêu trong phạm vi **{range}** và gây **{damage}** sát thương Phép khi chạm. Sau đó nó nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, mỗi lần đủ sát thương. Hết lượt nảy hoặc không còn ai gần, cầu lửa biến mất."
 skill.soul_lantern.name,Hồn Đăng
-skill.soul_lantern.desc,"Giết địch ở gần để hấp thụ linh hồn cho đèn, linh hồn thu thập được tự động tấn công kẻ địch ở gần."
+skill.soul_lantern.desc,"Địch chết ở gần tiếp thêm linh hồn cho đèn. Linh hồn tự động tấn công kẻ địch xung quanh."
 bestiary.skill.soul_lantern.notes,"Đèn lồng giấy bay bên cạnh Chỉ huy, mang theo **{soul_start:num}** linh hồn lúc đầu, tối đa **8**. Khi có kẻ địch gục ngã trong **{range}**, đèn thu thêm một linh hồn, bất kể ai hạ kẻ địch đó.\n\nKhi có mục tiêu trong **{radius}** quanh Chỉ huy, mỗi linh hồn lao về kẻ địch gần nhất, gây **{soul_damage}** sát thương Phép cho mọi kẻ địch trong **{hit_radius}** dọc đường bay. Hết đường lao, linh hồn nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, rồi mới quay về đèn.\n\nHết **{duration}**, đèn vỡ và linh hồn bay lên trời. Kỹ năng kết thúc nếu Chỉ huy gục ngã hoặc chuyển sang chế độ Commander."
 skill.blood_pact.name,Huyết Khế
 skill.blood_pact.desc,"Trả một phần máu để tấn công kẻ địch xung quanh. Máu càng thấp, sát thương càng cao."
@@ -2505,7 +2505,7 @@ skill.aftershock.name,Dư Chấn
 skill.aftershock.desc,"Cứ nhát kiếm trúng thứ **ba** thì đất nổ tung quanh chỗ chém, hất tung quân nhỏ. Khắc **bầy đông**."
 bestiary.skill.aftershock.notes,"Vụ nổ đặt ở giữa các quân vừa trúng nhát kiếm, gây **160%** sát thương kiếm lên mọi quân trong bán kính **4 m**. Quân nhỏ bị hất tung và choáng **1 giây**. Trúng một quân cũng tính là một nhát."
 skill.perfect_rhythm.name,Phản Nhịp
-skill.perfect_rhythm.desc,"Chém đúng nhịp điệu để tăng sát thương, phản đòn và gây sát thương bằng đánh thường đúng lúc."
+skill.perfect_rhythm.desc,"Chém đúng nhịp để đánh mạnh hơn. Chém ngay trước khi trúng đòn để đỡ và trả đòn."
 bestiary.skill.perfect_rhythm.notes,Nhát bấm trong **0.35 giây** sau khi nhát trước kết thúc gây thêm **80%** sát thương kiếm. Chém trong **0.4 giây** trước khi trúng đòn thì không mất máu, trả lại **400%** sát thương kiếm và miễn mọi đòn thêm **0.2 giây**; lướt xuyên đòn thì trả lại **200%**. Hồi **2 giây**. Chỉ đỡ được đòn cận chiến và cú lao, không đỡ được đòn tầm xa.
 skill.frost_edge.name,Vòng Sương
 skill.frost_edge.desc,"Đóng băng địch sau **hai** đòn đánh. **Ba** mảnh băng tự chặn quân lao tới."

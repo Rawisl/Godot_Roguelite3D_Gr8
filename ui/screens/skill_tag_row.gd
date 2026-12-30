@@ -2,7 +2,8 @@ class_name SkillTagRow
 extends VBoxContainer
 ## What a reward card leans to, under its name: the kind of damage of an active skill with its icon, and below it the
 ## card's tags as filled chips, one colour per group (theme variations RewardTag*). Both lines keep their height when
-## they are empty, so the parts of every card stand at the same place.
+## they are empty, so the parts of every card stand at the same place. On phones the tags are larger and take up to two
+## rows.
 
 const CONFIG: SkillTagConfig = preload("res://data/config/skill_tags.tres")
 const FONT: Font = preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
@@ -28,18 +29,28 @@ const DAMAGE_STYLES := {
 @export var damage_icon_side := 22.0
 @export var damage_icon_gap := 6
 @export var chip_gap := 4
+## The size of the tags on phones, and the height kept there for their two rows.
+@export var phone_tag_size := 19
+@export var phone_tags_height := 62.0
 
 var _damage_line: HBoxContainer
-var _tag_line: HBoxContainer
+var _tag_line: HFlowContainer
 
 
 func _ready() -> void:
-	_damage_line = _make_line(&"Damage", line_heights.x, damage_icon_gap)
-	_tag_line = _make_line(&"Chips", line_heights.y, chip_gap)
+	_damage_line = HBoxContainer.new()
+	_damage_line.alignment = BoxContainer.ALIGNMENT_CENTER
+	_damage_line.add_theme_constant_override(&"separation", damage_icon_gap)
+	_add_line(_damage_line, &"Damage", line_heights.x)
+	_tag_line = HFlowContainer.new()
+	_tag_line.alignment = FlowContainer.ALIGNMENT_CENTER
+	_tag_line.add_theme_constant_override(&"h_separation", chip_gap)
+	_tag_line.add_theme_constant_override(&"v_separation", chip_gap)
+	_add_line(_tag_line, &"Chips", phone_tags_height if PhoneInput.enabled else line_heights.y)
 
 
 func show_skill(data: SkillData, high: bool) -> void:
-	for line: HBoxContainer in [_damage_line, _tag_line]:
+	for line: Container in [_damage_line, _tag_line]:
 		for child in line.get_children():
 			line.remove_child(child)
 			child.queue_free()
@@ -73,7 +84,7 @@ func _chip(tag: StringName) -> PanelContainer:
 	chip.theme_type_variation = CHIP_STYLES[CONFIG.group_of(tag)]
 	chip.size_flags_vertical = SIZE_SHRINK_CENTER
 	chip.mouse_filter = MOUSE_FILTER_IGNORE
-	var label := _label(tr(SkillTagConfig.name_key(tag)), FONT, tag_size)
+	var label := _label(tr(SkillTagConfig.name_key(tag)), FONT, phone_tag_size if PhoneInput.enabled else tag_size)
 	label.theme_type_variation = &"RewardTagLabel"
 	chip.add_child(label)
 	return chip
@@ -88,12 +99,8 @@ func _label(text: String, font: Font, font_size: int) -> Label:
 	return label
 
 
-func _make_line(line_name: StringName, height: float, gap: int) -> HBoxContainer:
-	var line := HBoxContainer.new()
+func _add_line(line: Container, line_name: StringName, height: float) -> void:
 	line.name = line_name
 	line.custom_minimum_size.y = height
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override(&"separation", gap)
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(line)
-	return line
