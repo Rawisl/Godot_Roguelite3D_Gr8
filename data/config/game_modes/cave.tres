@@ -8,7 +8,6 @@ id = &"cave"
 name_key = &"mode.cave"
 campaign_map = true
 needs_campaign = true
-locked_key = &"mode.cave_locked"
 ends_at_victory = true
 boss_pool = Array[StringName]([&"cave_jailer", &"ice_golem", &"cave_shield", &"cave_crystal", &"cave_priest"])
 final_boss = &"cave_abyss"

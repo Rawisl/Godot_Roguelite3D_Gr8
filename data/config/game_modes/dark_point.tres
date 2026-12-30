@@ -8,7 +8,6 @@ id = &"dark_point"
 name_key = &"mode.dark_point"
 campaign_map = true
 needs_campaign = true
-locked_key = &"mode.dark_point_locked"
 ends_at_victory = true
 has_win_film = true
 prestige_mult = 1.65
