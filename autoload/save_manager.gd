@@ -706,6 +706,7 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 		_clamp_negative_numbers(meta.get("levels"), "meta.levels", changed)
 		_clamp_meta_max(meta.get("levels"), changed)
 		_clamp_negative_numbers(meta.get("chests"), "meta.chests", changed)
+		SkillCollection.swap_retired_chests(meta)
 		_clamp_cards(meta.get("cards"), changed)
 	return changed
 

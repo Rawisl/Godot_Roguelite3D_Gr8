@@ -2213,13 +2213,19 @@ menu.chests,Rương
 menu.cards,Thẻ Bài
 menu.collection,Bộ thẻ kỹ năng
 menu.upgrades,Nâng cấp thẻ bài
-chest.ash.name,Rương thường
-chest.dusk.name,Rương đặc biệt
+chest.ash.name,Rương Tro Tàn
+chest.cave.name,Rương Băng Giá
+chest.inferno.name,Rương Rực Lửa
+chest.dark_point.name,Rương Hắc Ám
+chest.ash.tab,Trấn Môn Quan
+chest.cave.tab,Vực Băng
+chest.inferno.tab,Hỏa Ngục
+chest.dark_point.tab,Điểm hắc ám
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
 chest.left,Còn {n}
 chest.none,Hết rương
-chest.empty,Đánh bại boss trong trận để nhận thêm rương
+chest.empty,Đánh bại boss ở {mode} để nhận thêm rương
 chest.tile_max,Tối đa
 chest.skip,Bỏ qua
 chest.pool,Thẻ có thể nhận
