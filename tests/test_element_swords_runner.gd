@@ -851,7 +851,7 @@ func test_heaven_blow() -> void:
 				bolts[i] += 1
 			else:
 				waves[i] += 1)
-	var seen := {"charge": 0.0, "open": false, "locked": false, "tried": false, "stunned": false, "safe": 0.0, "up": 0.0, "called": -1.0, "early": 0, "pull": false, "outside": 0.0, "over": 0.0, "hang": 0.0, "storm": false}
+	var seen := {"charge": 0.0, "open": false, "locked": false, "tried": false, "stunned": false, "safe": 0.0, "up": 0.0, "called": -1.0, "early": 0, "pull": false, "outside": 0.0, "over": 0.0, "hang": 0.0, "storm": false, "roar": -1.0}
 	await _swing(commander, LAST, func() -> void:
 		var delta := get_process_delta_time()
 		if commander._has_struck or not commander.is_attacking:
@@ -874,6 +874,8 @@ func test_heaven_blow() -> void:
 		for dragon in swings.dragons:
 			if not dragon.is_diving() or not dragon.is_out():
 				continue
+			if seen.roar < 0.0 and dragon._look._sky_roar.playing:
+				seen.roar = dragon._fallen
 			if dragon._fallen > dragon.coil_leave:
 				var beside := INF
 				for i in 16:
@@ -892,6 +894,7 @@ func test_heaven_blow() -> void:
 	assert_true(seen.called > 2.0 and seen.early == 0, "The dragon is called from up there (%.1f m) and hurts nobody before the blade is down" % seen.called)
 	assert_true(seen.storm and seen.over > 7.5, "It breaks out of a storm that has gathered by then (%.1f m up)" % seen.over)
 	assert_true(seen.hang > 0.5 and seen.hang < 1.0, "winds down round the commander while they hang in the air (%.2f s)" % seen.hang)
+	assert_true(seen.roar == 0.0, "It roars just before it falls, so the blow on the ground does not drown it")
 	assert_true(seen.outside > 0.0 and seen.outside < 1.5, "and falls with them inside it (its middle within %.1f m of them)" % seen.outside)
 	await _until(func() -> bool: return not swings.dragons.any(func(each: ThunderDragon) -> bool: return each.is_out() or each._shock._look.is_playing()))
 	var dived := swings.dragons.filter(func(each: ThunderDragon) -> bool: return each._hole_mark.is_open())

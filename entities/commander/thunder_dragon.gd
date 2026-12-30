@@ -66,6 +66,8 @@ const BURROW_LEAN := 0.1
 ## Metres its head is ahead of the falling commander, and metres it goes on down into the ground.
 @export var dive_lead := 0.5
 @export var burrow := 18.0
+## Seconds before it falls it begins to roar: the blow on the ground is loud, and comes soon after.
+@export var roar_ahead := 0.25
 ## The way it winds down round the hanging commander: metres from their middle at the widest and at its end, turns, and metres over
 ## their middle its head waits for the fall.
 @export var coil_radius := 3.6
@@ -115,6 +117,7 @@ var _is_last := false
 var _fall_way: Dictionary = {}
 var _strikes_at := Vector3.ZERO
 var _fallen := -1.0
+var _has_roared := false
 var _is_twin := false
 ## The way from the commander to its side when two come together, a metre long; zero for one alone.
 var _beside := Vector3.ZERO
@@ -236,6 +239,7 @@ func dive(fox: Node3D, player: AnimationPlayer, way: Dictionary, strikes_at: Vec
 	_fall_way = way
 	_fallen = 0.0
 	_wound = 0.0
+	_has_roared = false
 	var at := _out_of_sky(0.0)
 	_way = [at]
 	_metres = [0.0]
@@ -243,7 +247,7 @@ func dive(fox: Node3D, player: AnimationPlayer, way: Dictionary, strikes_at: Vec
 	spine.length = SPINE_SHARE * dive_size
 	spine.begin(at, (_out_of_sky(0.05) - at).normalized())
 	global_position = at
-	_look.appear(dive_size, true, false)
+	_look.appear(dive_size, false, false)
 	set_physics_process(true)
 
 
@@ -321,14 +325,15 @@ func _fall(delta: float) -> void:
 		return
 	_stands = _fox.global_transform
 	var now := _player.current_animation_position if _player != null else _called_at + _age
+	if not _has_roared and now >= float(_fall_way.t0) - roar_ahead:
+		_has_roared = true
+		_look.roar(_is_twin)
 	if now < float(_fall_way.t0):
 		var share := clampf(inverse_lerp(_called_at, float(_fall_way.t0), now), 0.0, 1.0)
 		for i in STEPS:
 			_go_to(_out_of_sky(lerpf(_wound, share, (i + 1.0) / STEPS)), delta / STEPS)
 		_wound = share
 		return
-	if _fallen <= 0.0:
-		_look.gape()
 	var before := _fallen
 	_fallen = maxf(before, clampf(inverse_lerp(float(_fall_way.t0), float(_fall_way.t1), now), 0.0, 1.0))
 	for i in STEPS:

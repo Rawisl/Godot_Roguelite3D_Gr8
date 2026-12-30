@@ -8,6 +8,7 @@
 [ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="8"]
 [ext_resource type="Shader" path="res://art/shaders/sword_fx_particles.gdshader" id="9"]
 [ext_resource type="AudioStream" path="res://audio/sfx/centipede/roar.wav" id="11"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_roar.wav" id="23"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_1.wav" id="12"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_2.wav" id="13"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_3.wav" id="14"]
@@ -81,6 +82,11 @@ stream = ExtResource("11")
 volume_db = -13.0
 bus = &"SFX"
 metadata/pitch = 1.45
+
+[node name="SkyRoar" type="AudioStreamPlayer" parent="Look"]
+stream = ExtResource("23")
+volume_db = -7.0
+bus = &"SFX"
 
 [node name="Bolts" type="Node3D" parent="."]
 script = ExtResource("18")

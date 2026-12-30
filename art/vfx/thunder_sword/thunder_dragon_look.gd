@@ -11,6 +11,8 @@ extends SwordFxPart
 const PLACES := 64
 ## Seconds its head takes to grow for the bite.
 const GAPE_TIME := 0.12
+## Pitch of the roar of the second of two.
+const SECOND_VOICE := 0.86
 ## Bolts off the body at once, at the most.
 const MOST_ARCS := 2
 
@@ -72,6 +74,7 @@ var _arcs: Array[Arc] = []
 @onready var _wake := $Wake as MeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 @onready var _roar := $Roar as AudioStreamPlayer
+@onready var _sky_roar := $SkyRoar as AudioStreamPlayer
 ## All of its bolts are one MultiMesh.
 @onready var _arc_many := $Arcs as MultiMeshInstance3D
 @onready var _all: Array[GeometryInstance3D] = [_wake, _body, _head]
@@ -153,6 +156,13 @@ func _hold(rider: Vector4) -> void:
 ## Every tick of its flight: the way it goes, in metres a second.
 func fly(flight: Vector3) -> void:
 	_flight = flight
+
+
+## The great roar of one that falls out of the sky, its jaws wide open; the second of two has a deeper throat.
+func roar(is_second: bool) -> void:
+	gape()
+	_sky_roar.set_meta(&"pitch", SECOND_VOICE if is_second else 1.0)
+	_play(_sky_roar)
 
 
 ## The jaw opens as wide as it can.
