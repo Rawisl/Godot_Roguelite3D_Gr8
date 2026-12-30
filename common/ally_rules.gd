@@ -6,6 +6,10 @@ extends Resource
 @export var max_per_run: int = 2
 ## Game seconds a fallen ally takes to come back, while its card has lives left.
 @export var revive_time: float = 60.0
+## Share of its full HP an ally that rests in the fortress quarter gets back each game second.
+@export_range(0.0, 1.0) var rest_heal: float = 0.01
+## Metres from the way in at which an ally goes inside to rest.
+@export var door_reach: float = 2.0
 
 @export_group("Recruiting")
 ## Prestige for one roll, and the lives it puts on the card of the hero it brings.

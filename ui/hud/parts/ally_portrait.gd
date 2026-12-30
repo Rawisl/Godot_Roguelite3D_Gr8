@@ -1,8 +1,8 @@
 class_name AllyPortrait
 extends Control
 ## One ally under the commander's avatar: its face in a ring of its HP, its level and the lives left on its card. Dragging
-## the face to the field sends the ally there; the Auto button beside it lets the ally hunt all over the map. A fallen ally
-## shows grey with the seconds until it is back, one without a life left stays grey and takes no more orders. It only asks (EventBus); AllySquad decides.
+## the face to the field sends the ally there; the buttons beside it let the ally hunt all over the map (Auto) or rest in
+## the fortress quarter. A fallen ally shows grey with the seconds until it is back, one without a life left stays grey and takes no more orders. It only asks (EventBus); AllySquad decides.
 
 const FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## Pixels the mouse moves with the button down before it counts as a drag.
@@ -37,6 +37,7 @@ var _shown_seconds := -1
 @onready var _face: Control = %Face
 @onready var _ghost: Control = %Ghost
 @onready var _auto: Button = %Auto
+@onready var _rest: Button = %Rest
 
 
 func _ready() -> void:
@@ -48,6 +49,10 @@ func _ready() -> void:
 	EventBus.ally_returned.connect(_on_returned)
 	EventBus.ally_upgraded.connect(_on_upgraded)
 	EventBus.ally_auto_changed.connect(_on_auto_changed)
+	EventBus.ally_rest_changed.connect(_on_rest_changed)
+	_rest.text = tr(&"hud.ally.rest")
+	_rest.tooltip_text = UiFormat.tr_fmt(&"hud.ally.rest_tip", {"pct": UiFormat.num(AllyHero.RULES.rest_heal * 100.0)})
+	_rest.toggled.connect(func(on: bool) -> void: EventBus.ally_rest_requested.emit(slot, on))
 	_auto.text = tr(&"hud.ally.auto")
 	_auto.tooltip_text = tr(&"hud.ally.auto_tip")
 	_auto.toggled.connect(func(on: bool) -> void: EventBus.ally_auto_requested.emit(slot, on))
@@ -160,6 +165,11 @@ func _on_upgraded(p_slot: int, p_level: int, _next_cost: int) -> void:
 		_refresh()
 
 
+func _on_rest_changed(p_slot: int, on: bool) -> void:
+	if p_slot == slot:
+		_rest.set_pressed_no_signal(on)
+
+
 func _on_auto_changed(p_slot: int, on: bool) -> void:
 	if p_slot == slot:
 		_auto.set_pressed_no_signal(on)
@@ -171,6 +181,7 @@ func _refresh() -> void:
 	_face.tooltip_text = UiFormat.tr_fmt(&"hud.ally.lost_tip" if is_lost() else &"hud.ally.tip",
 			{"name": tr(data.name_key), "level": level, "lives": lives})
 	_auto.disabled = is_lost()
+	_rest.disabled = is_fallen()
 	_face.queue_redraw()
 
 

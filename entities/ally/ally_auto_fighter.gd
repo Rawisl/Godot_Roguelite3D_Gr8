@@ -21,6 +21,8 @@ var home := Vector3.ZERO
 var target: Enemy
 var is_returning := false
 var is_hunting := false
+## The way in to rest: while set it fights nobody and only walks there. INF for none.
+var shelter := Vector3.INF
 ## The way it walks now, flat and one metre long; zero while it stands.
 var steer := Vector3.ZERO
 
@@ -73,6 +75,11 @@ func think(delta: float) -> void:
 	_look_left -= delta
 	if not _is_fair_game(target):
 		target = null
+	if shelter.is_finite():
+		target = null
+		is_returning = false
+		steer = _way_to(shelter)
+		return
 	if is_hunting:
 		_watch_the_way(delta)
 	var out := _flat(body.global_position, home)

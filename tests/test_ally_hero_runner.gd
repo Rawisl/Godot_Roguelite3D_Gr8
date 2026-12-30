@@ -59,6 +59,7 @@ func _ready() -> void:
 	await test_zone()
 	await test_send()
 	await test_auto()
+	await test_rest()
 	await test_skills()
 	await test_heroes()
 	await test_keep_away()
@@ -328,6 +329,49 @@ func test_auto() -> void:
 	EventBus.ally_auto_changed.disconnect(hear)
 
 
+func test_rest() -> void:
+	print("\n--- Resting ---")
+	var hero := await _fresh(Vector3.ZERO)
+	_squad.set_rest(0, true)
+	assert_true(not hero.wants_rest, "without a quarter there is nowhere to rest")
+	var area := TownArea.new()
+	for spot: StringName in [&"outside_gate", &"revive_point"]:
+		var marker := Marker3D.new()
+		marker.position = Vector3(-8, 0, 0) if spot == &"outside_gate" else Vector3(-30, 0, 0)
+		area.add_child(marker)
+		area.set(spot, marker)
+	add_child(area)
+	var told: Array = []
+	var hear := func(slot: int, on: bool) -> void: told.append([slot, on])
+	EventBus.ally_rest_changed.connect(hear)
+	var near := _grunt(Vector3(3, 0, 0))
+	await _wait(0.5)
+	_squad.set_auto(0, true)
+	hero.health.hp = 100
+	EventBus.ally_rest_requested.emit(0, true)
+	await _wait(0.2)
+	assert_true(told == [[0, true]] and not hero.is_inside and hero.fighter.target == null, "told to rest it leaves the fight and walks to the gate")
+	await _wait(2.5)
+	assert_true(hero.is_inside and _flat(hero.global_position, Vector3(-30, 0, 0)) < 2.0, "there it goes inside")
+	assert_true(not BattleSide.foes(get_tree(), false).has(hero), "where no enemy looks for it")
+	var before := hero.health._precise_hp
+	hero.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, near))
+	await _wait(5.0)
+	var healed := hero.health._precise_hp - before
+	assert_true(absf(healed - hero.health.max_hp * 0.05) < 0.5, "it gets back 1%% of its HP a second (%.1f of %d in 5 s)" % [healed, hero.health.max_hp])
+	EventBus.ally_rest_requested.emit(0, false)
+	assert_true(not hero.is_inside and _flat(hero.global_position, Vector3(-8, 0, 0)) < 2.5 and hero.fighter.is_hunting, "called back it comes out at the gate and hunts on")
+	_squad.set_rest(0, true)
+	await _wait(3.0)
+	_squad.send(0, Vector3.ZERO)
+	assert_true(not hero.wants_rest and not hero.is_inside, "sending it somewhere ends the rest")
+	_squad.set_rest(0, true)
+	hero.take_damage(DamageInfo.new(100000, Enums.DamageType.PHYSICAL))
+	assert_true(hero.is_dead and not hero.wants_rest and told.back() == [0, false], "a fall on the way ends it too")
+	EventBus.ally_rest_changed.disconnect(hear)
+	area.free()
+
+
 func test_skills() -> void:
 	print("\n--- Skills ---")
 	var knight := await _fresh(Vector3.ZERO)
@@ -564,6 +608,9 @@ func test_hud() -> void:
 	var auto := face.get_node("%Auto") as Button
 	auto.button_pressed = true
 	assert_true(asked == [[0, true]] and _knight().fighter.is_hunting, "the Auto button lets it hunt")
+	EventBus.ally_rest_changed.emit(0, true)
+	assert_true((face.get_node("%Rest") as Button).button_pressed, "the rest button shows a rest")
+	EventBus.ally_rest_changed.emit(0, false)
 	_squad.send(0, Vector3.ZERO)
 	assert_true(not auto.button_pressed and asked.size() == 1, "and shows when an order turned that off")
 	EventBus.ally_upgraded.emit(0, 4, 400)

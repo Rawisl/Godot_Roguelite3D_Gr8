@@ -157,6 +157,8 @@ signal ally_move_requested(slot: int, screen_position: Vector2)  # HUD -> AllySq
 signal ally_move_cancelled  # HUD -> AllySquad: the drag was given up
 signal ally_auto_requested(slot: int, on: bool)  # HUD -> AllySquad: hunt all over the map, or keep to its zone
 signal ally_auto_changed(slot: int, on: bool)  # AllySquad -> HUD
+signal ally_rest_requested(slot: int, on: bool)  # HUD -> AllySquad: go and rest in the fortress quarter, or come back out
+signal ally_rest_changed(slot: int, on: bool)  # AllySquad -> HUD: whether it is told to rest
 signal ally_skill_cast(caster: Node3D, skill_id: StringName, level: int, direction: Vector3)  # AllyHero -> VFX, audio: once per cast
 #------------------------------------------------------#
 

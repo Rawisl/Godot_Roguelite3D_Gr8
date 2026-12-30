@@ -12,6 +12,8 @@ const OFF_MESH := 1.5
 const START_SIDE := 2.2
 ## Seconds the zone stays on show after an ally was sent to it.
 const SHOW_AFTER := 1.2
+## Metres to the side of the middle of the quarter each ally rests.
+const BED_SIDE := 1.4
 
 ## Why the next level of an ally cannot be bought now (block_reason).
 const BLOCK_NONE := &""
@@ -49,6 +51,7 @@ func _ready() -> void:
 	EventBus.ally_move_cancelled.connect(func() -> void: _ring.hide_ring())
 	EventBus.ally_upgrade_requested.connect(upgrade)
 	EventBus.ally_auto_requested.connect(set_auto)
+	EventBus.ally_rest_requested.connect(set_rest)
 
 
 func _process(delta: float) -> void:
@@ -89,6 +92,7 @@ func bring(ids: Array[StringName], run_seed: int = 0) -> void:
 		add_child(ally)
 		ally.fighter.set_home(ally.global_position)
 		ally.fell.connect(_on_fell.bind(slot))
+		ally.rest_changed.connect(func(on: bool) -> void: EventBus.ally_rest_changed.emit(slot, on))
 		ally.returned.connect(func() -> void: EventBus.ally_returned.emit(slot))
 		ally.health.hp_changed.connect(func(hp: int, max_hp: int) -> void: EventBus.ally_hp_changed.emit(slot, hp, max_hp))
 		EventBus.ally_joined.emit(slot, data)
@@ -126,20 +130,39 @@ func upgrade(slot: int) -> bool:
 	return true
 
 
-## Lets an ally hunt all over the map, or keep to its zone again.
+## Sends an ally into the fortress quarter to rest, or calls it back out. Nothing happens on a map without a quarter.
+func set_rest(slot: int, on: bool) -> void:
+	if slot < 0 or slot >= allies.size() or allies[slot].wants_rest == on:
+		return
+	var area := TownArea.find(get_tree())
+	if not on:
+		allies[slot].end_rest()
+	elif area == null or area.revive_point == null or allies[slot].is_dead:
+		EventBus.ally_rest_changed.emit(slot, false)
+	else:
+		# The spot before the gate, or the nearest way in where the quarter is open all round.
+		var door := area.outside_gate.global_position if area.outside_gate != null else area.clamp_point(allies[slot].global_position)
+		var side := BED_SIDE if slot % 2 == 0 else -BED_SIDE
+		allies[slot].go_to_rest(_on_mesh(door), area.revive_point.global_position + Vector3(0.0, 0.0, side))
+
+
+## Lets an ally hunt all over the map, or keep to its zone again. Hunting ends its rest.
 func set_auto(slot: int, on: bool) -> void:
 	if slot < 0 or slot >= allies.size() or allies[slot].lives <= 0 or allies[slot].fighter.is_hunting == on:
 		return
+	if on:
+		allies[slot].end_rest()
 	allies[slot].fighter.set_hunting(on)
 	EventBus.ally_auto_changed.emit(slot, on)
 
 
-## Sends an ally to a spot on the ground: its zone moves there, and an ally that hunts stops to keep to it. False when
+## Sends an ally to a spot on the ground: its zone moves there, and an ally that hunts or rests stops to keep to it. False when
 ## nobody can stand there, or it is gone for good.
 func send(slot: int, at: Vector3) -> bool:
 	if slot < 0 or slot >= allies.size() or allies[slot].lives <= 0 or not can_stand(at):
 		return false
 	set_auto(slot, false)
+	allies[slot].end_rest()
 	allies[slot].fighter.set_home(_on_mesh(at))
 	return true
 

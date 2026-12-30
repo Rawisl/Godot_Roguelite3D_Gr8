@@ -7,6 +7,8 @@ extends CharacterBody3D
 
 signal fell
 signal returned
+## It took up its rest or gave it up, on its own when it falls on the way.
+signal rest_changed(on: bool)
 
 const RULES: AllyRules = preload("res://data/config/ally_rules.tres")
 const ANIM_IDLE := &"general/Idle_A"
@@ -38,6 +40,9 @@ var aim_point := Vector3.INF
 ## True during a cast: what looks at the caster reads it.
 var is_using_skill := false
 var fighter: AllyAutoFighter
+## Told to rest: on its way to the fortress quarter or inside (is_inside).
+var wants_rest := false
+var is_inside := false
 
 var _anim: AnimationPlayer
 var _cooldowns: Array[float] = []
@@ -50,6 +55,9 @@ var _stun_left := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
 var _down_for := 0.0
+## Where it lies down in the quarter, and where it went in.
+var _bed := Vector3.ZERO
+var _went_in := Vector3.ZERO
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER)
 
@@ -113,11 +121,54 @@ func skill_reach(index: int) -> float:
 
 ## True while enemies may go for it.
 func can_be_fought() -> bool:
-	return not is_dead and is_inside_tree()
+	return not is_dead and not is_inside and is_inside_tree()
 
 
 func is_untouchable() -> bool:
-	return is_dead
+	return is_dead or is_inside
+
+
+## Sends it to rest: it walks to door, goes into the quarter there and lies up at bed, out of the fight, getting back
+## AllyRules.rest_heal of its HP a second for as long as it is left there.
+func go_to_rest(door: Vector3, bed: Vector3) -> void:
+	if wants_rest or is_dead:
+		return
+	wants_rest = true
+	_bed = bed
+	fighter.shelter = door
+	rest_changed.emit(true)
+
+
+## Back to what it did before, from where it went in.
+func end_rest() -> void:
+	if not wants_rest:
+		return
+	wants_rest = false
+	fighter.shelter = Vector3.INF
+	if is_inside:
+		is_inside = false
+		global_position = _went_in
+		reset_physics_interpolation()
+		_join_side()
+	fighter.set_home(fighter.home)
+	rest_changed.emit(false)
+
+
+func _go_inside() -> void:
+	is_inside = true
+	_went_in = global_position
+	_leave_side()
+	shield.end()
+	_blow_left = -1.0
+	_swing_left = 0.0
+	_cast_left = 0.0
+	_stun_left = 0.0
+	_knock_left = 0.0
+	is_using_skill = false
+	velocity = Vector3.ZERO
+	global_position = _bed
+	reset_physics_interpolation()
+	_anim.play(ANIM_IDLE, BLEND)
 
 
 func _join_side() -> void:
@@ -140,6 +191,14 @@ func _physics_process(delta: float) -> void:
 		_lie(delta)
 		return
 	_tick(delta)
+	if is_inside:
+		health.heal_fractional(health.max_hp * RULES.rest_heal * delta)
+		if not _anim.is_playing():
+			_anim.play(ANIM_IDLE)
+		return
+	if wants_rest and AllyAutoFighter._flat(global_position, fighter.shelter) <= RULES.door_reach:
+		_go_inside()
+		return
 	var way := Vector3.ZERO
 	if _stun_left <= 0.0 and _may_act():
 		fighter.think(delta)
@@ -276,7 +335,7 @@ func cast(index: int) -> void:
 
 
 func take_damage(damage_input: Variant) -> void:
-	if is_dead or GameState.wave_state == &"BOSS_INTRO":
+	if is_untouchable() or GameState.wave_state == &"BOSS_INTRO":
 		return
 	var info := damage_input as DamageInfo if damage_input is DamageInfo else null
 	if info == null:
@@ -303,7 +362,7 @@ func take_damage(damage_input: Variant) -> void:
 
 
 func apply_stun(duration: float = 1.0) -> bool:
-	if is_dead or shield.guards_control():
+	if is_untouchable() or shield.guards_control():
 		return false
 	_stun_left = maxf(_stun_left, duration)
 	_blow_left = -1.0
@@ -315,6 +374,7 @@ func _fall() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	end_rest()
 	respawn_left = RULES.revive_time
 	_down_for = 0.0
 	shield.end()
