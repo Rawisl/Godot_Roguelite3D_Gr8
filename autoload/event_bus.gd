@@ -174,6 +174,7 @@ signal camera_view_changed(view: StringName)  # CameraRig -> Commander: TOP_DOWN
 signal alert_requested(tier: int, key: StringName, params: Dictionary)  # tier 1 | 2 | 3; key = locale key
 signal screen_shake_requested(intensity: float, source: StringName)
 signal camera_kick_requested(push: Vector3)  # heavy boss blows -> CameraRig: metres the view is shoved in the world, it springs back
+signal camera_pull_back_requested(height: float, rise: float, time: float)  # a last blow -> CameraRig: shows at least height metres from top to bottom with the middle rise metres higher, within time seconds; height 0 goes back
 signal sfx_requested(sound_id: StringName, position: Vector3, priority: int)
 signal duck_requested(amount_db: float, duration: float)
 signal tutorial_step_completed(step_id: StringName)
