@@ -12,6 +12,10 @@ extends Resource
 @export var speed_mult: PackedFloat32Array = PackedFloat32Array()
 ## Unit damage multiplier on the Fortress and the towers; dmg_mult is the one on the commander.
 @export var structure_dmg_mult: PackedFloat32Array = PackedFloat32Array()
+## Share of its kill rewards a unit of the wave pays: gold, and everything else (XP, prestige, Mithril chance). It keeps
+## what a wave pays in all when its units are set by hand. Empty: they pay in full.
+@export var gold_share: PackedFloat32Array = PackedFloat32Array()
+@export var xp_share: PackedFloat32Array = PackedFloat32Array()
 
 
 ## A script that takes waves 1 to last_early from `early` and every later wave from `late`.
@@ -29,6 +33,13 @@ static func merged(early: WaveScript, late: WaveScript, last_early: int) -> Wave
 		var first: PackedFloat32Array = early.get(row)
 		var rest: PackedFloat32Array = late.get(row)
 		out.set(row, first.slice(0, last_early) + rest.slice(last_early))
+	for row: StringName in [&"gold_share", &"xp_share"]:
+		var first: PackedFloat32Array = early.get(row).duplicate()
+		var known := first.size()
+		first.resize(last_early)
+		for i in range(known, last_early):
+			first[i] = 1.0
+		out.set(row, first + (late.get(row) as PackedFloat32Array).slice(last_early))
 	return out
 
 
@@ -74,6 +85,12 @@ func get_speed_mult(wave: int) -> float:
 
 func get_structure_dmg_mult(wave: int) -> float:
 	return _get_value(structure_dmg_mult, wave, get_dmg_mult(wave))
+
+
+## The share as (gold, XP, prestige, Mithril chance).
+func get_reward_share(wave: int) -> Vector4:
+	var other := _get_value(xp_share, wave, 1.0)
+	return Vector4(_get_value(gold_share, wave, 1.0), other, other, other)
 
 
 ## What a unit hit scaled by dmg_mult is multiplied by when it lands on a structure, so the hit

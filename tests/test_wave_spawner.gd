@@ -134,10 +134,10 @@ func test_spn08_wave_1_grunts_wave_2_archers() -> void:
 	for u in comp_w1:
 		if u.id != &"grunt":
 			all_grunts_w1 = false
-	assert_true(all_grunts_w1 and comp_w1.size() == 9, "Wave 1 at 1x contains exactly 9 enemies, all Grunts")
+	assert_true(all_grunts_w1 and comp_w1.size() == 14, "Wave 1 at 1x contains exactly 14 enemies, all Grunts")
 	var grown_w1 := wm.generate_wave_composition(1, 42)
-	assert_true(grown_w1.size() == maxi(9, int(round(9.0 * wm.get_count_mult(1)))),
-		"Wave 1 sends enemy_count_mult times its 9 Grunts (%d)" % grown_w1.size())
+	assert_true(grown_w1.size() == maxi(14, int(round(14.0 * wm.get_count_mult(1)))),
+		"Wave 1 sends enemy_count_mult times its 14 Grunts (%d)" % grown_w1.size())
 
 	var comp_w2 := wm.generate_wave_composition(2, 42)
 	var only_grunts_and_archers := true
@@ -290,7 +290,7 @@ func test_queue_throttling_max_alive() -> void:
 	wm.current_wave = 1
 	wm.start_combat()
 	var initial_queued := wm.spawn_queue.size()
-	var wave1_units := maxi(9, int(round(9.0 * wm.get_count_mult(1))))
+	var wave1_units := maxi(14, int(round(14.0 * wm.get_count_mult(1))))
 	assert_true(initial_queued == wave1_units, "Combat started with wave 1's %d queued enemies" % wave1_units)
 
 	# Pretend enemies_alive is at max_alive (70)
@@ -417,10 +417,10 @@ func test_scripted_waves_follow_wave_script() -> void:
 			if int(grown.get(id, 0)) != want:
 				grown_ok = false
 				printerr("Wave %d %s: %d, want %d" % [w, id, grown.get(id, 0), want])
-		# What every flag unit pays, summed over the grown wave, is what the 1x wave paid.
+		# What every flag unit pays, summed over the grown wave, is the share of the wave of what the 1x wave paid.
 		var rs := wm.get_reward_scale(w)
 		var paid := wm._reward_totals(wm.generate_wave_composition(w, 1))
-		var was := wm._reward_totals(wm.generate_wave_composition(w, 1, 1.0))
+		var was := wm._reward_totals(wm.generate_wave_composition(w, 1, 1.0)) * wm.wave_script.get_reward_share(w)
 		for i in range(4):
 			if absf(paid[i] * rs[i] - was[i]) > 0.001:
 				economy_ok = false
@@ -456,7 +456,7 @@ func test_schedule_lasts_spawn_duration() -> void:
 			if last < dur - 0.001:
 				all_long_enough = false
 				printerr("Wave %d seed %d: last spawn at %.2f s < %.2f s" % [w, s, last, dur])
-	# Wave 1 is short (9 Grunts), so it is stretched to exactly its spawn duration.
+	# Wave 1 is short (14 Grunts), so it is stretched to exactly its spawn duration.
 	var w1 := wm.generate_wave_composition(1, 0)
 	stretched_exact = is_equal_approx(_last_spawn_time(w1), wm.get_spawn_duration(1))
 	assert_true(all_long_enough, "Last unit of the normal waves 1-45 spawns at or after spawn_duration")

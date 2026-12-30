@@ -8,6 +8,7 @@ level at the start of the wave, when the player meets the units.
 
 Target sheets (generate.py does not read them):
   targets        key, value: average player and group centre numbers
+  target_units   wave, enemy_id, count: WaveScript counts set by hand, in place of the budget and the roster
   target_levels  wave, level_end, budget, xp, gold: commander level at the end of each wave, the spawn
                  cost of its units (a boss wave sends its escorts out of them), and the XP and gold
                  the average player earns in it. level_end is the level the XP up to there gives. The
@@ -97,6 +98,7 @@ class Targets:
     gold: list[int] = field(default_factory=list)  # and the gold, with or without a boss
     groups: dict[str, GroupRow] = field(default_factory=dict)
     roster: list[RosterRow] = field(default_factory=list)
+    units: dict[int, dict[str, int]] = field(default_factory=dict)  # wave -> its WaveScript counts, where they are set by hand
     boss_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> hp_tune
     boss_dmg_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> dmg_tune
     boss_hit_cap: dict[int, float] = field(default_factory=dict)  # boss wave -> max_hit_pct
@@ -142,6 +144,9 @@ def read_targets(book) -> Targets:
         RosterRow(int(row["wave_from"]), int(row["wave_to"]), str(row["enemy_id"]), int(row["first_wave"]))
         for row in _rows(book, "target_roster")
     ]
+    if "target_units" in book.sheetnames:
+        for row in _rows(book, "target_units"):
+            targets.units.setdefault(int(row["wave"]), {})[str(row["enemy_id"])] = int(row["count"])
     if "target_boss" in book.sheetnames:
         rows = _rows(book, "target_boss")
         targets.boss_tune = {int(row["wave"]): float(row["hp_tune"]) for row in rows}
@@ -474,22 +479,27 @@ def fit_units(counts: dict[str, int], budget: int, cost: dict[str, int], config:
 def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemies: dict[str, dict],
                     config: dict) -> list[dict]:
     """Rows of the waves sheet, the units of a wave without a boss: a boss wave picks its escorts
-    out of them (escorts) and pays about the same (WaveManager). Spawn duration and speed come from the current sheet."""
+    out of them (escorts) and pays about the same (WaveManager). Spawn duration and speed come from the current sheet.
+    A wave with target_units rows takes those counts as they are, the others spend their budget."""
     timing = {}
     for row in base_waves:
         timing.setdefault(int(row["wave"]), (row["spawn_duration"], row["speed_mult"]))
     cost = {e: int(d["spawn_cost"]) for e, d in enemies.items()}
     rows: list[dict] = []
     for wave in range(1, len(targets.level_end) + 1):
-        new, others = _pick_types(targets, wave, config)
-        counts = _counts(targets, wave, new, others, cost, config)
+        if wave in targets.units:
+            counts = targets.units[wave]
+        else:
+            new, others = _pick_types(targets, wave, config)
+            made = _counts(targets, wave, new, others, cost, config)
+            counts = {enemy_id: made.get(enemy_id, 0) for enemy_id in new + others}
         duration, speed = timing[wave]
         common = {"spawn_duration": duration, "hp_mult": hp_mult(targets, wave, stats),
                   "dmg_mult": dmg_mult(targets, wave, stats), "speed_mult": speed,
-                  "structure_dmg_mult": structure_dmg_mult(targets, wave)}
-        for enemy_id in new + others:
-            if counts.get(enemy_id, 0) > 0:
-                rows.append({"wave": wave, "enemy_id": enemy_id, "count": counts[enemy_id], "is_escort": False, **common})
+                  "structure_dmg_mult": structure_dmg_mult(targets, wave), "gold_share": 1, "xp_share": 1}
+        for enemy_id, count in counts.items():
+            if count > 0:
+                rows.append({"wave": wave, "enemy_id": enemy_id, "count": count, "is_escort": False, **common})
     return rows
 
 
@@ -534,11 +544,12 @@ def stream_factor(rows: list[dict], config: dict) -> float:
 
 
 def _base_xp(rows: list[dict], enemies: dict, config: dict) -> float:
-    return sum(int(enemies[row["enemy_id"]]["xp_value"]) * row["count"] for row in rows) * stream_factor(rows, config)
+    return sum(int(enemies[row["enemy_id"]]["xp_value"]) * row["count"] * float(row.get("xp_share") or 1)
+               for row in rows) * stream_factor(rows, config)
 
 
 def _base_gold(rows: list[dict], enemies: dict, config: dict, targets: Targets) -> float:
-    total = sum(int(enemies[row["enemy_id"]]["gold_reward"]) * row["count"] for row in rows)
+    total = sum(int(enemies[row["enemy_id"]]["gold_reward"]) * row["count"] * float(row.get("gold_share") or 1) for row in rows)
     return total * average_gold_factor(config, targets) * stream_factor(rows, config)
 
 
@@ -645,13 +656,24 @@ def apply_model(book_path: Path) -> list[str]:
         for enemy_id, values in new_stats.items():
             enemies[enemy_id].update(values)
         rows = build_wave_rows(targets, stats, _sheet_dicts(book["waves"]), enemies, config)
+        paid = {int(row["wave"]): row for row in _sheet_dicts(book["wave_rewards"])}
         factor = average_xp_factor(config, targets)
         xp_mult, gold_mult, report = [], [], []
         for wave in range(1, len(targets.level_end) + 1):
             wave_rows = [row for row in rows if row["wave"] == wave]
             xp, gold = targets.xp[wave - 1], targets.gold[wave - 1]
-            xp_mult.append(_ceil4(xp / (_base_xp(wave_rows, enemies, config) * factor)))
-            gold_mult.append(_ceil4(gold / _base_gold(wave_rows, enemies, config, targets)))
+            xp_needed = xp / (_base_xp(wave_rows, enemies, config) * factor)
+            gold_needed = gold / _base_gold(wave_rows, enemies, config, targets)
+            if wave in targets.units:
+                # Every map reads the wave_rewards rows, so they stay: the wave's own units pay less or more instead.
+                xp_mult.append(float(paid[wave]["xp_mult"]))
+                gold_mult.append(float(paid[wave]["gold_mult"]))
+                share = {"xp_share": _ceil4(xp_needed / xp_mult[-1]), "gold_share": _ceil4(gold_needed / gold_mult[-1])}
+                for row in wave_rows:
+                    row.update(share)
+            else:
+                xp_mult.append(_ceil4(xp_needed))
+                gold_mult.append(_ceil4(gold_needed))
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
             report.append(f"wave {wave:2}: level {level_start(targets, wave)}->{targets.level_end[wave - 1]}, "
                           f"xp {xp} (mult {xp_mult[-1]}), gold {gold} (mult {gold_mult[-1]}, "
@@ -744,19 +766,19 @@ def boss_difficulty(run: Run, wave: int, hp_scale: float, dmg_scale: float) -> f
                              values["boss_siege"] + met * load.fortress)
 
 
-def curve_misses(name: str, values: list[float], swing: float) -> list[str]:
+def curve_misses(name: str, values: list[float], swing: float, by_hand=()) -> list[str]:
     """Where a per-wave curve breaks its shape: a wave more than `swing` below the one before, or three waves that
-    do not beat the three before them."""
+    do not beat the three before them. The waves in by_hand are filled the way they are on purpose: they are not held to it."""
     misses = []
     for wave in range(2, len(values) + 1):
         before, now = values[wave - 2], values[wave - 1]
-        if now < before * (1.0 - swing) - 1e-6:
+        if wave not in by_hand and now < before * (1.0 - swing) - 1e-6:
             misses.append(f"wave {wave}: {name} {now:.0f} is {1.0 - now / before:.0%} below the wave before ({before:.0f}), "
                           f"at most {swing:.0%}")
     # Whole blocks only: a run that stopped in the middle of one has nothing to compare there.
     blocks = [sum(values[start:start + 3]) for start in range(0, len(values) - 2, 3)]
     for index in range(1, len(blocks)):
-        if blocks[index] <= blocks[index - 1]:
+        if not any(wave in by_hand for wave in range(index * 3 + 1, index * 3 + 4)) and blocks[index] <= blocks[index - 1]:
             misses.append(f"waves {index * 3 + 1}-{index * 3 + 3}: {name} {blocks[index]:.0f} does not beat the three "
                           f"waves before ({blocks[index - 1]:.0f})")
     return misses
@@ -775,15 +797,15 @@ def difficulty_misses(run: Run, hp_scales: list[float], dmg_scales: list[float])
     boss_swing_max, and the wave after it to boss_drop_max below it: which boss comes moves its difficulty more than the model can tell, so the bot decides there
     (wave_bot_export.py)."""
     plain = difficulty_line(run, hp_scales, dmg_scales)
-    misses = curve_misses("difficulty", plain, run.targets.values["swing_max"])
+    misses = curve_misses("difficulty", plain, run.targets.values["swing_max"], run.targets.units)
     swing = run.targets.values["boss_swing_max"]
     drop = run.targets.values.get("boss_drop_max", swing)
     for wave in boss_waves(run.config)[:-1]:
         boss = boss_difficulty(run, wave, hp_scales[wave - 1], dmg_scales[wave - 1])
-        if boss < plain[wave - 2] * (1.0 - swing):
+        if wave not in run.targets.units and boss < plain[wave - 2] * (1.0 - swing):
             misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} is more than {swing:.0%} below the wave "
                           f"before ({plain[wave - 2]:.0f})")
-        if plain[wave] < boss * (1.0 - drop):
+        if wave + 1 not in run.targets.units and plain[wave] < boss * (1.0 - drop):
             misses.append(f"wave {wave}: with a boss the difficulty {boss:.0f} leaves the next wave ({plain[wave]:.0f}) "
                           f"more than {drop:.0%} below it")
     return misses

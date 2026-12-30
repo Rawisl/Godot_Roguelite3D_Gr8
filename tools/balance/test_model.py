@@ -173,13 +173,15 @@ class WaveModelTests(unittest.TestCase):
         self.assertEqual(min(w for w, rows in self.waves().items()
                              if any(r["enemy_id"] == "knight" for r in rows)), 16)
         for r in targets.roster:
-            if r.first_wave and r.first_wave > r.wave_from:
+            if r.first_wave and r.first_wave > r.wave_from and r.first_wave not in targets.units:
                 count = sum(row["count"] for row in self.waves()[r.first_wave] if row["enemy_id"] == r.enemy_id)
                 self.assertEqual(count, int(targets.values["new_type_count"]), r.enemy_id)
 
     def test_every_block_type_shows_up(self):
         targets = self.result.targets
         for r in targets.roster:
+            if any(w in targets.units for w in range(r.wave_from, r.wave_to + 1)):
+                continue  # Its waves are filled by hand.
             seen = any(row["enemy_id"] == r.enemy_id
                        for w in range(r.wave_from, r.wave_to + 1) for row in self.waves()[w])
             self.assertTrue(seen, f"{r.enemy_id} in waves {r.wave_from}-{r.wave_to}")
@@ -198,10 +200,26 @@ class WaveModelTests(unittest.TestCase):
     def test_spawn_budget_kept(self):
         cost = {e: int(d["spawn_cost"]) for e, d in self.result.enemies.items()}
         for wave, rows in self.waves().items():
+            if wave in self.result.targets.units:
+                continue
             total = sum(cost[row["enemy_id"]] * row["count"] for row in rows)
             budget = self.result.targets.budget[wave - 1]
             # A wave at the unit cap may leave a little of its budget: no trade fits any more.
             self.assertTrue(budget * 0.9 <= total <= budget, f"wave {wave}: spends {total} of {budget}")
+
+    def test_hand_set_wave_keeps_its_units_and_its_pay(self):
+        run = self.result
+        factor = model.average_xp_factor(run.config, run.targets)
+        self.assertTrue(run.targets.units)
+        for wave, wanted in run.targets.units.items():
+            self.assertEqual({row["enemy_id"]: row["count"] for row in run.rows_of(wave)}, wanted, f"wave {wave}")
+            self.assertAlmostEqual(model.wave_xp(run, wave, factor), run.targets.xp[wave - 1], delta=0.1)
+            self.assertAlmostEqual(model.wave_gold(run, wave), run.targets.gold[wave - 1], delta=0.5)
+
+    def test_curve_leaves_hand_set_waves_alone(self):
+        values = [100, 50, 60, 40, 40, 40]
+        self.assertEqual(len(model.curve_misses("x", values, 0.1)), 3)
+        self.assertEqual(model.curve_misses("x", values, 0.1, {2, 4}), [])
 
     def test_fit_units_trades_cheap_units_for_strong_ones(self):
         config = {"enemy_count_mult": 1.0, "wave_max_units": 10}
@@ -299,10 +317,13 @@ class WaveModelTests(unittest.TestCase):
         self.assertGreater(model.boss_difficulty(run, 9, scales[8], damage[8] * 1.5), boss)
 
     def test_a_boss_too_strong_for_its_neighbours_is_named(self):
-        run = self.result
-        scales = model.boss_hp_scale(run)
+        run = model.load_run(self.book_path)
+        run.targets.units = {}  # A wave set by hand is not held to the curve.
+        scales, damage = model.boss_hp_scale(run), model.boss_dmg_scale(run)
+        before = model.difficulty_misses(run, scales, damage)
+        self.assertFalse([miss for miss in before if miss.startswith("wave 9: with a boss")])
         scales[8] *= 3
-        misses = model.difficulty_misses(run, scales, model.boss_dmg_scale(run))
+        misses = [miss for miss in model.difficulty_misses(run, scales, damage) if miss not in before]
         self.assertEqual(len(misses), 1)
         self.assertIn("wave 9: with a boss", misses[0])
 

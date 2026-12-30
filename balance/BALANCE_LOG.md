@@ -1524,3 +1524,43 @@ Tất cả nằm trong `data/config/game_modes/campaign.tres`, chỉ có tác d�
 
 - Damage lên trụ, damage boss lên thành và đòn của boss sau Cuồng nộ giữ nguyên.
 - Chưa chơi thử.
+
+## 2026-12-30: xếp lại quân 18 wave của màn 1
+
+### Lý do
+- Đầu màn ít quái, giữa màn wave nào cũng năm loại lẫn vào nhau. Xếp tay lại để mỗi wave có vài loại chính.
+
+### Thay đổi
+Số quân thật ra trận (sau `enemy_count_mult` 1.4), wave không có boss:
+
+| Wave | Cũ | Mới |
+| --- | --- | --- |
+| 1 | 13 Lính bộ | 20 Lính bộ |
+| 2 | 11 Lính bộ, 3 Cung thủ | 25 Lính bộ, 10 Cung thủ |
+| 3 | 13 Lính bộ, 6 Cung thủ, 3 Lính cảm tử | 15 Lính bộ, 10 Cung thủ, 4 Lính cảm tử |
+| 4 | 13 Lính bộ, 6 Cung thủ, 3 Lính cảm tử, 3 Xác sống | 15 Cung thủ, 10 Xác sống, 10 Lính cảm tử |
+| 5 | 14 Lính bộ, 7 Cung thủ, 3 Lính cảm tử, 3 Xác sống | 20 Xác sống, 15 Cung thủ |
+| 6 | 11 Cung thủ, 10 Lính bộ, 6 Lính cảm tử, 3 Xác sống | 11 Lính cảm tử, 8 Xác sống, 6 Cung thủ, 4 Lính bộ |
+| 7 | 10 Cung thủ, 7 Lính bộ, 6 Sát thủ, 4 Lính cảm tử, 3 Xác sống | 10 Xác sống, 10 Cung thủ, 6 Sát thủ, 4 Lính cảm tử |
+| 8 | 10 Cung thủ, 7 Sát thủ, 6 Lính cảm tử, 4 Xác sống, 3 Lính bộ | 10 Cung thủ, 7 Sát thủ, 7 Xác sống, 6 Lính cảm tử |
+| 9 | 7 Cung thủ, 7 Sát thủ, 7 Lính cảm tử, 6 Xác sống, 3 Lính bộ | 15 Sát thủ, 7 Cung thủ, 7 Lính cảm tử |
+| 10 | 11 Cung thủ, 6 Sát thủ, 6 Lính cảm tử, 4 Xác sống, 3 Kỵ binh | 10 Sát thủ, 8 Kỵ binh, 6 Cung thủ, 6 Lính cảm tử |
+| 11 | 7 Cung thủ, 7 Lính cảm tử, 6 Sát thủ, 6 Kỵ binh, 3 Đội trưởng cảm tử | 13 Kỵ binh, 13 Sát thủ, 3 Đội trưởng cảm tử |
+| 12 | 6 Sát thủ, 6 Kỵ binh, 4 Đội trưởng cảm tử, 4 Lính cảm tử, 4 Xác sống | 14 Kỵ binh, 6 Sát thủ, 4 Đội trưởng cảm tử |
+| 13 | 8 Sát thủ, 8 Kỵ binh, 6 Xạ thủ, 4 Cung thủ, 4 Lực sĩ | 8 Lực sĩ, 8 Sát thủ, 8 Kỵ binh, 6 Xạ thủ |
+| 14 | 10 Xạ thủ, 7 Cung thủ, 6 Xác sống, 4 Đội trưởng cảm tử, 3 Lực sĩ | 10 Xạ thủ, 6 Xác sống, 6 Kỵ binh, 4 Đội trưởng cảm tử, 4 Lực sĩ |
+| 15 | 8 Sát thủ, 7 Kỵ binh, 7 Xạ thủ, 4 Đội trưởng cảm tử, 4 Xác sống | 7 Kỵ binh, 7 Xạ thủ, 7 Lực sĩ, 4 Sát thủ, 4 Đội trưởng cảm tử |
+| 16 | 8 Xạ thủ, 7 Sát thủ, 7 Kỵ binh, 4 Đội trưởng cảm tử, 3 Hiệp sĩ | 8 Lực sĩ, 7 Sát thủ, 7 Kỵ binh, 4 Đội trưởng cảm tử, 3 Hiệp sĩ |
+| 17 | 11 Xác sống, 10 Hiệp sĩ, 3 Cung thủ, 3 Sát thủ, 3 Xạ thủ | 11 Sát thủ, 10 Hiệp sĩ, 8 Lực sĩ |
+| 18 | 11 Đội trưởng cảm tử, 8 Hiệp sĩ, 4 Xác sống, 3 Cung thủ, 3 Kỵ binh | 7 Kỵ binh, 7 Đội trưởng cảm tử, 7 Lực sĩ, 6 Hiệp sĩ |
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số quân tối đa mỗi wave | `GameConfig.wave_max_units` | 30 | 35 (wave 2, 4, 5 dùng hết) |
+| Số quân từng wave | `balance.xlsx`, sheet `target_units` (mới) | model tự xếp | đặt tay |
+| Phần thưởng mỗi quân trả | `gold_share`, `xp_share` trong `wave_script.tres` (mới) | 1 | 0.38-1.14 tùy wave |
+
+- Tổng XP, gold, Danh vọng của mỗi wave giữ nguyên, nên đường cấp, máu quân và máu boss không đổi.
+- Vô tận và Ác mộng dùng chung danh sách wave 1-18 nên cũng đổi theo; Vô tận từ wave 19 có thể đông tới 35 con. Vực Băng, Hỏa Ngục và Điểm hắc ám giữ nguyên.
+- Độ khó model ước lượng không còn tăng đều: wave 4-5 (109, 137) khó hơn wave 6-10 (91-109).
+- Chưa chơi thử, chưa chạy lại bot.
