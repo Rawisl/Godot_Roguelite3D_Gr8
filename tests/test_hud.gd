@@ -42,7 +42,7 @@ func _ready() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.next_wave_available_changed.emit(true)
 	await _wave_counter()
-	print("[test_hud] done, press F1 to toggle the HUD")
+	print("[test_hud] done, press F10 to toggle the HUD")
 
 ## The Start wave button is grey with its reason for each of the three locks, one at a time.
 func _start_wave_locks() -> void:

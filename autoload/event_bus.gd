@@ -159,6 +159,10 @@ signal ally_auto_requested(slot: int, on: bool)  # HUD -> AllySquad: hunt all ov
 signal ally_auto_changed(slot: int, on: bool)  # AllySquad -> HUD
 signal ally_rest_requested(slot: int, on: bool)  # HUD -> AllySquad: go and rest in the fortress quarter, or come back out
 signal ally_rest_changed(slot: int, on: bool)  # AllySquad -> HUD: whether it is told to rest
+signal ally_key_pressed(slot: int)  # AllySquad -> HUD: the key of this ally went down; held on, the HUD asks for the view
+signal ally_view_requested(slot: int)  # HUD -> AllySquad: look at this ally, or at the commander again when it is looked at already
+signal ally_view_changed(slot: int, hero: Node3D)  # AllySquad -> Camera, HUD: whom the camera follows now; -1 and null for the commander
+signal ally_placing_changed(slot: int)  # AllySquad -> HUD: the ally whose spot is being chosen with the mouse; -1 for none
 signal ally_skill_cast(caster: Node3D, skill_id: StringName, level: int, direction: Vector3)  # AllyHero -> VFX, audio: once per cast
 #------------------------------------------------------#
 

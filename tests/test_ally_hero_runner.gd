@@ -58,6 +58,7 @@ func _ready() -> void:
 	test_who_comes()
 	await test_zone()
 	await test_send()
+	await test_placing()
 	await test_auto()
 	await test_rest()
 	await test_skills()
@@ -275,6 +276,48 @@ func test_send() -> void:
 	add_child(zone)
 	assert_true(not _squad.send(0, Vector3(30, 0, 0)), "it cannot be sent into a closed spawn zone")
 	zone.free()
+
+
+func _key(action: StringName) -> void:
+	var event := InputMap.action_get_events(action)[0].duplicate() as InputEventKey
+	event.pressed = true
+	_squad._input(event)
+
+
+func _button_event(button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	_squad._input(event)
+
+
+func test_placing() -> void:
+	print("\n--- Choosing the spot by key ---")
+	await _fresh(Vector3.ZERO)
+	_meta()["heroes"][String(ARCHER)] = 9
+	_squad.bring([KNIGHT, ARCHER])
+	var keys := AllySquad.PLACE_KEYS.map(func(action: StringName) -> int: return (InputMap.action_get_events(action)[0] as InputEventKey).physical_keycode)
+	var hud_key := (InputMap.action_get_events(&"toggle_hud")[0] as InputEventKey).physical_keycode
+	assert_true(keys == [KEY_F1, KEY_F2] and hud_key == KEY_F10, "F1 and F2 are the two heroes, and F10 hides the HUD")
+	_key(&"ally_2")
+	assert_true(_squad.placing == 1, "a key starts choosing the spot of its hero")
+	_key(&"ally_1")
+	assert_true(_squad.placing == 0, "the other key goes over to the other hero")
+	_key(&"ally_1")
+	assert_true(_squad.placing == AllySquad.NOBODY, "the same key gives it up")
+	_key(&"ally_1")
+	_button_event(MOUSE_BUTTON_RIGHT)
+	assert_true(_squad.placing == AllySquad.NOBODY, "so does the right button")
+	_key(&"ally_1")
+	EventBus.ally_view_requested.emit(0)
+	assert_true(_squad.placing == AllySquad.NOBODY and _squad.watched == 0, "looking at the hero ends the choice")
+	_squad.watch(AllySquad.NOBODY)
+	_squad.set_auto(1, true)
+	_key(&"ally_2")
+	var at := _squad._ground_under(1, get_viewport().get_mouse_position())
+	_button_event(MOUSE_BUTTON_LEFT)
+	assert_true(_flat(_squad.allies[1].fighter.home, at) < 0.3 and _squad.placing == AllySquad.NOBODY, "a click sends the hero there")
+	assert_true(not _squad.allies[1].fighter.is_hunting, "to keep to that spot")
 
 
 func test_auto() -> void:
@@ -605,14 +648,65 @@ func test_hud() -> void:
 	_click(face, Vector2(60, 260), true, true)
 	_click(face, Vector2(60, 260), false)
 	assert_true(asked.is_empty(), "nor does a double click")
-	var auto := face.get_node("%Auto") as Button
-	auto.button_pressed = true
-	assert_true(asked == [[0, true]] and _knight().fighter.is_hunting, "the Auto button lets it hunt")
+	var button := face.get_node("%Mode") as Button
+	button.pressed.emit()
+	assert_true(asked == [[0, true]] and _knight().fighter.is_hunting and face.mode() == AllyPortrait.Mode.AUTO, "the button lets it hunt")
+	var rests: Array = []
+	var rest := func(slot: int, on: bool) -> void: rests.append([slot, on])
+	EventBus.ally_rest_requested.connect(rest)
+	button.pressed.emit()
+	assert_true(rests == [[0, true]], "a second press asks for a rest")
 	EventBus.ally_rest_changed.emit(0, true)
-	assert_true((face.get_node("%Rest") as Button).button_pressed, "the rest button shows a rest")
+	assert_true(face.mode() == AllyPortrait.Mode.REST, "which the button shows")
+	button.pressed.emit()
+	assert_true(asked.size() == 2, "the next one has it hunt again")
 	EventBus.ally_rest_changed.emit(0, false)
+	EventBus.ally_rest_requested.disconnect(rest)
 	_squad.send(0, Vector3.ZERO)
-	assert_true(not auto.button_pressed and asked.size() == 1, "and shows when an order turned that off")
+	assert_true(face.mode() == AllyPortrait.Mode.MANUAL, "and a drop on the field has it keep to that spot")
+	asked.clear()
+	var seen: Array = []
+	var see := func(slot: int, hero: Node3D) -> void: seen.append([slot, hero])
+	EventBus.ally_view_changed.connect(see)
+	sent.clear()
+	_click(face, Vector2(60, 260), true)
+	await _wait(0.3)
+	assert_true(seen.is_empty(), "a short press on the face does not move the camera")
+	await _wait(0.4)
+	assert_true(seen == [[0, _knight()]], "half a second on it has the camera follow the ally")
+	_move(face, Vector2(500, 400))
+	_click(face, Vector2(500, 400), false)
+	assert_true(sent.is_empty(), "and letting go then sends nobody anywhere")
+	Input.action_press(&"move_right")
+	await _wait(0.1)
+	Input.action_release(&"move_right")
+	assert_true(seen.back() == [-1, null], "walking with the commander brings the camera back")
+	seen.clear()
+	Input.action_press(&"ally_1")
+	EventBus.ally_key_pressed.emit(0)
+	await _wait(0.3)
+	assert_true(seen.is_empty(), "a short press of the key does not move the camera")
+	await _wait(0.4)
+	assert_true(seen == [[0, _knight()]], "half a second on it looks at the ally as well")
+	await _wait(0.7)
+	Input.action_release(&"ally_1")
+	assert_true(seen.size() == 1, "and holding on does not turn the camera back")
+	_squad.watch(AllySquad.NOBODY)
+	seen.clear()
+	Input.action_press(&"ally_1")
+	EventBus.ally_key_pressed.emit(0)
+	await _wait(0.2)
+	Input.action_release(&"ally_1")
+	await _wait(0.6)
+	assert_true(seen.is_empty(), "a key let go early never does")
+	Input.action_press(&"ally_1")
+	EventBus.ally_key_pressed.emit(0)
+	await _wait(0.2)
+	EventBus.ally_placing_changed.emit(AllySquad.NOBODY)
+	await _wait(0.6)
+	Input.action_release(&"ally_1")
+	assert_true(seen.is_empty(), "nor does one whose spot was clicked meanwhile")
+	EventBus.ally_view_changed.disconnect(see)
 	EventBus.ally_upgraded.emit(0, 4, 400)
 	assert_true(plate.level() == 4, "the plate follows the level")
 	_knight().respawn_left = 60.0
@@ -631,7 +725,7 @@ func test_hud() -> void:
 	_click(face, Vector2(60, 260), true)
 	_move(face, Vector2(500, 400))
 	_click(face, Vector2(500, 400), false)
-	assert_true(not auto.visible and sent.is_empty(), "and takes no orders")
+	assert_true(not button.visible and sent.is_empty(), "and takes no orders")
 	EventBus.ally_auto_requested.disconnect(ask)
 	EventBus.ally_move_requested.disconnect(send)
 	hud.queue_free()

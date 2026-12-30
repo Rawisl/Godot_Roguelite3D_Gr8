@@ -104,13 +104,16 @@ ally.role.dps,Sát thương
 ally.role.support,Hỗ trợ
 ally.role.tank,Đỡ đòn
 hud.ally.tip,"{name}, cấp {level}, còn {lives} mạng
-Kéo thả: chuyển vùng đứng"
+Kéo thả hoặc {key}: chọn chỗ đứng
+Giữ ảnh hoặc {key}: xem hero"
 hud.ally.lost_tip,{name} đã hết mạng. Chiêu mộ lại ở mục Đồng minh.
 hud.ally.back_in,Trở lại sau {seconds} giây
+hud.ally.manual,Giữ vị trí
+hud.ally.manual_tip,"Chỉ đánh quanh chỗ đã chọn. Bấm: Tự động."
 hud.ally.rest,Nghỉ
-hud.ally.rest_tip,"Bật: về thành nghỉ, hồi {pct}% máu mỗi giây. Tắt: trở lại trận."
-hud.ally.auto,Auto
-hud.ally.auto_tip,"Bật: tự đi săn quái khắp bản đồ. Tắt: chỉ đánh trong vùng đã chọn."
+hud.ally.rest_tip,"Về thành, hồi {pct}% máu mỗi giây. Bấm: Tự động."
+hud.ally.auto,Tự động
+hud.ally.auto_tip,"Tự đi săn quái khắp bản đồ. Bấm: Nghỉ."
 hud.ratio,{value}/{max}
 hud.gold_gain,+{gold}
 hud.gold_loss,-{gold}
@@ -1012,6 +1015,8 @@ controls.use_scroll,Dùng cuộn dịch chuyển
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
+controls.ally_1,Chọn chỗ đồng minh 1 (giữ: xem)
+controls.ally_2,Chọn chỗ đồng minh 2 (giữ: xem)
 controls.rebind_wip,Đổi phím: đang làm
 encyclopedia.bach_khoa_toan_thu,Toàn tri thư
 encyclopedia.tien_te,Tiền tệ

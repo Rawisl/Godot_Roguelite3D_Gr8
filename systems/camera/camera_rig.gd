@@ -165,6 +165,8 @@ var _yaw_to: float = 0.0
 var _yaw_left: float = 0.0
 ## A spot the view was sent to (show_spot), held instead of following the commander; INF when none.
 var _spot := Vector3.INF
+## The ally the player looks at (EventBus.ally_view_changed) in place of the commander; null for none.
+var _watched: Node3D
 ## True while a glide to or back from a spot runs: it may cross the walls, so the limits must not
 ## hold it.
 var _spot_glide := false
@@ -190,6 +192,7 @@ func _ready() -> void:
 	if _camera != null and bounds != null:
 		_camera.size = _target_size()
 	EventBus.town_state_changed.connect(_on_town_state_changed)
+	EventBus.ally_view_changed.connect(_on_ally_view_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
@@ -474,8 +477,25 @@ func release_spot(duration: float = 0.8) -> void:
 	_glide_size()
 
 
+## Whom the camera follows: the ally the player looks at, else the commander.
+func _followed() -> Node3D:
+	if is_instance_valid(_watched) and _watched.is_inside_tree():
+		return _watched
+	return get_tree().get_first_node_in_group(&"commander") as Node3D
+
+
+func _on_ally_view_changed(_slot: int, hero: Node3D) -> void:
+	_watched = hero
+	if _intro or _hazard or _spot.is_finite():
+		return
+	if _chase_on:
+		_snap_chase()
+	else:
+		_glide_to_focus(transition_time)
+
+
 func get_default_focus() -> Vector3:
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var commander := _followed()
 	if commander != null:
 		return _clamped(Vector3(commander.global_position.x, _home.y, commander.global_position.z))
 	return _home
@@ -996,7 +1016,7 @@ func _stop_corridor_chase() -> void:
 ## The commander on the ground plane of the top-down camera, limited by the context's bounds;
 ## where the rig is while there is no commander.
 func _commander_focus() -> Vector3:
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var commander := _followed()
 	if commander == null:
 		return _clamped(Vector3(position.x, _home.y, position.z))
 	var p := commander.global_position
@@ -1007,7 +1027,7 @@ func _commander_focus() -> Vector3:
 func _snap_chase() -> void:
 	if not _chase_on:
 		return
-	_snap_chase_to(get_tree().get_first_node_in_group(&"commander") as Node3D)
+	_snap_chase_to(_followed())
 
 
 func _snap_chase_to(commander: Node3D) -> void:
@@ -1022,7 +1042,7 @@ func _snap_chase_to(commander: Node3D) -> void:
 func _follow_chase(real_delta: float) -> void:
 	if not _chase_on or (_intro and not _hazard):
 		return
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var commander := _followed()
 	var actual := _chase_focus(commander)
 	var jumped := _last_chase_focus.is_finite() 			and actual.distance_to(_last_chase_focus) > _teleport_snap_distance
 	_last_chase_focus = actual

@@ -2,7 +2,8 @@ class_name AllySquad
 extends Node3D
 ## The allies of a run: it brings in the ones the run config names, puts the spot the player drags an ally to on the
 ## ground, lets an ally hunt all over the map or keep to its zone, sells their levels for gold inside the fortress quarter,
-## and takes a life off the card of one that falls. The HUD asks and hears about it all through EventBus. A slot is an
+## and takes a life off the card of one that falls. The keys of PLACE_KEYS choose the spot with the mouse instead of a
+## drag, and the player can look at an ally for a while. The HUD asks and hears about it all through EventBus. A slot is an
 ## ally's place in the run, 0 first.
 
 const RULES: AllyRules = preload("res://data/config/ally_rules.tres")
@@ -12,6 +13,11 @@ const OFF_MESH := 1.5
 const START_SIDE := 2.2
 ## Seconds the zone stays on show after an ally was sent to it.
 const SHOW_AFTER := 1.2
+## The key of each slot that chooses its spot with the mouse.
+const PLACE_KEYS: Array[StringName] = [&"ally_1", &"ally_2"]
+## What the commander is told to do that brings the view back to it, besides walking.
+const COMES_BACK: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"dodge", &"battle_cry"]
+const NOBODY := -1
 ## Metres to the side of the middle of the quarter each ally rests.
 const BED_SIDE := 1.4
 
@@ -25,6 +31,10 @@ const BLOCK_NO_GOLD := &"NO_GOLD"
 @export var zone_color := Color(0.45, 0.95, 0.6, 0.7)
 
 var allies: Array[AllyHero] = []
+
+## The ally the camera follows, and the one whose spot is being chosen; NOBODY for none.
+var watched := NOBODY
+var placing := NOBODY
 
 var _ring: RangeRing
 var _ring_left := 0.0
@@ -52,9 +62,102 @@ func _ready() -> void:
 	EventBus.ally_upgrade_requested.connect(upgrade)
 	EventBus.ally_auto_requested.connect(set_auto)
 	EventBus.ally_rest_requested.connect(set_rest)
+	EventBus.ally_view_requested.connect(_on_view_requested)
+	# The commander is needed, or the view goes elsewhere.
+	EventBus.town_state_changed.connect(watch.bind(NOBODY).unbind(1))
+	EventBus.commander_died.connect(watch.bind(NOBODY))
+	EventBus.hazard_trial_entered.connect(_stand_down.unbind(2))
+	EventBus.boss_intro_started.connect(_stand_down.unbind(1))
+	EventBus.run_ended.connect(_stand_down.unbind(2))
+
+
+## F1 and the like put the ring under the mouse; a click sends the ally there, and the key again, the right button or Esc
+## gives it up. The HUD hears of the key too, since holding it on looks at the ally. Heard before the HUD and the commander,
+## or the click would be a blow as well.
+func _input(event: InputEvent) -> void:
+	for slot in mini(PLACE_KEYS.size(), allies.size()):
+		if event.is_action_pressed(PLACE_KEYS[slot]) and not event.is_echo() and not TimeManager.is_paused \
+				and not ScreenManager.has_dialog():
+			place(NOBODY if slot == placing else slot)
+			EventBus.ally_key_pressed.emit(slot)
+			get_viewport().set_input_as_handled()
+			return
+	if placing == NOBODY:
+		return
+	var click := event as InputEventMouseButton
+	if event.is_action_pressed(&"pause") or (click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT):
+		place(NOBODY)
+		get_viewport().set_input_as_handled()
+	elif click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		if get_viewport().gui_get_hovered_control() != null:
+			place(NOBODY)
+			return
+		get_viewport().set_input_as_handled()
+		var slot := placing
+		if send(slot, _ground_under(slot, _pointer())):
+			place(NOBODY)
+			_ring.show_at(allies[slot].fighter.home, RULES.zone_radius)
+			_ring_left = SHOW_AFTER
+
+
+## Starts choosing the spot of an ally with the mouse; NOBODY ends it.
+func place(slot: int) -> void:
+	if slot != NOBODY and (slot < 0 or slot >= allies.size() or allies[slot].lives <= 0):
+		return
+	if slot == placing:
+		return
+	placing = slot
+	if slot == NOBODY:
+		_ring.hide_ring()
+	EventBus.ally_placing_changed.emit(slot)
+
+
+## Has the camera follow an ally; NOBODY gives it back to the commander.
+func watch(slot: int) -> void:
+	if slot != NOBODY and (slot < 0 or slot >= allies.size() or allies[slot].is_dead):
+		return
+	if slot == watched:
+		return
+	watched = slot
+	EventBus.ally_view_changed.emit(slot, allies[slot] if slot != NOBODY else null)
+
+
+## Looks at the ally, or at the commander again. A key held for it had started choosing a spot, which ends here.
+func _on_view_requested(slot: int) -> void:
+	if slot < 0 or slot >= allies.size() or allies[slot].is_dead:
+		return
+	place(NOBODY)
+	watch(NOBODY if slot == watched else slot)
+
+
+func _stand_down() -> void:
+	place(NOBODY)
+	watch(NOBODY)
+
+
+## The mouse, or the middle of the screen in the third-person view, which has no cursor.
+func _pointer() -> Vector2:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		return get_viewport().get_visible_rect().get_center()
+	return get_viewport().get_mouse_position()
+
+
+## True once the player gives the commander something to do.
+func _calls_commander() -> bool:
+	var hero := _commander()
+	if hero != null and hero.has_method(&"command_input") and hero.command_input() != null \
+			and not hero.command_input().get_move_vector().is_zero_approx():
+		return true
+	if Input.is_action_just_pressed(&"attack") and get_viewport().gui_get_hovered_control() == null:
+		return true
+	return COMES_BACK.any(func(action: StringName) -> bool: return Input.is_action_just_pressed(action))
 
 
 func _process(delta: float) -> void:
+	if watched != NOBODY and _calls_commander():
+		watch(NOBODY)
+	if placing != NOBODY:
+		_on_dragged(placing, _pointer())
 	if _ring_left > 0.0:
 		_ring_left -= delta
 		if _ring_left <= 0.0:
@@ -70,6 +173,7 @@ func _on_run_started() -> void:
 ## Puts these allies on the field beside the commander, in place of any there. Each brings the lives of its card; one
 ## without any stays home.
 func bring(ids: Array[StringName], run_seed: int = 0) -> void:
+	_stand_down()
 	for ally in allies:
 		ally.queue_free()
 	allies.clear()
@@ -148,10 +252,12 @@ func set_rest(slot: int, on: bool) -> void:
 
 ## Lets an ally hunt all over the map, or keep to its zone again. Hunting ends its rest.
 func set_auto(slot: int, on: bool) -> void:
-	if slot < 0 or slot >= allies.size() or allies[slot].lives <= 0 or allies[slot].fighter.is_hunting == on:
+	if slot < 0 or slot >= allies.size() or allies[slot].lives <= 0:
 		return
 	if on:
 		allies[slot].end_rest()
+	if allies[slot].fighter.is_hunting == on:
+		return
 	allies[slot].fighter.set_hunting(on)
 	EventBus.ally_auto_changed.emit(slot, on)
 
@@ -186,6 +292,10 @@ func _on_fell(slot: int) -> void:
 	HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
 	if SaveManager.can_write:
 		SaveManager.save_now()
+	if watched == slot:
+		watch(NOBODY)
+	if placing == slot and ally.lives <= 0:
+		place(NOBODY)
 	EventBus.ally_lives_changed.emit(slot, ally.lives)
 	EventBus.ally_fell.emit(slot, ally.respawn_left if ally.lives > 0 else -1.0)
 
