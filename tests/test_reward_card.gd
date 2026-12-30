@@ -1,7 +1,7 @@
 extends Control
 ## Test for the REWARD_PICK card look: the frame and the named band per kind, only the kind, picture, tier, name and price on it, hover /
 ## press / picked effects on UI time while the game is paused, the greyed state, Reduced motion, the tier ring, the
-## tier rhombus, the bright border of an upgrade and the price pill.
+## tier rhombus, the bright border of an upgrade, the kind of damage, the tags and the price pill.
 ## Not shipped. Run with F6, prints OK/FAIL per case then quits.
 
 const CARD_SCENE: PackedScene = preload("res://ui/screens/reward_card.tscn")
@@ -87,15 +87,22 @@ func _run() -> void:
 		var label := card.get_node("%Kind") as Label
 		_check("%s: the band names the kind as the lesson does" % kind,
 			label.text == tr("beginner.kinds." + String(kind).to_lower()) and _contrast(label.get_theme_color(&"font_color"), band_color) >= 4.5)
-		var texts := card.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree())
-		_check("%s: the only texts are the kind and the name" % kind,
+		var tags := card.find_child("Tags", true, false) as SkillTagRow
+		var texts := card.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.is_visible_in_tree() and not tags.is_ancestor_of(l))
+		_check("%s: the only texts are the kind, the name and the tags" % kind,
 			texts.size() == 2 and texts.has(label) and texts.has(card.get_node("%Name")))
 		_check("%s: everything fits on the card" % kind,
 			(card.get_node("Margin") as Control).get_combined_minimum_size().y <= card.custom_minimum_size.y)
 		var data := load(SKILLS[kind]) as SkillData
 		_check("%s: the tooltip still tells what it does" % kind, UiFormat.plain(SkillText.description(data, 2)) in card.tooltip_text)
-		_check("%s: what it does stays off the card" % kind, not (card.get_node("%Desc") as Label).visible)
-	await _run_described_checks()
+	_run_tag_table_checks()
+	await _run_layout_checks("plain", false)
+	await _run_layout_checks("described", true)
+	PhoneInput.enabled = true
+	await _run_layout_checks("described on a phone", true)
+	PhoneInput.enabled = false
+	_run_tag_contrast_checks()
 	_check("the three kinds have different frame colours",
 		frames[&"ACTIVE"] != frames[&"PASSIVE"] and frames[&"PASSIVE"] != frames[&"STAT"] and frames[&"ACTIVE"] != frames[&"STAT"])
 	var active_frame: Color = frames[&"ACTIVE"]
@@ -158,33 +165,117 @@ func _run() -> void:
 	await _run_tier_and_price_checks()
 
 
-## A card of the open drawer says what the skill does, whole, on the PC and on a phone.
-func _run_described_checks() -> void:
-	var phone := PhoneInput.enabled
+## Every card that needs tags has one to three, all of them known and named.
+func _run_tag_table_checks() -> void:
+	var config := SkillTagRow.CONFIG
 	var pool := load("res://data/config/reward_pool.tres") as RewardPool
-	for on: bool in [false, true]:
-		PhoneInput.enabled = on
-		var card := CARD_SCENE.instantiate() as RewardCard
-		card.described = true
-		add_child(card)
-		card.size = card.custom_minimum_size
-		var desc := card.get_node("%Desc") as Label
-		var cut: Array[StringName] = []
-		var wrong: Array[StringName] = []
-		for data in pool.skills:
-			card.show_card({"id": data.id, "kind": StringName(SkillData.Kind.keys()[data.kind]), "data": data, "is_new": true, "level": 0, "next_level": 1})
-			await get_tree().process_frame
-			await get_tree().process_frame
-			if desc.get_line_count() > desc.get_visible_line_count():
-				cut.append(data.id)
-			if desc.text != UiFormat.plain(SkillText.description(data, 1)) or not desc.is_visible_in_tree():
+	var ids := pool.skills.map(func(data: SkillData) -> StringName: return data.id)
+	var wrong: Array[StringName] = []
+	for data in pool.skills:
+		var untagged := data.tower_upgrade or (data.kind == SkillData.Kind.STAT and data.tower_type == &"")
+		for high: bool in [false, true]:
+			var count := config.tags_of(data.id, high).size()
+			if (count != 0) if untagged else (count < 1 or count > 3):
 				wrong.append(data.id)
-		var where := "phone" if on else "PC"
-		_check("%s: a described card says what each of the %d skills does %s" % [where, pool.skills.size(), wrong], wrong.is_empty())
-		_check("%s: and none of it is cut %s" % [where, cut], cut.is_empty())
-		_check("%s: the parts stay on the card" % where, (card.get_node("Margin") as Control).get_combined_minimum_size().y <= card.custom_minimum_size.y)
-		card.queue_free()
-	PhoneInput.enabled = phone
+	_check("every skill and tower card has one to three tags, stat cards and tower upgrades none %s" % [wrong], wrong.is_empty())
+	var stray: Array = []
+	for table: Dictionary in [config.cards, config.cards_high]:
+		for id: StringName in table:
+			if not ids.has(id):
+				stray.append(id)
+			for tag in table[id]:
+				if config.group_of(tag) == &"":
+					stray.append(tag)
+	for id: StringName in config.cards_high:
+		var data := pool.skills[ids.find(id)]
+		if data.single_tier or data.kind != SkillData.Kind.ACTIVE:
+			stray.append(id)
+	_check("the table names only cards of the pool, known tags and skills with a tier pair %s" % [stray], stray.is_empty())
+	var unnamed: Array[StringName] = []
+	for group in SkillTagConfig.GROUPS:
+		for tag: StringName in config.get(group):
+			if tr(SkillTagConfig.name_key(tag)) == String(SkillTagConfig.name_key(tag)):
+				unnamed.append(tag)
+	_check("every tag has a name %s" % [unnamed], unnamed.is_empty())
+	var ordered: Array[StringName] = [&"burst", &"stun", &"immune"]
+	_check("the tags come in the order of the groups", config.tags_of(&"sky_blade", false) == ordered)
+
+
+func _tag_names(card: RewardCard) -> Array[String]:
+	var out: Array[String] = []
+	for chip in card.find_child("Tags", true, false).find_children("*", "PanelContainer", true, false):
+		out.append((chip.get_child(0) as Label).text)
+	return out
+
+
+## Every card of the pool, at each of its tiers: the right damage kind and tags, and every part at the same place and
+## of the same size as on the other cards. A described card shows its whole text in the lines kept for it.
+func _run_layout_checks(look: String, described: bool) -> void:
+	var pool := load("res://data/config/reward_pool.tres") as RewardPool
+	var tested := CARD_SCENE.instantiate() as RewardCard
+	tested.described = described
+	add_child(tested)
+	tested.size = tested.custom_minimum_size
+	var row := tested.find_child("Tags", true, false) as SkillTagRow
+	var damage := row.get_node("Damage") as Control
+	var chips := row.get_node("Chips") as Control
+	var name_label := tested.get_node("%Name") as Label
+	var parts: Array[Control] = [tested.get_node("%KindBand"), tested.get_node("%Icon"), name_label, damage, chips]
+	var desc := tested.get_node("%Desc") as Label
+	if described:
+		parts.append(desc)
+	var lines := tested.phone_desc_lines if PhoneInput.enabled else tested.desc_lines
+	var long: Array[StringName] = []
+	var places: Array[Vector2] = []
+	var moved: Array[StringName] = []
+	var wide: Array[StringName] = []
+	var wrong: Array[StringName] = []
+	for data in pool.skills:
+		var low := SkillRunner.REWARD_CONFIG.tier_of(data.id)
+		var active := data.kind == SkillData.Kind.ACTIVE
+		for tier: int in ([low] if data.single_tier or not active else [low, low + 1]):
+			tested.show_card({"id": data.id, "kind": StringName(SkillData.Kind.keys()[data.kind]), "data": data,
+				"tier": tier, "is_new": true, "level": 0, "next_level": 1})
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var now: Array[Vector2] = []
+			for part in parts:
+				var rect := part.get_global_rect()
+				now.append(Vector2(rect.position.y, rect.size.y))
+			if places.is_empty():
+				places = now
+			if now != places:
+				moved.append(data.id)
+			var least := (tested.get_node("Margin") as Control).get_combined_minimum_size()
+			if least.x > tested.size.x or least.y > tested.size.y or name_label.get_line_count() > 1:
+				wide.append(data.id)
+			if desc.get_line_count() > lines or desc.get_visible_line_count() < desc.get_line_count():
+				long.append(data.id)
+			var want: Array[String] = []
+			for tag in SkillTagRow.CONFIG.tags_of(data.id, tier > low):
+				want.append(tr(SkillTagConfig.name_key(tag)))
+			var kind := tr("damage." + Enums.damage_type_key(data.damage_type).to_lower()) if active else ""
+			var shown := (damage.get_child(1) as Label).text if damage.get_child_count() > 0 else ""
+			if _tag_names(tested) != want or shown != kind:
+				wrong.append(data.id)
+	_check("%s: each card shows its damage kind and its tags %s" % [look, wrong], wrong.is_empty())
+	_check("%s: every part keeps its place and size from card to card %s" % [look, moved], moved.is_empty())
+	_check("%s: the names take one line and nothing runs off the card %s" % [look, wide], wide.is_empty())
+	_check("%s: the text shows only on a described card" % look, desc.is_visible_in_tree() == described)
+	if described:
+		_check("%s: every description fits in %d lines %s" % [look, lines, long], long.is_empty())
+	tested.queue_free()
+
+
+func _run_tag_contrast_checks() -> void:
+	var card := _new_card(&"ACTIVE")
+	var bg := (card.get_theme_stylebox(&"normal") as StyleBoxFlat).bg_color
+	for type: StringName in [&"RewardDamagePhysical", &"RewardDamageMagic"]:
+		_check("%s reads on the card" % type, _contrast(THEME.get_color(&"font_color", type), bg) >= 4.5)
+	for type: StringName in SkillTagRow.CHIP_STYLES.values():
+		var fill := (THEME.get_stylebox(&"panel", type) as StyleBoxFlat).bg_color
+		_check("%s: the tag reads on its chip" % type, _contrast(THEME.get_color(&"font_color", &"RewardTagLabel"), fill) >= 4.5)
+	card.queue_free()
 
 
 ## The tier shows on the ring and the rhombus; the price pill reads free for 0 and

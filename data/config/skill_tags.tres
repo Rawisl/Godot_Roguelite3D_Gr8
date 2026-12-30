@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="SkillTagConfig" format=3 uid="uid://bu4iaq4e1y5oy"]
+
+[ext_resource type="Script" uid="uid://bnh0u0pv2bk2d" path="res://common/skill_tag_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+damage = Array[StringName]([&"burst", &"combo", &"single", &"seek", &"bounce", &"burn", &"pierce", &"death_burst", &"trap", &"area"])
+control = Array[StringName]([&"stun", &"gather", &"slow", &"freeze", &"push", &"taunt", &"interrupt", &"heal_block"])
+defence = Array[StringName]([&"shield", &"riposte", &"immune", &"empower"])
+support = Array[StringName]([&"mobility", &"weaken", &"absorb"])
+cards = Dictionary[StringName, PackedStringArray]({
+&"after_image": PackedStringArray("area", "immune", "mobility"),
+&"aftershock": PackedStringArray("area", "stun"),
+&"arcane_lance": PackedStringArray("area", "push"),
+&"blade_rain": PackedStringArray("combo", "seek"),
+&"blade_tempest": PackedStringArray("area"),
+&"blood_pact": PackedStringArray("burst", "area"),
+&"celestial_rupture": PackedStringArray("burst", "area"),
+&"chain_bolt": PackedStringArray("bounce", "stun"),
+&"corpse_blast": PackedStringArray("death_burst", "interrupt"),
+&"eclipse": PackedStringArray("burst", "area", "gather"),
+&"elemental_resonance": PackedStringArray("area", "empower"),
+&"firebomb": PackedStringArray("burn", "area"),
+&"fourth_edge": PackedStringArray("pierce", "area"),
+&"fox_fire": PackedStringArray("seek", "burn"),
+&"frost_edge": PackedStringArray("freeze", "weaken"),
+&"gravity_well": PackedStringArray("burst", "area", "gather"),
+&"ground_pound": PackedStringArray("area"),
+&"ice_lotus": PackedStringArray("trap", "area", "freeze"),
+&"kill_streak": PackedStringArray("seek"),
+&"lightning_strike": PackedStringArray("burst", "area", "stun"),
+&"mirror_array": PackedStringArray("combo", "area"),
+&"mirror_fox": PackedStringArray("area", "taunt"),
+&"moon_beat": PackedStringArray("area", "stun"),
+&"nine_tails": PackedStringArray("combo", "seek"),
+&"perfect_rhythm": PackedStringArray("burst", "riposte", "immune"),
+&"phantom_echo": PackedStringArray("area", "empower"),
+&"sky_blade": PackedStringArray("burst", "stun", "immune"),
+&"soul_harvest": PackedStringArray("heal_block", "absorb"),
+&"soul_lantern": PackedStringArray("combo", "seek"),
+&"spell_echo": PackedStringArray("seek", "interrupt"),
+&"spirit_charge": PackedStringArray("single"),
+&"spirit_line": PackedStringArray("stun"),
+&"spirit_shield": PackedStringArray("area", "shield", "riposte"),
+&"spirit_talisman": PackedStringArray("stun", "slow", "empower"),
+&"star_chart": PackedStringArray("burst", "area", "stun"),
+&"star_shower": PackedStringArray("combo", "area"),
+&"sword_wave": PackedStringArray("burst"),
+&"torrent": PackedStringArray("area", "slow"),
+&"tower_chain": PackedStringArray("stun"),
+&"tower_frost": PackedStringArray("area", "slow", "weaken"),
+&"tower_giant": PackedStringArray("area", "stun", "push"),
+&"tower_gravity": PackedStringArray("gather"),
+&"tower_laser": PackedStringArray("burn", "slow", "weaken"),
+&"tower_mark": PackedStringArray("weaken"),
+&"tower_smoke": PackedStringArray("area", "weaken"),
+&"tower_wound": PackedStringArray("weaken"),
+&"triple_dash": PackedStringArray("area", "immune", "mobility"),
+&"vortex_pull": PackedStringArray("area", "slow"),
+&"whirlwind": PackedStringArray("burst"),
+&"wind_step": PackedStringArray("area", "mobility")
+})
+cards_high = Dictionary[StringName, PackedStringArray]({
+&"blade_rain": PackedStringArray("combo", "seek", "area"),
+&"blade_tempest": PackedStringArray("combo", "area"),
+&"ground_pound": PackedStringArray("area", "push"),
+&"vortex_pull": PackedStringArray("area", "gather", "slow"),
+&"whirlwind": PackedStringArray("burst", "push")
+})

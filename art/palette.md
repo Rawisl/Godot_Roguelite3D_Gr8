@@ -513,6 +513,11 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | gold_choice_ring | vàng `#D9941F`, vệt sáng `#FFF6C8`, viền sậm `#241205` | Viền vàng chạy quanh icon kỹ năng đang chờ bấm (`art/materials/gold_choice_ring.tres`) |
 | wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
 | risen_shine | `#FFF5D1` 60% | Vệt sáng quét qua thẻ khi vừa xoay xong (`ui/screens/risen_cards.gd`) |
+| card_tag_damage | `#9C3B22`, chữ trắng | Nhãn tag nhóm sát thương trên thẻ thưởng (`RewardTagDamage` trong `main_theme.tres`) |
+| card_tag_control | `#2B5A8C`, chữ trắng | Nhãn tag nhóm khống chế (`RewardTagControl`) |
+| card_tag_defence | `#2F6B45`, chữ trắng | Nhãn tag nhóm phòng thủ và Cường hóa (`RewardTagDefence`) |
+| card_tag_support | `#6A4590`, chữ trắng | Nhãn tag nhóm hỗ trợ (`RewardTagSupport`) |
+| card_damage_kind | Vật lý `#8A4A12`, Phép `#2F4F9E` | Chữ và icon loại sát thương dưới tên skill trên thẻ thưởng (`RewardDamagePhysical`, `RewardDamageMagic`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.
