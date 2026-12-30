@@ -11,6 +11,8 @@ extends SwordFxPart
 const PLACES := 64
 ## Seconds its head takes to grow for the bite.
 const GAPE_TIME := 0.12
+## Bolts off the body at once, at the most.
+const MOST_ARCS := 2
 
 @export var grow_time := 0.12
 ## How big the dragon of a plain swing is against its model, and how much stouter its head and its trunk are.
@@ -64,47 +66,41 @@ var _gapes := false
 var _arcs: Array[Arc] = []
 
 @onready var _spine: DragonSpine = (get_parent() as ThunderDragon).spine
-@onready var _head := $Head as Node3D
-## The parts of the sculpted head, which its model file holds.
-@onready var _parts := $Head.get_child(0) as Node3D
-@onready var _jaw := _parts.get_node(^"Jaw") as Node3D
+## Skull, mane, eyes and jaw in one mesh (tools/thunder_dragon/join_head.gd); the shader opens the jaw.
+@onready var _head := $Head as MeshInstance3D
 @onready var _body := $Trunk.get_child(0).get_node(^"Body") as MeshInstance3D
 @onready var _wake := $Wake as MeshInstance3D
 @onready var _bits := $Bits as GPUParticles3D
 @onready var _roar := $Roar as AudioStreamPlayer
-@onready var _skin: Array[GeometryInstance3D] = [_parts.get_node(^"Skull"), _parts.get_node(^"Jaw"),
-	_parts.get_node(^"Mane"), _parts.get_node(^"Eyes")]
-@onready var _all: Array[GeometryInstance3D] = [_wake, _body]
+## All of its bolts are one MultiMesh.
+@onready var _arc_many := $Arcs as MultiMeshInstance3D
+@onready var _all: Array[GeometryInstance3D] = [_wake, _body, _head]
 
 
 ## A bolt that jumps off the body.
 class Arc:
-	var quad: MeshInstance3D
-	var age := INF
+	var from := Vector3.ZERO
+	var way := Vector3.ZERO
+	var age := 0.0
 
 
 func _ready() -> void:
 	super()
-	_all.append_array(_skin)
-	for mesh: GeometryInstance3D in _skin + [_body]:
-		if not _meshes.has(mesh):
-			_meshes.append(mesh)
+	if not _meshes.has(_body):
+		_meshes.append(_body)
 	var row := MeshRows.new()
 	row.quad([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3.ONE], [Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)], Vector2.ZERO)
-	var quad := row.done()
-	for node in $Arcs.get_children():
-		var arc := Arc.new()
-		arc.quad = node as MeshInstance3D
-		arc.quad.mesh = quad
-		_arcs.append(arc)
+	_arc_many.multimesh = many(row.done())
+	_arc_many.multimesh.use_custom_data = true
+	_arc_many.multimesh.instance_count = MOST_ARCS
+	_show_arcs()
 	_wake.mesh = _band
-	for part: Node3D in [_head, _body, _wake, _bits, $Arcs]:
+	for part: Node3D in [_head, _body, _wake, _bits, _arc_many]:
 		part.top_level = true
 		part.global_transform = Transform3D.IDENTITY
 	ShaderParams.set_param(_wake, &"wake_length", whole_length)
 	ShaderParams.set_param(_body, &"body_length", body_length)
 	ShaderParams.set_param(_body, &"girth", girth)
-	_parts.get_node(^"Whiskers").hide()
 	ShaderParams.set_param(_body, &"gap", _body_gap())
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:
@@ -127,9 +123,8 @@ func appear(share: float, loud: bool, lays_trail := true) -> void:
 	_swollen = 0.0
 	_gapes = false
 	_jaw_to = jaw_open
-	for arc in _arcs:
-		arc.age = INF
-		arc.quad.hide()
+	_arcs.clear()
+	_show_arcs()
 	# The band is as wide as the camera sees it, whatever its own size.
 	var wide := _size * girth
 	ShaderParams.set_param(_wake, &"half_width", 1.1 * wide)
@@ -151,8 +146,8 @@ func hold_inside(at: Vector3) -> void:
 
 
 func _hold(rider: Vector4) -> void:
-	for mesh: GeometryInstance3D in _skin + [_body]:
-		ShaderParams.set_param(mesh, &"rider", rider)
+	ShaderParams.set_param(_head, &"rider", rider)
+	ShaderParams.set_param(_body, &"rider", rider)
 
 
 ## Every tick of its flight: the way it goes, in metres a second.
@@ -181,9 +176,8 @@ func leave(time: float) -> void:
 func vanish() -> void:
 	hide()
 	_bits.emitting = false
-	for arc in _arcs:
-		arc.age = INF
-		arc.quad.hide()
+	_arcs.clear()
+	_show_arcs()
 
 
 func _process(delta: float) -> void:
@@ -201,7 +195,7 @@ func _process(delta: float) -> void:
 ## The head at the front end of the spine, looking along it.
 func _pose(delta: float) -> void:
 	_jaw_at = move_toward(_jaw_at, _jaw_to, _jaw_speed * delta)
-	_jaw.rotation.x = deg_to_rad(_jaw_at)
+	ShaderParams.set_param(_head, &"jaw", deg_to_rad(_jaw_at))
 	if _gapes:
 		_swollen = minf(_swollen + delta / GAPE_TIME, 1.0)
 	var swell := lerpf(1.0, gape_size, _swollen)
@@ -222,8 +216,7 @@ func _pose(delta: float) -> void:
 	# What hangs loose keeps going the way the head just left.
 	var thrown := ((_late_flight - _flight) * throw_share).limit_length(throw_max)
 	_blown = _blown.lerp(stands.inverse() * thrown, 1.0 - exp(-14.0 * delta))
-	for mesh in _skin:
-		ShaderParams.set_param(mesh, &"blown", _blown)
+	ShaderParams.set_param(_head, &"blown", _blown)
 
 
 func _body_gap() -> float:
@@ -277,11 +270,9 @@ func _draw_wake(places: PackedVector4Array, from: Vector3) -> void:
 ## Now and then a bolt jumps off the body to the ground beside it.
 func _throw_arcs(delta: float) -> void:
 	for arc in _arcs:
-		if arc.age >= arc_time:
-			continue
 		arc.age += delta
-		arc.quad.visible = arc.age < arc_time
-		ShaderParams.set_param(arc.quad, &"age", clampf(arc.age / arc_time, 0.0, 1.0))
+	_arcs = _arcs.filter(func(arc: Arc) -> bool: return arc.age < arc_time)
+	_show_arcs()
 	_next_arc -= delta
 	if _next_arc > 0.0 or _reduce_flash or _grow_way < 0.0:
 		return
@@ -292,14 +283,28 @@ func _throw_arcs(delta: float) -> void:
 
 
 func _strike(from: Vector3, way: Vector3) -> void:
-	var arc: Arc = _arcs.pop_front()
+	if _arcs.size() >= MOST_ARCS:
+		_arcs.pop_front()
+	var arc := Arc.new()
+	arc.from = from
+	arc.way = way
 	_arcs.append(arc)
-	arc.age = 0.0
-	arc.quad.global_position = from
-	arc.quad.show()
-	ShaderParams.set_param(arc.quad, &"way", way)
-	ShaderParams.set_param(arc.quad, &"seed", randf())
-	ShaderParams.set_param(arc.quad, &"age", 0.0)
+	_show_arcs()
+
+
+## The shader reads the way and the age of each from its custom data (thunder_sword_chain.gdshaderinc).
+func _show_arcs() -> void:
+	_arc_many.visible = not _arcs.is_empty()
+	_arc_many.multimesh.visible_instance_count = _arcs.size()
+	if _arcs.is_empty():
+		return
+	var box := AABB(_arcs[0].from, Vector3.ZERO)
+	for i in _arcs.size():
+		var arc := _arcs[i]
+		_arc_many.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, arc.from))
+		_arc_many.multimesh.set_instance_custom_data(i, Color(arc.way.x, arc.way.y, arc.way.z, arc.age / arc_time))
+		box = box.expand(arc.from).expand(arc.from + arc.way)
+	_arc_many.custom_aabb = box.grow(1.0)
 
 
 func _play(audio: AudioStreamPlayer) -> void:

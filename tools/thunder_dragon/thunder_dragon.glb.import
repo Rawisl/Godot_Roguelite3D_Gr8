@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://doh3gkv10brms"
-path="res://.godot/imported/thunder_dragon.glb-d9060cb617184be5084c5e7090e0a2e8.scn"
+path="res://.godot/imported/thunder_dragon.glb-8015affb616b56b9732fd360b4baca9f.scn"
 
 [deps]
 
-source_file="res://art/vfx/thunder_sword/thunder_dragon.glb"
-dest_files=["res://.godot/imported/thunder_dragon.glb-d9060cb617184be5084c5e7090e0a2e8.scn"]
+source_file="res://tools/thunder_dragon/thunder_dragon.glb"
+dest_files=["res://.godot/imported/thunder_dragon.glb-8015affb616b56b9732fd360b4baca9f.scn"]
 
 [params]
 

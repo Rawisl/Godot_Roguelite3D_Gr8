@@ -168,6 +168,7 @@ func _spawn_floor_impact() -> void:
 	dust.one_shot = true
 	dust.explosiveness = 1.0
 	dust.amount = 18
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.lifetime = 0.35
 	dust.direction = Vector3.UP
 	dust.spread = 82.0

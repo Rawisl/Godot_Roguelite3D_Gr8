@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://entities/commander/thunder_dragon.gd" id="1"]
 [ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_dragon_look.gd" id="2"]
-[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_dragon.glb" id="3"]
+[ext_resource type="ArrayMesh" path="res://art/vfx/thunder_sword/thunder_dragon_head.res" id="3"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_dragon.tres" id="4"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_wake.tres" id="5"]
 [ext_resource type="Material" path="res://art/materials/thunder_sword_bit.tres" id="8"]
@@ -49,29 +49,11 @@ material_override = ExtResource("5")
 cast_shadow = 0
 extra_cull_margin = 3.0
 
-[node name="Head" parent="Look" instance=ExtResource("3")]
-
-[node name="Skull" parent="Look/Head/DragonHead" index="0"]
-material_override = ExtResource("4")
-cast_shadow = 0
-
-[node name="Jaw" parent="Look/Head/DragonHead" index="1"]
-material_override = ExtResource("4")
-cast_shadow = 0
-
-[node name="Mane" parent="Look/Head/DragonHead" index="2"]
+[node name="Head" type="MeshInstance3D" parent="Look"]
 material_override = ExtResource("4")
 cast_shadow = 0
 extra_cull_margin = 1.0
-
-[node name="Whiskers" parent="Look/Head/DragonHead" index="3"]
-material_override = ExtResource("4")
-cast_shadow = 0
-extra_cull_margin = 1.0
-
-[node name="Eyes" parent="Look/Head/DragonHead" index="4"]
-material_override = ExtResource("4")
-cast_shadow = 0
+mesh = ExtResource("3")
 
 [node name="Trunk" parent="Look" instance=ExtResource("15")]
 
@@ -90,19 +72,9 @@ visibility_aabb = AABB(-40, -20, -40, 80, 40, 80)
 process_material = SubResource("bits_motion")
 draw_pass_1 = SubResource("quad")
 
-[node name="Arcs" type="Node3D" parent="Look"]
-
-[node name="Arc1" type="MeshInstance3D" parent="Look/Arcs"]
-visible = false
+[node name="Arcs" type="MultiMeshInstance3D" parent="Look"]
 material_override = ExtResource("17")
 cast_shadow = 0
-extra_cull_margin = 4.0
-
-[node name="Arc2" type="MeshInstance3D" parent="Look/Arcs"]
-visible = false
-material_override = ExtResource("17")
-cast_shadow = 0
-extra_cull_margin = 4.0
 
 [node name="Roar" type="AudioStreamPlayer" parent="Look"]
 stream = ExtResource("11")
@@ -130,5 +102,4 @@ script = ExtResource("21")
 material_override = ExtResource("22")
 cast_shadow = 0
 
-[editable path="Look/Head"]
 [editable path="Look/Trunk"]

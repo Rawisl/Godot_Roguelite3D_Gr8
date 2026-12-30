@@ -5,6 +5,10 @@ render_mode unshaded, cull_back, shadows_disabled;
 
 #include "res://art/shaders/thunder_sword_dragon.gdshaderinc"
 
+// Where the jaw hangs in the skull, and how far it is open, in radians. Its corners have 1 in UV2.x (tools/thunder_dragon/join_head.gd).
+uniform vec3 hinge = vec3(0.0, -0.06, -0.02);
+uniform float jaw = 0.0;
+
 varying vec3 at;
 varying vec3 way;
 varying vec4 what;
@@ -14,6 +18,11 @@ void vertex() {
 	at = VERTEX;
 	way = NORMAL;
 	VERTEX += swayed(COLOR);
+	float turn = jaw * UV2.x;
+	mat2 open = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+	vec3 off = VERTEX - hinge * UV2.x;
+	VERTEX = vec3(off.x, open * off.yz) + hinge * UV2.x;
+	NORMAL.yz = open * NORMAL.yz;
 }
 
 void fragment() {
