@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cnkfqqu84mmd7"]
+
+[ext_resource type="PackedScene" uid="uid://4lcldq5823pg" path="res://contents/assets/characters/commander/Characters/gltf/Barbarian.glb" id="1_body"]
+[ext_resource type="AnimationLibrary" uid="uid://cxakfu6km2wxl" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_General.glb" id="2_lib"]
+[ext_resource type="AnimationLibrary" uid="uid://0bxrgpadgojk" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb" id="3_lib"]
+[ext_resource type="AnimationLibrary" uid="uid://b46gkfvyibuc6" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb" id="4_lib"]
+[ext_resource type="AnimationLibrary" uid="uid://c63mxs8l5dr14" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb" id="5_lib"]
+[ext_resource type="PackedScene" uid="uid://bgh8g6dxv0iiq" path="res://contents/assets/characters/commander/Assets/gltf/shield_round_barbarian.gltf" id="6_l"]
+[ext_resource type="PackedScene" uid="uid://b5p6kj7rt5cei" path="res://contents/assets/characters/commander/Assets/gltf/axe_1handed.gltf" id="6_r"]
+
+[node name="TankerModel" type="Node3D"]
+
+[node name="Body" parent="." instance=ExtResource("1_body")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="RightHand" type="BoneAttachment3D" parent="Body/Rig_Medium/Skeleton3D"]
+bone_name = "handslot.r"
+
+[node name="Held" parent="Body/Rig_Medium/Skeleton3D/RightHand" instance=ExtResource("6_r")]
+
+[node name="LeftHand" type="BoneAttachment3D" parent="Body/Rig_Medium/Skeleton3D"]
+bone_name = "handslot.l"
+
+[node name="Held" parent="Body/Rig_Medium/Skeleton3D/LeftHand" instance=ExtResource("6_l")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Body"]
+libraries/general = ExtResource("2_lib")
+libraries/melee = ExtResource("3_lib")
+libraries/move = ExtResource("4_lib")
+libraries/ranged = ExtResource("5_lib")
+
+[editable path="Body"]

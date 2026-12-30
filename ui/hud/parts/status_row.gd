@@ -3,6 +3,9 @@ extends HBoxContainer
 ## While the commander is inside the quarter a chip tells what that does for the Fortress: units hurt it less
 ## (GameConfig.fortress_unmanned_damage_taken). Draws only from EventBus signals; no toast.
 
+## Where the row starts while ally portraits stand under the avatar.
+@export var beside_allies := 216.0
+
 @onready var _icons: Dictionary = {
 	StatusComponent.SLOW: %SlowIcon,
 	StatusComponent.STUN: %StunIcon,
@@ -18,6 +21,7 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_show_guard)
 	EventBus.status_effect_changed.connect(_on_status_effect_changed)
 	EventBus.run_started.connect(_clear)
+	EventBus.ally_joined.connect(func(_slot: int, _data: AllyData) -> void: position.x = beside_allies)
 	_clear()
 
 

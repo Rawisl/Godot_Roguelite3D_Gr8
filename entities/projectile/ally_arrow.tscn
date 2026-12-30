@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://d3bl53fgo6uod"]
+
+[ext_resource type="PackedScene" uid="uid://csq0ub35xqnvl" path="res://entities/projectile/projectile.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://b2uogcr56h0kq" path="res://entities/projectile/ally_shot.gd" id="2_shot"]
+[ext_resource type="PackedScene" uid="uid://bk2nen7yyqrg2" path="res://contents/assets/characters/commander/Assets/gltf/arrow_bow.gltf" id="3_arrow"]
+
+[node name="Projectile" instance=ExtResource("1_base")]
+script = ExtResource("2_shot")
+
+[node name="Arrow" parent="Model" index="0" instance=ExtResource("3_arrow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

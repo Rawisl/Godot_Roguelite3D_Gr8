@@ -143,6 +143,24 @@ signal settings_changed(section: StringName, key: StringName, value: Variant)
 #------------------------------------------------------#
 
 
+#-----------------------Ally heroes-----------------------#
+# slot: the ally's place in the run, 0 first
+signal ally_joined(slot: int, data: AllyData)  # AllySquad -> HUD: an ally is on the field, at the start of a run
+signal ally_hp_changed(slot: int, hp: int, max_hp: int)  # AllySquad -> HUD
+signal ally_fell(slot: int, seconds: float)  # AllySquad -> HUD: struck down, back in that many game seconds; -1 when it is gone for good
+signal ally_lives_changed(slot: int, lives: int)  # AllySquad -> HUD: the lives left on its card
+signal ally_returned(slot: int)  # AllySquad -> HUD: back on its feet
+signal ally_upgraded(slot: int, level: int, next_cost: int)  # AllySquad -> HUD: its level now, and the gold for the next one, -1 at the highest
+signal ally_upgrade_requested(slot: int)  # HUD -> AllySquad: buy its next level (the allies' stall)
+signal ally_move_dragged(slot: int, screen_position: Vector2)  # HUD -> AllySquad: its icon is held over this place, show the zone there
+signal ally_move_requested(slot: int, screen_position: Vector2)  # HUD -> AllySquad: its icon was dropped there, send it
+signal ally_move_cancelled  # HUD -> AllySquad: the drag was given up
+signal ally_auto_requested(slot: int, on: bool)  # HUD -> AllySquad: hunt all over the map, or keep to its zone
+signal ally_auto_changed(slot: int, on: bool)  # AllySquad -> HUD
+signal ally_skill_cast(caster: Node3D, skill_id: StringName, level: int, direction: Vector3)  # AllyHero -> VFX, audio: once per cast
+#------------------------------------------------------#
+
+
 #-----------------------Skill and reward-----------------------#
 signal reward_pick_requested(card_id: StringName, kind: StringName, level: int)  # UI -> RewardService: the player picked a card of the open offer
 signal reward_picked(card_id: StringName, slot_kind: StringName, new_level: int)  # RewardService -> StatBlock, SkillRunner, XpTracker, RunState. new_level is the absolute level after the pick

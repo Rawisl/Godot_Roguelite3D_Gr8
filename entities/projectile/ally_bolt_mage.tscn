@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://bl2a7tdm2be3i"]
+
+[ext_resource type="PackedScene" uid="uid://csq0ub35xqnvl" path="res://entities/projectile/projectile.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://b2uogcr56h0kq" path="res://entities/projectile/ally_shot.gd" id="2_shot"]
+[ext_resource type="Material" uid="uid://c0j4x8okid6vq" path="res://art/materials/ally_bolt_mage.tres" id="3_glow"]
+
+[sub_resource type="SphereMesh" id="Head"]
+material = ExtResource("3_glow")
+radius = 0.19
+height = 0.38
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="Tail"]
+material = ExtResource("3_glow")
+top_radius = 0.0
+bottom_radius = 0.13
+height = 0.75
+radial_segments = 8
+rings = 1
+
+[node name="Projectile" instance=ExtResource("1_base")]
+script = ExtResource("2_shot")
+
+[node name="Head" type="MeshInstance3D" parent="Model" index="0"]
+cast_shadow = 0
+mesh = SubResource("Head")
+
+[node name="Tail" type="MeshInstance3D" parent="Model" index="1"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.42)
+cast_shadow = 0
+mesh = SubResource("Tail")

@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cm6nwprrbtqf1"]
+
+[ext_resource type="PackedScene" uid="uid://c32vd683306qp" path="res://entities/ally/ally_hero.tscn" id="1_base"]
+[ext_resource type="PackedScene" uid="uid://b8c0kyw18tcjk" path="res://contents/assets/characters/allies/archer_model.tscn" id="2_model"]
+
+[node name="Archer" instance=ExtResource("1_base")]
+
+[node name="Model" parent="AimPivot" index="0" instance=ExtResource("2_model")]

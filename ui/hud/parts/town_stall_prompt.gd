@@ -4,6 +4,7 @@ extends Control
 ## that is not open. In reach of one, its key hint is written on the ground in front of it. In the
 ## trade lesson an arrow in the guide's colour points at the stall it asks for while that is off screen.
 ## Until the campaign is won the smithy is shut: it carries no beacon, and the ground before it says when it opens.
+## The allies' stall says nothing at all in a run without allies.
 ## Click or tap a visible stall from anywhere inside the quarter. The key and the phone's
 ## extra tap ring still target the stall in walking reach.
 
@@ -12,8 +13,8 @@ const SHUT_OUT := 1.9
 const NAME_KEYS := {
 	TownArea.STALL_SHOP: &"hud.stall.shop",
 	TownArea.STALL_SMITHY: &"hud.stall.smithy",
+	TownArea.STALL_ALLIES: &"hud.stall.allies",
 }
-const STALLS: Array[StringName] = [TownArea.STALL_SHOP, TownArea.STALL_SMITHY]
 
 ## Beacon height over the roof spot of each stall's building.
 @export var beacon_height := 0.5
@@ -37,7 +38,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_arrow.fill = guide_color
 	add_child(_arrow)
-	for id in STALLS:
+	for id in TownArea.STALLS:
 		_beacons[id] = TownMarkers.make_beacon()
 
 
@@ -120,8 +121,8 @@ func _process(delta: float) -> void:
 		return
 	if not TownMarkers.park(_text, area) or not TownMarkers.park(_ring, area):
 		return
-	for i in STALLS.size():
-		var id := STALLS[i]
+	for i in TownArea.STALLS.size():
+		var id := TownArea.STALLS[i]
 		var point := area.get_stall_point(id)
 		if point == null or not TownMarkers.park(_beacons[id], area):
 			continue
@@ -157,6 +158,8 @@ func _process(delta: float) -> void:
 
 
 func _allowed(id: StringName) -> bool:
+	if id == TownArea.STALL_ALLIES and not AllySquad.has_allies(get_tree()):
+		return false
 	var guide := BeginnerRun.find(get_tree())
 	return not _is_shut(id) and (guide == null or guide.allows_stall(id))
 

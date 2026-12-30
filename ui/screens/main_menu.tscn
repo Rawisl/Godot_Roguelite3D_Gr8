@@ -220,6 +220,15 @@ theme_override_font_sizes/font_size = 35
 text = "menu.cards"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Chests")
+focus_neighbor_bottom = NodePath("../Allies")
+
+[node name="Allies" type="Button" parent="Interface/Layout/Menu/Rows"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.allies"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Cards")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu/Rows"]
@@ -228,7 +237,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.settings"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Cards")
+focus_neighbor_top = NodePath("../Allies")
 focus_neighbor_bottom = NodePath("../Quit")
 
 [node name="Quit" type="Button" parent="Interface/Layout/Menu/Rows"]

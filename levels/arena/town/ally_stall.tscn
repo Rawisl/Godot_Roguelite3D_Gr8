@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://dd5vn0cwhi35m"]
+
+[ext_resource type="Script" uid="uid://gka1ayvoy355" path="res://levels/arena/town/ally_stall.gd" id="1_stall"]
+[ext_resource type="PackedScene" uid="uid://bhg8g1qqk4xb8" path="res://contents/assets/environment/kaykit_cave/dungeon/banner_patternA_brown.gltf.glb" id="2_banner"]
+[ext_resource type="PackedScene" uid="uid://5wc80jnyi0l4" path="res://contents/assets/environment/kaykit_cave/hexagon/weaponrack.gltf" id="2_rack"]
+[ext_resource type="PackedScene" uid="uid://dlp8y3gtfyupc" path="res://contents/assets/characters/commander/Assets/gltf/shield_badge_color.gltf" id="2_shield"]
+[ext_resource type="PackedScene" uid="uid://ci6ndohcf3ml4" path="res://contents/assets/environment/kaykit_cave/dungeon/table_medium.gltf.glb" id="2_table"]
+[ext_resource type="PackedScene" uid="uid://b55ebnriqp153" path="res://contents/assets/environment/kaykit_cave/hexagon/tent.gltf" id="2_tent"]
+
+[sub_resource type="BoxShape3D" id="Box_stall"]
+size = Vector3(2.6, 2, 1.8)
+
+[node name="AllyStall" type="Node3D"]
+script = ExtResource("1_stall")
+
+[node name="Canopy" parent="." instance=ExtResource("2_tent")]
+transform = Transform3D(4.2, 0, 0, 0, 4.2, 0, 0, 0, 4.2, 0, 0, 0)
+
+[node name="Table" parent="." instance=ExtResource("2_table")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.42, 0, 0, 0.25)
+
+[node name="Banner" parent="." instance=ExtResource("2_banner")]
+transform = Transform3D(0.72, 0, 0, 0, 0.72, 0, 0, 0, 0.72, 0, 0, -1.15)
+
+[node name="Rack" parent="." instance=ExtResource("2_rack")]
+transform = Transform3D(5.0425, 0, 2.4358, 0, 5.6, 0, -2.4358, 0, 5.0425, -1, 0, 0.75)
+
+[node name="Shield" parent="." instance=ExtResource("2_shield")]
+transform = Transform3D(1, 0, 0, 0, 0.2588, 0.9659, 0, -0.9659, 0.2588, 0.3, 0.86, 0.25)
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1, 0.1)
+shape = SubResource("Box_stall")
+
+[node name="Spot" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.9)

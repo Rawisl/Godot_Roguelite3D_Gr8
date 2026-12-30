@@ -99,7 +99,7 @@ func play(commander: Node3D, hits: int, burst_radius: float, duration: float, ti
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
 	if skill_id != SKILL_ID:
 		return
-	var shell := _live_shell()
+	var shell := _live_shell(point)
 	if shell.is_empty():
 		return
 	match moment:
@@ -124,12 +124,17 @@ func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) 
 				_feel.play_hit(SKILL_ID, point, _tier)
 
 
-## The newest shell that is still up (empty when there is none).
-func _live_shell() -> Dictionary:
+## The shell still up nearest to point, since an ally may have one beside the commander's; the newest of those as near
+## (empty when there is none).
+func _live_shell(point: Vector3) -> Dictionary:
+	var best := {}
+	var best_distance := INF
 	for i in range(_shells.size() - 1, -1, -1):
-		if _shells[i].state == &"up":
-			return _shells[i]
-	return {}
+		var distance := (_shells[i].mesh as Node3D).global_position.distance_to(point)
+		if _shells[i].state == &"up" and distance < best_distance:
+			best = _shells[i]
+			best_distance = distance
+	return best
 
 
 ## A blocked blow: sparks fly off the shell at `at` and a ring runs out on the floor.

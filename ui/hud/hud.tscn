@@ -67,6 +67,8 @@
 [ext_resource type="Script" uid="uid://ik6cp0khcopx" path="res://ui/hud/parts/chest_counter.gd" id="77_chests"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/plate/commander_plate.tscn" id="80_plate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/cast_bar.tscn" id="81_cast"]
+[ext_resource type="Script" uid="uid://b0argeld4x8js" path="res://ui/hud/parts/ally_strip.gd" id="ally_strip"]
+[ext_resource type="Script" path="res://ui/hud/parts/plate/ally_plates.gd" id="ally_plates"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -95,6 +97,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="AllyPlates" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("ally_plates")
 
 [node name="CommanderPlate" parent="Root" instance=ExtResource("80_plate")]
 layout_mode = 0
@@ -201,6 +209,17 @@ offset_left = 8.0
 offset_top = 210.0
 offset_right = 300.0
 offset_bottom = 250.0
+
+[node name="AllyStrip" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 214.0
+offset_right = 202.0
+offset_bottom = 340.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("ally_strip")
 
 [node name="WaveDeckSlot" parent="Root" unique_id=1994659913 instance=ExtResource("34_deck")]
 unique_name_in_owner = true
@@ -428,6 +447,11 @@ stall = &"SHOP"
 [node name="SmithyPanel" parent="Root" instance=ExtResource("47_stallw")]
 layout_mode = 1
 stall = &"SMITHY"
+
+[node name="AllyPanel" parent="Root" instance=ExtResource("47_stallw")]
+unique_name_in_owner = true
+layout_mode = 1
+stall = &"ALLIES"
 
 [node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
 layout_mode = 1

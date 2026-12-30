@@ -23,6 +23,7 @@
 [ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
 [ext_resource type="Script" path="res://levels/cave/enemies/boss_break_cutscene.gd" id="boss_break_stage"]
 [ext_resource type="Script" path="res://entities/enemy/cutscene/boss_entrance.gd" id="boss_entrance_stage"]
+[ext_resource type="Script" uid="uid://wmxygw76oa1i" path="res://systems/ally/ally_squad.gd" id="ally_squad"]
 
 [node name="Main" type="Node" unique_id=631834920]
 
@@ -95,5 +96,8 @@ data = ExtResource("25_beginner_data")
 [node name="CommanderSpawner" type="Node3D" parent="Gameplay" unique_id=1785302046 node_paths=PackedStringArray("deploy_point")]
 script = ExtResource("13_cmdspawn")
 deploy_point = NodePath("../../LevelHolder/Level/Markers/DeployPoint")
+
+[node name="AllySquad" type="Node3D" parent="Gameplay"]
+script = ExtResource("ally_squad")
 
 [node name="Hud" parent="." unique_id=1623823647 instance=ExtResource("1_ig7tw")]

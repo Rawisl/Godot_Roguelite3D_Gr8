@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="AllyRules" format=3 uid="uid://b6q1p1q0tbejt"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
+
+[ext_resource type="Script" uid="uid://binst47jsiw5i" path="res://common/ally_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")

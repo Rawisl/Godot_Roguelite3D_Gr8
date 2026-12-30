@@ -15,6 +15,8 @@ const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
 const UPGRADE_SCREEN := preload("res://ui/screens/skill_upgrade_screen.tscn")
+## Loaded when it opens: it brings every ally hero with it.
+const ALLY_SCREEN_PATH := "res://ui/screens/ally_screen.tscn"
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
@@ -40,6 +42,7 @@ var _board: LessonBoard
 var _chest_screen: ChestScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
+var _ally_screen: AllyScreen
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
 ## first page must end inside the lettering, or it is not drawn.
@@ -71,6 +74,7 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _meta_shop: Button = %MetaShop
 @onready var _chests_row: Button = %Chests
 @onready var _cards_row: Button = %Cards
+@onready var _allies_row: Button = %Allies
 @onready var _card_page: Control = %CardPage
 @onready var _collection_row: Button = %Collection
 @onready var _upgrade_row: Button = %Upgrades
@@ -96,13 +100,14 @@ func _ready() -> void:
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_refresh_chests_row()
 	_cards_row.text = tr(&"menu.cards")
+	_allies_row.text = tr(&"menu.allies")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_name_corner_button(_leaderboard, &"menu.leaderboard")
 	_name_corner_button(_credits, &"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _settings, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _allies_row, _settings, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _allies_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_modes()
@@ -114,6 +119,7 @@ func _ready() -> void:
 	_meta_shop.pressed.connect(_open_shop)
 	_chests_row.pressed.connect(_open_chests)
 	_cards_row.pressed.connect(_open_card_page)
+	_allies_row.pressed.connect(_open_allies)
 	SaveManager.save_loaded.connect(_refresh_chests_row)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
@@ -475,6 +481,21 @@ func _close_chests(layer: CanvasLayer) -> void:
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_leaving_menu = false
 	_chests_row.grab_focus()
+
+
+## The ally heroes over the menu room, on the same layer as the deck.
+func _open_allies() -> void:
+	if _ally_screen != null or _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_ally_screen = (load(ALLY_SCREEN_PATH) as PackedScene).instantiate() as AllyScreen
+	layer.add_child(_ally_screen)
+	_ally_screen.closed.connect(func() -> void:
+		_ally_screen = null
+		layer.queue_free()
+		_allies_row.grab_focus())
 
 
 #region Cards page

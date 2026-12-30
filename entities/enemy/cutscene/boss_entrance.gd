@@ -593,7 +593,8 @@ func _clear_the_view() -> void:
 	var yaw := _base_yaw + deg_to_rad(float(_shot.to) + _turned)
 	var toward := Vector3(sin(yaw), 0.0, cos(yaw))
 	var half := float(_shot.get("clear", STAGE_HALF_WIDTH))
-	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander")
+	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
+			+ get_tree().get_nodes_in_group(BattleSide.ALLY_GROUP)
 	if _way == SCENE:
 		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))
 	for node in units:

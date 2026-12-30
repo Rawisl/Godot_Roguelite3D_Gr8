@@ -622,6 +622,7 @@ func _clear_the_view() -> void:
 			_hidden.append(words)
 	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
 	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
+			+ get_tree().get_nodes_in_group(BattleSide.ALLY_GROUP) \
 			+ get_tree().get_nodes_in_group(&"hazard_pillar")
 	if _boss is DemonBoss:
 		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))

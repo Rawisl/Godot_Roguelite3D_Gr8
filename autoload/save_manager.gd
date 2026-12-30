@@ -58,6 +58,10 @@ const DEFAULT_DATA := {
 		"cards": {},
 		"skill_pool": [],
 		"chests": {},
+		# Ally hero cards (HeroCollection): hero id -> lives, 0 = lost, and the heroes picked for the next run.
+		# The one here is the gift of every account, older saves included.
+		"heroes": {"ally_swordmaster": 3},
+		"hero_party": ["ally_swordmaster"],
 	},
 	"run_flag": {
 		"run_in_progress": false,
@@ -706,6 +710,7 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 		_clamp_negative_numbers(meta.get("levels"), "meta.levels", changed)
 		_clamp_meta_max(meta.get("levels"), changed)
 		_clamp_negative_numbers(meta.get("chests"), "meta.chests", changed)
+		_clamp_negative_numbers(meta.get("heroes"), "meta.heroes", changed)
 		SkillCollection.swap_retired_chests(meta)
 		_clamp_cards(meta.get("cards"), changed)
 	return changed

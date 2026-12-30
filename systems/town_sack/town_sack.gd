@@ -78,14 +78,8 @@ func setup(model: Node3D, area: TownArea, folk: Townsfolk, enemies: Array[Node],
 	_seen = seen
 	_random.seed = 312
 	if _area != null and _area.boundary.size() >= 3:
-		var obstacles: Array[CollisionShape3D] = []
-		var solid := _area.get_node_or_null(^"Obstacles")
-		if solid != null:
-			for shape in solid.get_children():
-				if shape is CollisionShape3D:
-					obstacles.append(shape)
 		# The raiders' own grid: unlike the townsfolk they come through the gate passage.
-		_paths = TownPaths.new(_area.boundary, obstacles, INF)
+		_paths = TownPaths.new(_area.boundary, _area.obstacles(), INF)
 	for node in enemies:
 		_take_enemy(node as Node3D)
 	for raider in raiders:

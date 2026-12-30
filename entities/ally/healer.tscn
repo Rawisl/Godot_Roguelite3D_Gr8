@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://byoppxp3emp3w"]
+
+[ext_resource type="PackedScene" uid="uid://c32vd683306qp" path="res://entities/ally/ally_hero.tscn" id="1_base"]
+[ext_resource type="PackedScene" uid="uid://c2dvc3fee0mu5" path="res://contents/assets/characters/allies/healer_model.tscn" id="2_model"]
+
+[node name="Healer" instance=ExtResource("1_base")]
+
+[node name="Model" parent="AimPivot" index="0" instance=ExtResource("2_model")]

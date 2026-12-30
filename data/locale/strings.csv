@@ -95,6 +95,19 @@ menu.build_version,Bản phát triển (v{version})
 menu.paused,Tạm dừng
 hud.fortress,Thành
 hud.commander,Chỉ huy
+ally.swordmaster.name,Kiếm Sư
+ally.mage.name,Pháp Sư
+ally.archer.name,Cung Thủ
+ally.healer.name,Trị Liệu Sư
+ally.tanker.name,Hộ Vệ
+ally.role.dps,Sát thương
+ally.role.support,Hỗ trợ
+ally.role.tank,Đỡ đòn
+hud.ally.tip,"{name}, cấp {level}, còn {lives} mạng
+Kéo thả: chuyển vùng đứng"
+hud.ally.lost_tip,{name} đã hết mạng. Chiêu mộ lại ở mục Đồng minh.
+hud.ally.auto,Auto
+hud.ally.auto_tip,"Bật: tự đi săn quái khắp bản đồ. Tắt: chỉ đánh trong vùng đã chọn."
 hud.ratio,{value}/{max}
 hud.gold_gain,+{gold}
 hud.gold_loss,-{gold}
@@ -1716,6 +1729,7 @@ hud.town.leave,Ra trận
 hud.town.locked,"Cổng thành vừa đóng, chờ vài giây để vào lại"
 hud.stall.shop,Cửa hàng
 hud.stall.smithy,Lò rèn
+hud.stall.allies,Sạp Đồng minh
 hud.stall.open,Mở
 hud.shop.potion,Bình máu
 hud.shop.potion_desc,Hồi {pct}% máu
@@ -1740,6 +1754,13 @@ hud.smithy.no_mithril,Không đủ Mithril
 hud.smithy.none_title,Chưa có vũ khí nào cần sửa
 hud.smithy.none,"Hạ boss để nhận vũ khí, chúng sẽ hiện ở đây."
 hud.stall.close_hint,để đóng
+hud.allies.level,Cấp {level}
+hud.allies.gain,"**+{hp} HP**, **+{attack} tấn công**"
+hud.allies.gain_skill,Mở kỹ năng {key}: {skill}
+hud.allies.gain_skill_empty,Mở ô kỹ năng {key}
+hud.allies.max,Cấp tối đa
+hud.allies.max_text,Đã đạt cấp cao nhất.
+hud.allies.lost,Đã hết mạng
 hud.revive.title,Hồi sinh sau {seconds} giây
 hud.revive.ask,Chọn một buff để mang theo khi trở lại
 hud.revive.value,+{pct}%
@@ -2211,6 +2232,17 @@ skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuốn
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
 menu.cards,Thẻ Bài
+menu.allies,Đồng minh
+allies.roll,Chiêu mộ: {price} danh vọng
+allies.no_prestige,Không đủ danh vọng
+allies.gain,{name}: +{lives} mạng
+allies.roll_hint,"Mỗi lần chiêu mộ ra ngẫu nhiên một đồng minh, thẻ được thêm {lives} mạng."
+allies.party,Mang vào run: {count}/{most}
+allies.party_hint,Bấm vào thẻ để chọn. Mỗi lần gục mất 1 mạng.
+allies.party_full,Chỉ mang được {most} đồng minh. Bỏ chọn bớt trước.
+allies.lives,{lives} mạng
+allies.none,Chưa có
+allies.picked,Đã chọn
 menu.collection,Bộ thẻ kỹ năng
 menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương Tro Tàn

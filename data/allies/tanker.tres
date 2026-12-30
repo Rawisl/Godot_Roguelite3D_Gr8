@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AllyData" format=3 uid="uid://bqabwuuu3iqe1"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested; its skill slots are still empty.
+
+[ext_resource type="Script" uid="uid://7jnnt6xvdy72" path="res://common/ally_data.gd" id="1_ally"]
+[ext_resource type="Texture2D" uid="uid://8wsjm3kgh33m" path="res://art/ui/hud/allies/tanker_avatar.png" id="2_avatar"]
+[ext_resource type="PackedScene" uid="uid://cs7r4ykipjltk" path="res://entities/ally/tanker.tscn" id="3_scene"]
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="4_eq3bg"]
+
+[resource]
+script = ExtResource("1_ally")
+id = &"ally_tanker"
+name_key = &"ally.tanker.name"
+role = 2
+avatar = ExtResource("2_avatar")
+scene = ExtResource("3_scene")
+max_hp = 380
+move_speed = 4.6
+attack = 13
+attack_range = 2.3
+attack_arc_deg = 120.0
+attack_interval = 1.0
+attack_windup = 0.38
+attack_push = 1.4
+attack_clips = Array[StringName]([&"melee/Melee_1H_Attack_Chop", &"melee/Melee_1H_Attack_Slice_Horizontal"])

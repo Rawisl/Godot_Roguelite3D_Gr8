@@ -136,6 +136,7 @@ const POOL_SCENE := preload("res://entities/projectile/projectile_pool.tscn")
 const ALTAR_SCENE := preload("res://systems/demon/demon_altar.tscn")
 const LAMP_SCENE := preload("res://systems/darkness/soul_lamp.tscn")
 const CORE_SCENE := preload("res://levels/dark_point/crystal_core.tscn")
+const ALLY_STALL := preload("res://levels/arena/town/ally_stall.tscn")
 const EXPLOSION_FX := preload("res://art/vfx/enemy_explosion_fx_manager.tscn")
 const SLAM_FX := preload("res://art/vfx/boss_slam_fx_manager.tscn")
 ## Node name -> script of the plain nodes every level carries.
@@ -889,6 +890,11 @@ func _build_home() -> void:
 	var stalls := _level.get_node(^"Dressing/Home")
 	town.shop_models = [stalls.get_node(^"15_Merchant_Prop"), stalls.get_node(^"15_Merchant")]
 	town.smithy_models = [stalls.get_node(^"14_Anvil")]
+	var ally_stall := _instance(ALLY_STALL) as AllyStall
+	ally_stall.position = at(Vector2(4.3, -40))
+	ally_stall.canopy_material = load("res://art/materials/ally_stall_dark_cloth.tres") as Material
+	ally_stall.rotation.y = atan2(-ally_stall.position.x, -ally_stall.position.z)
+	town.ally_stall = _add(town, ally_stall, "AllyStall") as AllyStall
 
 	var home := StaticBody3D.new()
 	home.collision_mask = 0

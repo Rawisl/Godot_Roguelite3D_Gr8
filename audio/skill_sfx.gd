@@ -307,6 +307,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.ally_skill_cast.connect(func(caster: Node3D, id: StringName, level: int, _dir: Vector3) -> void:
+		_on_skill_cast(id, 0, level, caster.global_position, 0.0))
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)

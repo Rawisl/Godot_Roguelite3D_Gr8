@@ -174,11 +174,7 @@ var _shadows := MultiMeshInstance3D.new()
 
 func _ready() -> void:
 	_area = get_parent() as TownArea
-	var obstacles: Array[CollisionShape3D] = []
-	for shape: Node in _area.get_node(^"Obstacles").get_children():
-		if shape is CollisionShape3D:
-			obstacles.append(shape)
-	paths = TownPaths.new(_area.boundary, obstacles, east_limit)
+	paths = TownPaths.new(_area.boundary, _area.obstacles(), east_limit)
 	if cast_seed != 0:
 		_rng.seed = cast_seed
 	else:

@@ -936,6 +936,14 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hud_plate | `#3F342C` nền, `#F7E4BF` viền | Nền ô nút tua, nút thoát Hazard (kiểu ô wave) | `hud_plate.png` |
 | status_plate | `#3F342C` nền độ đục 0,92, `#F7E4BF` viền | Tấm nền góc trên trái (avatar, HP, tiền, sửa thành) | `status_plate.gd` (`fill_color`, `rim_color`) |
 | status_guard | nền `#3F342C` 92%, viền và chữ `#F7E4BF` (cùng `status_plate`) | Ô buff khi chỉ huy ở trong thành: thành nhận ít sát thương hơn | `ui/hud/parts/status_row.tscn` (`chip`, `GuardText`) |
+| ally_portrait | nền `#0B0A09`, máu `#4FD07A`, máu thấp `#FF4A3D`, rãnh `#3A0D12`, viền `#C99A3D`, gục xám `#59595F`, hết mạng `#29292E`, số mạng `#B3282D` | Avatar đồng minh dưới avatar Cáo | `@export` của `ui/hud/parts/ally_portrait.gd` |
+| ally_auto | tắt nền `#0B0A09` viền `#C99A3D`, bật nền `#E8B04A` viền `#FFF1CB` | Nút Auto cạnh avatar đồng minh | `StyleBoxFlat` trong `ui/hud/parts/ally_portrait.tscn` |
+| ally_plate | máu `#82F09E` xuống `#299E52`, rãnh `#0B2816`, viền cấp `#E2B56A`, nền cấp `#12111A` | Thanh máu và cấp trên đầu đồng minh | `ui/hud/parts/plate/ally_plate.tscn` (`Hp`), `@export` của `ally_plate.gd` |
+| ally_gain | số tăng `#8DFF9E`; ô mở kỹ năng nền `#FFC83D`, viền `#FFF3C4`, chữ `#1D100A` | Dòng nâng cấp ở Sạp Đồng minh | `TownStallRow.gain_color`, `StyleBoxFlat` `unlock` trong `town_stall_row.tscn` |
+| ally_zone | `#73F299` đục 70%, chỗ không đứng được `#FF2D2D` | Vòng vùng đứng khi kéo thả đồng minh; vòng dưới chân đồng minh cùng màu | `AllySquad.zone_color` (`systems/ally/ally_squad.gd`), `calm_color` của `GuardRing` trong `entities/ally/ally_hero.tscn` |
+| ally_card | gỗ `#85786E`, viền `#867E76`, đã chọn `#FFC55C`, chưa có `#6B6B75` | Thẻ hero ở màn Đồng minh | `@export` của `ui/screens/ally_card.gd` |
+| ally_bolt | Pháp Sư `#6B8CFF`, Trị Liệu Sư `#73F299` | Đạn phép của đồng minh | `art/materials/ally_bolt_mage.tres`, `ally_bolt_healer.tres` |
+| ally_stall_cloth | `#45266B` | Mái Sạp Đồng minh ở Vùng Tối; map khác giữ màu gốc của model | `art/materials/ally_stall_dark_cloth.tres` (`AllyStall.canopy_material`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
 | repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |
 | xp_ring_gold | `#E8B04A` | Vòng kinh nghiệm quanh avatar, bắt đầu ở 6 giờ | `xp_bar.gd` (`xp_color`) |

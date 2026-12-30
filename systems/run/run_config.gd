@@ -35,6 +35,9 @@ var skill_meta_levels: Dictionary[StringName, int] = {}
 ## The skill cards the account took into the run (SkillCollection.get_pool), taken once with the meta
 ## levels. Empty for tools and tests, which are offered every card.
 var skill_pool: Array[StringName] = []
+## The ally heroes that come along, by AllyData id (HeroCollection.party). Only a run the player starts alone takes any:
+## co-op, the lessons and the training room leave it empty.
+var allies: Array[StringName] = []
 ## The game mode of the run; its prestige factor is already in start_mult.
 var mode: GameModeData = GameModeData.load_mode(GameModeData.ENDLESS)
 

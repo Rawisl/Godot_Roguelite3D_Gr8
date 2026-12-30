@@ -13,6 +13,8 @@ extends PanelContainer
 ## Durability numbers, normal and low.
 @export var amount_color := Color("#A9A79F")
 @export var amount_low_color := Color("#FA8C8C")
+## What a purchase adds: the number and the name of what grows.
+@export var gain_color := Color("#8dff9e")
 
 var id: StringName
 
@@ -25,6 +27,9 @@ var id: StringName
 @onready var _tag: Control = %Tag
 @onready var _tag_label: Label = %TagLabel
 @onready var _details: Label = %Details
+@onready var _gains: RichTextLabel = %Gains
+@onready var _unlock: Control = %Unlock
+@onready var _unlock_label: Label = %UnlockLabel
 @onready var _durability: Control = %Durability
 @onready var _bar: ProgressBar = %Bar
 @onready var _amount: Label = %Amount
@@ -65,8 +70,22 @@ func show_tag(text: String) -> void:
 
 
 func show_details(text: String) -> void:
+	_gains.visible = false
+	_unlock.visible = false
 	_details.visible = text != ""
 	_details.text = text
+
+
+## What a purchase adds in place of the details line, with **marked** parts in gain_color, and under it what it opens
+## on a bright plate; empty for nothing.
+func show_gains(text: String, opens: String) -> void:
+	_details.visible = false
+	_gains.visible = true
+	var written := UiFormat.marked(text, gain_color)
+	if _gains.text != written:
+		_gains.text = written
+	_unlock.visible = opens != ""
+	_unlock_label.text = opens
 
 
 ## A durability bar under the name instead of the details line.

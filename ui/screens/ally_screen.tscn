@@ -1,0 +1,141 @@
+[gd_scene format=3 uid="uid://d2qtlslb03vix"]
+
+[ext_resource type="Script" uid="uid://gx8b6sjgoj5u" path="res://ui/screens/ally_screen.gd" id="1_ally"]
+[ext_resource type="Script" uid="uid://ogq5h52am5gm" path="res://ui/screens/drag_scroll.gd" id="2_drag"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
+[ext_resource type="Script" uid="uid://bpqthdbpctfhs" path="res://systems/ally/hero_recruiter.gd" id="recruiter"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/wood_stall_button.tscn" id="stall_button"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="text_font"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_title_sign.tscn" id="title_sign"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
+
+[node name="AllyScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("wood")
+script = ExtResource("1_ally")
+
+[node name="Recruiter" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("recruiter")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ChestFrame"
+
+[node name="Margin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 68
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_right = 68
+theme_override_constants/margin_bottom = 68
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Title" parent="Margin/Content" instance=ExtResource("title_sign")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(840, 94)
+layout_mode = 2
+title = &"menu.allies"
+
+[node name="Bar" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="Balance" type="Label" parent="Margin/Content/Bar" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Roll" parent="Margin/Content/Bar" instance=ExtResource("stall_button")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 72)
+layout_mode = 2
+
+[node name="Party" type="Label" parent="Margin/Content/Bar" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Note" type="Label" parent="Margin/Content" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.953, 0.839, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+scroll_deadzone = 14
+script = ExtResource("2_drag")
+
+[node name="Middle" type="CenterContainer" parent="Margin/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Pad" type="MarginContainer" parent="Margin/Content/Scroll/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Cards" type="GridContainer" parent="Margin/Content/Scroll/Middle/Pad"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 32
+columns = 5
+
+[node name="Foot" type="Control" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Back" parent="." instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1

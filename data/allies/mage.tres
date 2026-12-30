@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AllyData" format=3 uid="uid://dyb5yndj0higi"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested; its skill slots are still empty.
+
+[ext_resource type="Script" uid="uid://7jnnt6xvdy72" path="res://common/ally_data.gd" id="1_ally"]
+[ext_resource type="Texture2D" uid="uid://crgpokmabubji" path="res://art/ui/hud/allies/mage_avatar.png" id="2_avatar"]
+[ext_resource type="PackedScene" uid="uid://b05wc1xvq5v4e" path="res://entities/ally/mage.tscn" id="3_scene"]
+[ext_resource type="PackedScene" uid="uid://bl2a7tdm2be3i" path="res://entities/projectile/ally_bolt_mage.tscn" id="4_shot"]
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="5_76p4s"]
+
+[resource]
+script = ExtResource("1_ally")
+id = &"ally_mage"
+name_key = &"ally.mage.name"
+avatar = ExtResource("2_avatar")
+scene = ExtResource("3_scene")
+max_hp = 140
+move_speed = 4.8
+attack_range = 8.5
+attack_arc_deg = 16.0
+attack_interval = 1.1
+attack_windup = 0.45
+attack_push = 0.4
+damage_type = 3
+attack_clips = Array[StringName]([&"ranged/Ranged_Magic_Shoot"])
+shot = ExtResource("4_shot")
+shot_speed = 17.0
+keep_away = 4.0

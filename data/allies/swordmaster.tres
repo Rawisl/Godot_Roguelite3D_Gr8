@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AllyData" format=3 uid="uid://ck7vny58dojx3"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested; its skills are the commander's until it has its own.
+
+[ext_resource type="Script" uid="uid://7jnnt6xvdy72" path="res://common/ally_data.gd" id="1_ally"]
+[ext_resource type="Texture2D" uid="uid://lu33r5n37mgf" path="res://art/ui/hud/allies/swordmaster_avatar.png" id="2_avatar"]
+[ext_resource type="PackedScene" uid="uid://bhbbufa3u4t3v" path="res://entities/ally/swordmaster.tscn" id="3_scene"]
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="4_skill"]
+[ext_resource type="Resource" uid="uid://61jk5dqgxnq3" path="res://data/skills/whirlwind.tres" id="5_whirlwind"]
+[ext_resource type="Resource" uid="uid://d2qllu2ivcvxr" path="res://data/skills/sword_wave.tres" id="6_wave"]
+[ext_resource type="Resource" uid="uid://leo0l8i0ecf2" path="res://data/skills/spirit_shield.tres" id="7_shield"]
+
+[resource]
+script = ExtResource("1_ally")
+id = &"ally_swordmaster"
+name_key = &"ally.swordmaster.name"
+avatar = ExtResource("2_avatar")
+scene = ExtResource("3_scene")
+max_hp = 220
+move_speed = 5.5
+attack = 18
+attack_windup = 0.32
+skills = Array[ExtResource("4_skill")]([ExtResource("5_whirlwind"), ExtResource("6_wave"), ExtResource("7_shield")])
+skill_cooldowns = PackedFloat32Array(9, 7, 16)
