@@ -1,7 +1,9 @@
 """Makes Soul Lantern's sounds in audio/sfx/skills/: synthesized with numpy, no recordings.
 
 Usage: python tools/audio/make_soul_lantern_sfx.py
-Needs numpy, scipy and ffmpeg on PATH. The effect raises the pitch of soul_in as the lantern fills.
+Needs numpy, scipy and ffmpeg on PATH. The souls make no ringing sound: only the lantern itself has a bell, as it
+appears and as it goes. soul_ting is used by the sword draw (systems/reward/sword_draw_scene.tscn).
+The effect raises the pitch of soul_in as the lantern fills.
 """
 
 from pathlib import Path
@@ -58,12 +60,11 @@ def ting():
 
 
 def soul_in():
-    y = np.zeros(int(0.6 * SR))
+    y = np.zeros(int(0.25 * SR))
     pull = np.minimum(times(0.2) / 0.2, 1.0) ** 2.5
     add(y, 0.0, noise(0.2, 500, 3500) * pull, 0.4)
     t = times(0.2)
     add(y, 0.0, np.sin(2 * np.pi * (300 * t + 1100 * t * t)) * pull, 0.2)
-    add(y, 0.19, bell(0.4, 988, 8), 0.6)
     return y
 
 
@@ -73,10 +74,9 @@ def dash():
     return y + np.sin(2 * np.pi * (700 * t - 900 * t * t)) * decay(0.2, 16, 0.03) * 0.15
 
 
-def hit(variant):
+def hit():
     y = np.zeros(int(0.25 * SR))
     add(y, 0.0, noise(0.04, 1500, 7000) * decay(0.04, 90, 0.001), 0.5)
-    add(y, 0.0, bell(0.22, (1568, 1760)[variant], 18, 0.001), 0.5)
     t = times(0.1)
     add(y, 0.0, np.sin(2 * np.pi * (220 * t - 600 * t * t)) * decay(0.1, 35), 0.5)
     return y
@@ -99,8 +99,6 @@ def end():
     y = np.zeros(int(1.6 * SR))
     add(y, 0.0, bell(1.6, 523, 2.2), 0.6)
     add(y, 0.05, breath(0.8, 1200, 5000), 0.18)
-    for i in range(8):
-        add(y, 0.15 + 0.08 * i + RNG.uniform(0.0, 0.03), bell(0.25, 2093 - 120 * i, 16), 0.12)
     return y
 
 
@@ -112,10 +110,10 @@ def save(name, y, peak=0.8):
 def main():
     save("soul_appear", appear(), 0.75)
     save("soul_ting", ting(), 0.4)
-    save("soul_in", soul_in(), 0.7)
+    save("soul_in", soul_in(), 0.24)
     save("soul_dash", dash(), 0.4)
     for variant in range(2):
-        save(f"soul_hit_{variant + 1}", hit(variant), 0.55)
+        save(f"soul_hit_{variant + 1}", hit(), 0.32)
     save("soul_hum", hum(), 0.3)
     save("soul_end", end(), 0.55)
 
