@@ -27,6 +27,7 @@ var id: StringName
 @onready var _tag: Control = %Tag
 @onready var _tag_label: Label = %TagLabel
 @onready var _details: Label = %Details
+@onready var _track: LevelTrack = %Track
 @onready var _gains: RichTextLabel = %Gains
 @onready var _unlock: Control = %Unlock
 @onready var _unlock_label: Label = %UnlockLabel
@@ -74,6 +75,12 @@ func show_details(text: String) -> void:
 	_unlock.visible = false
 	_details.visible = text != ""
 	_details.text = text
+
+
+## The levels something has of the most there are, with the ones that open a skill marked, under the name.
+func show_track(level: int, most: int, marks: PackedInt32Array) -> void:
+	_track.visible = true
+	_track.show_level(level, most, marks)
 
 
 ## What a purchase adds in place of the details line, with **marked** parts in gain_color, and under it what it opens

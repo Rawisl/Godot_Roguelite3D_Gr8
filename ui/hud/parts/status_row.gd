@@ -4,7 +4,7 @@ extends HBoxContainer
 ## (GameConfig.fortress_unmanned_damage_taken). Draws only from EventBus signals; no toast.
 
 ## Where the row starts while ally portraits stand under the avatar.
-@export var beside_allies := 216.0
+@export var beside_allies := 274.0
 
 @onready var _icons: Dictionary = {
 	StatusComponent.SLOW: %SlowIcon,

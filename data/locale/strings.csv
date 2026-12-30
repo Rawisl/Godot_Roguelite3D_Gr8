@@ -106,6 +106,7 @@ ally.role.tank,Đỡ đòn
 hud.ally.tip,"{name}, cấp {level}, còn {lives} mạng
 Kéo thả: chuyển vùng đứng"
 hud.ally.lost_tip,{name} đã hết mạng. Chiêu mộ lại ở mục Đồng minh.
+hud.ally.back_in,Trở lại sau {seconds} giây
 hud.ally.rest,Nghỉ
 hud.ally.rest_tip,"Bật: về thành nghỉ, hồi {pct}% máu mỗi giây. Tắt: trở lại trận."
 hud.ally.auto,Auto

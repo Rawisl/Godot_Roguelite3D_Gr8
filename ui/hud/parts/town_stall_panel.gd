@@ -323,6 +323,7 @@ func _refresh_allies() -> void:
 		var block := squad.block_reason(slot)
 		var price := ally.data.upgrade_cost(ally.level)
 		row.show_tag(UiFormat.tr_fmt(&"hud.allies.level", {"level": ally.level}))
+		row.show_track(ally.level, ally.data.max_level(), ally.data.skill_levels)
 		row.show_notes("")
 		match block:
 			AllySquad.BLOCK_MAX:

@@ -6,6 +6,7 @@
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="4_bold"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="5_semi"]
 [ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="7_tile"]
+[ext_resource type="Script" path="res://ui/hud/parts/level_track.gd" id="8_track"]
 
 [sub_resource type="StyleBox" id="normal"]
 script = ExtResource("7_tile")
@@ -194,6 +195,15 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("4_bold")
 theme_override_font_sizes/font_size = 18
+
+[node name="Track" type="Control" parent="Line/Info"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(380, 26)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("8_track")
 
 [node name="Details" type="Label" parent="Line/Info"]
 unique_name_in_owner = true
