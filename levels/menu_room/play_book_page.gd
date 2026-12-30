@@ -4,7 +4,7 @@ extends Control
 ## rectangles to the screen for all six destinations and the start seal.
 const SIZE := Vector2i(2080, 1160)
 const PARCHMENT := preload("res://art/ui/play_book/parchment.png")
-const HEAD := preload("res://ui/theme/fonts/castle_serif_vi.tres")
+const HEAD := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 const Landmark := preload("res://levels/menu_room/campaign_landmark.gd")
 ## The first four sites form the campaign and fill the left of the sheet, staggered so that no two are level: it runs
 ## round from the upper left to the lower left. The two independent challenges sit in the upper right, over the note
@@ -222,9 +222,9 @@ func _draw() -> void:
 		if opened < 1.0:
 			_draw_lock(at, opened)
 		draw_string(HEAD, at + Vector2(-185, 80), words, HORIZONTAL_ALIGNMENT_CENTER, 370,
-				fit(HEAD, words, 370, 52), seal if lit or id == choice else Color(ink, lerpf(0.6, 1.0, opened)))
+				fit(HEAD, words, 370, 40), seal if lit or id == choice else Color(ink, lerpf(0.6, 1.0, opened)))
 		if lit:
-			draw_line(at + Vector2(-68, 87), at + Vector2(68, 87), seal, 3, true)
+			draw_line(at + Vector2(-68, 95), at + Vector2(68, 95), seal, 3, true)
 
 
 ## The padlock in the ring of a sealed site. As the site opens it rattles, springs open and drops off the map.

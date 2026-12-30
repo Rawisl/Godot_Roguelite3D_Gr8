@@ -3,7 +3,7 @@ extends Node2D
 ## A scrap torn off the play map, lying in its lower right corner: what the chosen site is about and the start seal.
 ## Drawn in the units of PlayBookPage.
 
-const HEAD := preload("res://ui/theme/fonts/castle_serif_vi.tres")
+const HEAD := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 const BODY := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const SCRAP := preload("res://levels/menu_room/map_scrap.gdshader")
 const CELLS := preload("res://art/textures/cell_noise.png")
@@ -63,7 +63,7 @@ func _draw() -> void:
 
 ## The heading, with a rule and a small diamond under it.
 func _draw_heading(words: String, at: Vector2, wide: float) -> void:
-	draw_string(HEAD, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, PlayBookPage.fit(HEAD, words, wide, 58), SEAL)
+	draw_string(HEAD, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, PlayBookPage.fit(HEAD, words, wide, 46), SEAL)
 	var y := at.y + 26.0
 	var middle := at.x + wide * 0.5
 	draw_line(Vector2(at.x + 70.0, y), Vector2(middle - 20.0, y), RULE, 3.0, true)
@@ -84,8 +84,8 @@ func _draw_start() -> void:
 	var inner := _brush(rect.grow(-10.0))
 	inner.append(inner[0])
 	draw_polyline(inner, Color(SEAL_TEXT, 0.55), 2.5, true)
-	var letters := 50
-	draw_string(HEAD, Vector2(rect.position.x, rect.get_center().y + letters * 0.32), tr(&"play_book.start"), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, letters, SEAL_TEXT)
+	var letters := 42
+	draw_string(HEAD, Vector2(rect.position.x, rect.get_center().y + letters * 0.35), tr(&"play_book.start"), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, letters, SEAL_TEXT)
 
 
 ## A patch with uneven ends, as a brush or a stamp leaves it.

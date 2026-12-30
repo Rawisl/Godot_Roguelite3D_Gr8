@@ -8,9 +8,9 @@ mode.nightmare,Thảm họa ác mộng tử linh
 mode.campaign_page,Chiến dịch
 mode.cave,Màn 2 · Vực Băng
 mode.inferno,Màn 3 · Hỏa Ngục
-mode.dark_point,Màn 4 · Điểm hắc ám
-play_book.endless,Vô tận
-play_book.nightmare,Ác mộng
+mode.dark_point,Màn 4 · Điểm Hắc Ám
+play_book.endless,Vô Tận
+play_book.nightmare,Ác Mộng
 play_book.start,Bắt đầu
 play_book.unlock,Thắng màn này để mở mọi nơi còn lại.
 play_book.campaign.text,"Xác sống đang từ bìa rừng kéo tới. Giữ cổng thành, đừng để chúng lọt vào trong."
@@ -2226,7 +2226,7 @@ chest.dark_point.name,Rương Hắc Ám
 chest.ash.tab,Trấn Môn Quan
 chest.cave.tab,Vực Băng
 chest.inferno.tab,Hỏa Ngục
-chest.dark_point.tab,Điểm hắc ám
+chest.dark_point.tab,Điểm Hắc Ám
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
 chest.left,Còn {n}
