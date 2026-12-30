@@ -9,10 +9,9 @@ const FOX_THIGH := 0.25
 const FOX_SHIN := 0.25
 ## How high its ankles stand over its soles.
 const FOX_PAW := 0.035
-## Where its tails grow, how long they are, and the size of the outer two against the middle one.
+## Where its tail grows, and how long it is.
 const FOX_RUMP := Vector3(0.0, 0.6, 0.3)
-const FOX_TAIL := 0.9
-const FOX_SIDE_TAIL := 0.92
+const FOX_TAIL := 1.3
 
 static var _made: Dictionary[StringName, Mesh] = {}
 
@@ -107,8 +106,8 @@ static func soul() -> Mesh:
 
 ## The ghost fox, looking along -Z, its feet at the ground, with the build of a red fox: a body a quarter longer than it is high
 ## at the shoulder, deep all along with a full chest, a thick neck, a broad head with a short slim muzzle and wide upright
-## ears, strong haunches on slim dark legs, and three brushes for tails, as thick as its neck. COLOR.r is 1 where
-## the fur is light: jaw, cheeks, throat, chest, belly and the tips of the tails; COLOR.g is 1 on the eyes; COLOR.b on dark fur.
+## ears, strong haunches on slim dark legs, and a long brush, slim at the root and full towards the tip. COLOR.r is 1 where
+## the fur is light: jaw, cheeks, throat, chest, belly and the tip of the tail; COLOR.g is 1 on the eyes; COLOR.b on dark fur.
 static func fox() -> Mesh:
 	return _once(&"fox_spirit", func() -> Mesh:
 		var tool := _begin()
@@ -152,14 +151,18 @@ static func fox() -> Mesh:
 		# The nose.
 		_loft(tool, [[Vector3(0.0, 0.0, 0.024), 0.002, 0.002, -2.0, 1.0], [Vector3.ZERO, 0.022, 0.018, -2.0, 1.0],
 				[Vector3(0.0, 0.0, -0.018), 0.002, 0.002, -2.0, 1.0]], 8, false, head * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.034, -0.254)), 0.0, 0.0)
-		# Three brushes, straight back from the origin: spirit_fox.gdshader lays each along the joints of FoxTails. COLOR.a says which.
-		for tail in 3:
-			var stout := 1.0 if tail == 1 else FOX_SIDE_TAIL
-			var rings: Array = []
-			for ring: Array in [[0.0, 0.06, -2.0], [0.13, 0.081, -2.0], [0.28, 0.112, -2.0], [0.44, 0.13, -2.0], [0.58, 0.122, -2.0],
-					[0.66, 0.108, 2.0], [0.77, 0.07, 2.0], [FOX_TAIL, 0.002, 2.0]]:
-				rings.append([Vector3(0.0, 0.0, float(ring[0])), float(ring[1]) * stout, float(ring[1]) * stout, ring[2], 0.0])
-			_loft(tool, rings, 12, false, Transform3D.IDENTITY, 0.5, 1.0, (tail + 5) / 8.0)
+		# The brush, straight back from the origin: spirit_fox.gdshader lays it along the bones of FoxTail.
+		var rings: Array = []
+		for ring: Array in [[0.0, 0.05, -2.0], [0.08, 0.062, -2.0], [0.17, 0.08, -2.0], [0.28, 0.105, -2.0], [0.39, 0.13, -2.0], [0.5, 0.148, -2.0],
+				[0.6, 0.155, -2.0], [0.69, 0.15, -2.0], [0.76, 0.137, 2.0], [0.84, 0.111, 2.0], [0.92, 0.068, 2.0], [0.97, 0.032, 2.0], [1.0, 0.002, 2.0]]:
+			var next := [Vector3(0.0, 0.0, float(ring[0]) * FOX_TAIL), ring[1], ring[1], ring[2], 0.0]
+			# One more between every two, so a bend is round.
+			if not rings.is_empty():
+				var before: Array = rings[-1]
+				var stout := (float(before[1]) + float(next[1])) * 0.5
+				rings.append([(before[0] + next[0]) * 0.5, stout, stout, before[3], 0.0])
+			rings.append(next)
+		_loft(tool, rings, 14, false, Transform3D.IDENTITY, 0.5, 1.0, 5.0 / 8.0)
 		# Straight legs, which spirit_fox.gdshader bends: COLOR.a tells it which leg. The haunch is broad, the front leg straight, stouter at the paw and dark higher up.
 		for i in FOX_HIPS.size():
 			var leg: Array = [[Vector3(0.0, 0.16, 0.0), 0.004, 0.02, -2.0, 0.0], [Vector3(0.0, 0.13, 0.0), 0.034, 0.09, -2.0, 0.0],

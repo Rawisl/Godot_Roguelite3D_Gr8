@@ -1534,3 +1534,18 @@ Tất cả nằm trong `data/config/game_modes/campaign.tres`, chỉ có tác d�
 - Bỏ lần giảm một nửa ngày 26/12, vì nó cũng làm tiền sửa đầy một cây kiếm giảm một nửa.
 - Giá sửa không đổi: 1 Mithril cho 10 độ bền. Sửa đầy một cây kiếm hỏng giờ lại tốn 4 Mithril (cũ: 2).
 - Chiến dịch không bị ảnh hưởng, kiếm ở đó không mòn.
+
+## 2026-12-30: Hồ Linh Săn Mồi đánh theo Chỉ huy và vồ nhanh hơn
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hồi của mỗi con | `data/skills/kill_streak.tres`, `fox_rest` | 2 s | 1 s |
+| Hai con cách nhau ít nhất | như trên, `hunt_time` | 0.5 s | 0.35 s |
+| Sát thương mỗi cú vồ | như trên, `bite_damage` | 130% | 125% |
+| Thời gian đánh theo | như trên, `rouse_time` (mới) | luôn tự săn | 3 giây sau lần cuối Chỉ huy đánh trúng quân |
+
+- Vẫn 2 con, hạng A. Cú vồ bay nhanh hơn (32 m/s, cũ 24), lấy đà ngắn hơn.
+- Đòn kiếm và kỹ năng chủ động trúng quân mới tính. Sát thương cháy theo giây và đòn của thẻ bị động thì không, để hồ linh không tự kéo dài lượt của mình.
+- Ngoài lúc đó hồ linh chỉ chạy vòng quanh, nhưng vẫn hồi. Vồ xong hồ linh tan đi, hồi xong mới hiện lại; đây chỉ là hình ảnh.
+- Chỉ huy đánh liên tục thì tối đa khoảng 2 cú mỗi giây, 250% sát thương kiếm mỗi giây (cũ: 130%), chưa tính phần hồi rút ngắn khi hạ quân.
+- Chưa đo bằng bot và chưa chơi thử.

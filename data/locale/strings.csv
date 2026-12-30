@@ -552,7 +552,7 @@ tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ
 tutorial.kinds.active.title,Kỹ năng chủ động
 tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
 tutorial.kinds.passive.title,Kỹ năng bị động
-tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: mảnh băng chặn quân lao tới, hồ linh tự săn mồi...\nChỉ có 1 ô bị động: lấy cái mới là thay cái đang giữ."
+tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: mảnh băng chặn quân lao tới, hồ linh săn mồi cùng bạn...\nChỉ có 1 ô bị động: lấy cái mới là thay cái đang giữ."
 tutorial.kinds.stat.title,Chỉ số
 tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, giáp, hút máu...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
 tutorial.kinds.tower.title,Thẻ tháp
@@ -2491,7 +2491,7 @@ skill.corpse_blast.name,Tịnh Hỏa
 skill.corpse_blast.desc,Quân bị Chỉ huy hạ nổ thành hồ hỏa và mất mọi chiêu khi chết. Khắc **quân gây hại sau khi chết**.
 bestiary.skill.corpse_blast.notes,"Vụ nổ gây **15%** máu tối đa của quân vừa chết lên quân trong **3 m**, tối đa **150%** sát thương kiếm. Quân có chiêu khi chết nổ mạnh gấp **2** lần, không hồi sinh, không tách đôi, không để lại gì. Quân chết vì vụ nổ không nổ tiếp."
 skill.kill_streak.name,Hồ Linh Săn Mồi
-skill.kill_streak.desc,"**Hai** hồ linh chạy vòng quanh Chỉ huy, thay nhau lao vào vồ quân ở xa. Khắc **quân bắn xa và quân ngoài tầm kiếm**."
+skill.kill_streak.desc,"**Hai** hồ linh thay nhau vồ quân ở xa trong **3 giây** sau mỗi lần Chỉ huy đánh trúng quân. Khắc **quân bắn xa và quân ngoài tầm kiếm**."
 bestiary.skill.kill_streak.notes,"Cứ **0.5 giây** một hồ linh vồ một quân trong **14 m**, gây **130%** sát thương kiếm, mỗi con hồi **2 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
 skill.soul_harvest.name,Đoạt Hồn
 skill.soul_harvest.desc,"Quân bị hạ cho một hồn, đủ **ba** hồn thì cả ba lao vào địch. Địch ở gần không hồi máu được. Khắc **quân hồi máu và tiếp sức**."

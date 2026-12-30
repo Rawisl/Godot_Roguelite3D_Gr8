@@ -31,7 +31,7 @@ func _ready() -> void:
 	await test_aftershock()
 	await test_spirit_fox()
 	test_fox_rounds()
-	test_fox_tails()
+	test_fox_tail()
 	await test_guard_breaker()
 	await test_guard_breaker_cut_swing()
 	await test_frost_circle()
@@ -321,20 +321,50 @@ func test_spirit_fox() -> void:
 	fox.set_physics_process(false)
 	assert_true(fox.pick_prey() == archer, "a shooter goes before a nearer melee unit")
 	assert_true(fox.fox_count() == 2, "two foxes run along")
-	fox._physics_process(1.9)
-	assert_true(fox._hunts.is_empty(), "they wait for their hunt")
-	fox._physics_process(0.11)
-	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and fox.wait == 0.5, "after 2 s one of them goes, the others stay")
+	fox._physics_process(3.0)
+	assert_true(fox._hunts.is_empty() and fox._foxes.all(func(one: SpiritFox) -> bool: return one.charge == 0.0), "rested, they still only run their rounds")
+	var struck := func(kind: StringName) -> void:
+		var info := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander, 0.0, Vector3.FORWARD, kind == &"burn")
+		info.is_passive = kind == &"card"
+		info.is_skill = kind == &"skill"
+		EventBus.commander_hit_landed.emit(near, info)
+	struck.call(&"burn")
+	struck.call(&"card")
+	assert_true(fox.roused == 0.0, "neither a burn nor the hit of a card rouses them")
+	for kind: StringName in [&"sword", &"skill"]:
+		fox.roused = 0.0
+		struck.call(kind)
+		assert_true(fox.roused == 3.0, "a hit of the commander does: %s" % kind)
+	fox.roused = 0.0
+	EventBus.commander_sword_hit.emit(1, Vector3.FORWARD, [near])
+	assert_true(fox.roused == 3.0, "and so does a swing a shield took")
+	fox._physics_process(0.01)
+	assert_true(fox._hunts.size() == 1 and fox._hunts[0].prey == archer and is_equal_approx(fox.wait, 0.35), "one of them goes at once, the others stay")
 	assert_true(fox.pick_prey() == near, "the next one looks for somebody else")
 	fox._tick_hunts(1.0)
 	assert_true(archer.health.hp < 1000 and archer.stagger_timer <= 0.0 and archer.stun_immunity_timer <= 0.0, "the bite hurts and does not stun")
 	assert_true(near.health.hp == 1000 and beyond.health.hp == 1000, "nobody else is bitten")
-	assert_true(fox._rests[0] == 2.0 and fox._rests[1] == 0.0, "the one that went rests 2 s, the next is ready")
-	fox._physics_process(0.4)
-	assert_true(fox._hunts.is_empty(), "with 0.5 s between two of them")
-	fox._physics_process(0.11)
+	assert_true(fox._rests[0] == 1.0 and fox._rests[1] == 0.0, "the one that went rests 1 s, the next is ready")
+	fox._physics_process(0.3)
+	assert_true(fox._hunts.is_empty(), "with 0.35 s between two of them")
+	fox._physics_process(0.06)
 	assert_true(fox._hunts.size() == 1 and fox._hunts[0].fox == fox._foxes[1], "then the second goes")
 	fox._hunts.clear()
+	fox._physics_process(0.5)
+	assert_true(fox._hunts.is_empty(), "and the first waits until it is rested")
+	fox._physics_process(0.15)
+	assert_true(fox._hunts.size() == 1 and fox._hunts[0].fox == fox._foxes[0], "then goes again")
+	fox._hunts.clear()
+	fox._physics_process(1.9)
+	assert_true(fox.roused > 0.0 and fox._hunts.size() == 1, "nearly three seconds after the hit they still hunt")
+	fox._hunts.clear()
+	fox._physics_process(0.2)
+	fox._physics_process(3.0)
+	assert_true(fox.roused == 0.0 and fox._hunts.is_empty(), "three seconds without a hit and they stop")
+	struck.call(&"sword")
+	fox.on_commander_died()
+	assert_true(fox.roused == 0.0, "a fall calms them too")
+	fox._rests.fill(1.5)
 	var rest := fox._rests[0]
 	fox.on_enemy_killed(Vector3.ZERO)
 	assert_true(is_equal_approx(fox._rests[0], maxf(0.0, rest - 1.0)), "a kill takes a second off their rest")
@@ -348,10 +378,10 @@ func test_spirit_fox() -> void:
 			off = maxf(off, ankle.distance_to(to + Vector3.UP * PassiveShapes.FOX_PAW))
 	assert_true(off < 0.01, "a fox's paws reach where its stride puts them (%.3f m off)" % off)
 	var runs: Array[SpiritFox] = []
-	for i in 3:
+	for i in 4:
 		fox.hunt(near)
 		runs.append(fox._hunts[-1].fox)
-	assert_true(runs[0] != runs[1] and runs[2] == runs[0], "they take turns")
+	assert_true(runs[0] != runs[1] and runs[2] == runs[0] and runs[3] == runs[1], "they take turns")
 	fox._hunts.clear()
 	archer.queue_free()
 	beyond.queue_free()
@@ -371,16 +401,16 @@ func test_spirit_fox() -> void:
 	await _clear([commander, near, assassin, bat])
 
 
-## The foxes run round their master, one on each side, and keep off it whatever they or it do.
+## The foxes run round their master, evenly spaced, and keep off it whatever they or it do.
 func test_fox_rounds() -> void:
 	var master := Node3D.new()
 	add_child(master)
 	var foxes: Array[SpiritFox] = []
-	for i in 2:
+	for i in 3:
 		var made := SpiritFox.new()
 		made.master = master
 		made.mates = foxes
-		made.step_ahead(i, 2)
+		made.step_ahead(i, 3)
 		foxes.append(made)
 		add_child(made)
 		made.set_process(false)
@@ -399,7 +429,8 @@ func test_fox_rounds() -> void:
 					seen.round += Vector2(was.x, -was.z).angle_to(Vector2(out.x, -out.z))
 	step.call(360, Vector3.ZERO)
 	assert_true(seen.round > TAU, "a fox runs round its master (%.1f times in 6 s)" % (seen.round / TAU))
-	assert_true((foxes[0].global_position + foxes[1].global_position - master.global_position * 2.0).length() < 0.6, "the other is across from it")
+	var middle := (foxes[0].global_position + foxes[1].global_position + foxes[2].global_position) / 3.0
+	assert_true((middle - master.global_position).length() < 0.4, "the other two are a third of the way round before and behind it (%.2f)" % (middle - master.global_position).length())
 	assert_true(seen.turn < 3.0, "with no jerk (%.1f degrees a frame at most)" % seen.turn)
 	for way: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
 		step.call(40, way * 6.0)
@@ -416,55 +447,89 @@ func test_fox_rounds() -> void:
 		step.call(flight, Vector3.ZERO)
 		assert_true(not fox.is_pouncing() and fox.global_position.distance_to(prey.global_position) < 1.1,
 				"it leaps round its master at prey %.1f m behind it" % far)
-		step.call(150, Vector3.ZERO)
-		assert_true(fox.global_position.distance_to(master.global_position) < 3.0, "and is back on its rounds")
+		assert_true(fox.is_vanishing(), "burns away with the bite")
+		fox.rested = false
+		step.call(60, Vector3.ZERO)
+		assert_true(fox.is_away() and not fox._body.visible, "and is gone while it rests")
+		fox.rested = true
+		step.call(30, Vector3.ZERO)
+		assert_true(not fox.is_away() and fox._body.visible and fox._eaten == 0.0 and fox.global_position.distance_to(master.global_position) < 3.0,
+				"rested, it takes shape on its rounds again")
+		step.call(100, Vector3.ZERO)
+	# Called while it is gone, it takes shape on the side of its prey and leaps from there.
+	var first := foxes[0]
+	first.rested = false
+	first.pounce(prey)
+	step.call(60, Vector3.ZERO)
+	assert_true(first.is_away() and not first.is_pouncing(), "gone once more")
+	var left := ceili(first.pounce(prey) * 60.0)
+	assert_true(first.is_pouncing() and first._body.visible and first.global_position.distance_to(prey.global_position) < 9.0, "it leaps out of the fire")
+	step.call(left, Vector3.ZERO)
+	assert_true(first.global_position.distance_to(prey.global_position) < 1.1, "at its prey")
 	assert_true(seen.near > 1.0, "no fox ever runs through its master (%.2f m at the nearest)" % seen.near)
 	for node: Node in foxes + [prey, master]:
 		node.free()
 
 
-## The tails of a fox have a weight: they trail behind a turn, swing past, settle, and go through neither ground nor commander.
-func test_fox_tails() -> void:
-	var tails := FoxTails.new()
+## The tail of a fox has a weight: it trails behind a turn and comes round softly, does not flap with the steps, and goes
+## through neither ground nor commander.
+func test_fox_tail() -> void:
+	var tail := FoxTail.new()
 	var root := Transform3D(Basis.IDENTITY, PassiveShapes.FOX_RUMP)
 	var far := Vector3(50.0, 0.0, 0.0)
-	var run := func(count: int, body: Transform3D, way := Vector3.ZERO, master := far, delta := 1.0 / 60.0) -> void:
+	var run := func(count: int, body: Transform3D, master := far, delta := 1.0 / 60.0) -> void:
 		for i in count:
-			body.origin += way * delta
-			tails.follow(body, root, 0.0, master, delta)
+			tail.follow(body, root, 0.0, master, delta)
 	var still := Transform3D.IDENTITY
-	run.call(120, still)
-	assert_true(tails.tip().z > 0.95 and tails.tip().y > 0.3 and absf(tails.tip().x) < 0.35, "a tail hangs behind the fox (%s)" % tails.tip())
+	run.call(180, still)
+	assert_true(tail.tip().z > 1.0 and tail.tip().y > 0.4 and absf(tail.tip().x) < 0.35, "the tail hangs out behind the fox (%s)" % tail.tip())
 	# A quarter turn as sharp as a fox makes it.
+	var fastest := 0.0
+	var side := func() -> float: return rad_to_deg(atan2(tail.tip().x, tail.tip().z))
 	for i in 11:
 		run.call(1, Transform3D(Basis(Vector3.UP, PI * 0.5 * (i + 1) / 11.0), Vector3.ZERO))
-	var behind := 90.0 - rad_to_deg(atan2(tails.tip().x, tails.tip().z))
-	assert_true(behind > 15.0, "as the fox turns the tip is left behind (%.0f degrees)" % behind)
+	var behind := 90.0 - float(side.call())
+	assert_true(behind > 35.0, "as the fox turns the tip is left behind (%.0f degrees)" % behind)
 	var turned := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
 	var past := 0.0
-	for i in 60:
+	var took := 0
+	for i in 120:
+		var was: float = side.call()
 		run.call(1, turned)
-		past = maxf(past, rad_to_deg(atan2(tails.tip().x, tails.tip().z)) - 90.0)
-	assert_true(past > 5.0, "swings past (%.0f degrees)" % past)
-	run.call(60, turned)
-	assert_true(tails.tip().x > 0.95 and absf(tails.tip().z) < 0.35, "and settles behind the fox again (%s)" % tails.tip())
+		fastest = maxf(fastest, absf(float(side.call()) - was) * 60.0)
+		past = maxf(past, float(side.call()) - 90.0)
+		if took == 0 and float(side.call()) > 80.0:
+			took = i
+	assert_true(took > 8 and fastest < 420.0, "and comes round softly (%.2f s, %.0f degrees a second)" % [took / 60.0, fastest])
+	assert_true(past < 25.0, "with little swing left over (%.0f degrees)" % past)
+	assert_true(tail.tip().x > 1.0 and absf(tail.tip().z) < 0.4, "to settle behind the fox again (%s)" % tail.tip())
 	var length := 0.0
-	for link in FoxTails.LINKS:
-		length += tails.bones[5 + link].distance_to(tails.bones[6 + link])
+	for link in FoxTail.LINKS:
+		length += tail.bones[link].distance_to(tail.bones[link + 1])
 	assert_true(absf(length - PassiveShapes.FOX_TAIL) < 0.02, "it is as long as ever (%.2f)" % length)
-	run.call(40, Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.0, 0.1, 0.0)))
+	# The body bobs and rocks five times a second at a trot.
+	tail.heave = 0.0
+	tail.hang_anew()
+	var high := Vector2(INF, -INF)
+	for i in 210:
+		var beat := sin(TAU * 4.8 * i / 60.0)
+		run.call(1, Transform3D(Basis(Vector3.RIGHT, 0.08 * beat), Vector3(0.0, 0.034 * beat, 0.0)))
+		if i > 120:
+			high = Vector2(minf(high.x, tail.tip().y), maxf(high.y, tail.tip().y))
+	assert_true(high.y - high.x < 0.14, "the steps do not make it flap (%.2f m up and down)" % (high.y - high.x))
+	var tipped := Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.0, 0.1, 0.0))
+	run.call(40, tipped)
 	var low := INF
 	var near := INF
-	for i in tails.bones.size():
-		if i % 5 > 0:
-			low = minf(low, (Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.0, 0.1, 0.0)) * tails.bones[i]).y)
-	assert_true(low >= FoxTails.THICK - 0.001, "it lies on the ground, not under it (%.2f)" % low)
-	run.call(60, still, Vector3.ZERO, Vector3(0.0, 0.0, 1.2))
-	for i in tails.bones.size():
-		near = minf(near, Vector2(tails.bones[i].x, tails.bones[i].z - 1.2).length())
-	assert_true(near > FoxTails.KEEP_OFF - 0.02, "and against the commander, not through it (%.2f)" % near)
-	run.call(90, still, Vector3.ZERO, far, 0.2)
-	assert_true(tails.tip().is_finite() and tails.tip().z > 0.8, "a slow machine does not throw it about")
+	for i in range(1, tail.bones.size()):
+		low = minf(low, (tipped * tail.bones[i]).y)
+	assert_true(low >= FoxTail.THICK - 0.001, "it lies on the ground, not under it (%.2f)" % low)
+	run.call(60, still, Vector3(0.0, 0.0, 1.2))
+	for i in tail.bones.size():
+		near = minf(near, Vector2(tail.bones[i].x, tail.bones[i].z - 1.2).length())
+	assert_true(near > FoxTail.KEEP_OFF - 0.02, "and against the commander, not through it (%.2f)" % near)
+	run.call(90, still, far, 0.2)
+	assert_true(tail.tip().is_finite() and tail.tip().z > 0.8, "a slow machine does not throw it about")
 
 
 func test_guard_breaker() -> void:

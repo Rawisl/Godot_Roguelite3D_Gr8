@@ -1,11 +1,13 @@
 class_name KillStreakPassive
 extends PassiveEffect
-## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run rounds about the commander. Each may
-## pounce on an enemy within `range` every `fox_rest` game seconds, one after the other with `hunt_time` between two of
+## Spirit Fox, the answer to what stands out of the sword's reach: `foxes` ghost foxes run rounds about the commander. They fight
+## along: a hit of the commander's sword or active skills rouses them for `rouse_time` game seconds, and without another one
+## in that time they go back to their rounds. While roused each may pounce on an enemy within `range` every `fox_rest` game seconds, one after the other with `hunt_time` between two of
 ## them, and bites for `bite_damage` percent of a sword hit. Units that shoot, hide or sit up high go first: it pulls a bat off its tower and a stalker off its
 ## pillar, and shows a hidden assassin. It stuns nobody. Each kill of the commander takes `kill_cut`
 ## seconds off the rest of every fox.
-## Looks: SpiritFox, each grows brighter as its own hunt comes near. It shows no steps on the HUD.
+## Looks: SpiritFox, each grows brighter as its own hunt comes near, and is dim while not roused. One that has bitten is gone
+## in a burst of fire and is back at the commander's side once it is rested. It shows no steps on the HUD.
 
 ## Metres a unit is dragged from where it held on, and the seconds that takes.
 const DRAG := 3.0
@@ -13,6 +15,8 @@ const DRAG_TIME := 0.35
 
 ## Game seconds before another fox may go.
 var wait := 0.0
+## Game seconds the foxes still fight along, 0 while they only run their rounds.
+var roused := 0.0
 ## Game seconds each fox still rests.
 var _rests: Array[float] = []
 var _foxes: Array[SpiritFox] = []
@@ -37,6 +41,21 @@ func on_level_changed() -> void:
 		add_child(fox)
 
 
+## Also a swing a shield took whole: it hit all the same.
+func on_sword_hit(_combo_step: int, _direction: Vector3, _targets: Array) -> void:
+	rouse()
+
+
+## What still burns or freezes from an earlier hit is no new one.
+func on_hit_landed(_target: Node3D, info: DamageInfo) -> void:
+	if not info.is_dot:
+		rouse()
+
+
+func rouse() -> void:
+	roused = value(&"rouse_time")
+
+
 func on_enemy_killed(_world_pos: Vector3) -> void:
 	for i in _rests.size():
 		_rests[i] = maxf(0.0, _rests[i] - value(&"kill_cut"))
@@ -44,6 +63,7 @@ func on_enemy_killed(_world_pos: Vector3) -> void:
 
 func on_commander_died() -> void:
 	_hunts.clear()
+	roused = 0.0
 
 
 func on_removed() -> void:
@@ -110,10 +130,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick_hunts(delta)
 	wait = maxf(0.0, wait - delta)
+	roused = maxf(0.0, roused - delta)
 	for i in _foxes.size():
 		_rests[i] = maxf(0.0, _rests[i] - delta)
-		_foxes[i].charge = 1.0 - _rests[i] / maxf(value(&"fox_rest"), 0.001)
-	if wait > 0.0 or _rests[_next] > 0.0 or _is_out(_foxes[_next]):
+		_foxes[i].charge = 1.0 - _rests[i] / maxf(value(&"fox_rest"), 0.001) if roused > 0.0 else 0.0
+		_foxes[i].rested = _rests[i] <= 0.0
+	if roused <= 0.0 or wait > 0.0 or _rests[_next] > 0.0 or _is_out(_foxes[_next]):
 		return
 	var prey := pick_prey()
 	if prey != null:
@@ -121,7 +143,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _is_out(fox: SpiritFox) -> bool:
-	return _hunts.any(func(run: Dictionary) -> bool: return run.fox == fox)
+	return fox.is_vanishing() or _hunts.any(func(run: Dictionary) -> bool: return run.fox == fox)
 
 
 func _tick_hunts(delta: float) -> void:

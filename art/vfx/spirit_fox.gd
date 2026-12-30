@@ -1,10 +1,10 @@
 class_name SpiritFox
 extends Node3D
-## A ghost fox of the Spirit Fox card: a three-tailed fox with fur of cold blue fire that runs in circles round the
+## A ghost fox of the Spirit Fox card: a fox with fur of cold blue fire and one great brush that runs in circles round the
 ## commander, evenly spaced from the others (mates). It always runs the way it looks and turns in curves, its body bent
 ## along them, and never through the commander: neither on its rounds nor on a leap or the way back. As its next hunt
 ## comes near it grows, brightens and crouches; then it springs at an enemy in an arc with a trail of fire behind it, and
-## comes back running. Time is game time.
+## with the bite burns away. Once it is rested it takes shape again at the commander's side. Time is game time.
 
 const FIRE := preload("res://art/materials/passive_spirit_fox.tres")
 const TRAIL := preload("res://art/materials/passive_trail_fox.tres")
@@ -13,15 +13,17 @@ const TRAIL := preload("res://art/materials/passive_trail_fox.tres")
 const TROT: Array[float] = [0.0, 0.5, 0.5, 0.0]
 const GALLOP: Array[float] = [0.0, 0.12, 0.5, 0.62]
 ## Share of a stride a paw is on the ground, and the metres a stride takes it on: at a trot, at a gallop.
-const ON_GROUND := Vector2(0.5, 0.32)
-const STRIDE := Vector2(0.95, 1.9)
+const ON_GROUND := Vector2(0.46, 0.32)
+const STRIDE := Vector2(1.04, 1.9)
 ## Metres behind its hip a hind paw stands, so that the hock is over it.
 const HIND_BACK := 0.08
 ## The height of its spine, about which spirit_fox.gdshader bends its back.
 const SPINE := 0.57
-## Metres from its middle to its throat and to the root of its tails, and how near those come to its master.
+## Metres from its middle to its throat and to the root of its tail, and how near those come to its master.
 const LENGTH := 0.85
 const NARROW := 0.9
+## Whether it is there: on its rounds or in a leap, burning away, gone, or taking shape again.
+enum Presence { HERE, VANISHING, GONE, COMING }
 ## Farther from its place than this it is set down there: its master was moved.
 const LOST := 22.0
 
@@ -35,17 +37,20 @@ const LOST := 22.0
 @export var round_speed := 2.5
 @export var return_speed := 10.0
 @export var on_the_run := 0.6
+## Metres it keeps from the middle of another fox on foot, and how fast it makes that room.
+@export var room := 1.4
+@export var room_rate := 9.0
 @export var most_speed := 17.0
 ## The sharpest it turns, in radians a second.
 @export var most_turn := 9.0
-@export var pounce_speed := 24.0
+@export var pounce_speed := 32.0
 @export var pounce_height := 1.2
 ## The shortest it is in the air, in seconds.
-@export var least_flight := 0.18
+@export var least_flight := 0.15
 ## Seconds it gathers itself before it leaves the ground, out of the seconds until the bite.
-@export var crouch_time := 0.12
+@export var crouch_time := 0.08
 ## Seconds more it takes when it has to turn right round to its prey.
-@export var turn_time := 0.14
+@export var turn_time := 0.1
 ## Metres from the middle of its prey it lands.
 @export var bite_gap := 0.6
 ## How high a paw is lifted.
@@ -63,12 +68,17 @@ const LOST := 22.0
 @export var ember_gap := 0.09
 @export var trail_width := 0.55
 @export var trail_life := 0.3
+## Seconds it takes to burn away, and to take shape again.
+@export var vanish_time := 0.22
+@export var appear_time := 0.2
 
 var master: Node3D
 ## The foxes that run with it, itself among them.
 var mates: Array[SpiritFox] = []
-## How near the next hunt is, 0 to 1.
+## How near the next hunt is, 0 to 1. 0 while it has none to come.
 var charge := 0.0
+## It has slept off its last hunt: gone after a bite, it may come back.
+var rested := true
 var _body: MeshInstance3D
 var _fire: ShaderMaterial
 var _sprites: SkillSprites
@@ -91,11 +101,17 @@ var _heat := 0.0
 var _pitch := 0.0
 var _roll := 0.0
 var _height := 0.0
-## How its back is bent: to the side along a turn, and up as it gathers its legs.
+## How its back is bent: to the side along a turn, with the swing of its steps besides, and up as it gathers its legs.
 var _curl := 0.0
+var _bend := 0.0
 var _arch := 0.0
+## How its head turns on the neck, up and to the left.
+var _nod := Vector2.ZERO
 var _paws: Array[Vector3] = []
-var _tails := FoxTails.new()
+var _tail := FoxTail.new()
+var _presence := Presence.HERE
+## How much of it the fire has eaten, 0 to 1.
+var _eaten := 0.0
 var _ember_wait := 0.0
 ## The pounce: {prey (untyped: may be freed), from, speed and looked (as it began), crouch (seconds), outwards (it turns to the right, whichever way is shorter), up (where it leaves the ground), to, round (from
 ## its master to the point it bends round, or INF), age, time}; empty while it follows.
@@ -143,6 +159,8 @@ func step_ahead(nth: int, of: int) -> void:
 
 ## Leaps at prey, round its master when that is in the way. Returns the game seconds until it bites.
 func pounce(prey: Node3D) -> float:
+	if _presence == Presence.GONE:
+		_appear(_flat(prey.global_position - master.global_position))
 	var up := _clear_of_master(global_position + _way_of(_heading) * _speed * crouch_time * 0.5)
 	var to := _beside(prey, up)
 	var around := _way_round(up, to)
@@ -166,15 +184,31 @@ func is_pouncing() -> bool:
 	return not _leap.is_empty()
 
 
+func is_vanishing() -> bool:
+	return _presence == Presence.VANISHING
+
+
+## Out of the round of the others: on a leap, or not there.
+func is_away() -> bool:
+	return is_pouncing() or is_vanishing() or _presence == Presence.GONE
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_sprites.advance(delta)
 	if not is_instance_valid(master):
 		return
+	if _presence == Presence.GONE:
+		if not rested:
+			return
+		_appear()
 	if is_pouncing():
 		_fly(delta)
+	elif is_vanishing():
+		_run_out(delta)
 	else:
 		_follow(delta)
+	_burn(delta)
 	_pace = lerpf(_pace, clampf(_speed / 1.4, 0.0, 1.0), _soft(9.0, delta))
 	_gallop = lerpf(_gallop, smoothstep(trot_speed, gallop_speed, _speed), _soft(7.0, delta))
 	# It grows with its charge, and shrinks back softly after the leap.
@@ -187,7 +221,7 @@ func _process(delta: float) -> void:
 	_ember_wait -= delta
 	if _ember_wait <= 0.0:
 		_ember_wait = ember_gap
-		_sprites.spawn(SkillSprites.KIND_SPARK, _tails.tip(), Vector3.UP * 0.7, 0.1, 0.45, ember_color, 1.0)
+		_sprites.spawn(SkillSprites.KIND_SPARK, _tail.tip(), Vector3.UP * 0.7, 0.1, 0.45, ember_color, 1.0)
 
 
 func _fly(delta: float) -> void:
@@ -303,13 +337,72 @@ func _leave_ground() -> void:
 
 func _land() -> void:
 	_leap = {}
-	# It runs on out of the leap.
-	_speed *= 0.45
+	_speed *= 0.3
+	_presence = Presence.VANISHING
+	_flare(global_position, _way_of(_heading), 9)
 	# The trail runs out by itself once its anchor is gone.
 	if is_instance_valid(_anchor):
 		_anchor.queue_free()
 	_anchor = null
 	_trail = null
+
+
+## Burnt away or taking shape, a little more each frame.
+func _burn(delta: float) -> void:
+	match _presence:
+		Presence.VANISHING:
+			_eaten = minf(_eaten + delta / vanish_time, 1.0)
+			if _eaten >= 1.0:
+				_presence = Presence.GONE
+				_body.hide()
+		Presence.COMING:
+			_eaten = maxf(_eaten - delta / appear_time, 0.0)
+			if _eaten <= 0.0:
+				_presence = Presence.HERE
+	_fire.set_shader_parameter(&"gone", _eaten)
+
+
+## Takes shape on its rounds: on that side of its master, or where the others leave the most room.
+func _appear(side := Vector3.ZERO) -> void:
+	var way := side.normalized()
+	if side.length_squared() < 0.01:
+		var widest := -1.0
+		for i in 12:
+			var at := _way_of(_heading + TAU * i / 12.0)
+			var free := TAU
+			for mate in mates:
+				if mate != self and is_instance_valid(mate) and not mate.is_away():
+					free = minf(free, at.angle_to(_flat(mate.global_position - master.global_position)))
+			if free > widest + 0.01:
+				widest = free
+				way = at
+	# On its rounds it has its master on its left.
+	var along := way.rotated(Vector3.UP, PI * 0.5)
+	_heading = atan2(-along.x, -along.z)
+	_presence = Presence.COMING
+	_eaten = 1.0
+	_heat = 1.0
+	_size = small
+	_set_down()
+	_tail.hang_anew()
+	_body.show()
+	_flare(global_position, Vector3.ZERO, 6)
+
+
+## Licks of its fire round that place, that drift off along way.
+func _flare(at: Vector3, way: Vector3, count: int) -> void:
+	for i in count:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / count)
+		_sprites.spawn(SkillSprites.KIND_GLOW, at + out * 0.35 + Vector3.UP * (0.35 + 0.12 * (i % 3)), out * 0.9 + way * 2.0 + Vector3.UP * (0.8 + 0.4 * (i % 2)),
+				0.5, 0.4, ember_color, 3.0)
+		if i % 2 == 0:
+			_sprites.spawn(SkillSprites.KIND_SPARK, at + out * 0.2 + Vector3.UP * 0.6, out * 2.2 + way * 2.5 + Vector3.UP * 1.6, 0.13, 0.5, ember_color, 1.5)
+
+
+## Runs a last step on as it burns away.
+func _run_out(delta: float) -> void:
+	_speed = lerpf(_speed, 0.0, _soft(6.0, delta))
+	global_position = _clear_of_master(global_position + _way_of(_heading) * _speed * delta)
 
 
 ## Runs its rounds, or back to them, in curves: it goes the way it looks, and turns no faster than most_turn.
@@ -333,10 +426,22 @@ func _follow(delta: float) -> void:
 		var from_master := _flat(next + _way_of(_heading) * end * _size - at)
 		if from_master.length() < NARROW:
 			next += from_master.normalized() * (NARROW - from_master.length()) * _soft(30.0, step)
-	next = _clear_of_master(next)
+	next = _clear_of_master(next + _off_mates(next) * _soft(room_rate, step))
 	next.y = lerpf(global_position.y, at.y, _soft(8.0, step))
 	global_position = next
 	rotation.y = _heading
+
+
+## The way to go from there to be out of the bodies of the foxes on foot with it. Each of two goes its half.
+func _off_mates(from: Vector3) -> Vector3:
+	var off := Vector3.ZERO
+	for mate in mates:
+		if mate == self or not is_instance_valid(mate) or mate.is_away():
+			continue
+		var gap := _flat(from - mate.global_position)
+		var away := gap.normalized() if gap.length_squared() > 0.0001 else _way_of(_heading + PI * 0.5)
+		off += away * maxf(room - gap.length(), 0.0) * 0.5
+	return off
 
 
 ## The speed it would like to have, out metres from its master: along the ring, onto it from wherever it is, and with it.
@@ -351,7 +456,7 @@ func _wanted(out: Vector3) -> Vector3:
 	var ahead := TAU
 	var free := 1.0
 	for mate in mates:
-		if mate == self or not is_instance_valid(mate) or mate.is_pouncing():
+		if mate == self or not is_instance_valid(mate) or mate.is_away():
 			continue
 		var theirs := _flat(mate.global_position - master.global_position)
 		# It does not run up on the one before it.
@@ -392,8 +497,12 @@ func _run(delta: float) -> void:
 	var crouching := is_pouncing() and float(_leap.age) < float(_leap.crouch)
 	var flying := is_pouncing() and not crouching
 	var pitch := sin(TAU * (_stride + 0.06)) * 0.1 * _gallop - charge * charge * 0.05
-	var height := (sin(TAU * (_stride * 2.0 + 0.1)) * 0.014 * (1.0 - _gallop) + cos(TAU * (_stride - 0.02)) * 0.035 * _gallop) * _pace \
-			- 0.045 * _pace + sin(_time * 2.2) * 0.008
+	# At a trot it springs off each pair of legs, its hips and shoulders swinging against each other.
+	var trots := (1.0 - _gallop) * _pace
+	var height := sin(TAU * (_stride * 2.0 + 0.1)) * 0.034 * trots + cos(TAU * (_stride - 0.02)) * 0.05 * _gallop * _pace \
+			- 0.05 * _pace + sin(_time * 2.2) * 0.008
+	pitch += sin(TAU * (_stride * 2.0 + 0.3)) * 0.03 * trots
+	var swing := sin(TAU * (_stride + 0.1)) * trots
 	var arch := cos(TAU * (_stride + 0.05)) * 0.34 * _gallop
 	if crouching:
 		pitch = 0.12
@@ -410,36 +519,52 @@ func _run(delta: float) -> void:
 	_arch = lerpf(_arch, arch, _soft(16.0, delta))
 	_roll = lerpf(_roll, clampf(_turn * _speed / 9.8 * bank, -most_bank, most_bank), _soft(8.0, delta))
 	_curl = lerpf(_curl, clampf(_turn * _size / maxf(_speed, 1.5), -0.95, 0.95), _soft(9.0, delta))
+	# Its head stays level over the rocking body, dips a little with each step, and looks where it turns before the body does.
+	var nod := Vector2(-_pitch * 0.8 - sin(TAU * (_stride * 2.0 + 0.02)) * 0.06 * trots, clampf(_turn * 0.1, -0.4, 0.4) - swing * 0.05)
+	_nod = _nod.lerp(Vector2(0.2 if crouching else (-_pitch * 0.5 if flying else nod.x), nod.y), _soft(14.0, delta))
 	# It leans forward about its middle, not about the ground under it; into a turn about its paws.
 	var middle := Vector3(0.0, 0.5, 0.0)
 	var lean := Basis(Vector3.RIGHT, _pitch)
-	_body.transform = Transform3D(Basis(Vector3.BACK, _roll)) * Transform3D(lean, middle - lean * middle + Vector3.UP * _height)
+	_body.transform = Transform3D(Basis(Vector3.BACK, _roll + swing * 0.055)) * Transform3D(lean, middle - lean * middle + Vector3.UP * _height)
 	var ground := _body.transform.affine_inverse()
 	var bends := PackedVector3Array()
 	for i in PassiveShapes.FOX_HIPS.size():
 		var hip := PassiveShapes.FOX_HIPS[i]
 		var hind := i < 2
 		var goal: Vector3
+		var flick := 0.0
 		if flying:
 			goal = hip + (Vector3(0.0, -0.3, 0.36) if hind else Vector3(0.0, -0.22, -0.38))
 		else:
-			goal = ground * _paw_on_ground(hip, fposmod(_stride - lerpf(TROT[i], GALLOP[i], _gallop), 1.0))
+			var share := fposmod(_stride - lerpf(TROT[i], GALLOP[i], _gallop), 1.0)
+			goal = ground * _paw_on_ground(hip, share)
+			var swung := _swung(share)
+			# The paw hangs back as it is lifted, and opens again before it comes down.
+			flick = sin(TAU * swung) * (0.75 if swung < 0.5 else 0.3) * _pace
 		_paws[i] = _paws[i].lerp(goal, _soft(16.0 if is_pouncing() else 34.0, delta))
-		bends.append(leg_bend(_paws[i] - hip, hind, _pitch))
+		bends.append(leg_bend(_paws[i] - hip, hind, _pitch) - Vector3(0.0, 0.0, flick))
 	_fire.set_shader_parameter(&"bends", bends)
-	_fire.set_shader_parameter(&"curl", _curl)
+	_bend = _curl + swing * 0.16
+	_fire.set_shader_parameter(&"curl", _bend)
+	_fire.set_shader_parameter(&"look", _nod)
 	_fire.set_shader_parameter(&"arch", _arch)
-	_tails.follow(global_transform * _body.transform, _rump(), minf(master.global_position.y, global_position.y), master.global_position, delta)
-	_fire.set_shader_parameter(&"joints", _tails.bones)
+	_tail.follow(global_transform * _body.transform, _rump(), minf(master.global_position.y, global_position.y), master.global_position, delta)
+	_fire.set_shader_parameter(&"joints", _tail.bones)
 
 
-## Where the tails grow on the bent back, as spirit_fox.gdshader bends it.
+## Where the tail grows on the bent back, as spirit_fox.gdshader bends it.
 func _rump() -> Transform3D:
 	var root := PassiveShapes.FOX_RUMP
-	var aside := -_curl * root.z
+	var aside := -_bend * root.z
 	var turned := Basis(Vector3.UP, aside) * Basis(Vector3.RIGHT, _arch * root.z)
-	return Transform3D(turned, turned * Vector3(0.0, root.y - SPINE, 0.0) + Vector3(-_curl * root.z * root.z * 0.5,
+	return Transform3D(turned, turned * Vector3(0.0, root.y - SPINE, 0.0) + Vector3(-_bend * root.z * root.z * 0.5,
 			SPINE - _arch * root.z * root.z * 0.5, root.z * (1.0 - aside * aside / 6.0)))
+
+
+## The share of the way through the air a paw has come at that share of its stride, 0 on the ground.
+func _swung(share: float) -> float:
+	var down := lerpf(ON_GROUND.x, ON_GROUND.y, _gallop)
+	return maxf(share - down, 0.0) / (1.0 - down)
 
 
 ## Where the paw under hip is at that share of its own stride: it goes back along the ground, then is lifted and swung forward.
@@ -449,8 +574,10 @@ func _paw_on_ground(hip: Vector3, share: float) -> Vector3:
 	var under := hip.z + (HIND_BACK * (1.0 - _gallop) if hip.z > 0.0 else 0.0)
 	if share < down:
 		return Vector3(hip.x, 0.0, under + lerpf(-wide, wide, share / down))
-	var swing := (share - down) / (1.0 - down)
-	return Vector3(hip.x, sin(PI * swing) * lift * _pace, under + lerpf(wide, -wide, smoothstep(0.0, 1.0, swing)))
+	var swing := _swung(share)
+	# Up quickly, then reaching forward and down; a front paw higher than a hind one.
+	var high := sin(PI * pow(swing, 0.75)) * lift * (1.0 if hip.z > 0.0 else 1.35)
+	return Vector3(hip.x, high * _pace, under + lerpf(wide, -wide, smoothstep(0.0, 1.0, swing)))
 
 
 ## The turns of thigh, shin and paw that bring the sole to that place from the hip. A hind leg bends its hock back, a front one its
