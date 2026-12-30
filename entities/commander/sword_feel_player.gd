@@ -44,7 +44,9 @@ func _on_weapon_equipped(weapon_id: StringName) -> void:
 
 func _on_sword_hit(combo_step: int, direction: Vector3, targets: Array) -> void:
 	_landed = true
-	var cue := LAST if combo_step == LAST_STEP else MIDDLE if combo_step == MIDDLE_STEP and feel.find_cue(MIDDLE) != null else HIT
+	# A swing brought down on the ground is felt like a last blow.
+	var is_slam: bool = get_parent().has_method(&"is_slam") and get_parent().call(&"is_slam", combo_step)
+	var cue := LAST if combo_step == LAST_STEP or is_slam else MIDDLE if combo_step == MIDDLE_STEP and feel.find_cue(MIDDLE) != null else HIT
 	play(cue, true, Vector3.INF, minf(1.0 + per_enemy * (targets.size() - 1), most_share), direction)
 
 

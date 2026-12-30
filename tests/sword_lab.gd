@@ -45,6 +45,7 @@ var _was_phone := false
 var _was_limit := 0
 ## Only there to remember the boss that Ma Kiếm calls up: it runs no wave.
 var _waves: WaveManager
+var _pull_back := CameraPullBack.new()
 
 @onready var _swords: HFlowContainer = %Swords
 @onready var _strikes: HFlowContainer = %Strikes
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_was_phone = PhoneInput.enabled
 	_was_limit = ParticleBudget.limit
 	super()
+	EventBus.camera_pull_back_requested.connect(_pull_back.request)
 	_set_view(View.GAME)
 	_choose_sword(SWORDS.find(&"burn"))
 	_floor_pick.select(FLOORS.find("dirt"))
@@ -79,8 +81,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_pull_back.undo()
 	super(delta)
 	_attack_when_free()
+	_pull_back.apply(_camera, delta)
 
 
 #region Swords and swings

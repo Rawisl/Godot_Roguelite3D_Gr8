@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://contents/assets/weapons/thunder_greatsword.res" id="2_mesh"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_great_blade.tscn" id="3_blade"]
+
+[node name="WeaponThunderGreat" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_mesh")
+
+[node name="SwordBlade" parent="." instance=ExtResource("3_blade")]

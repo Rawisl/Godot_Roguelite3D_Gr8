@@ -164,6 +164,8 @@ var _burning_ground: BurningGround
 var _frost_nova: FrostNova
 ## The dragons of the lightning sword; null until one was taken in hand.
 var _dragon_swings: DragonSwings
+## The sword held; _equipped_weapon_data is what it has turned into while it has another form.
+var _held_weapon: WeaponData
 var _sword_tornadoes: SwordTornadoes
 ## The units Ma Kiếm calls up or turns; made with the first of them.
 var _demon_host: DemonHost
@@ -360,6 +362,16 @@ var _shift_duration: float = 0.0
 ## The last blow being struck leaps, and the game seconds until it leaves the ground: only then does it move ahead.
 var _blow_leaps := false
 var _take_off_left := 0.0
+## Game seconds left of the sword turning into its other form.
+var _turn_left := 0.0
+## How long that takes, how far into it the blade is up and the bolt strikes, the clip that holds the blade up (from its rise_time to its
+## up_time), and how fast that goes on afterwards.
+const TURN_TIME := 0.5
+const TURN_RAISE := 0.16
+const TURN_CLIP := &"combo/Draw_chain_lightning"
+const TURN_HOLD_SPEED := 0.12
+## Whether that blow gathers its strength on the ground first: until it leaves it the commander may dodge.
+var _blow_charges := false
 ## Game seconds a swing step takes.
 const SWORD_STEP_DURATION: float = 0.18
 ## Metres every swing steps forward along the aim, even with the enemy already in reach.
@@ -630,10 +642,10 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## True while a dodge, a skill with iframes, a leaping last blow or a granted moment (grant_iframe) is running: nothing but
+## True while a dodge, a skill with iframes, a leaping last blow, the gathering before it too, the sword turning into its other form or a granted moment (grant_iframe) is running: nothing but
 ## TRUE damage lands.
 func has_iframe() -> bool:
-	return is_dodging or _cast_iframe or _iframe_left > 0.0 or _is_leaping()
+	return is_dodging or _cast_iframe or _iframe_left > 0.0 or _is_in_leaping_blow() or is_turning()
 
 
 ## Nothing but TRUE damage lands for seconds of game time (a parry). A longer one still running stays.
@@ -641,9 +653,14 @@ func grant_iframe(seconds: float) -> void:
 	_iframe_left = maxf(_iframe_left, seconds)
 
 
-## A last blow whose clip leaps (take_off) is still on its way to the ground.
-func _is_leaping() -> bool:
+## A last blow whose clip leaps (take_off) has begun and has not come down yet: no hit and no stun may cost the player that blow.
+func _is_in_leaping_blow() -> bool:
 	return _blow_leaps and is_attacking and not _has_struck
+
+
+## It is in the air, on its way to the ground.
+func _is_leaping() -> bool:
+	return _is_in_leaping_blow() and not (_blow_charges and _take_off_left > 0.0)
 
 
 ## Locks the skills for seconds (the spore fiend). A shorter lock never cuts a longer one short.
@@ -681,6 +698,7 @@ func drop_actions(keep_dodge: bool = false) -> void:
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
 	_dodge_turn_left = 0.0
+	_turn_left = 0.0
 	status.clear()
 	_battle_cry_active_timer = 0.0
 	_end_battle_cry_zone()
@@ -843,6 +861,10 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _anim_player != null and not _anim_player.is_playing() and _anim_player.has_animation(ANIM_IDLE):
 			_anim_player.play(ANIM_IDLE, 0.2)
+		return
+
+	if is_turning():
+		_physics_turning(delta)
 		return
 
 	# A turn and a command can arrive in the same tick. Lock the strike or skill to this
@@ -1088,6 +1110,9 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 			_end_attack()
 	elif _swing_gap >= 0.0:
 		_swing_gap += delta
+	if is_turning():
+		_tick_turning(delta)
+	_fit_sword_form()
 
 	if not is_attacking and not is_dodging and _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
@@ -1104,7 +1129,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 
 ## True when the commander stands free of any action, hit reaction or push.
 func is_idle() -> bool:
-	if is_dead or is_stunned:
+	if is_dead or is_stunned or is_turning():
 		return false
 	if is_attacking or is_dodging or is_using_skill:
 		return false
@@ -1139,7 +1164,7 @@ func get_skill_time_left() -> float:
 ## Game seconds until the commander can start the command. Dodge can cancel the recovery
 ## of an attack, other commands wait for it.
 func _command_busy_left(command: StringName) -> float:
-	var left := 0.0
+	var left := maxf(_turn_left, 0.0)
 	if is_dodging:
 		left = maxf(left, _dodge_timer)
 	# A dodge cuts a skill's cast short; anything else waits for it.
@@ -1257,7 +1282,7 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 func can_wait_for_skill() -> bool:
 	if is_instance_valid(_battle_cry_zone) and _battle_cry_zone.is_taunting():
 		return false
-	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
+	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_turning() or is_dead)
 
 
 ## The reader of the commander's keys, for a lesson that presses, keeps or clears them.
@@ -1317,7 +1342,7 @@ func cast_phone_skill(slot: int, point: Vector3) -> void:
 	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 
 func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3.INF) -> void:
-	if is_dodging or is_using_skill or is_stunned or silenced_left > 0.0:
+	if is_dodging or is_using_skill or is_stunned or is_turning() or silenced_left > 0.0:
 		return
 	if health != null and health.hp <= 0:
 		return
@@ -1400,7 +1425,7 @@ func _cast_instant_skill(slot: int, cast_direction: Vector3, cast_point: Vector3
 func repress_skill(slot: int) -> bool:
 	if skill_runner == null or not _ground_actions_allowed() or TimeManager.is_paused:
 		return false
-	if is_in_town() or is_hazard_held():
+	if is_in_town() or is_hazard_held() or is_turning():
 		return false
 	return skill_runner.press_again(slot)
 
@@ -2044,7 +2069,7 @@ func model_facing() -> Vector3:
 #region Pulling a sword out of the ground (SwordDropManager, SwordDrawScene)
 ## On its feet on the field, with its hands free.
 func can_draw_sword() -> bool:
-	return not is_dead and is_on_floor() and not is_dodging and not is_using_skill and not is_stunned and not is_grabbed() \
+	return not is_dead and is_on_floor() and not is_dodging and not is_using_skill and not is_stunned and not is_turning() and not is_grabbed() \
 			and not is_in_town() and not is_in_hazard_room() and not (town_supplies != null and town_supplies.is_casting())
 
 
@@ -2068,7 +2093,7 @@ func begin_sword_draw() -> AnimationPlayer:
 ## Has the sword it pulled out in its hands until end_sword_draw, though the run keeps another one equipped.
 func hold_up(weapon: WeaponData) -> void:
 	var mount := _weapon_group_node(&"weapon_mount")
-	if mount == null or weapon.model == null or (_equipped_weapon_data != null and _equipped_weapon_data.id == weapon.id):
+	if mount == null or weapon.model == null or (_held_weapon != null and _held_weapon.id == weapon.id):
 		return
 	_held_up = _put_in_hands(weapon, mount)
 
@@ -2305,6 +2330,9 @@ func _try_attack() -> void:
 		return
 	if attack_lock_left() > 0.0:
 		return
+	_fit_sword_form()
+	if is_turning():
+		return
 	# A sword that has gathered its rage lets it out with the next swing, wherever the combo is.
 	_start_attack(FINISHER if _rage_is_full() else current_combo_hit)
 
@@ -2331,11 +2359,13 @@ func _start_attack(hit_index: int) -> void:
 	var has_own := own_clip != COMBO_ANIM_CLIPS[hit_index - 1] and _anim_player.has_animation(own_clip)
 	if has_own and hit_index != FINISHER:
 		clip = _anim_player.get_animation(own_clip)
-		contact = clip.get_meta(&"contact", contact)
+		contact = clip.get_meta(&"contact", CONTACT[maxi(COMBO_ANIM_CLIPS.find(own_clip), 0)])
+		interval *= float(clip.get_meta(&"takes", 1.0))
 	var weight := minf(_weapon_attack_speed(), 1.0)
 	_windup_left = 0.0
 	_follow_left = 0.0
 	_blow_leaps = has_own and hit_index == FINISHER and _anim_player.get_animation(own_clip).has_meta(&"take_off")
+	_blow_charges = _blow_leaps and _anim_player.get_animation(own_clip).has_meta(&"charge")
 	_take_off_left = 0.0
 	if hit_index == FINISHER:
 		var rate := (stats.attack_interval if stats != null else 0.45) / maxf(interval, 0.01)
@@ -2362,7 +2392,7 @@ func _start_attack(hit_index: int) -> void:
 		_attack_timer = interval
 		_strike_timer = contact / _swing_speed
 		if weight < 1.0:
-			var cut: Dictionary = clip.get_meta(&"path") if has_own else TRAIL.DATA.get_meta(&"paths")[COMBO_ANIM_CLIPS[hit_index - 1]]
+			var cut: Dictionary = clip.get_meta(&"path") if clip.has_meta(&"path") else TRAIL.DATA.get_meta(&"paths")[own_clip]
 			var more := interval * (1.0 - weight)
 			_cut_from = cut.t0
 			_windup_left = _cut_from / _swing_speed + more * HEAVY_RAISE
@@ -2647,7 +2677,8 @@ func _play_attack_animation(combo_step: int) -> void:
 	var anim_clip := _swing_clip(combo_step)
 	var speed := _cut_from / _windup_left if _windup_left > 0.0 else _swing_speed
 	if _anim_player.has_animation(anim_clip):
-		var blend := 0.0 if combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1) else 0.1 if _blow_leaps else 0.05
+		var follows := combo_step > 1 and _anim_player.assigned_animation == _swing_clip(combo_step - 1)
+		var blend := 0.1 if _blow_leaps or _weapon_attack_speed() < 1.0 else 0.0 if follows else 0.05
 		_anim_player.play(anim_clip, blend, speed)
 
 
@@ -2658,6 +2689,16 @@ func _swing_clip(hit_index: int) -> StringName:
 		if own != &"":
 			return own
 	return COMBO_ANIM_CLIPS[hit_index - 1]
+
+
+## True while the lightning sword is the greatsword its last blow turns it into (DragonSwings).
+func is_greatsword() -> bool:
+	return _equipped_weapon_data != null and _equipped_weapon_data.get_param(&"slam_every") > 0.0
+
+
+## True for a combo hit that is a swing brought down on the ground.
+func is_slam(hit_index: int) -> bool:
+	return is_greatsword() and hit_index != FINISHER and hit_index % roundi(_equipped_weapon_data.get_param(&"slam_every")) == 0
 
 
 func _is_swing_clip(clip: StringName) -> bool:
@@ -2682,20 +2723,21 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var max_targets := _hit_targets()
 	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
 	if _equipped_weapon_data != null:
-		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult" if combo_step == FINISHER else &"swing_mult", 1.0)
+		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult" if combo_step == FINISHER else &"slam_mult" if is_slam(combo_step) else &"swing_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
-	var step_index := 2 if combo_step == FINISHER else (combo_step - 1) % 2
+	var is_heavy := combo_step == FINISHER or is_slam(combo_step)
+	var step_index := 2 if is_heavy else (combo_step - 1) % 2
 	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index] * _knockback_mult()
 
-	if combo_step == FINISHER:
+	if is_heavy:
 		_slam_ground(get_attack())
 	var dragon_wear := 0
 	if _has_dragons():
 		_bring_up_dragons()
 		_dragon_swings.strike()
-		if combo_step == FINISHER and _dragon_swings.start(_equipped_weapon_data):
+		if combo_step == FINISHER and _dragon_swings.charge(_equipped_weapon_data):
 			dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
@@ -2736,7 +2778,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var target_count := mini(candidates.size(), max_targets)
 	# The blow that ends the combo has its own weight, on top of each target's hit sound.
-	if combo_step == FINISHER:
+	if is_heavy:
 		EventBus.sfx_requested.emit(&"sword_finisher", global_position, -1)
 	var enemies_hit: Array[Node] = []
 	var dealt := 0
@@ -3363,18 +3405,124 @@ func tint_swing(color: Color) -> void:
 func _apply_weapon(weapon_id: StringName) -> void:
 	_set_combo_color(weapon_id)
 	var path := WEAPON_DATA_PATH % weapon_id
-	_equipped_weapon_data = load(path) as WeaponData if ResourceLoader.exists(path) else null
-	var weapon := _equipped_weapon_data
+	_held_weapon = load(path) as WeaponData if ResourceLoader.exists(path) else null
+	if _held_weapon == null:
+		push_warning("Commander: no WeaponData at %s, the sword keeps the base range" % path)
+	_turn_left = 0.0
+	_take_in_hand(_held_weapon)
+	_take_up_rage()
+	_take_up_charge()
+
+
+## The model, the way it is carried, the effects and the numbers of a sword. turns: it is the one in hand in another form, whose
+## effects play out.
+func _take_in_hand(weapon: WeaponData, turns := false) -> void:
+	_equipped_weapon_data = weapon
 	_swap_weapon_model(weapon)
 	_carry_sword()
-	_bring_up_sword_fx()
-	if weapon == null:
-		push_warning("Commander: no WeaponData at %s, the sword keeps the base range" % path)
+	_bring_up_sword_fx(turns)
 	var range_mult := weapon.range_mult if weapon != null else 1.0
 	stat_block.set_mul(&"sword_range", WEAPON_SOURCE, range_mult - 1.0)
 	stat_block.set_mul(&"attack_interval", WEAPON_SOURCE, 1.0 / _weapon_attack_speed() - 1.0)
 	stat_block.set_mul(&"move_speed", WEAPON_SOURCE, (weapon.get_param(&"move_speed_mult", 1.0) if weapon != null else 1.0) - 1.0)
-	_take_up_rage()
+
+
+## Turns the sword in hand into its other form while its last blow has it so, and back. Never in the middle of a swing.
+func _fit_sword_form() -> void:
+	if _dragon_swings == null or _held_weapon == null or _held_weapon.form == null or is_attacking or is_using_skill or is_turning() or is_dead:
+		return
+	var wanted := _held_weapon.form if _dragon_swings.is_on() else _held_weapon
+	if _equipped_weapon_data == wanted or not _equipped_weapon_data in [_held_weapon, _held_weapon.form]:
+		return
+	if _dragon_swings.is_waiting():
+		_begin_turning()
+		return
+	_take_in_hand(wanted, true)
+	if wanted == _held_weapon:
+		_dragon_swings.lose_form()
+	else:
+		_take_form()
+
+
+## The other form is in hand: it lights up, with the bolt when it is the first time (DragonSwings.turn).
+func _take_form() -> void:
+	_dragon_swings.turn(_held_weapon)
+	if _sword_fx != null:
+		_sword_fx.turn_up()
+
+
+## The charged sword is held up at the sky, a bolt strikes it and the commander, and it is the other form. Until that is over (TURN_TIME)
+## no input counts and nothing hurts them.
+func is_turning() -> bool:
+	return _turn_left > 0.0
+
+
+## Waits while the commander cannot stand still for it.
+func _begin_turning() -> void:
+	if is_dodging or is_stunned or is_grabbed() or is_in_town() or is_hazard_held() or not _ground_actions_allowed() \
+			or (town_supplies != null and town_supplies.is_casting()):
+		return
+	_turn_left = TURN_TIME
+	_cmd_input.discard()
+	_stop_shift()
+	_knockback_velocity = Vector3.ZERO
+	_knockback_decay = 0.0
+	_hit3_recovery = -1.0
+	_hit_move_lock_left = 0.0
+	_hit_reaction_timer = 0.0
+	if _anim_player != null and _anim_player.has_animation(TURN_CLIP):
+		var clip := _anim_player.get_animation(TURN_CLIP)
+		var from := float(clip.get_meta(&"rise_time"))
+		_anim_player.play(TURN_CLIP, 0.06, (float(clip.get_meta(&"up_time")) - from) / TURN_RAISE)
+		_anim_player.seek(from)
+
+
+func _tick_turning(delta: float) -> void:
+	var was := _turn_left
+	_turn_left = maxf(_turn_left - delta, 0.0)
+	var strikes := TURN_TIME - TURN_RAISE
+	if was > strikes and _turn_left <= strikes:
+		_take_in_hand(_held_weapon.form, true)
+		_take_form()
+		# It stays up there.
+		if _anim_player != null and _anim_player.assigned_animation == TURN_CLIP:
+			_anim_player.play(TURN_CLIP, -1.0, TURN_HOLD_SPEED)
+	if _turn_left <= 0.0 and _anim_player != null and _anim_player.assigned_animation == TURN_CLIP and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.2)
+
+
+## Rooted to the spot; what is pressed meanwhile is lost.
+func _physics_turning(delta: float) -> void:
+	_cmd_input.discard()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+
+
+## The charges gathered so far, or its other form, come back with the sword.
+func _take_up_charge() -> void:
+	if _dragon_swings != null:
+		if _charges_needed() > 0:
+			_dragon_swings.show_on_body()
+		else:
+			_dragon_swings.hide_on_body()
+	tell_sword_charge()
+
+
+## Last blows the sword held takes to turn into its other form; 0 for one without.
+func _charges_needed() -> int:
+	return roundi(_held_weapon.get_param(&"dragon_charges")) if _held_weapon != null else 0
+
+
+## Says how far the sword held is charged and how long its other form lasts; needed is 0 for one without.
+func tell_sword_charge() -> void:
+	var needed := _charges_needed() if _dragon_swings != null else 0
+	if needed > 0:
+		EventBus.sword_charge_changed.emit(_dragon_swings.charges(), needed, _dragon_swings.time_left(), _held_weapon.get_param(&"dragon_time"))
+	else:
+		EventBus.sword_charge_changed.emit(0, 0, 0.0, 0.0)
 
 
 ## The rage gathered so far comes back with the sword.
@@ -3460,7 +3608,7 @@ func _carry_sword() -> void:
 
 ## A sword with an element, told by the SwordBlade in its model, cuts and sounds its own way instead of with the
 ## plain slash trail.
-func _bring_up_sword_fx() -> void:
+func _bring_up_sword_fx(turns := false) -> void:
 	if _combo_trail == null:
 		return
 	var blade := _weapon_model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(_weapon_model) else null
@@ -3468,7 +3616,10 @@ func _bring_up_sword_fx() -> void:
 	_combo_trail.plain_cuts = effects == null
 	_combo_trail.last_blow(COMBO_ANIM_CLIPS[-1])
 	if _sword_fx != null and (effects == null or _sword_fx.scene_file_path != effects.resource_path):
-		_sword_fx.queue_free()
+		if turns:
+			_sword_fx.retire()
+		else:
+			_sword_fx.queue_free()
 		_sword_fx = null
 	if effects == null:
 		return
@@ -3488,7 +3639,7 @@ func _bring_up_sword_fx() -> void:
 
 ## True for a sword whose last blow brings dragons to its swings (DragonSwings).
 func _has_dragons() -> bool:
-	return _equipped_weapon_data != null and _equipped_weapon_data.get_param(&"dragon_time") > 0.0
+	return _equipped_weapon_data != null and (_equipped_weapon_data.get_param(&"dragon_time") > 0.0 or is_greatsword())
 
 
 func _bring_up_dragons() -> void:
@@ -3496,13 +3647,16 @@ func _bring_up_dragons() -> void:
 		_dragon_swings = DragonSwings.new()
 		add_child(_dragon_swings)
 		_dragon_swings.setup(self, _anim_player)
+		_dragon_swings.changed.connect(tell_sword_charge)
 	if _sword_fx != null and not _sword_fx.cut_begun.is_connected(_on_dragon_cut):
 		_sword_fx.cut_begun.connect(_on_dragon_cut)
+		_sword_fx.blade_raised.connect(func() -> void: _dragon_swings.gather_storm(_equipped_weapon_data))
+		_sword_fx.sky_called.connect(func() -> void: _dragon_swings.call_down(_equipped_weapon_data))
 
 
 func _on_dragon_cut(path: Dictionary, is_last: bool) -> void:
 	if _equipped_weapon_data != null:
-		_dragon_swings.begin_cut(path, _sword_fx.blade, is_last, _equipped_weapon_data)
+		_dragon_swings.begin_cut(path, _sword_fx.blade, is_last, _equipped_weapon_data, is_slam(current_combo_hit))
 
 
 ## What the sword in hand shows and sounds like when it has an element of its own, for the skills that cut with it; null

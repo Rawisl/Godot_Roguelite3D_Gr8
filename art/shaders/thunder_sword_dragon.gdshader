@@ -25,7 +25,7 @@ void fragment() {
 	vec3 bright;
 	vec3 rgb = dragon_skin(normalize(NORMAL), normalize(VIEW), sun, what, on, deep, 0.0, bright);
 	float left = whole(on, grown);
-	if (left < 0.0) {
+	if (left < 0.0 || is_window(VERTEX, (VIEW_MATRIX * vec4(rider.xyz, 1.0)).xyz, normalize(NORMAL), normalize(VIEW), FRAGCOORD.xy)) {
 		discard;
 	}
 	ALBEDO = mix(bright, rgb, smoothstep(0.0, 0.09, left)) * brightness;

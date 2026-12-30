@@ -121,7 +121,7 @@ func _held_time() -> float:
 func _is_blocked() -> bool:
 	var run_state := _run_state()
 	return TimeManager.is_paused or ScreenManager.has_dialog() or _commander.is_dead \
-			or _commander.is_stunned or _commander.get_wave_state() == &"BOSS_INTRO" \
+			or _commander.is_stunned or _commander.is_turning() or _commander.get_wave_state() == &"BOSS_INTRO" \
 			or (run_state != null and run_state.is_run_ended())
 
 

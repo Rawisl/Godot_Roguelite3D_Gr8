@@ -59,7 +59,7 @@ func _new_commander() -> CharacterBody3D:
 ## Seconds from a swing to the next and from the last blow to the next swing with the attack held, measured in the game,
 ## and the swings before the last blow. Ma Kiếm's comes once its rage is full.
 const RHYTHM: Dictionary[StringName, Array] = {&"sword_base": [0.41, 1.12, 6], &"frost": [0.58, 1.62, 4],
-		&"chain_lightning": [0.41, 1.12, 6], &"burn": [0.41, 1.12, 4], &"rampage": [0.41, 1.12, 50], &"swift": [0.33, 1.13, 4]}
+		&"chain_lightning": [0.41, 1.12, 4], &"burn": [0.41, 1.12, 4], &"rampage": [0.41, 1.12, 50], &"swift": [0.33, 1.13, 4]}
 
 
 ## Damage a second of the blows alone on one enemy, in shares of the Attack.

@@ -4,7 +4,10 @@ extends Node3D
 ## at the blade as the cut begins, chases it all the way round, and breaks up along the slash as the arm pulls the sword in. The
 ## way of the blade in the cut is the recorded one (SwordCut), so the body lies along the slash at any frame rate; after the
 ## cut it is that of the sword in the hand. The one of a last blow is bigger: as the sword goes into the ground it lunges on ahead with its
-## jaws wide open, bites and is gone.
+## jaws wide open, bites and is gone. With the last blow of the greatsword it breaks out of the storm over the commander (ThunderStorm),
+## winds down round them while they hang in the air, and falls with them, who are seen inside it (dive), onto the place the blade strikes,
+## calls a column on everybody its shock wave reaches, and goes straight on into the ground, where it leaves a hole (ThunderHole). Two may come down together (beside): one on either
+## side of them, each with a loop of its own, so they never cross; each sends out a wave from where it goes in, and the second (is_twin) brings no columns of its own.
 ## As the swing strikes it sends out a shock wave (ThunderShock), and an enemy it sweeps past gets a column of lightning on it
 ## that hurts everybody round there (ThunderBolts); one dragon hurts nobody twice, however close they stand. The dragon itself
 ## does not hurt, push or stagger, and one whose swing is broken off before it strikes does nothing.
@@ -21,6 +24,11 @@ const WAY_STEP := 1.0 / 240.0
 const LUNGE_PLACES := 16
 ## Degrees round the commander between two of its places from which it went over their head and not round them.
 const OVERHEAD := 60.0
+## Metres of its way it remembers, for each time it is bigger than the one of a plain swing at least so many.
+const SPINE_LENGTH := 12.0
+const SPINE_SHARE := 6.0
+## Metres it goes ahead for each metre down into the ground.
+const BURROW_LEAN := 0.1
 
 @export_group("Flight")
 ## Share of the way to the blade it makes up each second, and metres a second it goes at the most.
@@ -51,6 +59,27 @@ const OVERHEAD := 60.0
 @export var bite_height := 1.5
 ## Metres ahead of the sword within which it turns from the fall into the lunge.
 @export var lunge_bend := 1.4
+@export_group("Out of the sky")
+## How much bigger it is, and seconds it takes to break up once it is down.
+@export var dive_size := 3.7
+@export var dive_leave_time := 0.6
+## Metres its head is ahead of the falling commander, and metres it goes on down into the ground.
+@export var dive_lead := 0.5
+@export var burrow := 18.0
+## The way it winds down round the hanging commander: metres from their middle at the widest and at its end, turns, and metres over
+## their middle its head waits for the fall.
+@export var coil_radius := 3.6
+@export var coil_end := 1.9
+@export var coil_turns := 1.05
+@export var coil_height := 1.5
+## Share of the fall it takes to come from there down round them.
+@export_range(0.05, 1.0) var coil_leave := 0.4
+## Two that come together: metres beside the commander the middle of each one's loop is, how wide and how many turns that is, and
+## metres it still goes ahead in the fall.
+@export var pair_out := 5.7
+@export var pair_loop := 1.9
+@export var pair_turns := 0.9
+@export var pair_ahead := 1.4
 @export_group("")
 ## Metres beside its middle it touches an enemy.
 @export var body_radius := 0.9
@@ -81,6 +110,19 @@ var _way := PackedVector3Array()
 var _metres := PackedFloat32Array()
 var _come := 0.0
 var _is_last := false
+## The dive: the way of the falling commander (fall of the clip, in the model's space), the place the blade strikes there, and
+## the share of the way it has come; -1 for the dragon of a cut.
+var _fall_way: Dictionary = {}
+var _strikes_at := Vector3.ZERO
+var _fallen := -1.0
+var _is_twin := false
+## The way from the commander to its side when two come together, a metre long; zero for one alone.
+var _beside := Vector3.ZERO
+## The eye of the storm it came out of, and the clip second it did.
+var _sky := Vector3.ZERO
+var _called_at := 0.0
+## Share of the way down round the hanging commander it has come.
+var _wound := 0.0
 var _struck := false
 var _age := 0.0
 var _left := 0.0
@@ -98,6 +140,7 @@ var _called: Array[Vector3] = []
 @onready var _look := $Look as ThunderDragonLook
 @onready var _bolts := $Bolts as ThunderBolts
 @onready var _shock := $Shock as ThunderShock
+@onready var _hole_mark := $Hole as ThunderHole
 
 
 func _ready() -> void:
@@ -105,7 +148,7 @@ func _ready() -> void:
 	spine.weave = 0.06
 	spine.rise = 0.05
 	spine.wave = 2.4
-	spine.length = 12.0
+	spine.length = SPINE_LENGTH
 	set_physics_process(false)
 
 
@@ -131,6 +174,9 @@ func follow(path: Dictionary, fox: Node3D, player: AnimationPlayer, blade: Sword
 	_clip = StringName(player.current_animation) if player != null else &""
 	_blade = blade
 	_path = path
+	_fallen = -1.0
+	_is_twin = false
+	spine.length = SPINE_LENGTH
 	_read_to = float(path.t0)
 	_stands = fox.global_transform
 	_on_sword = true
@@ -160,6 +206,149 @@ func follow(path: Dictionary, fox: Node3D, player: AnimationPlayer, blade: Sword
 	set_physics_process(true)
 
 
+## Breaks out of the sky at that place and comes down with caster, whose model fox falls along way (fall of its clip, played by
+## player), onto the place strikes_at its blade strikes, which is in the fox's space.
+## Of two that come together each has a side, beside, and one is the twin.
+func dive(fox: Node3D, player: AnimationPlayer, way: Dictionary, strikes_at: Vector3, sky: Vector3, weapon: WeaponData, caster: Node3D, beside := Vector3.ZERO, is_twin := false) -> void:
+	_fox = fox
+	_player = player
+	_clip = StringName(player.current_animation) if player != null else &""
+	_beside = beside
+	_sky = sky + beside * pair_out
+	_is_twin = is_twin
+	_called_at = player.current_animation_position if player != null else float(way.t0) - 0.7
+	_stands = fox.global_transform
+	_on_sword = false
+	_swing_gone = false
+	_caster = caster
+	_weapon = weapon
+	_is_last = true
+	_struck = false
+	_age = 0.0
+	_turning = 0.0
+	_come = 0.0
+	_swept.clear()
+	_tested = 0
+	_hurt = {}
+	_called.clear()
+	_phase = Phase.CUT
+	_strikes_at = strikes_at
+	_fall_way = way
+	_fallen = 0.0
+	_wound = 0.0
+	var at := _out_of_sky(0.0)
+	_way = [at]
+	_metres = [0.0]
+	_flight = Vector3.DOWN
+	spine.length = SPINE_SHARE * dive_size
+	spine.begin(at, (_out_of_sky(0.05) - at).normalized())
+	global_position = at
+	_look.appear(dive_size, true, false)
+	set_physics_process(true)
+
+
+## True while it comes down out of the sky, or has.
+func is_diving() -> bool:
+	return _fallen >= 0.0
+
+
+## Its head on the way from the sky down round the hanging commander, share of that way; it ends behind them, over their shoulder.
+func _out_of_sky(share: float) -> Vector3:
+	if not _beside.is_zero_approx():
+		return _out_of_sky_beside(share)
+	var middle := _rider(0.0)
+	var out := lerpf(0.4, coil_radius, sin(share * PI * 0.62)) if share < 0.8 else lerpf(lerpf(0.4, coil_radius, sin(0.8 * PI * 0.62)), coil_end, smoothstep(0.8, 1.0, share))
+	var way := (-_stands.basis.z.normalized()).rotated(Vector3.UP, (1.0 - share) * coil_turns * TAU)
+	var high := lerpf(_sky.y, middle.y + coil_height, 1.0 - pow(1.0 - share, 1.6))
+	var axis := Vector3(_sky.x, 0.0, _sky.z).lerp(Vector3(middle.x, 0.0, middle.z), smoothstep(0.0, 0.7, share))
+	return axis + way * out + Vector3.UP * high
+
+
+## That of one of two: a loop of its own beside them, the mirror image of the other one's, which ends next to them.
+func _out_of_sky_beside(share: float) -> Vector3:
+	var middle := _rider(0.0) + _beside * pair_out
+	var turn := (PI - (1.0 - share) * pair_turns * TAU) * (-1.0 if _is_twin else 1.0)
+	var out := pair_loop * lerpf(0.2, 1.0, smoothstep(0.0, 0.45, share))
+	var high := lerpf(_sky.y, middle.y + coil_height, 1.0 - pow(1.0 - share, 1.6))
+	var axis := Vector3(_sky.x, 0.0, _sky.z).lerp(Vector3(middle.x, 0.0, middle.z), smoothstep(0.0, 0.7, share))
+	return axis + _beside.rotated(Vector3.UP, turn) * out + Vector3.UP * high
+
+
+## The middle of the falling commander, share of the way down.
+func _rider(share := _fallen) -> Vector3:
+	var places: PackedVector3Array = _fall_way.at
+	var i := clampf(share, 0.0, 1.0) * (places.size() - 1)
+	return _stands * places[floori(i)].lerp(places[ceili(i)], i - floorf(i))
+
+
+## Its head so much of the way down: under the commander, and at the end straight down into the ground before them.
+func _down_to(share: float) -> Vector3:
+	if not _beside.is_zero_approx():
+		return _down_beside(share)
+	var at := _rider(share)
+	# What it still goes ahead it goes early, so that it comes down upright.
+	at = at.lerp(_hole(), 1.0 - pow(1.0 - share, 2.5))
+	at.y = lerpf(_rider(share).y - dive_lead, _hole().y, pow(share, 3.0))
+	return _out_of_sky(1.0).lerp(at, smoothstep(0.0, coil_leave, share))
+
+
+## That of one of two: out of its loop and straight down on its own side of them.
+func _down_beside(share: float) -> Vector3:
+	var at := _out_of_sky(1.0).lerp(_hole(), 1.0 - pow(1.0 - share, 2.5))
+	at.y = lerpf(_rider(share).y + coil_height, _hole().y, smoothstep(0.0, 1.0, share))
+	return at
+
+
+## The place on the ground it goes in at: between the commander and the place the blade strikes, or for one of two on its side.
+func _hole() -> Vector3:
+	var ground := _stands * _strikes_at
+	var at := ground.lerp(_rider(1.0), 0.45)
+	if not _beside.is_zero_approx():
+		at = _out_of_sky(1.0) + _ahead() * pair_ahead
+	return Vector3(at.x, ground.y, at.z)
+
+
+## The way over the ground it goes as it begins to fall, a metre long.
+func _ahead() -> Vector3:
+	if _beside.is_zero_approx():
+		return _stands.basis.z.normalized()
+	return Vector3.UP.cross(_beside) * (1.0 if _is_twin else -1.0)
+
+
+func _fall(delta: float) -> void:
+	if not _struck and _player != null and _player.current_animation != _clip:
+		leave(last_leave_time)
+		return
+	_stands = _fox.global_transform
+	var now := _player.current_animation_position if _player != null else _called_at + _age
+	if now < float(_fall_way.t0):
+		var share := clampf(inverse_lerp(_called_at, float(_fall_way.t0), now), 0.0, 1.0)
+		for i in STEPS:
+			_go_to(_out_of_sky(lerpf(_wound, share, (i + 1.0) / STEPS)), delta / STEPS)
+		_wound = share
+		return
+	if _fallen <= 0.0:
+		_look.gape()
+	var before := _fallen
+	_fallen = maxf(before, clampf(inverse_lerp(float(_fall_way.t0), float(_fall_way.t1), now), 0.0, 1.0))
+	for i in STEPS:
+		_go_to(_down_to(lerpf(before, _fallen, (i + 1.0) / STEPS)), delta / STEPS)
+	_look.hold_inside(_rider())
+	if _fallen < 1.0:
+		return
+	_burrow_from(_hole())
+
+
+## On into the ground, the body after it, all through the same hole. It leans a little, so its back stays where it was.
+func _burrow_from(hole: Vector3) -> void:
+	_hole_mark.open(hole)
+	leave(dive_leave_time)
+	_way = [global_position]
+	_metres = [0.0]
+	_come = 0.0
+	_lead(global_position + (Vector3.DOWN + _ahead() * BURROW_LEAN).normalized() * burrow)
+
+
 ## Breaks up within time seconds.
 func leave(time: float) -> void:
 	_phase = Phase.LEAVE
@@ -178,7 +367,19 @@ func strike() -> void:
 	if _struck or not is_out():
 		return
 	_struck = true
-	_shock.send(_caster.global_position, _weapon, _caster)
+	if _fallen < 0.0:
+		_shock.send(_caster.global_position, _weapon, _caster)
+		return
+	var at := _fox.global_transform * _strikes_at
+	at.y = _caster.global_position.y
+	if not _beside.is_zero_approx():
+		# Each of the two sends out one of its own from where it went in.
+		var hole := _hole()
+		_shock.send(Vector3(hole.x, at.y, hole.z), _weapon, _caster, &"twin")
+	else:
+		_shock.send(at, _weapon, _caster, &"heaven")
+	if not _is_twin:
+		_strike_all(at, _weapon.get_param(&"heaven_radius"))
 
 
 func _physics_process(delta: float) -> void:
@@ -196,10 +397,14 @@ func tick(delta: float) -> void:
 	var before := global_position
 	if _phase == Phase.LEAVE:
 		_left -= delta
-	_watch_blade()
-	_fly(delta)
+	if _fallen >= 0.0 and _phase == Phase.CUT:
+		_fall(delta)
+	else:
+		if _fallen < 0.0:
+			_watch_blade()
+		_fly(delta)
 	_look.fly((global_position - before) / delta)
-	if _struck:
+	if _struck and _fallen < 0.0:
 		_touch()
 	if _phase == Phase.LEAVE and _left <= 0.0:
 		vanish()
@@ -274,7 +479,7 @@ func _lead(at: Vector3) -> void:
 
 ## After the blade: the further it is ahead, the faster.
 func _fly(delta: float) -> void:
-	var fastest := last_speed if _is_last else (speed if _phase == Phase.CUT else leave_speed)
+	var fastest := burrow / dive_leave_time if _fallen >= 0.0 else last_speed if _is_last else (speed if _phase == Phase.CUT else leave_speed)
 	for i in STEPS:
 		var left := _metres[-1] - _come
 		var step := minf(minf(left * chase, fastest) * delta / STEPS, left)
@@ -282,7 +487,7 @@ func _fly(delta: float) -> void:
 			break
 		_come += step
 		_go_to(_place(_come), delta / STEPS)
-	if _phase == Phase.CUT and _is_done():
+	if _fallen < 0.0 and _phase == Phase.CUT and _is_done():
 		_on_sword = false
 		if _is_last and _struck:
 			_look.bite()
@@ -344,19 +549,40 @@ func _touch() -> void:
 	var radius := _weapon.get_param(&"bolt_radius")
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy
-		if not _is_prey(enemy) or _hurt.has(enemy.get_instance_id()):
+		if not ThunderBolts.is_prey(enemy, _caster) or _hurt.has(enemy.get_instance_id()):
 			continue
-		var at := enemy.get_flat_hit_point(_stands.origin) if enemy.is_boss() else enemy.global_position
-		at.y = enemy.global_position.y
-		if not _is_swept(_seen(at)):
-			continue
-		# One that stands well inside another's column needs none of its own.
-		if _called.any(func(other: Vector3) -> bool: return other.distance_to(at) < radius * 0.8):
-			continue
-		_called.append(at)
-		_bolts.call_down(at, radius, _caster.get_attack() * _weapon.get_param(&"bolt_damage_pct"), _caster.get_sword_dealt_mult(),
-				_weapon.damage_type, _caster, _hurt)
+		var at := _foot_of(enemy)
+		if _is_swept(_seen(at)):
+			_call_column(at, radius)
 	_tested = maxi(_swept.size() - 1, 0)
+
+
+## A column on everybody within radius of there, each as the front of the shock wave comes past it.
+func _strike_all(middle: Vector3, radius: float) -> void:
+	var feet: Array[Vector3] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if ThunderBolts.is_prey(enemy, _caster) and sqrt(enemy.flat_hit_distance_sq(middle)) <= radius:
+			feet.append(_foot_of(enemy))
+	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(middle) < b.distance_squared_to(middle))
+	for at in feet:
+		if _called.size() >= ThunderColumns.MOST:
+			return
+		_call_column(at, _weapon.get_param(&"bolt_radius"), _shock.arrives(at.distance_to(middle)))
+
+
+func _foot_of(enemy: Enemy) -> Vector3:
+	var at := enemy.get_flat_hit_point(_stands.origin) if enemy.is_boss() else enemy.global_position
+	return Vector3(at.x, enemy.global_position.y, at.z)
+
+
+func _call_column(at: Vector3, radius: float, wait := 0.0) -> void:
+	# One that stands well inside another's column needs none of its own.
+	if _called.any(func(other: Vector3) -> bool: return other.distance_to(at) < radius * 0.8):
+		return
+	_called.append(at)
+	_bolts.call_down(at, radius, _caster.get_attack() * _weapon.get_param(&"bolt_damage_pct"), _caster.get_sword_dealt_mult(),
+			_weapon.damage_type, _caster, _hurt, wait)
 
 
 ## True for a place it touched since the last look, or that lies between the commander and where it went by.
@@ -373,10 +599,4 @@ func _is_swept(at: Vector2) -> bool:
 		if off * turn >= 0.0 and absf(off) <= absf(turn):
 			return true
 	return false
-
-
-## enemy may be one that is gone from the field already.
-func _is_prey(enemy: Variant) -> bool:
-	return is_instance_valid(enemy) and not enemy.is_dead and enemy.can_be_targeted() \
-			and enemy.in_hazard_room == (_caster.has_method(&"is_in_hazard_room") and _caster.call(&"is_in_hazard_room"))
 #endregion

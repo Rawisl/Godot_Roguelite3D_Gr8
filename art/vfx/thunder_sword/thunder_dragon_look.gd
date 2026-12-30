@@ -4,6 +4,7 @@ extends SwordFxPart
 ## its mane thrown by every turn and its jaw wide; the body pours out after it and runs through every bend the head made
 ## (DragonSpine). Lightning winds round it and jumps from it to the ground. It comes out of lightning and breaks up into it
 ## again, from the tail on. The model is as long as body_length and is shown size times that big.
+## Whoever it holds inside it is seen through it (hold_inside).
 ## "Reduce flashing" leaves out the bolts to the ground.
 
 ## Places of the spine the body's shader takes (PLACES there).
@@ -32,6 +33,8 @@ const GAPE_TIME := 0.12
 ## Metres the tips of the mane are thrown for each metre a second of change in its flight, and at the most.
 @export var throw_share := 0.045
 @export var throw_max := 0.55
+## Metres round the one inside it that it is seen through.
+@export var window := 1.7
 @export_group("Arcs")
 ## Seconds a bolt off the body shows, and between two of them, at the least and at the most.
 @export var arc_time := 0.24
@@ -42,6 +45,8 @@ const GAPE_TIME := 0.12
 var _grown := 0.0
 var _grow_way := 0.0
 var _late_flight := Vector3.ZERO
+## The way to its left, a metre long.
+var _left := Vector3.RIGHT
 var _blown := Vector3.ZERO
 var _flight := Vector3.ZERO
 ## How big it is now against its model.
@@ -108,8 +113,9 @@ func _ready() -> void:
 	hide()
 
 
-## share: how big it is against the one of a plain swing. Only a loud one roars.
-func appear(share: float, loud: bool) -> void:
+## share: how big it is against the one of a plain swing. Only a loud one roars. One that comes down round somebody lays no
+## trail of light behind its head, which would hide them.
+func appear(share: float, loud: bool, lays_trail := true) -> void:
 	_size = size * share
 	_grown = 0.0
 	_grow_way = 1.0 / maxf(grow_time, 0.01)
@@ -128,6 +134,8 @@ func appear(share: float, loud: bool) -> void:
 	var wide := _size * girth
 	ShaderParams.set_param(_wake, &"half_width", 1.1 * wide)
 	ShaderParams.set_param(_wake, &"winds", Vector2(0.56, 0.24) * wide)
+	_hold(Vector4.ZERO)
+	_wake.visible = lays_trail
 	_thin_out()
 	_bits.emitting = ParticleBudget.has_room(get_tree(), roundi(_bits.amount * _bits.amount_ratio), true)
 	_pose(0.0)
@@ -135,6 +143,16 @@ func appear(share: float, loud: bool) -> void:
 	show()
 	if loud:
 		_play(_roar)
+
+
+## The one it comes down round is at that place of the world.
+func hold_inside(at: Vector3) -> void:
+	_hold(Vector4(at.x, at.y, at.z, window))
+
+
+func _hold(rider: Vector4) -> void:
+	for mesh: GeometryInstance3D in _skin + [_body]:
+		ShaderParams.set_param(mesh, &"rider", rider)
 
 
 ## Every tick of its flight: the way it goes, in metres a second.
@@ -192,7 +210,12 @@ func _pose(delta: float) -> void:
 	var ahead := (at - _flat_part(_spine.place(neck * _size))).normalized()
 	if ahead.is_zero_approx():
 		ahead = _late_flight.normalized()
-	var left := Vector3.UP.cross(ahead).normalized()
+	var left := Vector3.UP.cross(ahead)
+	# Straight up or down there is no left: it keeps the one it had.
+	if left.length() < 0.05:
+		left = _left
+	left = (left - ahead * left.dot(ahead)).normalized()
+	_left = left
 	var stands := Basis(left, ahead.cross(left), ahead) * Basis(Vector3.BACK, here.w)
 	_head.global_transform = Transform3D(stands * Basis.from_scale(Vector3.ONE * lerpf(0.45, 1.0, ease(_grown, 0.4)) * head_size * swell * _size), at)
 	_late_flight = _late_flight.lerp(_flight, 1.0 - exp(-6.0 * delta))

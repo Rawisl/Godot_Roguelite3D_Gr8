@@ -19,6 +19,8 @@ const FALL_TIME := 0.03
 @export var mark_quad := 1.4
 ## How bright it is with "Reduce flashing" on.
 @export var calm_brightness := 0.5
+## How many strikes throw sparks at once: each costs a draw call.
+@export_range(1, 4) var spark_sets := 4
 
 var _built_for := -1.0
 var _there: Array[Column] = []
@@ -39,6 +41,7 @@ func _ready() -> void:
 	super()
 	top_level = true
 	global_transform = Transform3D.IDENTITY
+	_bits.resize(spark_sets)
 	var row := MeshRows.new()
 	row.quad([Vector3(-half_width, 0, 0), Vector3(half_width, 0, 0), Vector3(-half_width, height, 0), Vector3(half_width, height, 0)],
 			[Vector2(-1, 0), Vector2(1, 0), Vector2(-1, height), Vector2(1, height)], Vector2.ZERO)

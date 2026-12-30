@@ -1549,3 +1549,60 @@ Tất cả nằm trong `data/config/game_modes/campaign.tres`, chỉ có tác d�
 - Ngoài lúc đó hồ linh chỉ chạy vòng quanh, nhưng vẫn hồi. Vồ xong hồ linh tan đi, hồi xong mới hiện lại; đây chỉ là hình ảnh.
 - Chỉ huy đánh liên tục thì tối đa khoảng 2 cú mỗi giây, 250% sát thương kiếm mỗi giây (cũ: 130%), chưa tính phần hồi rút ngắn khi hạ quân.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: đòn cuối của Lôi Kiếm không còn hồi chiêu
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hồi chiêu sau 15 giây chém ra rồng | `balance.xlsx`, sheet `weapons`, `dragon_cooldown` | 20 s | bỏ |
+
+- Hết 15 giây thì đòn cuối kế tiếp gọi lại được ngay. Mỗi lần gọi vẫn tốn 3 độ bền, đòn cuối trong lúc 15 giây còn chạy thì không tốn thêm và không cộng giờ.
+- Chém liên tục thì gần như lúc nào cũng có rồng. Ước tính với một mục tiêu đứng cạnh Chỉ huy, rồng và sóng gây khoảng 700% đến 800% Tấn công mỗi giây (cũ: khoảng 350%, vì hơn nửa thời gian là hồi).
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: đòn cuối của Lôi Kiếm hóa kiếm thành trọng kiếm
+
+Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đòn cuối đó hóa nó thành trọng kiếm (`data/weapons/thunder_greatsword.tres`, sheet `weapons`) thay cho 15 giây các nhát chém ra rồng.
+
+| Tham số | Kiếm dài khi có rồng (cũ) | Trọng kiếm (mới) |
+| --- | --- | --- |
+| Thời gian (`dragon_time` của `chain_lightning`) | 15 s | 22 s |
+| Tốc độ đánh (`attack_speed_mult`) | 1 | 0.7 |
+| Tầm đánh (`range_mult`), góc chém, số quân mỗi nhát | 1, như kiếm thường | 1.35, 150 độ, 8 (như Hàn Sương) |
+| Nhát 1, 2, 4, 5 (`swing_mult`) | 2.05 | 2.3 (như Hàn Sương), kèm rồng, cột sét và sóng 8.6 m, 240% như cũ |
+| Nhát 3, 6 (`slam_mult`, `slam_radius`, `slam_damage_pct`) | 2.05, sóng 8.6 m, 240% | 5.5, sóng 11 m, 600%, không có rồng |
+| Đòn cuối (`last_blow_mult`, `heaven_radius`, `heaven_damage_pct`) | 3.7, sóng 8.6 m, 240% | 9, sóng 14 m, 1200%, cột sét 120% lên tối đa 10 quân trong vùng |
+
+- Một combo trọng kiếm mất khoảng 8 giây, nên 22 giây đủ hai combo và còn dư khoảng 6 giây.
+- Từ lúc bắt đầu tụ lực 1 giây tới lúc kiếm chạm đất, Chỉ huy không trúng đòn, không bị choáng hay đẩy lùi, nên không mất đòn này. Lúc tụ lực vẫn lướt đi được, khi đó đòn bị bỏ.
+- Đòn cuối kéo mây giông tới, camera lùi ra; Chỉ huy treo trên không gần 0.8 giây (vẫn không trúng đòn) cho rồng chui ra khỏi mây rồi cùng rơi. Rồng chui thẳng xuống đất, để lại hố nứt; sát thương vẫn do sóng và cột sét gây.
+- Từ đòn cuối thứ hai đánh trúng đất trong cùng một lần hóa kiếm: hai con rồng, một bên trái một bên phải (con thứ hai chỉ là hình), và 10 tia sét lớn (`storm_bolts`), mỗi tia 250% Tấn công (`storm_bolt_damage_pct`) lên mọi quân trong 3.5 m (`storm_bolt_radius`). Các tia chia đều cho quân trong 14 m, một quân đứng một mình nhận đủ 10 tia (2500%). Đòn bị ngắt giữa chừng không được tính. Trước khi có phần này đo được 958 và 5480.
+- Đo 21 giây chém liên tục trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây:
+
+| | Một quân | Mười quân |
+| --- | --- | --- |
+| Kiếm dài, không rồng | 624 | 1843 |
+| Kiếm dài khi có rồng (cũ) | 1276 | 6574 |
+| Trọng kiếm (mới) | 1077 | 5790 |
+| Hàn Sương Trọng Kiếm | 405 | 811 |
+
+- Trọng kiếm mạnh hơn hẳn từng nhát, nhưng chém chậm nên mỗi giây thấp hơn bản có rồng cũ khoảng 12% đến 16%. Bù lại thời gian dài hơn 7 giây.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: Lôi Kiếm phải sạc hai lần, hạ sát thương trọng kiếm
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số nhát trước đòn cuối của kiếm dài | `balance.xlsx`, sheet `weapons`, `chain_lightning`, `combo_swings` | 6 | 4 |
+| Số đòn cuối để hóa trọng kiếm | như trên, `dragon_charges` (mới) | 1 | 2 |
+| Tia sét giáng xuống Chỉ huy lúc hóa kiếm | như trên, `turn_damage_pct`, `turn_radius` (mới) | không có | 300% Tấn công, 3.5 m |
+| Sóng của nhát 1, 2, 4, 5 trọng kiếm | `thunder_greatsword`, `shock_damage_pct` | 240% | 120% |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 600% | 300% |
+| Sóng của đòn cuối, một rồng | như trên, `heaven_damage_pct` | 1200% | 900% |
+| Sóng của đòn cuối, hai rồng | như trên, `twin_damage_pct`, `twin_radius` (mới) | một sóng 1200% | mỗi con một sóng 1000%, 14 m |
+
+- Sóng của đòn cuối kiếm dài giữ 240%.
+- Đòn cuối nào cũng sạc, kể cả khi không trúng quân nào. Đang là trọng kiếm thì không sạc thêm; hết giờ phải sạc lại từ đầu. Đổi sang kiếm khác thì phần đã sạc còn nguyên.
+- Lúc sét giáng xuống có 0.5 giây biến hình: không nhận phím, không trúng đòn, không bị choáng. 22 giây chỉ bắt đầu chạy từ lúc sét đánh. Độ bền vẫn mất 3 cho mỗi lần hóa kiếm, đòn chỉ để sạc thì không mất.
+- Đo 21 giây chém liên tục bằng trọng kiếm trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây: một quân 962 (trước khi hạ: 1077), mười quân 4549 (trước khi hạ: 5790). Số trước khi hạ có cả hai rồng và 10 tia sét.
+- Chưa đo bằng bot và chưa chơi thử.

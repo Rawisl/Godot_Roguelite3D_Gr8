@@ -71,6 +71,8 @@ func _new_save() -> void:
 	var flags: Dictionary = SaveManager.get_section(SaveManager.FLAGS)
 	flags["beginner_done"] = true
 	flags["tutorial_done"] = true
+	# Its lesson takes a first sword out of the hand for a while.
+	BeginnerRun.mark_learned(BeginnerSteps.LESSON_WEAPON)
 
 
 func _start(mode: StringName) -> void:

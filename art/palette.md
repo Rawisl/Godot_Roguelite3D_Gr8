@@ -305,7 +305,13 @@ Màu nằm ở `art/shaders/thunder_sword.gdshaderinc`. Lõi luôn mảnh và g�
 | thunder_dragon_light | `#A166FF` | Mặt hướng sáng, viền quanh thân, ngọn bờm và vây | `light_color` |
 | thunder_dragon_belly | `#B88FFF` | Vảy bụng | `art/shaders/thunder_sword_dragon_body.gdshader` (`belly_color`) |
 | thunder_dragon_haze | `#4C14B8` | Quầng tối quanh các dây điện quấn thân rồng | `art/shaders/thunder_sword_wake.gdshader` (`haze_color`) |
+| thunder_storm_cloud | bụng `#13111D`, đỉnh `#66627D` | Mây giông tụ lại ở đòn cuối của Lôi Trọng Kiếm, chớp trong mây lấy `bolt_color` | `art/shaders/thunder_storm_cloud.gdshader` (`belly_color`, `top_color`) |
+| thunder_storm_dusk | ngoài `#6B66A8`, quanh Chỉ huy `#D6D1FF` | Trời sẫm xuống khi có mây giông, nhân lên màu của cảnh; tia sét, vòng báo và giao diện không bị tối | `art/shaders/thunder_storm_dusk.gdshader` (`dusk_color`, `lit_color`) |
+| thunder_sword_hole | vách `#33212B`, mép `#6B6185` | Hố rồng chui xuống đất ở đòn cuối của Lôi Trọng Kiếm; vết nứt sáng `bolt_color` rồi đen lại | `art/shaders/thunder_sword_hole.gdshader` (`wall_color`, `lip_color`) |
+| thunder_body_aura | viền `#541CC2`, lửa `#A166FF`, lúc bùng `#E6CCFF` | Hào quang bùng lên quanh Chỉ huy lúc Lôi Kiếm hóa trọng kiếm và lúc tuột về | `art/shaders/thunder_body_aura.gdshader` (`edge_color`, `aura_color`, `hot_color`) |
+| thunder_body_arc | như `thunder_sword_core`, `thunder_sword_bolt`, `thunder_sword_rim` | Tia sét nhảy trên người khi đã sạc một nấc, quấn quanh người khi là trọng kiếm | `art/materials/thunder_body_arc.tres` |
 | wpn_chain_blade | `#5738C7`, phát sáng `#331F85` | Lưỡi thép dưới các tia sét, tối hơn tia để thấy tia chạy quanh lưỡi | `contents/assets/weapons/materials/wpn_chain_blade.tres` |
+| wpn_thunder (thép, chuôi, lưỡi, vân sét) | `#21184A`; `#61554B`; `#5738C7`; `#D6CFFF`, phát sáng `#8A85FF` | Trọng kiếm mà Lôi Kiếm hóa thành sau đòn cuối: thân thép tối, mép lưỡi tím, vân sét sáng ở giữa | `contents/assets/weapons/materials/wpn_thunder.tres` (dải màu) |
 
 ### Ma Kiếm (`art/materials/palettes/skill_palette_rampage.tres`)
 
@@ -953,7 +959,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | Hàng Chuỗi Hạ Gục trên đầu chỉ huy (HUD) | `loud_colors` của `ui/hud/parts/plate/commander_plate.gd`; ô và viền ở `plate_steps.gd` | ô đầy hồng `#FF1F8F` để nổi trên đất vàng, chớp trắng `#FFFFFF` khi hạ một con |
 | Hình thoi cấp độ ở đầu thanh máu trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_level.gd` | kinh nghiệm `#FFC83D`, chưa có `#6E4A14`, viền `#E2B56A` và ruột `#12111A` như viên thoi ở bảng kết quả (`run_board.gd`), chớp `#FFF3C4`, mép `#140B0D` |
 | Nền icon kiếm | `SHOTS` của `tools/weapons/icon_studio.gd` | giữa sáng, rìa tối: Kiếm thường `#7B8496`/`#2B2F3A`, Xích Tiêu Kiếm `#7A2F1C`/`#25100F`, Hàn Sương Trọng Kiếm `#3767A8`/`#12213F`, Lôi Kiếm `#5A3F9C`/`#1C1438`, Ma Kiếm `#E8543F`/`#5A0F1C`, Song Đao Phong Ba `#2F8F7F`/`#0F2F30`; khung vàng `#B58328`, `#EFCE4A`, `#7D5316` |
-| Vòng rồng và quân Ma Kiếm trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_call.gd`, chỉnh từng vòng trong `commander_plate.tscn` | rồng `#B98CFF`, quân Ma Kiếm `#59ECAE`, sắp hết giờ `#FF5A4D`, đang hồi `#8D93A3`, nền `#12131A`, rãnh `#F4F1EA` 28% |
+| Vòng quân Ma Kiếm trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_call.gd`, chỉnh từng vòng trong `commander_plate.tscn` | quân Ma Kiếm `#59ECAE`, sắp hết giờ `#FF5A4D`, đang hồi `#8D93A3`, nền `#12131A`, rãnh `#F4F1EA` 28% |
 | Thanh nộ của Ma Kiếm (HUD) | `@export` `count_colour`, `full_colour` của `ui/hud/parts/rage_bar.gd`; ảnh ở `art/ui/hud/rage_bar/`, vẽ bằng `tools/ui/make_rage_bar.py` | số `#F3F0E8`, đầy thì `#83F7C0`; khung đá `#21212A` tới `#6A6A76`, gai và sọ xương `#F3F0E8`, rãnh `#92929E`, ánh ngọc `#14805F`, `#2BD39A`, `#83F7C0`, `#E8FFF4` |
 
 ## Màn kết thúc run, bảng quầy và chọn buff hồi sinh

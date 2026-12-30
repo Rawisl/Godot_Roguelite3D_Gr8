@@ -31,7 +31,11 @@ class Column:
 	var damage_type := Enums.DamageType.MAGIC
 	var source: Node3D
 	var hurt := {}
+	## Below 0 while it waits to strike.
 	var age := 0.0
+	var is_shown := false
+	## Metres beside the place it hurts that it is drawn.
+	var aside := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -42,9 +46,9 @@ func _ready() -> void:
 
 
 ## Calls a column down on a place on the ground, for source. hurt holds the instance ids of the enemies it passes over, and takes
-## those it hurts.
+## those it hurts. It strikes after wait seconds, and is drawn aside metres off.
 func call_down(at: Vector3, radius: float, raw: float, dealt_mult: float, damage_type: Enums.DamageType, source: Node3D,
-		hurt := {}) -> void:
+		hurt := {}, wait := 0.0, aside := Vector3.ZERO) -> void:
 	var column := Column.new()
 	column.at = at
 	column.radius = radius
@@ -53,9 +57,17 @@ func call_down(at: Vector3, radius: float, raw: float, dealt_mult: float, damage
 	column.damage_type = damage_type
 	column.source = source
 	column.hurt = hurt
+	column.age = -wait
+	column.aside = aside
 	_due.append(column)
 	set_physics_process(true)
-	_look.strike(at, radius)
+	if wait <= 0.0:
+		_show(column)
+
+
+func _show(column: Column) -> void:
+	column.is_shown = true
+	_look.strike(column.at + column.aside, column.radius)
 
 
 func _process(delta: float) -> void:
@@ -70,6 +82,8 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	for column in _due:
 		column.age += delta
+		if column.age >= 0.0 and not column.is_shown:
+			_show(column)
 		if column.age >= LAND_TIME:
 			_land(column)
 	_due = _due.filter(func(column: Column) -> bool: return column.age < LAND_TIME)
@@ -92,6 +106,12 @@ func _land(column: Column) -> void:
 		info.is_weapon_effect = true
 		info.is_area = true
 		enemy.call(&"take_damage", info)
+
+
+## True for an enemy the lightning of caster's sword may hurt. enemy may be one that is gone from the field already.
+static func is_prey(enemy: Variant, caster: Node3D) -> bool:
+	return is_instance_valid(enemy) and enemy is Enemy and not enemy.is_dead and enemy.can_be_targeted() and is_instance_valid(caster) \
+			and enemy.in_hazard_room == (caster.has_method(&"is_in_hazard_room") and caster.call(&"is_in_hazard_room"))
 
 
 func _sound() -> void:

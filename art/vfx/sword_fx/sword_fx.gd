@@ -17,6 +17,10 @@ extends SwordFxPart
 
 ## A swing of the combo begins to cut along path (SwordCut).
 signal cut_begun(path: Dictionary, is_last: bool)
+## A last blow begins to gather its strength (raised_at).
+signal blade_raised
+## The blade of a last blow that leaps points up at the sky (call_time of its clip).
+signal sky_called
 
 const DATA := preload("res://art/vfx/fox_commander/combo7_paths.tres")
 const LAST_BLOW := &"Combo7_7"
@@ -24,6 +28,8 @@ const LOW_LIMIT := 500
 const SKILL_SFX := preload("res://audio/skill_sfx.gd")
 ## Fewest seconds between two hit sounds of a skill, which may hit many times a second.
 const SKILL_HIT_GAP := 0.09
+## Seconds the longest of a sword's effects shows on.
+const RETIRE_TIME := 3.0
 
 @export_group("Light")
 @export var light_color := Color.WHITE
@@ -36,7 +42,7 @@ const SKILL_HIT_GAP := 0.09
 @export_range(0.0, 1.0) var bit_push := 0.35
 @export_group("Swings")
 ## The clips of the swings of a weapon that swings its own way, in order; empty for the plain combo. Each carries the
-## way of its blade in a meta, path, as last_clip does.
+## way of its blade in a meta, path, as last_clip does, but for those of the plain combo.
 @export var swing_clips: Array[StringName] = []
 @export_group("Last blow")
 ## The clip the commander ends the combo with while it holds this sword. Another than the plain one carries the way
@@ -84,6 +90,9 @@ var _raised_done := false
 ## Clip seconds the blade is pulled out of the ground, INF for a last blow that does not stick, and whether it is.
 var _out_at := INF
 var _out_done := false
+## Clip seconds its blade points at the sky, INF for a last blow that does not call, and whether it has.
+var _call_at := INF
+var _call_done := false
 var _tint := Color(1, 1, 1, 0)
 var _last_edge := Vector3.INF
 var _edge_speed := Vector3.ZERO
@@ -130,13 +139,30 @@ func take_up(held: SwordBlade, other: SwordBlade = null) -> void:
 	off_blade = other
 	_paths = _paths.duplicate()
 	for clip in swing_clips:
-		if player != null and player.has_animation(clip):
+		if player != null and player.has_animation(clip) and player.get_animation(clip).has_meta(&"path"):
 			_paths[clip] = player.get_animation(clip).get_meta(&"path")
 	if last_clip != LAST_BLOW and player != null and player.has_animation(last_clip):
 		_out_at = player.get_animation(last_clip).get_meta(&"out_time", INF)
+		_call_at = player.get_animation(last_clip).get_meta(&"call_time", INF)
 		_paths[last_clip] = player.get_animation(last_clip).get_meta(&"path", {"t0": DATA.get_meta(&"sweep_start")})
 	_flare(1.0)
 	_shine(slash_light, held.middle())
+
+
+## Its owner holds another sword now: what still shows plays out, then it is gone.
+func retire() -> void:
+	_break_off()
+	player = null
+	get_tree().create_timer(RETIRE_TIME, false).timeout.connect(queue_free)
+
+
+## The sword turned into this one in the hand: lightning runs into it, or what else it raises its blade with.
+func turn_up() -> void:
+	if is_instance_valid(blade):
+		_glint.play(blade.tip(), 1.0, blade)
+	_sound(_raise_audio)
+	_flare(1.0)
+	_glow = maxf(_glow, last_light)
 
 
 ## The clip of combo hit hit_index, or an empty name for the plain one.
@@ -183,6 +209,7 @@ func _process(delta: float) -> void:
 		_cut_done = false
 		_raised_done = false
 		_out_done = false
+		_call_done = false
 	_last_time = at
 	if not _paths.has(clip):
 		return
@@ -193,6 +220,10 @@ func _process(delta: float) -> void:
 	if clip == last_clip and not _out_done and at >= _out_at:
 		_out_done = true
 		_tear_out(stands)
+	if clip == last_clip and not _call_done and at >= _call_at:
+		_call_done = true
+		_flare(1.0)
+		sky_called.emit()
 	var path: Dictionary = _paths[clip]
 	if not _cut_done and at >= float(path.t0):
 		_cut_done = true
@@ -239,6 +270,7 @@ func _raise_sword(stands: Transform3D) -> void:
 	_sound(_raise_audio)
 	_flare(1.0)
 	_shine(slash_light, stands.origin)
+	blade_raised.emit()
 
 
 ## The blade comes out of the ground it was driven into, and the ground flies up after it.
@@ -365,6 +397,8 @@ func _break_off() -> void:
 	for cut: SwordCut in [_cut, _left_cut]:
 		if cut != null:
 			cut.end()
+	if _glint.is_playing():
+		_glint.stop()
 	_edge_bits.emitting = false
 	_last_edge = Vector3.INF
 	_edge_speed = Vector3.ZERO

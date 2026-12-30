@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://x7apaf51e872" path="res://common/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://contents/assets/weapons/weapon_thunder_great.tscn" id="2_model"]
+[ext_resource type="Texture2D" uid="uid://ei2e27tk75it" path="res://art/icons/weapons/chain_icon.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"thunder_greatsword"
+name_key = &"weapon.thunder_greatsword.name"
+model = ExtResource("2_model")
+icon = ExtResource("3_icon")
+range_mult = 1.35
+damage_type = 3
+effect_id = &"chain"
+params = Dictionary[StringName, float]({
+&"attack_speed_mult": 0.7,
+&"swing_arc_deg": 150,
+&"swing_targets": 8,
+&"swing_mult": 2.3,
+&"slam_every": 3,
+&"slam_mult": 5.5,
+&"last_blow_mult": 9,
+&"chain_damage_pct": 0.2,
+&"chain_max_targets": 3,
+&"chain_radius": 2,
+&"shock_radius": 8.6,
+&"shock_damage_pct": 1.2,
+&"slam_radius": 11,
+&"slam_damage_pct": 3,
+&"heaven_radius": 14,
+&"heaven_damage_pct": 9,
+&"twin_radius": 14,
+&"twin_damage_pct": 10,
+&"shock_chains": 3,
+&"bolt_radius": 3,
+&"bolt_damage_pct": 1.2,
+&"storm_bolts": 10,
+&"storm_bolt_radius": 3.5,
+&"storm_bolt_damage_pct": 2.5,
+&"leap_distance": 1.8
+})
