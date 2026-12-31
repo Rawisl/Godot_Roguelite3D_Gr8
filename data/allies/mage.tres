@@ -11,6 +11,7 @@
 script = ExtResource("1_ally")
 id = &"ally_mage"
 name_key = &"ally.mage.name"
+description_key = &"ally.mage.desc"
 avatar = ExtResource("2_avatar")
 scene = ExtResource("3_scene")
 max_hp = 140

@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://df8aqpfs554ik"]
 
 [ext_resource type="Shader" uid="uid://dc2r0waatnsyx" path="res://art/shaders/hero_poster.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" uid="uid://d3m2u6bcw33eo" path="res://art/textures/hero_posters/hero_poster_1.png" id="2_picture"]
+[ext_resource type="Texture2D" uid="uid://blx11tlk4nt6u" path="res://art/textures/hero_poster.png" id="2_picture"]
 [ext_resource type="Texture2D" uid="uid://dy6g04do7kgpj" path="res://art/textures/dragon_noise.png" id="3_grain"]
 
 [resource]

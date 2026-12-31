@@ -1,37 +1,42 @@
 class_name AllyScreen
 extends Control
-## The ally heroes of the account, in the tavern of the main menu. The heroes it has stand before the door; a press on
-## one has it step ahead into the party of the next run, or back. A press on the quest board goes there with the fox, and
-## nobody else is in sight. A press on any of its sheets rolls a hero for prestige: the fox takes the sheet down and burns
-## it, the door opens and the hero walks in, without a word about it. A press hurries that along. Opened from the main
-## menu, which hands over the room.
+## The ally heroes of the account, in the tavern of the main menu. A list on the left has every hero; a press on one opens
+## its card, which picks it for the party of the next run or leaves it out. Confirm saves the party and has it come to the
+## tavern, where each hero passes the time somewhere. A press on the quest board goes up to it, and the heroes vanish. A press on any of its sheets rolls a hero for prestige: through the eyes of the fox the sheet is taken down and
+## burnt, then the door opens and the hero walks in, without a word about it. A press hurries that along. Opened from the
+## main menu, which hands over the room.
 
 signal closed
 
 const STAGE := preload("res://levels/menu_room/ally_stage.tscn")
-const RULES: AllyRules = preload("res://data/config/ally_rules.tres")
 ## How far a click reaches into the room.
 const REACH := 60.0
 const BOARD := &"board"
+const ROW := preload("res://ui/screens/parts/ally_row.tscn")
+const RULES: AllyRules = preload("res://data/config/ally_rules.tres")
 
-@export var price_color := Color("ffd35c")
+## The purse when it has too little.
 @export var short_color := Color("ff6a57")
-## Seconds of the blink between the line of heroes and the board, that the camera takes from there to the door, and that
-## the hero who came stands there.
+## Seconds the camera takes between the heroes and the board, of the blink between the board and the door, until the
+## heroes appear on the way to them, and that the hero who came stands there.
+@export var board_time := 1.0
 @export var blink_time := 0.18
-@export var to_door_time := 0.8
+@export var appear_after := 0.5
 @export var guest_stays := 1.6
 
 ## The tavern (menu_room.gd); null in a test, which has the stage alone.
 var room: Node3D
 var stage: AllyStage
 
+## The party as it is picked in the list, saved by confirm(); and the hero whose card is open, empty for none.
+var draft: Array[StringName] = []
+var _open: StringName = &""
 ## What the mouse or the keyboard is on: a hero, BOARD, or nothing; and which sheet, -1 for none.
 var _on: StringName = &""
 var _sheet := -1
 var _at_board := false
-## True in the blink between two views.
-var _blinking := false
+## True on the way between two views.
+var _moving := false
 var _rolling := false
 ## Set by a press while a hero comes in.
 var _hurry := false
@@ -43,33 +48,50 @@ var _hurry := false
 @onready var _tag_name: Label = %TagName
 @onready var _tag_lives: Label = %TagLives
 @onready var _dark: ColorRect = %Dark
+@onready var _side: Control = %Side
+@onready var _rows: Control = %Rows
+@onready var _party_title: Label = %PartyTitle
+@onready var _confirm: Button = %Confirm
+@onready var _info: AllyInfo = %Info
 
 
 func _ready() -> void:
 	stage = STAGE.instantiate() as AllyStage
 	(room if room != null else self).add_child(stage)
 	if room != null:
-		room.show_quests(false)
+		room.show_notes(false)
 	_back.pressed.connect(close)
-	SaveManager.save_loaded.connect(refresh.bind(true))
+	SaveManager.save_loaded.connect(_start_over)
+	_confirm.pressed.connect(confirm)
+	_info.join_pressed.connect(pick)
+	for hero in AllyRoster.all():
+		var row := ROW.instantiate() as AllyRow
+		_rows.add_child(row)
+		row.pressed.connect(open_card.bind(hero.id))
 	_tag.hide()
-	refresh(true)
+	draft = _party()
+	refresh()
+	stage.summon(draft, appear_after if room != null else 0.0)
 
 
 func _exit_tree() -> void:
 	if is_instance_valid(room):
-		room.show_quests(true)
+		room.show_notes(true)
 	if is_instance_valid(stage):
 		stage.queue_free()
 
 
 ## Back from the board to the heroes, and from them to the menu.
 func close() -> void:
-	if _rolling or _blinking:
+	if _rolling or _moving:
 		return
 	if _at_board:
 		leave_board()
 	else:
+		_moving = true
+		_point_at(&"")
+		_side.hide()
+		stage.vanish()
 		closed.emit()
 
 
@@ -81,60 +103,113 @@ func is_rolling() -> bool:
 	return _rolling
 
 
-func refresh(at_once := false) -> void:
+func _party() -> Array[StringName]:
+	return HeroCollection.party(SaveManager.get_section(SaveManager.META))
+
+
+## Another save was read: what was picked before means nothing to it.
+func _start_over() -> void:
+	draft = _party()
+	refresh()
+	if not _at_board:
+		stage.summon(draft, 0.0)
+
+
+func refresh() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
-	var owned: Array[StringName] = []
-	for hero in AllyRoster.all():
-		if HeroCollection.is_owned(meta, hero.id):
-			owned.append(hero.id)
-	stage.show_heroes(owned, HeroCollection.party(meta), at_once)
+	var heroes := AllyRoster.all()
+	for index in heroes.size():
+		var hero := heroes[index]
+		(_rows.get_child(index) as AllyRow).show_hero(hero, HeroCollection.lives(meta, hero.id), draft.has(hero.id), hero.id == _open)
+	_party_title.text = UiFormat.tr_fmt(&"allies.party", {"count": draft.size(), "max": RULES.max_per_run})
+	_confirm.disabled = not is_changed()
+	_info.visible = _open != &""
+	if _open != &"":
+		_info.show_hero(AllyRoster.find(_open), HeroCollection.lives(meta, _open), draft.has(_open), draft.size() >= RULES.max_per_run)
 	_balance.text = UiFormat.tr_fmt(&"shop.balance", {"value": int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"])})
-	stage.set_price(str(RULES.roll_price), price_color if _recruiter.can_roll() else short_color)
 	_balance.self_modulate = short_color if _at_board and not _recruiter.can_roll() else Color.WHITE
 
 
-## The hero steps ahead into the party, or back out of it; it shakes its head when the party is full.
-func pick(id: StringName) -> void:
-	var meta := SaveManager.get_section(SaveManager.META)
-	if _at_board or _blinking or not HeroCollection.is_owned(meta, id):
-		return
-	if not HeroCollection.set_in_party(meta, id, not HeroCollection.party(meta).has(id)):
-		stage.figure(id).refuse()
-		return
-	SaveManager.save()
+## True while the list has another party than the save, in whichever order.
+func is_changed() -> bool:
+	var saved := _party()
+	return saved.size() != draft.size() or draft.any(func(id: StringName) -> bool: return not saved.has(id))
+
+
+## Opens the card of a hero, or closes it when it is open already.
+func open_card(id: StringName) -> void:
+	_open = &"" if id == _open else id
 	AudioManager.play(&"menu_select")
 	refresh()
 
 
-## The fox walks up to the board, and the heroes are out of sight.
+## Picks a hero for the party in the list, or leaves it out. Nothing is saved, and nobody comes, before confirm().
+func pick(id: StringName) -> void:
+	if draft.has(id):
+		draft.erase(id)
+	elif draft.size() < RULES.max_per_run and HeroCollection.is_owned(SaveManager.get_section(SaveManager.META), id):
+		draft.append(id)
+	else:
+		return
+	AudioManager.play(&"menu_select")
+	refresh()
+
+
+## Saves the party, and has it come to the tavern.
+func confirm() -> void:
+	if _moving or _at_board or not is_changed():
+		return
+	var meta := SaveManager.get_section(SaveManager.META)
+	for id in _party():
+		HeroCollection.set_in_party(meta, id, false)
+	for id in draft:
+		HeroCollection.set_in_party(meta, id, true)
+	SaveManager.save()
+	AudioManager.play(&"level_up")
+	_open = &""
+	refresh()
+	stage.summon(_party(), 0.15)
+
+
+## The camera goes up to the board, and the heroes vanish on the way.
 func go_to_board() -> void:
-	if _at_board or _blinking:
+	if _at_board or _moving:
 		return
 	_point_at(&"")
-	await _blink(func() -> void:
-		_at_board = true
-		stage.open_board()
-		refresh()
-		_view(stage.board_camera))
+	_at_board = true
+	_side.hide()
+	refresh()
+	stage.vanish()
+	await _travel(stage.board_camera)
 
 
+## Back to the heroes, who appear on the way.
 func leave_board() -> void:
 	_point_at_sheet(-1)
-	await _blink(func() -> void:
-		_at_board = false
-		stage.close_board()
-		refresh(true)
-		_view(stage.lineup_camera))
+	_at_board = false
+	refresh()
+	stage.summon(_party(), appear_after)
+	await _travel(stage.lineup_camera)
+	_side.show()
 
 
-## Rolls a hero for a sheet, whichever it is; it is saved before the fox moves. Without the prestige the fox shakes its head.
+func _travel(camera: Camera3D) -> void:
+	_moving = true
+	if room != null:
+		await room.glide_to_view(camera, board_time)
+	else:
+		await get_tree().create_timer(board_time).timeout
+	_moving = false
+
+
+## Rolls a hero for a sheet, whichever it is; it is saved before the paw moves. Without the prestige the sheet only swings.
 func roll(sheet: int) -> void:
-	if _rolling or _blinking or not _at_board or sheet < 0 or sheet >= stage.posters().size():
+	if _rolling or _moving or not _at_board or sheet < 0 or sheet >= stage.posters().size():
 		return
 	var hero := _recruiter.roll()
 	if hero == null:
 		AudioManager.play(&"plank_impact")
-		stage.fox().refuse()
+		stage.posters()[sheet].refuse()
 		return
 	_rolling = true
 	_hurry = false
@@ -143,13 +218,15 @@ func roll(sheet: int) -> void:
 	_back.hide()
 	stage.take_poster(sheet)
 	while stage.is_taking() and not _hurry:
+		_view(stage.eyes)
 		await get_tree().process_frame
-	stage.end_taking(sheet)
+	await _blink(func() -> void:
+		stage.end_taking(sheet)
+		stage.light_for_guest()
+		_view(stage.guest_camera))
 	_hurry = false
-	stage.light_for_guest()
 	AudioManager.play(&"plank_impact")
 	if room != null:
-		room.glide_to_view(stage.guest_camera, to_door_time)
 		await room.open_for_guest()
 	stage.bring_guest(hero)
 	while stage.guest().is_moving() and not _hurry:
@@ -166,7 +243,8 @@ func roll(sheet: int) -> void:
 		stage.end_guest()
 		_balance.show()
 		_back.show()
-		refresh(true)
+		draft = _party()
+		refresh()
 		if room != null:
 			room.shut_door()
 		_view(stage.board_camera))
@@ -189,11 +267,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_hurry = true
 			get_viewport().set_input_as_handled()
 		return
-	if _blinking:
+	if _moving:
 		return
 	if leaves:
 		get_viewport().set_input_as_handled()
-		close()
+		if _open != &"":
+			open_card(_open)
+		else:
+			close()
 	elif event is InputEventMouseMotion:
 		_look_under((event as InputEventMouseMotion).position)
 	elif pressed:
@@ -208,6 +289,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	# The mouse went from the room onto the list, which keeps its moves to itself.
+	var over := get_viewport().gui_get_hovered_control()
+	if over != null and _side.is_ancestor_of(over):
+		_point_at(&"")
 	var figure := stage.figure(_on)
 	_tag.visible = figure != null and not _at_board
 	if not _tag.visible:
@@ -224,7 +309,9 @@ func _press() -> void:
 	elif _on == BOARD:
 		go_to_board()
 	elif _on != &"":
-		pick(_on)
+		open_card(_on)
+	elif _open != &"":
+		open_card(_open)
 
 
 ## Points at what lies under a place on the screen.
@@ -289,10 +376,10 @@ func _step(way: int) -> void:
 
 ## The screen goes dark for a moment, in which change happens.
 func _blink(change: Callable) -> void:
-	_blinking = true
+	_moving = true
 	var out := create_tween()
 	out.tween_property(_dark, ^"color:a", 1.0, blink_time)
 	out.tween_callback(change)
 	out.tween_property(_dark, ^"color:a", 0.0, blink_time)
 	await out.finished
-	_blinking = false
+	_moving = false

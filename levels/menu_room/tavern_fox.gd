@@ -1,17 +1,19 @@
 class_name TavernFox
 extends AllyFigure
-## The fox at the quest board of the tavern: it walks and turns as the heroes do, and reaches out with its right paw. Its
-## sword stays by the bar.
+## The fox by the quest board of the tavern: it stands and turns as the heroes do, without its sword, which leans on the
+## bar. as_arm() makes the one its own eyes see: only the right paw, which reaches out.
 
 const MODEL := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
 ## Where the elbow bends to, in the skeleton's space.
 const ELBOW := Vector3(-1.0, -0.6, -0.4)
+## What its own eyes do not see of it.
+const UNSEEN: Array[StringName] = [&"head", &"upper_arm.L", &"tail.1", &"thigh.L", &"thigh.R"]
 
 var _skeleton: Skeleton3D
-## Where the paw goes, in the fox's own space, and how far it is there.
+## Where the paw goes, in the fox's own space.
 var _paw := Vector3.ZERO
-var _reach := 0.0
 var _arm: Tween
+var _only_arm := false
 
 
 static func create() -> TavernFox:
@@ -26,48 +28,41 @@ static func create() -> TavernFox:
 	return made
 
 
+static func as_arm() -> TavernFox:
+	var made := create()
+	made.name = &"Arm"
+	made._only_arm = true
+	return made
+
+
 func _ready() -> void:
 	super()
 	_anim.mixer_applied.connect(_bend_arm)
 
 
-func stand(at: Transform3D) -> void:
-	super(at)
-	lower_paw(0.0)
-
-
-## Stretches the paw to a place in the fox's own space.
+## Moves the paw to a place given in the space of the fox's parent.
 func reach_to(place: Vector3, time: float) -> void:
-	_move_arm(1.0, place, time)
-
-
-func lower_paw(time: float) -> void:
-	_move_arm(0.0, _paw, time)
+	if _arm != null:
+		_arm.kill()
+	var there := transform.affine_inverse() * place
+	if time <= 0.0:
+		_paw = there
+		return
+	_arm = create_tween().set_trans(Tween.TRANS_SINE)
+	_arm.tween_property(self, ^"_paw", there, time)
 
 
 ## Where the paw is, in the world.
-func paw() -> Vector3:
+func paw_at() -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(&"hand.R")).origin
-
-
-func _move_arm(weight: float, place: Vector3, time: float) -> void:
-	if _arm != null:
-		_arm.kill()
-	if _reach <= 0.0:
-		_paw = place
-	if time <= 0.0:
-		_reach = weight
-		_paw = place
-		return
-	_arm = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	_arm.tween_property(self, ^"_reach", weight, time)
-	_arm.tween_property(self, ^"_paw", place, time)
 
 
 ## Bends the arm over the animation, so the paw comes as near the place as the arm is long.
 func _bend_arm() -> void:
-	if _reach <= 0.0:
+	if not _only_arm:
 		return
+	for bone in UNSEEN:
+		_skeleton.set_bone_pose_scale(_skeleton.find_bone(bone), Vector3.ONE * 0.001)
 	var upper := _skeleton.find_bone(&"upper_arm.R")
 	var lower := _skeleton.find_bone(&"forearm.R")
 	var shoulder := _skeleton.get_bone_global_pose(upper).origin
@@ -86,5 +81,5 @@ func _bend_arm() -> void:
 
 func _aim(bone: int, way: Vector3) -> void:
 	var pose := _skeleton.get_bone_global_pose(bone)
-	var turn := Quaternion.IDENTITY.slerp(Quaternion(pose.basis.y.normalized(), way.normalized()), _reach)
+	var turn := Quaternion(pose.basis.y.normalized(), way.normalized())
 	_skeleton.set_bone_global_pose(bone, Transform3D(Basis(turn) * pose.basis, pose.origin))

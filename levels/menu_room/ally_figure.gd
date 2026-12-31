@@ -8,15 +8,25 @@ const BLEND := 0.18
 ## What a click has to hit, before the figure's scale.
 const BODY := AABB(Vector3(-0.55, 0.0, -0.45), Vector3(1.1, 1.95, 0.9))
 
+## Sitting, waving and the like, which only some of the models bring along.
+const PASTIMES := preload("res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb")
+const ARRIVAL := preload("res://levels/menu_room/hero_arrival.tscn")
+
 ## Metres a second it walks, and seconds it takes to turn.
 @export var walk_speed := 2.3
 @export var turn_time := 0.25
+## Seconds it takes to grow out of the light, and to go up in it.
+@export var appear_time := 0.4
+@export var vanish_time := 0.26
 
 var data: AllyData
 var walk_clip := &"move/Walking_A"
 
 var _anim: AnimationPlayer
 var _motion: Tween
+var _showing: Tween
+## Size of the model as it stands.
+var _whole := Vector3.ONE
 
 
 static func of(hero: AllyData) -> AllyFigure:
@@ -30,10 +40,13 @@ static func of(hero: AllyData) -> AllyFigure:
 	whole.free()
 	made.add_child(model)
 	made._anim = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	if not made._anim.has_animation_library(&"simulation"):
+		made._anim.add_animation_library(&"simulation", PASTIMES)
 	return made
 
 
 func _ready() -> void:
+	_whole = (get_child(0) as Node3D).scale
 	_anim.play(ANIM_IDLE)
 	# Not all of them breathe in step.
 	_anim.seek(fmod(absf(hash(name)) * 0.001, _anim.current_animation_length), true)
@@ -65,27 +78,47 @@ func walk_to(at: Transform3D) -> void:
 	await _motion.finished
 
 
-## Turns on the spot to look this way.
-func turn_to(yaw: float, time: float) -> void:
-	_stop()
-	_anim.play(ANIM_IDLE, BLEND)
-	_motion = create_tween().set_trans(Tween.TRANS_SINE)
-	_motion.tween_property(self, ^"rotation:y", rotation.y + angle_difference(rotation.y, yaw), time)
+## Does this over and over where it stands, whether or not the clip loops by itself.
+func pose(clip: StringName) -> void:
+	_anim.play(clip)
+	_anim.seek(fmod(absf(hash(name)) * 0.001, _anim.current_animation_length), true)
+	if _anim.get_animation(clip).loop_mode == Animation.LOOP_NONE:
+		_anim.animation_finished.connect(func(done: StringName) -> void: _anim.play(done, BLEND))
 
 
-## Seconds walk_to() takes to there.
-func walk_time(at: Vector3) -> float:
-	var way := at - position
-	return Vector2(way.x, way.z).length() / walk_speed + turn_time
+## Comes out of a flash of light after a moment.
+func appear(delay: float) -> void:
+	hide()
+	_restart_showing(delay)
+	var body := get_child(0) as Node3D
+	_showing.tween_callback(func() -> void:
+		_flash()
+		body.scale = _whole * Vector3(0.5, 0.05, 0.5)
+		show())
+	_showing.tween_property(body, ^"scale", _whole, appear_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## No: it turns a little to one side and the other.
-func refuse() -> void:
-	_stop()
-	var from := rotation.y
-	_motion = create_tween()
-	for side: float in [0.35, -0.35, 0.22, 0.0]:
-		_motion.tween_property(self, ^"rotation:y", from + side, 0.09)
+## Goes up in a flash of light after a moment.
+func vanish(delay: float) -> void:
+	if not visible:
+		return
+	_restart_showing(delay)
+	_showing.tween_callback(_flash)
+	_showing.tween_property(get_child(0), ^"scale", _whole * Vector3(0.05, 1.5, 0.05), vanish_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	_showing.tween_callback(hide)
+
+
+func _restart_showing(delay: float) -> void:
+	if _showing != null:
+		_showing.kill()
+	_showing = create_tween()
+	_showing.tween_interval(delay)
+
+
+func _flash() -> void:
+	var light := ARRIVAL.instantiate() as Node3D
+	get_parent().add_child(light)
+	light.transform = Transform3D(Basis.IDENTITY.scaled(scale), position)
 
 
 ## Shows what it does with its weapon once.

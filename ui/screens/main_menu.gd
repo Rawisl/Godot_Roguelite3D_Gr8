@@ -15,7 +15,7 @@ const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
 const UPGRADE_SCREEN := preload("res://ui/screens/skill_upgrade_screen.tscn")
-## Loaded when it opens: it brings every ally hero with it.
+## Loaded when it opens, and its class not named here: it brings every ally hero with it.
 const ALLY_SCREEN_PATH := "res://ui/screens/ally_screen.tscn"
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
@@ -42,7 +42,7 @@ var _board: LessonBoard
 var _chest_screen: ChestScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
-var _ally_screen: AllyScreen
+var _ally_screen: Control
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
 ## first page must end inside the lettering, or it is not drawn.
@@ -495,7 +495,7 @@ func _open_allies() -> void:
 	fade.tween_callback(_layout.hide)
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
-	_ally_screen = (load(ALLY_SCREEN_PATH) as PackedScene).instantiate() as AllyScreen
+	_ally_screen = (load(ALLY_SCREEN_PATH) as PackedScene).instantiate() as Control
 	_ally_screen.room = _room
 	layer.add_child(_ally_screen)
 	layer.hide()

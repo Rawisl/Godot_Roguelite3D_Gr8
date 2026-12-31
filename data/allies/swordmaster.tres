@@ -13,6 +13,7 @@
 script = ExtResource("1_ally")
 id = &"ally_swordmaster"
 name_key = &"ally.swordmaster.name"
+description_key = &"ally.swordmaster.desc"
 avatar = ExtResource("2_avatar")
 scene = ExtResource("3_scene")
 max_hp = 220

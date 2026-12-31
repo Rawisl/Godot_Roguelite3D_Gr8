@@ -103,6 +103,28 @@ ally.tanker.name,Hộ Vệ
 ally.role.dps,Sát thương
 ally.role.support,Hỗ trợ
 ally.role.tank,Đỡ đòn
+ally.swordmaster.desc,"Chém tầm gần, một nhát trúng nhiều kẻ địch. Chạy nhanh và tự dùng kỹ năng khi giao tranh."
+ally.mage.desc,"Bắn đạn phép từ xa, đòn chậm nhưng nặng. Máu ít nên tự lùi lại khi địch áp sát."
+ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, nhịp bắn nhanh. Tự lùi lại khi địch áp sát."
+ally.healer.desc,"Đứng phía sau bắn đạn phép, sát thương thấp. Tự lùi lại khi địch áp sát."
+ally.tanker.desc,"Máu nhiều nhất trong các đồng minh, đứng phía trước chịu đòn và đẩy lùi kẻ địch. Di chuyển chậm nhất."
+allies.party,Đội hình {count}/{max}
+allies.in_party,Trong đội
+allies.none,Chưa có
+allies.lives,{lives} mạng
+allies.join,Vào đội
+allies.leave,Rời đội
+allies.full,Đội đã đủ người
+allies.confirm,Xác nhận
+allies.stats,Chỉ số
+allies.skills,Kỹ năng
+allies.stat.hp,Máu
+allies.stat.attack,Tấn công
+allies.stat.rate,Tốc đánh
+allies.stat.range,Tầm đánh
+allies.stat.speed,Tốc độ di chuyển
+allies.skill_level,Mở ở cấp {level}
+allies.skill_empty,Ô kỹ năng còn trống
 hud.ally.tip,"{name}, cấp {level}, còn {lives} mạng
 Kéo thả hoặc {key}: chọn chỗ đứng
 Giữ ảnh hoặc {key}: xem hero"

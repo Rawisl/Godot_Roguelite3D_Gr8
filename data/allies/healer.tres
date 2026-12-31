@@ -11,6 +11,7 @@
 script = ExtResource("1_ally")
 id = &"ally_healer"
 name_key = &"ally.healer.name"
+description_key = &"ally.healer.desc"
 role = 1
 avatar = ExtResource("2_avatar")
 scene = ExtResource("3_scene")

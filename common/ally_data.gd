@@ -13,6 +13,7 @@ const ROLE_KEYS: Dictionary[Role, StringName] = {
 
 @export var id: StringName
 @export var name_key: StringName
+@export var description_key: StringName
 @export var role: Role = Role.DPS
 @export var avatar: Texture2D
 @export var scene: PackedScene

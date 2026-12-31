@@ -2,10 +2,28 @@
 
 [ext_resource type="Script" uid="uid://gx8b6sjgoj5u" path="res://ui/screens/ally_screen.gd" id="1_ally"]
 [ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
 [ext_resource type="Script" uid="uid://cm8xkivmiv56f" path="res://ui/hud/parts/heart_glyph.gd" id="heart"]
+[ext_resource type="PackedScene" uid="uid://bhikplslg2lvy" path="res://ui/screens/parts/ally_info.tscn" id="info"]
 [ext_resource type="Script" uid="uid://bpqthdbpctfhs" path="res://systems/ally/hero_recruiter.gd" id="recruiter"]
 [ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="text_font"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
+
+[sub_resource type="StyleBoxFlat" id="board"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.247, 0.204, 0.173, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="tag"]
 content_margin_left = 16.0
@@ -37,6 +55,55 @@ script = ExtResource("1_ally")
 [node name="Recruiter" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("recruiter")
+
+[node name="Side" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 56.0
+offset_top = 60.0
+offset_right = 1160.0
+offset_bottom = 900.0
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Board" type="PanelContainer" parent="Side"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("board")
+
+[node name="List" type="VBoxContainer" parent="Side/Board"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PartyTitle" type="Label" parent="Side/Board/List" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 32
+
+[node name="Rows" type="VBoxContainer" parent="Side/Board/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Confirm" type="Button" parent="Side/Board/List" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainGold"
+text = "allies.confirm"
+
+[node name="Info" parent="Side" instance=ExtResource("info")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
 
 [node name="Tag" type="PanelContainer" parent="."]
 unique_name_in_owner = true

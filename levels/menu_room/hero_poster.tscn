@@ -34,13 +34,16 @@ size = Vector2(0.05, 0.05)
 [node name="HeroPoster" type="Node3D"]
 script = ExtResource("1_poster")
 
-[node name="Paper" type="MeshInstance3D" parent="."]
+[node name="Sheet" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Paper" type="MeshInstance3D" parent="Sheet"]
 unique_name_in_owner = true
 cast_shadow = 0
 mesh = SubResource("Sheet")
 surface_material_override/0 = ExtResource("2_paper")
 
-[node name="Pin" type="MeshInstance3D" parent="."]
+[node name="Pin" type="MeshInstance3D" parent="Sheet"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0.03)
 cast_shadow = 0
