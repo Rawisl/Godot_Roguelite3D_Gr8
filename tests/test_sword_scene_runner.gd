@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _start(GameModeData.CAMPAIGN)
 	await _test_shut_smithy()
 	await _test_boss_sword()
+	await _test_win_comes_first()
 	await _test_sky_sword()
 	await _test_ways_to_pull()
 	await _test_less_motion()
@@ -171,6 +172,49 @@ func _test_boss_sword() -> void:
 	assert_true(_gained.size() == 1 and _drawn == _gained and _rs.equipped_weapon == _gained[0], "The sword is in the run and in hand")
 	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_SWORD_DRAW) and drops.swords().is_empty() and _hero.visible, "And the game goes on")
 	assert_true(_rs.get_max_durability(_gained[0]) == 0, "In the campaign it never wears")
+
+
+## The last boss flings a sword out as the screen of the win comes up: that screen is neither walked away from nor cut
+## short by the scene of the sword.
+func _test_win_comes_first() -> void:
+	print("\n[the win comes first]")
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	var screen := get_tree().root.find_child("VictoryScreen", true, false) as VictoryScreen
+	var controls := get_tree().get_first_node_in_group(&"phone_controls")
+	var drops := _drops()
+	# One the run has already, so the cases after this one find it as it was.
+	var sword := _put_sword(_rs.equipped_weapon, _hero.global_position + Vector3(4.0, 0.0, 3.0))
+	sword.throw(sword.global_position + Vector3.UP * 2.0, sword.global_position)
+	drops._swords.append(sword)
+	await _until(func() -> bool: return not drops.is_busy(), 10.0)
+	await _wait(0.6)
+	Input.action_press(&"move_up")
+	EventBus.hidden_victory_shown.emit(GameState.run_snapshot())
+	waves.hidden_wave = WaveManager.HiddenWave.FAKE_VICTORY
+	await _wait(0.3)
+	assert_true(screen.visible and _hero._cmd_input.get_move_vector() == Vector2.ZERO, "Under the screen of the win the held key walks nowhere")
+	var press := InputEventAction.new()
+	press.action = &"attack"
+	press.pressed = true
+	_hero._cmd_input._unhandled_input(press)
+	await _wait(0.1)
+	assert_true(not _hero.is_attacking, "And the attack key does nothing")
+	if controls != null:
+		assert_true(controls._is_won, "Nor do the buttons of the phone")
+	_walk_to(sword)
+	await _wait(0.8)
+	assert_true(not drops.is_drawing() and screen.visible and not TimeManager.is_paused, "The sword beside the commander stays in the ground")
+	waves.hidden_wave = WaveManager.HiddenWave.DONE
+	screen.close()
+	assert_true(await _until(drops.is_drawing, 3.0), "The screen closed, it is pulled out")
+	assert_true(await _until(func() -> bool: return not drops.is_drawing(), 14.0), "And the game goes on")
+	Input.action_release(&"move_up")
+	Input.action_press(&"move_up")
+	press.action = &"move_up"
+	_hero._cmd_input._unhandled_input(press)
+	assert_true(_hero._cmd_input.get_move_vector().y < 0.0, "A key pressed again walks")
+	Input.action_release(&"move_up")
+	waves.hidden_wave = WaveManager.HiddenWave.NONE
 
 
 ## The sword of the nth endless boss, with the place it fell unknown.

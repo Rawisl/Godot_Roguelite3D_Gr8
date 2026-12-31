@@ -40,6 +40,8 @@ var _weapon_tween: Tween
 var _outside_fingers: Dictionary = {}
 ## The finger that landed on the open field, -1 while none is down (_unhandled_input).
 var _field_finger := -1
+## The win has the screen (EventBus.victory_hold_changed).
+var _is_won := false
 var _scroll_finger := -1
 var _scroll_start := Vector2.ZERO
 var _scroll_initial := 0
@@ -132,6 +134,7 @@ func _ready() -> void:
 	visibility_changed.connect(_reset)
 	EventBus.pause_changed.connect(_reset.unbind(1))
 	EventBus.state_changed.connect(_reset.unbind(2))
+	EventBus.victory_hold_changed.connect(_on_victory_hold_changed)
 	EventBus.skill_cooldown_changed.connect(_cooldown_changed)
 	ScreenManager.dialog_context_changed.connect(_reset)
 	_layout()
@@ -404,6 +407,8 @@ func _gui_input(event: InputEvent) -> void:
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
+	if _is_won and action != &"pause":
+		return
 	if action in SKILLS and (_aim_slot >= 0 or BeginnerRun.holds(get_tree(), action)):
 		return
 	_fingers[event.index] = action
@@ -652,6 +657,11 @@ func _set_axis(axis: Vector2) -> void:
 		else:
 			Input.action_release(WALK[i])
 	queue_redraw()
+
+## The win has the screen: the stick is let go and only the pause button answers.
+func _on_victory_hold_changed(is_held: bool) -> void:
+	_is_won = is_held
+	_reset()
 
 func _reset() -> void:
 	_end_aim()

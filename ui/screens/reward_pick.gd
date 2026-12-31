@@ -331,13 +331,19 @@ func _tend_risen() -> void:
 		_risen.clear()
 	_risen.held = _swap_index >= 0
 	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
-			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) or _is_boss_loot_due():
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) \
+			or BeginnerRun.holds_panels(get_tree()) or _is_boss_loot_due() or _is_win_showing():
 		return
 	_want_rise = false
 	_rose = true
 	var all: Array[int] = []
 	all.assign(range(mini(CARDS, _offer.size())))
 	_rise(all, false)
+
+
+func _is_win_showing() -> bool:
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	return waves != null and waves.is_showing_victory()
 
 
 ## The sword and the skill wheel a boss left come first.

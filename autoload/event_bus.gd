@@ -21,6 +21,7 @@ signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
 signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the last wave's victory screen, shown before the hidden boss (not the win)
 signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
+signal victory_hold_changed(is_held: bool)  # UI, Wave -> all: the win has the screen: the commander stands, nothing else comes up
 signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
 signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows
 signal fortress_destroyed
