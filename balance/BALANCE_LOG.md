@@ -1649,3 +1649,11 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 
 - Thời gian mới tính cho cả PC. Mô hình (`skill_model.py`, hồi chiêu chạy sau khi kiếm hết bay): rank A 65.6 lên 76.1 dps, rank S 57.0 lên 62.1 dps.
 - Trên màn chơi thật giả lập điện thoại, một ngón để yên cạnh cần di chuyển suốt chiêu: kiếm rank A trúng 311 lần.
+
+## 2026-12-31: run hướng dẫn tặng Dư Chấn thay Hồ Linh Săn Mồi (Khang)
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thẻ bị động tặng ở lượt chọn thứ hai | `data/config/beginner_run.tres`, `card_offers` | `kill_streak` | `aftershock` |
+
+- Hồ Linh Săn Mồi đã lên rank A, run thường chỉ ra từ cấp chỉ huy 20. Dư Chấn là thẻ bị động rank C, đúng với thứ người chơi gặp ở đầu run.
