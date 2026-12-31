@@ -19,12 +19,18 @@ const MAX_STEP := 0.05
 @export var dim_time := 0.2
 ## From the middle of the icon a hand points at in the lesson to its fingertip.
 @export var hand_drop := 24.0
+## Taps of the hand on one icon before it goes on to the next, and the seconds it takes to get there.
+@export var hand_taps := 1
+@export var hand_glide := 0.2
 
 var _to: Control
 ## Seconds since the card left, -1 while none flies.
 var _flown := -1.0
 var _teaches := false
+var _still := false
 var _hand: HandPointer
+## Taps counted by the hand's own clock when it came up, -1 while it is away.
+var _first_tap := -1
 
 @onready var _dim: ColorRect = %Dim
 @onready var _swap: BossWheelSwap = %Swap
@@ -56,6 +62,7 @@ func ask(held: Array[StringName], won: StringName, skills: Dictionary[StringName
 	shut()
 	TimeManager.request_pause(TimeManager.REASON_SKILL_SWAP)
 	_teaches = teaches
+	_still = still
 	_dim.modulate.a = 0.0
 	_dim.visible = true
 	visible = true
@@ -91,6 +98,7 @@ func shut() -> void:
 	_flown = -1.0
 	_orb.visible = false
 	_hand.point_at = Vector2.INF
+	_first_tap = -1
 	visible = false
 	set_process(false)
 
@@ -115,12 +123,29 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The hand rests on the middle one, or on the only one.
+## The hand taps on each held skill in turn, to the last one and back again: any of them can go. It leaves for the next
+## one between two taps, while it is drawn back.
 func _point() -> void:
 	_hand.point_at = Vector2.INF
-	if _teaches and _swap.is_waiting():
-		var shown := choices()
-		_hand.point_at = shown[shown.size() / 2].icon_centre() + Vector2.DOWN * hand_drop
+	if not _teaches or not _swap.is_waiting():
+		_first_tap = -1
+		return
+	var shown := choices()
+	var beat := TimeManager.real_time * _hand.taps_per_second
+	if _first_tap < 0:
+		_first_tap = floori(beat)
+	var stops := (beat - _first_tap) / hand_taps
+	var stop := floori(stops)
+	var at := _tip_on(shown, stop)
+	if stop > 0 and not _still:
+		var gone := (stops - stop) * hand_taps / _hand.taps_per_second
+		at = _tip_on(shown, stop - 1).lerp(at, smoothstep(0.0, hand_glide, gone))
+	_hand.point_at = at
+
+
+## Where the fingertip rests on its stop-th stop: 0, 1, 2, 1, 0, 1... with three icons.
+func _tip_on(shown: Array[BossWheelChoice], stop: int) -> Vector2:
+	return shown[pingpong(stop, shown.size() - 1)].icon_centre() + Vector2.DOWN * hand_drop
 
 
 func _step_flight(delta: float) -> void:

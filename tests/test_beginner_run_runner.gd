@@ -1534,6 +1534,13 @@ func _check_fourth_skill(how: String) -> void:
 	tray._open_swap(0)
 	assert_true(TimeManager.is_paused and _run.step == before, "%s: the fourth skill freezes the game, over whatever the run is at" % how)
 	assert_true(await _until(func() -> bool: return tray._swap._hand.point_at.is_finite(), 3.0), "%s: a hand shows what to press the first time" % how)
+	var pointed: Array[int] = []
+	await _until(func() -> bool:
+		for i in 3:
+			if i not in pointed and absf(tray._swap._hand.point_at.x - tray.get_swap_choices()[i].icon_centre().x) < 2.0:
+				pointed.append(i)
+		return pointed.size() == 3, 4.0)
+	assert_true(pointed == [0, 1, 2], "%s: it goes through all three of them, got %s" % [how, pointed])
 	assert_true(tray._swap._swap._note.visible and _gold.gold == gold, "The words say so too, before any gold is spent")
 	assert_true(tray.get_swap_choices().size() == 3 and not tray.get_swap_choices()[1].disabled, "%s: choose a replacement directly" % how)
 	tray._swap.choose(-1)
