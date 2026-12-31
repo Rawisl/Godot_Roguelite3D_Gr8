@@ -101,7 +101,7 @@ func _ready() -> void:
 	var model_scale := LaserPillar.scale_for_orb(CORE_HEIGHT)
 	_model.model_scale = model_scale
 	_model.body_count = order - 1
-	_theme = HazardTheme.current(get_tree())
+	_theme = HazardTheme.current(get_tree()) if is_inside_tree() else null
 	if _theme != null:
 		_theme.dress(_model)
 	_body.add_child(_model)

@@ -23,15 +23,24 @@ var list: ShaderWarmupList
 var items_per_frame := 0
 ## See ShaderWarmup.grows.
 var grows := false
+var slice_boot_work := false
 ## See ShaderWarmup.covered.
 var covered := true
 ## See ShaderWarmup.hidden_view.
 var hidden_view := false
 
 
+func _boot_scene(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+		return load(path) as PackedScene
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(path) as PackedScene
+
+
 func _ready() -> void:
-	var level := load(LEVEL_SCENE) as PackedScene
-	var arena := load(ARENA_SCENE) as PackedScene
+	var level := await _boot_scene(LEVEL_SCENE) if slice_boot_work else load(LEVEL_SCENE) as PackedScene
+	var arena := await _boot_scene(ARENA_SCENE) if slice_boot_work else load(ARENA_SCENE) as PackedScene
 	var environment := WorldEnvironment.new()
 	environment.environment = node_properties(arena, &"Environment").get(&"environment") as Environment
 	add_child(environment)
@@ -48,6 +57,7 @@ func _ready() -> void:
 	warmup.list = list
 	warmup.items_per_frame = items_per_frame
 	warmup.grows = grows
+	warmup.slice_boot_work = slice_boot_work
 	warmup.covered = covered
 	warmup.hidden_view = hidden_view
 	warmup.progress.connect(progress.emit)

@@ -36,6 +36,10 @@ const OMNI_RANGE := 1.0
 ## With background compiles, how many times more items a batch holds (submitting is cheap) and the
 ## share of the progress that submitting them is, the rest being the wait for the compiler.
 const BACKGROUND_BATCH := 4
+## CPU work between yields and maximum samples per draw on desktop boot.
+const BOOT_BUDGET_USEC := 4000
+const BOOT_MAX_BATCH := 2
+const BOOT_QUICK_BATCH_USEC := 35000
 ## A batch drawn within this many seconds had little to compile: the next one may hold twice as many items, up to
 ## MOST_ITEMS. A slower one brings the batches back to items_per_frame. See grows.
 const QUICK_BATCH := 0.08
@@ -73,10 +77,18 @@ var items_per_frame := 0
 ## Lets the batches grow while they draw quickly: shaders the driver has kept from an earlier launch cost next to nothing,
 ## and a few items a frame would only make that launch wait for frames.
 var grows := false
+## Desktop boot only. Leave run, menu and Web scheduling unchanged.
+var slice_boot_work := false
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
 var live_root: Node
 
 var _layer: CanvasLayer
+var _scanner: Thread
+
+
+func _exit_tree() -> void:
+	if _scanner != null and _scanner.is_started():
+		_scanner.wait_to_finish()
 
 
 func _ready() -> void:
@@ -85,7 +97,7 @@ func _ready() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
-	var found := collect(list, live_root)
+	var found := await _collect_boot() if slice_boot_work else collect(list, live_root)
 	keep(found)
 	var jobs: Array[Callable] = []
 	for entry: Array in found["meshes"]:
@@ -108,8 +120,17 @@ func _ready() -> void:
 		jobs.append(func(plain: Node3D, lit: Node3D) -> void:
 			_add_particles(lit, node.duplicate(0) as GPUParticles3D)
 			_add_particles(plain, node))
-	_add_canvas(found["canvas"])
+	# Canvas shaders and the guide book otherwise compile on the first mesh draw.
+	if slice_boot_work:
+		var canvas: Array = found["canvas"]
+		for index in range(0, canvas.size(), BOOT_MAX_BATCH):
+			_add_canvas(canvas.slice(index, index + BOOT_MAX_BATCH))
+			await WarmupView.frame_drawn(get_tree())
+	else:
+		_add_canvas(found["canvas"])
 	_add_ui_scenes()
+	if slice_boot_work:
+		await WarmupView.frame_drawn(get_tree())
 	var ui_parts := _warm_ui_parts()
 	var per_batch := jobs.size() if items_per_frame <= 0 else items_per_frame
 	# Compiling in the background, a sample must stay drawn until its program is ready.
@@ -121,6 +142,8 @@ func _ready() -> void:
 	var background := (covered or behind) and WarmupView.shaders_pending() >= 0
 	if background:
 		per_batch *= BACKGROUND_BATCH
+	if slice_boot_work:
+		per_batch = 1
 	var least := per_batch
 	var share := SUBMIT_SHARE if background else 1.0
 	var done := 0
@@ -132,14 +155,22 @@ func _ready() -> void:
 		var omni := OmniLight3D.new()
 		omni.omni_range = OMNI_RANGE
 		lit.add_child(omni)
+		var batch_start := Time.get_ticks_usec() if slice_boot_work else 0
 		var batch_end := mini(done + per_batch, jobs.size())
 		for i in range(done, batch_end):
 			jobs[i].call(plain, lit)
+			if slice_boot_work and Time.get_ticks_usec() - batch_start >= BOOT_BUDGET_USEC:
+				batch_end = i + 1
+				break
 		done = batch_end
 		var began := TimeManager.real_time
 		for i in FRAMES:
 			await WarmupView.frame_drawn(get_tree())
-		if grows and not background:
+		if slice_boot_work:
+			# Include driver stalls in the two draws, even when the game clock caps delta.
+			var elapsed := Time.get_ticks_usec() - batch_start
+			per_batch = mini(per_batch * 2, BOOT_MAX_BATCH) if elapsed < BOOT_QUICK_BATCH_USEC else 1
+		elif grows and not background:
 			per_batch = clampi(per_batch * 2, least, maxi(least, MOST_ITEMS)) if TimeManager.real_time - began < QUICK_BATCH else least
 		progress.emit(int(done * share), jobs.size())
 		if done >= jobs.size():
@@ -178,6 +209,46 @@ static func keep(found: Dictionary) -> void:
 			kept[material] = true
 
 
+class SampleSource:
+	var path: String
+	var collect_resource: Callable
+
+	func _init(file: String, collect_fn: Callable) -> void:
+		path = file
+		collect_resource = collect_fn
+
+
+func _collect_boot() -> Dictionary:
+	# Only scan paths and match the read-only list off-thread. Node work stays here.
+	_scanner = Thread.new()
+	var sources: Array[SampleSource]
+	if _scanner.start(_sources.bind(list)) == OK:
+		while _scanner.is_alive():
+			await get_tree().process_frame
+		sources = _scanner.wait_to_finish()
+	else:
+		sources = _sources(list)
+	var found := _empty_samples()
+	var seen := {}
+	var started := Time.get_ticks_usec()
+	for source in sources:
+		var path := source.path
+		var resource: Resource
+		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
+			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await get_tree().process_frame
+				started = Time.get_ticks_usec()
+			resource = ResourceLoader.load_threaded_get(path)
+		else:
+			resource = load(path)
+		source.collect_resource.call(resource, found, seen)
+		if Time.get_ticks_usec() - started >= BOOT_BUDGET_USEC:
+			await get_tree().process_frame
+			started = Time.get_ticks_usec()
+	await get_tree().process_frame
+	return found
+
+
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
 ## instancing is null for a plain mesh or [use_colors, use_custom_data] for multimesh and CPU
 ## particle meshes; "materials" holds the loose spatial materials, "canvas" the canvas item ones
@@ -185,53 +256,75 @@ static func keep(found: Dictionary) -> void:
 ## material inside the engine, and samples marked WHOLE_META), and "particles" copies of their GPUParticles3D nodes. live_root, when set, is
 ## walked as described at the top. The caller frees the copies it does not add to the tree.
 static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dictionary:
-	var found := {"meshes": [], "materials": [], "canvas": [], "sprites": [], "particles": []}
+	var found := _empty_samples()
 	var seen := {}
 	if live_root != null:
 		_collect_live(live_root, found, seen)
+	for source in _sources(warm_list):
+		source.collect_resource.call(load(source.path), found, seen)
+	return found
+
+
+static func _empty_samples() -> Dictionary:
+	return {"meshes": [], "materials": [], "canvas": [], "sprites": [], "particles": []}
+
+
+static func _sources(warm_list: ShaderWarmupList) -> Array[SampleSource]:
+	var tasks: Array[SampleSource] = []
 	if warm_list == null:
-		return found
+		return tasks
 	var scene_paths := Array(warm_list.scenes)
 	for folder in warm_list.scene_folders:
 		scene_paths.append_array(_files_in(folder, ["tscn", "scn"]))
 	for path: String in scene_paths:
 		if warm_list.defers(path):
 			continue
-		var packed := load(path) as PackedScene
-		if packed == null:
-			continue
-		var root := packed.instantiate()
-		_collect_node(root, found, seen)
-		root.free()
+		tasks.append(SampleSource.new(path, _collect_scene))
 	for path: String in warm_list.code_built_scripts:
 		if warm_list.skips(path) or warm_list.defers(path):
 			continue
-		var script := load(path) as Script
-		if script == null or not script.can_instantiate():
-			continue
-		var built: Variant = script.new()
-		if not built is Node:
-			continue
-		# Out of the tree, so it builds its meshes and materials and nothing else runs.
-		built._ready()
-		_collect_node(built, found, seen)
-		built.free()
+		tasks.append(SampleSource.new(path, _collect_script))
 	var shader_paths := Array(warm_list.shader_files)
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
 	for path: String in shader_paths:
 		if warm_list.skips(path) or warm_list.defers(path):
 			continue
-		var resource := load(path)
-		var material := _material_from(resource, Shader.MODE_SPATIAL)
-		var key := "materials"
-		if material == null:
-			material = _material_from(resource, Shader.MODE_CANVAS_ITEM)
-			key = "canvas"
-		if material != null and not seen.has(material):
-			seen[material] = true
-			found[key].append(material)
-	return found
+		tasks.append(SampleSource.new(path, _collect_shader))
+	return tasks
+
+
+static func _collect_scene(resource: Resource, found: Dictionary, seen: Dictionary) -> void:
+	var packed := resource as PackedScene
+	if packed == null:
+		return
+	var root := packed.instantiate()
+	_collect_node(root, found, seen)
+	root.free()
+
+
+static func _collect_script(resource: Resource, found: Dictionary, seen: Dictionary) -> void:
+	var script := resource as Script
+	if script == null or not script.can_instantiate():
+		return
+	var built: Variant = script.new()
+	if not built is Node:
+		return
+	# Out of the tree, so it builds its meshes and materials and nothing else runs.
+	built._ready()
+	_collect_node(built, found, seen)
+	built.free()
+
+
+static func _collect_shader(resource: Resource, found: Dictionary, seen: Dictionary) -> void:
+	var material := _material_from(resource, Shader.MODE_SPATIAL)
+	var key := "materials"
+	if material == null:
+		material = _material_from(resource, Shader.MODE_CANVAS_ITEM)
+		key = "canvas"
+	if material != null and not seen.has(material):
+		seen[material] = true
+		found[key].append(material)
 
 
 ## The run's tree: a hidden branch and a particle node are taken as they are; what is on screen

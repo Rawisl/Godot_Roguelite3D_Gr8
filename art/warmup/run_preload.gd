@@ -2,8 +2,8 @@ class_name RunPreload
 extends Node
 ## Loads every resource in the folders a ShaderWarmupList names and keeps it loaded, so the run
 ## never reads a scene, material, texture or sound from disk the first time it shows. Started at
-## boot; it loads a few files a frame while the menu is up, and finish() loads whatever is left in
-## one go before the run opens. ShaderWarmup then finds everything already in memory.
+## boot. Desktop waits for the background queue before the menu. On Web it keeps loading
+## through the menu and finish() loads the remainder before the run opens.
 
 signal finished
 
@@ -25,6 +25,8 @@ var held: Array[Resource] = []
 var _paths: Array = []
 var _next := 0
 var _done := false
+var threaded := false
+var _pending := false
 
 
 func _ready() -> void:
@@ -40,9 +42,14 @@ static func is_phone_web() -> bool:
 func _process(_delta: float) -> void:
 	if _done:
 		return
+	var started := Time.get_ticks_usec()
 	for i in maxi(files_per_frame, 1):
 		if _next >= _paths.size():
 			break
+		if threaded:
+			if not _try_next() or Time.get_ticks_usec() - started >= 4000:
+				break
+			continue
 		_load_next()
 	if _next >= _paths.size():
 		_finish_up()
@@ -85,12 +92,27 @@ static func paths_of(warm_list: ShaderWarmupList, folders := true) -> Array:
 	return paths
 
 
+## One request at a time: neighbouring scenes can depend on each other's
+## scripts and resources. finish() drains this request before loading the rest.
+func _try_next() -> bool:
+	var path: String = _paths[_next]
+	if not _pending and not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+		_pending = ResourceLoader.load_threaded_request(path) == OK
+	if _pending and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	_load_next()
+	return true
+
+
 func _load_next() -> void:
 	var path: String = _paths[_next]
 	_next += 1
-	if not ResourceLoader.exists(path):
-		return
-	var resource := load(path)
+	var resource: Resource
+	if _pending:
+		_pending = false
+		resource = ResourceLoader.load_threaded_get(path)
+	elif ResourceLoader.exists(path):
+		resource = load(path)
 	if resource != null:
 		held.append(resource)
 
