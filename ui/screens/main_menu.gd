@@ -338,7 +338,7 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	_leaving_menu = true
-	var opening_path := "" if quiet else _opening_path(RunLoader.scene_path())
+	var opening_path := "" if quiet else RunLoader.opening_path(RunLoader.scene_path())
 	if not opening_path.is_empty():
 		# With the run: loaded once the run is there, its pictures would hold the loading card still.
 		ResourceLoader.load_threaded_request(opening_path, "PackedScene")
@@ -373,18 +373,6 @@ func _start_run(quiet := false) -> void:
 		return
 	RunLoader.hand_over(RunLoader.build_player_config())
 	GameState.change_state(GameState.AppState.RUN, scene, false, opening)
-
-## The comic of a story map, shown once the run is ready behind the loading card (ScreenManager.change_scene),
-## so the fight follows it at once. Only fresh runs from the menu pass here. Restarts go straight to run_loading.
-func _opening_path(path: String) -> String:
-	if RunLoader.mode_id in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
-		return ""
-	return {
-		RunLoader.RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
-		RunLoader.CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
-		RunLoader.DARK_POINT_SCENE: "res://levels/dark_point/comic/dark_point_intro.tscn",
-		RunLoader.INFERNO_SCENE: "res://levels/inferno/comic/inferno_intro.tscn",
-	}.get(path, "")
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.

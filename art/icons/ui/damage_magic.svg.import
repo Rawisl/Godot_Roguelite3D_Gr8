@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnyw24m3bmh4n"
-path="res://.godot/imported/chest_special.svg-c6e5a160ffb17588d056d809beeba3dd.ctex"
+uid="uid://8flpnxmt2po"
+path="res://.godot/imported/damage_magic.svg-7b0e99c1887aa5865fb2b5fe14dc2d2a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/chests/chest_special.svg"
-dest_files=["res://.godot/imported/chest_special.svg-c6e5a160ffb17588d056d809beeba3dd.ctex"]
+source_file="res://art/icons/ui/damage_magic.svg"
+dest_files=["res://.godot/imported/damage_magic.svg-7b0e99c1887aa5865fb2b5fe14dc2d2a.ctex"]
 
 [params]
 

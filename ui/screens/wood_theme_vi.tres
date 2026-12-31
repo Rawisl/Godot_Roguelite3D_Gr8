@@ -373,31 +373,6 @@ glow = 1.0
 glow_color = Color(1, 0.8118, 0.3608, 1)
 lamp = 1.0
 
-[sub_resource type="StyleBox" id="chest_tab_gold"]
-script = ExtResource("plate")
-wood = Color(0.600, 0.570, 0.540, 1)
-metal_light = Color(0.494, 0.368, 0.181, 1)
-chain_length = 60.0
-glow = 0.0
-glow_color = Color(1, 0.8118, 0.3608, 1)
-
-[sub_resource type="StyleBox" id="chest_tab_gold_hover"]
-script = ExtResource("plate")
-wood = Color(0.850, 0.807, 0.765, 1)
-metal_light = Color(0.847, 0.631, 0.311, 1)
-chain_length = 60.0
-glow = 0.5
-glow_color = Color(1, 0.8118, 0.3608, 1)
-
-[sub_resource type="StyleBox" id="chest_tab_gold_on"]
-script = ExtResource("plate")
-wood = Color(1.150, 1.092, 1.035, 1)
-metal_light = Color(0.706, 0.525, 0.259, 1)
-chain_length = 60.0
-glow = 1.0
-glow_color = Color(1, 0.8118, 0.3608, 1)
-lamp = 1.0
-
 [sub_resource type="StyleBoxFlat" id="chest_scroll_back"]
 content_margin_left = 7.0
 content_margin_top = 7.0
@@ -835,23 +810,6 @@ ChestScrollBar/styles/grabber_pressed = SubResource("chest_scroll_grab_on")
 ChestScrollBar/styles/scroll = SubResource("chest_scroll_back")
 ChestSign/base_type = &"Panel"
 ChestSign/styles/panel = SubResource("chest_sign")
-ChestTabGold/base_type = &"Button"
-ChestTabGold/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
-ChestTabGold/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)
-ChestTabGold/colors/font_focus_color = Color(1.0000, 0.9529, 0.8392, 1)
-ChestTabGold/colors/font_hover_color = Color(1.0000, 0.8784, 0.5412, 1)
-ChestTabGold/colors/font_hover_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
-ChestTabGold/colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
-ChestTabGold/colors/font_pressed_color = Color(1.0000, 0.8784, 0.5412, 1)
-ChestTabGold/constants/outline_size = 7
-ChestTabGold/font_sizes/font_size = 29
-ChestTabGold/fonts/font = ExtResource("bold")
-ChestTabGold/styles/disabled = SubResource("chest_off")
-ChestTabGold/styles/focus = SubResource("chest_focus")
-ChestTabGold/styles/hover = SubResource("chest_tab_gold_hover")
-ChestTabGold/styles/hover_pressed = SubResource("chest_tab_gold_on")
-ChestTabGold/styles/normal = SubResource("chest_tab_gold")
-ChestTabGold/styles/pressed = SubResource("chest_tab_gold_on")
 ChestTabSilver/base_type = &"Button"
 ChestTabSilver/colors/font_color = Color(1.0000, 0.9529, 0.8392, 1)
 ChestTabSilver/colors/font_disabled_color = Color(0.6392, 0.6118, 0.5765, 1)

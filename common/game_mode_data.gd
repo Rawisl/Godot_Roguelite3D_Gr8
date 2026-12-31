@@ -10,6 +10,8 @@ const CAVE := &"cave"
 const INFERNO := &"inferno"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
+## The maps of the campaign in story order.
+const CAMPAIGN_MAPS: Array[StringName] = [CAMPAIGN, CAVE, INFERNO, DARK_POINT]
 
 @export var id: StringName = ENDLESS
 @export var name_key: StringName = &"mode.endless"
@@ -111,13 +113,15 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var boss_size: float = 1.0
 
 @export_group("Chests")
-## The chest type a boss drops, and how many: boss_chests_base, or from boss_chests_from_wave on
+## The chest type a boss drops (each map of the campaign has its own), and how many: boss_chests_base, or from boss_chests_from_wave on
 ## boss_chests_first, one more every boss_chests_step_waves waves. 0 for the wave keeps the base.
 @export var boss_chest_id: StringName = &"ash"
 @export var boss_chests_base: int = 1
 @export var boss_chests_from_wave: int = 0
 @export var boss_chests_first: int = 3
 @export var boss_chests_step_waves: int = 10
+## Chests of the hidden boss after the last wave; below 0 drops as many as the boss of the victory wave.
+@export var hidden_boss_chests: int = -1
 
 @export_group("Curse cards")
 ## First wave that can draw a card; 0 keeps GameConfig.curse_min_wave.
@@ -139,6 +143,12 @@ static func load_mode(mode_id: StringName) -> GameModeData:
 	return mode
 
 
+## The map that comes after this one in the campaign; empty after the last one and for a mode that is no map of it.
+static func next_map(mode_id: StringName) -> StringName:
+	var at := CAMPAIGN_MAPS.find(mode_id)
+	return CAMPAIGN_MAPS[at + 1] if at >= 0 and at + 1 < CAMPAIGN_MAPS.size() else &""
+
+
 ## The mode of the run being played in this tree; the plain rules when there is none.
 static func of_run(tree: SceneTree) -> GameModeData:
 	var rs := tree.get_first_node_in_group(&"run_state") as RunState if tree != null else null
@@ -150,6 +160,11 @@ func boss_chests(wave: int) -> int:
 	if boss_chests_from_wave <= 0 or wave < boss_chests_from_wave:
 		return boss_chests_base
 	return boss_chests_first + floori(float(wave - boss_chests_from_wave) / float(maxi(1, boss_chests_step_waves)))
+
+
+## Chests the hidden boss after the last wave drops.
+func chests_of_hidden_boss() -> int:
+	return hidden_boss_chests if hidden_boss_chests >= 0 else boss_chests(GameConfig.victory_wave)
 
 
 ## Whether a boss leaves a sword; order is which boss of the run it is, 1 for the first, and schedule the run's boss
