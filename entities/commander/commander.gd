@@ -658,6 +658,12 @@ func _is_in_leaping_blow() -> bool:
 	return _blow_leaps and is_attacking and not _has_struck
 
 
+## True while nothing the player does may cut short what the commander is at: the sword turns into its other form, or a leaping last
+## blow has begun and has not come down yet.
+func is_uncuttable() -> bool:
+	return is_turning() or _is_in_leaping_blow()
+
+
 ## It is in the air, on its way to the ground.
 func _is_leaping() -> bool:
 	return _is_in_leaping_blow() and not (_blow_charges and _take_off_left > 0.0)
@@ -1173,8 +1179,8 @@ func _command_busy_left(command: StringName) -> float:
 	if is_attacking and command != &"dodge" and not _is_instant_command(command):
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
-	if command == &"dodge" and _is_leaping():
-		# Up in the air nothing can hit it anyway; it rolls off once it is down.
+	if command == &"dodge" and _is_in_leaping_blow():
+		# Nothing can hit it anyway, and a press by mistake would cost the blow; it rolls off once it is down.
 		left = maxf(left, _strike_timer)
 	if skill_runner != null and _is_skill_command(command):
 		left = maxf(left, skill_runner.get_wait_left(_skill_slot(command)))
@@ -1350,6 +1356,8 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3
 		return
 	if _is_instant_slot(slot):
 		_cast_instant_skill(slot, cast_direction, cast_point)
+		return
+	if _is_in_leaping_blow():
 		return
 	if is_attacking:
 		_interrupt_attack()
@@ -2069,7 +2077,7 @@ func model_facing() -> Vector3:
 #region Pulling a sword out of the ground (SwordDropManager, SwordDrawScene)
 ## On its feet on the field, with its hands free.
 func can_draw_sword() -> bool:
-	return not is_dead and is_on_floor() and not is_dodging and not is_using_skill and not is_stunned and not is_turning() and not is_grabbed() \
+	return not is_dead and is_on_floor() and not is_dodging and not is_using_skill and not is_stunned and not is_uncuttable() and not is_grabbed() \
 			and not is_in_town() and not is_in_hazard_room() and not (town_supplies != null and town_supplies.is_casting())
 
 

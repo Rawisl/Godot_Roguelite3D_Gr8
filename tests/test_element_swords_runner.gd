@@ -829,7 +829,7 @@ func test_heavy_sweeps() -> void:
 		commander.free()
 
 
-## Its last blow gathers strength for a second, in which nothing hurts, stuns or pushes it and it may dodge out of it, leaps, and brings a dragon down that
+## Its last blow gathers strength for a second, in which nothing hurts, stuns or pushes it and no dodge cuts it short, leaps, and brings a dragon down that
 ## strikes everybody near.
 func test_heaven_blow() -> void:
 	var commander := await _commander(&"thunder_greatsword")
@@ -851,7 +851,7 @@ func test_heaven_blow() -> void:
 				bolts[i] += 1
 			else:
 				waves[i] += 1)
-	var seen := {"charge": 0.0, "open": false, "locked": false, "tried": false, "stunned": false, "safe": 0.0, "up": 0.0, "called": -1.0, "early": 0, "pull": false, "outside": 0.0, "over": 0.0, "hang": 0.0, "storm": false, "roar": -1.0}
+	var seen := {"charge": 0.0, "open": false, "dodged": false, "cut": false, "tried": false, "stunned": false, "safe": 0.0, "up": 0.0, "called": -1.0, "early": 0, "pull": false, "outside": 0.0, "over": 0.0, "hang": 0.0, "storm": false, "roar": -1.0}
 	await _swing(commander, LAST, func() -> void:
 		var delta := get_process_delta_time()
 		if commander._has_struck or not commander.is_attacking:
@@ -860,7 +860,11 @@ func test_heaven_blow() -> void:
 		if commander._take_off_left > 0.0:
 			seen.charge += delta
 			seen.open = seen.open or not commander.has_iframe()
-			seen.locked = seen.locked or commander._command_busy_left(&"dodge") > 0.0
+			seen.dodged = seen.dodged or commander._command_busy_left(&"dodge") <= 0.0
+			for command in CommanderInput.COMMANDS:
+				commander._cmd_input.register_press(command)
+			commander._try_skill(0)
+			seen.cut = seen.cut or not commander.is_attacking or not commander.weapon_swap._is_blocked() or commander.can_draw_sword()
 			if not seen.tried and seen.charge > 0.5:
 				seen.tried = true
 				commander.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL, foes[0], 6.0, Vector3.BACK))
@@ -889,7 +893,8 @@ func test_heaven_blow() -> void:
 	assert_true(is_equal_approx(swings.dragons.filter(func(each: ThunderDragon) -> bool: return each._struck).size(), 1.0), "One dragon comes down with the blade")
 	assert_true(absf(seen.charge - 1.0) < 0.15 and seen.pull, "It gathers strength for about a second (%.2f s)" % seen.charge)
 	assert_true(seen.tried and not seen.open and not seen.stunned and commander.health.hp == commander.health.max_hp, "in which no blow hurts, pushes or stuns it, so the blow is not lost")
-	assert_true(not seen.locked, "and it may dodge out of it")
+	assert_true(not seen.dodged, "and a dodge pressed meanwhile does not cut it short")
+	assert_true(not seen.cut and not commander.is_uncuttable(), "No other key cuts it short either: no skill, no other sword")
 	assert_true(seen.safe > 0.4 and seen.up > 3.5, "then it leaps, out of reach (%.1f m up, %.2f s)" % [seen.up, seen.safe])
 	assert_true(seen.called > 2.0 and seen.early == 0, "The dragon is called from up there (%.1f m) and hurts nobody before the blade is down" % seen.called)
 	assert_true(seen.storm and seen.over > 7.5, "It breaks out of a storm that has gathered by then (%.1f m up)" % seen.over)

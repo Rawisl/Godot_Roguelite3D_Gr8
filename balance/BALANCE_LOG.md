@@ -1574,7 +1574,7 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 | Đòn cuối (`last_blow_mult`, `heaven_radius`, `heaven_damage_pct`) | 3.7, sóng 8.6 m, 240% | 9, sóng 14 m, 1200%, cột sét 120% lên tối đa 10 quân trong vùng |
 
 - Một combo trọng kiếm mất khoảng 8 giây, nên 22 giây đủ hai combo và còn dư khoảng 6 giây.
-- Từ lúc bắt đầu tụ lực 1 giây tới lúc kiếm chạm đất, Chỉ huy không trúng đòn, không bị choáng hay đẩy lùi, nên không mất đòn này. Lúc tụ lực vẫn lướt đi được, khi đó đòn bị bỏ.
+- Từ lúc bắt đầu tụ lực 1 giây tới lúc kiếm chạm đất, Chỉ huy không trúng đòn, không bị choáng hay đẩy lùi, nên không mất đòn này. Bấm lướt trong lúc đó không ngắt đòn.
 - Đòn cuối kéo mây giông tới, camera lùi ra; Chỉ huy treo trên không gần 0.8 giây (vẫn không trúng đòn) cho rồng chui ra khỏi mây rồi cùng rơi. Rồng chui thẳng xuống đất, để lại hố nứt; sát thương vẫn do sóng và cột sét gây.
 - Từ đòn cuối thứ hai đánh trúng đất trong cùng một lần hóa kiếm: hai con rồng, một bên trái một bên phải (con thứ hai chỉ là hình), và 10 tia sét lớn (`storm_bolts`), mỗi tia 250% Tấn công (`storm_bolt_damage_pct`) lên mọi quân trong 3.5 m (`storm_bolt_radius`). Các tia chia đều cho quân trong 14 m, một quân đứng một mình nhận đủ 10 tia (2500%). Đòn bị ngắt giữa chừng không được tính. Trước khi có phần này đo được 958 và 5480.
 - Đo 21 giây chém liên tục trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây:

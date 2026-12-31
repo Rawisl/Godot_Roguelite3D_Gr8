@@ -88,7 +88,7 @@ func gate_refusal() -> StringName:
 		return REASON_UNAVAILABLE
 	if in_town:
 		return REASON_UNAVAILABLE if is_landing() else REASON_NONE
-	if _commander.is_stunned or _commander.is_turning():
+	if _commander.is_stunned or _commander.is_uncuttable():
 		return REASON_UNAVAILABLE
 	return REASON_NONE if is_open_to_arena() else REASON_COOLDOWN
 

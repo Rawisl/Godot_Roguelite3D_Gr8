@@ -171,7 +171,7 @@ func start_cast() -> bool:
 		return false
 	if scrolls <= 0 or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
-	if _commander.is_stunned or _commander.is_dodging or _commander.is_turning():
+	if _commander.is_stunned or _commander.is_dodging or _commander.is_uncuttable():
 		return false
 	if TownArea.find(get_tree()) == null:
 		return false
