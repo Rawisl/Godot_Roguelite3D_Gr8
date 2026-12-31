@@ -188,7 +188,8 @@ static func _miner(model: Node3D, skeleton: Skeleton3D) -> void:
 		place *= leaf.transform
 	var pick := _worn("Pick", _welded[&"pick"], &"tho_mo")
 	hand.add_child(pick)
-	pick.transform = place * Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
+	# Its points lie the way the blade's edge did, so they lead the swing.
+	pick.transform = place
 	old.visible = false
 
 
