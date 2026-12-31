@@ -400,8 +400,8 @@ func allows(action: StringName) -> bool:
 			and not _handed.has(BeginnerSteps.GIFT_DASH):
 		return false
 	if practice.is_empty() and step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_DONE]:
-		# It may run into a wave.
-		return true
+		# It may run into a wave. Only the character panel would cover it (holds_panels).
+		return action != &"character_status" or step == BeginnerSteps.TAP_DONE
 	if _quiet:
 		return action != &"battle_cry" or _handed.has(BeginnerSteps.GIFT_BATTLE_CRY)
 	if step in BeginnerSteps.HAND_STEPS:
@@ -539,9 +539,18 @@ static func holds(tree: SceneTree, action: StringName) -> bool:
 	return run != null and not run.allows(action)
 
 
+## No panel opens while the lesson shows how to change weapons, in a later run too: it would lie over the lit cell and
+## the wheel. Walking and fighting go on.
+static func holds_panels(tree: SceneTree) -> bool:
+	var run := find(tree)
+	return run != null and run.step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]
+
+
 ## The reward drawer stays shut until the cards lesson, and after it only through a lesson it would
 ## hide (BeginnerSteps.SHUTS_DRAWER, a step that takes only the click it lights, a gift).
 static func holds_drawer(tree: SceneTree) -> bool:
+	if holds_panels(tree):
+		return true
 	var run := find(tree)
 	if run == null or run._is_over:
 		return false
@@ -782,6 +791,8 @@ func market_target() -> StringName:
 
 
 func allows_stall(id: StringName) -> bool:
+	if holds_panels(get_tree()):
+		return false
 	return practice != &"trade" or id == market_target()
 
 
@@ -1020,7 +1031,7 @@ func _can_teach() -> bool:
 func _look_for_lesson() -> void:
 	if practice != &"" or not _can_teach():
 		return
-	if step == BeginnerSteps.OFF and _weapon != &"" and not _is_boss_about() \
+	if step == BeginnerSteps.OFF and _weapon != &"" and not _is_boss_about() and not _is_panel_open() \
 			and TimeManager.pausable_real_time - _weapon_at >= WEAPON_REST and not is_learned(BeginnerSteps.LESSON_WEAPON):
 		if _changed_alone:
 			# The player already changed weapons alone: the sword is not taken back to be lit again.
@@ -1028,6 +1039,15 @@ func _look_for_lesson() -> void:
 			_go(BeginnerSteps.CALL_WAVE)
 			return
 		_go(BeginnerSteps.WHEEL_SWAP)
+
+
+## A panel the player has open, or cards risen for a quick buy, would lie over the lesson: it waits for them to go. The
+## reward drawer is shut as the lesson comes.
+func _is_panel_open() -> bool:
+	var drawer := _reward_drawer()
+	var panels := _find_once(&"panel_host") as PanelHost
+	return (drawer != null and drawer.is_quick_buy_out()) or (panels != null and panels.is_any_open()) \
+			or TownStallPanel.is_any_open(get_tree())
 
 
 func _is_boss_about() -> bool:

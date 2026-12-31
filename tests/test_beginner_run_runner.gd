@@ -1633,6 +1633,7 @@ func test_weapon_lesson_in_a_fight() -> void:
 	assert_true(not _run.holds_clicks() and not _run.stage.is_fight_frozen() and not TimeManager.is_paused, "The fight goes on")
 	await _frames(3)
 	assert_true((_pointer().material as ShaderMaterial).get_shader_parameter(&"highlight_only"), "On a screen as bright as ever")
+	await _check_nothing_opens()
 	_fall()
 	assert_true(await _until(func() -> bool: return _run.step == S.OFF, 1.0) and _rs.equipped_weapon == &"frost" and not BeginnerRun.is_learned(S.LESSON_WEAPON), "A fall puts it off, the sword back in hand")
 	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall is explained as ever")
@@ -1651,6 +1652,20 @@ func test_weapon_lesson_in_a_fight() -> void:
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return BeginnerRun.is_learned(S.LESSON_WEAPON) and not _run.is_active(), 8.0) and _rs.equipped_weapon == &"frost", "Changed once, it is learned")
 	await _close()
+
+
+## While the lesson shows how to change weapons, no panel can be opened over it.
+func _check_nothing_opens() -> void:
+	var tray := _pointer().reward_pick as RewardTray
+	var panels := get_tree().get_first_node_in_group(&"panel_host") as PanelHost
+	assert_true(not _run.allows(&"character_status"), "The key of the character panel waits")
+	tray.expand()
+	panels._toggle_character()
+	panels._show_fortress()
+	panels._selection._select_slot(_run.stage.guided_slots()[0])
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	await _frames(2)
+	assert_true(not tray.opened and not panels.is_any_open() and not TownStallPanel.is_any_open(get_tree()), "Neither the cards nor a panel opens over it")
 
 
 ## Left alone, the lesson about changing weapons is over after five seconds and never comes again.

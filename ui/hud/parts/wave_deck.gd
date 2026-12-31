@@ -356,7 +356,7 @@ func _build_list() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed:
-		_set_list_open(not _list.visible)
+		_set_list_open(not _list.visible and not BeginnerRun.holds_panels(get_tree()))
 		accept_event()
 
 func phone_list_is_open() -> bool:
