@@ -1,5 +1,5 @@
 extends Node
-## The dark point map's run: main.tscn with its level swapped for this map and its own mode rules.
+## The dark point map's run: run_base.tscn with this map for its level and its own mode rules.
 ## Opened with F6 it starts a run by itself.
 
 const LEVEL := preload("res://levels/dark_point/dark_point_level.tscn")
@@ -63,12 +63,14 @@ static func new_config() -> RunConfig:
 	return config
 
 
-## Swaps the arena under a main.tscn for this map, with its waves. Call it as main enters the tree.
+## Lays this map under a run_base.tscn, with its waves. Call it as main enters the tree.
 static func lay_level(main: Node) -> void:
 	var holder := main.get_node(^"LevelHolder")
-	var arena := holder.get_node(^"Level")
-	holder.remove_child(arena)
-	arena.free()
+	# A test may lay the map under a main.tscn, which comes with the arena in it.
+	var arena := holder.get_node_or_null(^"Level")
+	if arena != null:
+		holder.remove_child(arena)
+		arena.free()
 	look_into_cracks(not PhoneInput.enabled)
 	DemonScene.read_all()
 	# Named here, so they are read with the map and not as the run ends.
@@ -120,6 +122,7 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_table = TABLE
 	waves.enemy_scenes = DEMONS
 	waves.boss_scenes = BOSSES
+	waves.bulwark_scene = BOSSES[&"black_dragon"]
 	waves.boss_data = load(BOSS_DATA % &"black_dragon") as BossData
 	# Behind the win of the last wave, as the Necromancer is on the arena.
 	waves.hidden_boss_id = HIDDEN_BOSS

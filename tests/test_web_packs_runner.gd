@@ -1,0 +1,276 @@
+extends Node
+## Checks the packs a web build is cut into (addons/web_pck_split): every map has what it needs in its own pack, the
+## shared one and the main one, and the main one holds nothing of a single map. Then the way the game fetches them
+## (LevelPacks): each once a session, and a broken download told to the player, who may try again.
+
+const PackPlan := preload("res://addons/web_pck_split/pack_plan.gd")
+const PackFile := preload("res://addons/web_pck_split/pack_file.gd")
+const List := preload("res://systems/run/level_pack_list.gd")
+const PRESET := "Web PC"
+## Folders only one map draws from: none of their pictures and models may be in the main pack.
+const FOLDERS_OF_MAPS: Array[String] = [
+	"res://levels/cave/", "res://levels/inferno/", "res://levels/dark_point/", "res://levels/arena/comic/",
+	"res://contents/assets/environment/kaykit_cave/", "res://contents/assets/environment/dark_point/",
+	"res://contents/assets/characters/inferno_bosses/", "res://contents/assets/characters/inferno_monsters/",
+	"res://contents/assets/characters/demons/",
+]
+const PACK := "user://test_web_packs.pck"
+
+var passes := 0
+var fails := 0
+
+
+## Stands in for the network: a pack comes, or fails, as the test says.
+class FakeSource:
+	extends RefCounted
+	var started: Array[StringName] = []
+	var told: Dictionary[StringName, Array] = {}
+
+	func start(pack: StringName, _file: String, _size: int) -> void:
+		started.append(pack)
+		told[pack] = [LevelPacks.State.COMING, 0, ""]
+
+	func state(pack: StringName) -> Array:
+		return told[pack]
+
+
+func _ready() -> void:
+	print("\n=== WEB PACKS ===")
+	_test_plan()
+	_test_pack_file()
+	_test_whole_build()
+	await _test_fetching()
+	await _test_run_scene()
+	await _test_retry()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK))
+	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func _check(ok: bool, text: String) -> void:
+	passes += int(ok)
+	fails += int(not ok)
+	print("  [%s] %s" % ["PASS" if ok else "FAIL", text])
+
+
+#region What goes where
+func _test_plan() -> void:
+	var plan := PackPlan.new(_shipped())
+	_check(plan.files.size() > 3000, "the preset ships %d files" % plan.files.size())
+	var broken := plan.broken()
+	_check(broken.is_empty(), "every file finds what it needs in the packs that come with it %s" % ["\n".join(broken.slice(0, 10))])
+	var pack_by_file := {}
+	var twice := PackedStringArray()
+	for pack in plan.own:
+		_check(not plan.own[pack].is_empty(), "%s has %d files" % [pack, plan.own[pack].size()])
+		for path in plan.own[pack]:
+			if pack_by_file.has(path):
+				twice.append(path)
+			pack_by_file[path] = pack
+	_check(twice.is_empty(), "no file is in two packs %s" % [twice.slice(0, 10)])
+	for scene: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE,
+			RunLoader.INFERNO_SCENE, RunLoader.DARK_POINT_SCENE]:
+		_check(pack_by_file.get(scene) == RunLoader.map_of(scene), "%s is in the pack of its map" % scene)
+	var in_main := PackedStringArray()
+	for path in plan.files:
+		if not pack_by_file.has(path) and not path in plan.unused and path.get_extension() in PackPlan.HEAVY \
+				and FOLDERS_OF_MAPS.any(func(folder: String) -> bool: return path.begins_with(folder)):
+			in_main.append("%s <- %s" % [path, " <- ".join(plan.why(path))])
+	_check(in_main.is_empty(), "the main pack has no picture, sound or model of a map %s" % ["\n".join(in_main.slice(0, 10))])
+	for map in List.MAPS:
+		var reached := plan._reach(PackedStringArray(List.MAPS[map]))
+		var elsewhere := PackedStringArray()
+		for path: String in reached:
+			var pack: StringName = pack_by_file.get(path, &"")
+			if path in plan.unused or not pack in [&"", LevelPacks.SHARED, map]:
+				elsewhere.append("%s (%s)" % [path, pack])
+		_check(elsewhere.is_empty(), "%s: nothing it leads to lies with another map %s" % [map, elsewhere.slice(0, 10)])
+	_check(plan.main.has("res://entities/commander/commander.tscn") or pack_by_file.get("res://entities/commander/commander.tscn") == LevelPacks.SHARED,
+			"the commander comes before any map")
+	var films := PackedStringArray()
+	for file in ResourceLoader.list_directory("res://data/config/game_modes/"):
+		var mode := load("res://data/config/game_modes/" + file) as GameModeData
+		if mode != null and mode.has_win_film:
+			films.append(mode.id)
+	_check(films == PackedStringArray(["dark_point"]), "only the map whose pack holds the film of the win plays one %s" % [films])
+
+
+## Every file of the project the preset exports, as the export lists them.
+func _shipped() -> PackedStringArray:
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var patterns := PackedStringArray()
+	for section in presets.get_sections():
+		if presets.get_value(section, "name", "") == PRESET:
+			patterns = String(presets.get_value(section, "exclude_filter")).split(",", false)
+	var found := PackedStringArray()
+	_list("res://", patterns, found)
+	return found
+
+
+func _list(folder: String, patterns: PackedStringArray, found: PackedStringArray) -> void:
+	var names := DirAccess.get_files_at(folder)
+	for file in names:
+		var path := folder.path_join(file)
+		var kind := file.get_extension()
+		var ships := kind in ["gd", "tscn", "tres", "scn", "res", "gdshader", "gdshaderinc", "json", "dialogue", "material"] or file + ".import" in names
+		if ships and not _is_excluded(path, patterns):
+			found.append(path)
+	for inner in DirAccess.get_directories_at(folder):
+		if not inner.begins_with(".") and not FileAccess.file_exists(folder.path_join(inner).path_join(".gdignore")):
+			_list(folder.path_join(inner), patterns, found)
+
+
+func _is_excluded(path: String, patterns: PackedStringArray) -> bool:
+	for pattern in patterns:
+		if path.trim_prefix("res://").matchn(pattern.strip_edges()):
+			return true
+	return false
+#endregion
+
+
+#region The files on disk
+func _test_pack_file() -> void:
+	var whole := ProjectSettings.globalize_path("user://test_web_packs_whole.pck")
+	var packer := PCKPacker.new()
+	packer.pck_start(whole)
+	for i in 3:
+		var from := "user://test_web_packs_%d.txt" % i
+		var file := FileAccess.open(from, FileAccess.WRITE)
+		file.store_string("one text, twice" if i < 2 else "another")
+		file.close()
+		packer.add_file("res://test_web_packs/%d.txt" % i, from)
+	packer.flush()
+	var read := PackFile.new(whole)
+	_check(read.error.is_empty() and read.entries.size() == 3, "a pack is read back: %s" % read.error)
+	var chosen: Array[PackFile.Entry] = [read.entries[0], read.entries[1],
+			PackFile.make_entry("test_web_packs/added.txt", "added".to_utf8_buffer())]
+	_check(read.write(ProjectSettings.globalize_path(PACK), chosen), "some of its files are written as a pack of their own")
+	var again := PackFile.new(ProjectSettings.globalize_path(PACK))
+	_check(again.error.is_empty() and again.entries.size() == 3 and again.entries[0].offset == again.entries[1].offset,
+			"the same bytes are written once")
+	again.close()
+	read.close()
+	_check(not FileAccess.file_exists("res://test_web_packs/0.txt"), "its files are not there before it is loaded")
+	DirAccess.remove_absolute(whole)
+	for i in 3:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_web_packs_%d.txt" % i))
+#endregion
+
+
+#region Fetching
+func _packs(names: Array[StringName]) -> LevelPacks:
+	var packs := LevelPacks.new()
+	for pack in names:
+		packs.listed[pack] = {"file": "index.%s.pck" % pack, "size": 100}
+	packs.source = FakeSource.new()
+	add_child(packs)
+	return packs
+
+
+func _test_whole_build() -> void:
+	var packs := LevelPacks.new()
+	_check(not packs.is_split() and packs.holds(RunLoader.CAVE_SCENE) and packs.is_here(LevelPacks.CLIPS),
+			"a build with everything in it asks for nothing")
+	packs.free()
+
+
+func _test_fetching() -> void:
+	var packs := _packs([LevelPacks.SHARED, &"cave", &"inferno"])
+	var net := packs.source as FakeSource
+	_check(packs.missing(RunLoader.CAVE_SCENE) == [LevelPacks.SHARED, &"cave"], "a map asks for its pack and the shared one")
+	packs.want([LevelPacks.SHARED])
+	var result: Array[bool] = []
+	var ask := func() -> void: result.append(await packs.bring(packs.missing(RunLoader.CAVE_SCENE)))
+	ask.call()
+	_check(net.started == [LevelPacks.SHARED, &"cave"], "a pack on its way is not started again, and no other map comes along")
+	net.told[&"cave"] = [LevelPacks.State.COMING, 40, ""]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(packs.progress([LevelPacks.SHARED, &"cave"]) == [40, 200] and result.is_empty(), "it tells how much has come")
+	var path := ProjectSettings.globalize_path(PACK)
+	net.told[LevelPacks.SHARED] = [LevelPacks.State.HERE, 0, path]
+	net.told[&"cave"] = [LevelPacks.State.FAILED, 0, ""]
+	for i in 3:
+		await get_tree().process_frame
+	_check(result == [false] and packs.is_here(LevelPacks.SHARED) and not packs.holds(RunLoader.CAVE_SCENE), "a pack that failed is told, the other stays")
+	_check(FileAccess.get_file_as_string("res://test_web_packs/1.txt") == "one text, twice" and FileAccess.get_file_as_string("res://test_web_packs/added.txt") == "added",
+			"the files of a pack that came are read like any other")
+	result.clear()
+	ask.call()
+	_check(net.started == [LevelPacks.SHARED, &"cave", &"cave"], "asked again, only what failed is fetched")
+	net.told[&"cave"] = [LevelPacks.State.HERE, 0, path]
+	for i in 3:
+		await get_tree().process_frame
+	_check(result == [true] and packs.holds(RunLoader.CAVE_SCENE), "and the run can open")
+	ask.call()
+	await get_tree().process_frame
+	_check(net.started.size() == 3 and result == [true, true], "a second run on the map fetches nothing")
+	packs.queue_free()
+
+
+func _test_run_scene() -> void:
+	var kept := ScreenManager.level_packs
+	var was_mode := RunLoader.mode_id
+	var packs := _packs([LevelPacks.SHARED, &"arena"])
+	var net := packs.source as FakeSource
+	ScreenManager.level_packs = packs
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	if GameState.run_load_status() != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		GameState.take_warmed_run()
+	GameState.warm_run_scene()
+	_check(net.started.is_empty() and GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE,
+			"the menu alone fetches no map")
+	GameState.warm_run_scene(true)
+	GameState.warm_run_scene(true)
+	_check(net.started == [LevelPacks.SHARED, &"arena"] and GameState.run_load_status() == ResourceLoader.THREAD_LOAD_IN_PROGRESS,
+			"a map picked is fetched, once, and counts as loading")
+	for pack: StringName in net.told:
+		net.told[pack] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 4:
+		await get_tree().process_frame
+	_check(packs.holds(RunLoader.RUN_SCENE) and not GameState._run_load_requested
+			and GameState.run_load_status() == ResourceLoader.THREAD_LOAD_IN_PROGRESS, "its files are read first")
+	var give_up := Time.get_ticks_msec() + 120000
+	while GameState._run_files_coming and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	_check(GameState._run_load_requested and RunPreload.files_of(RunLoader.RUN_SCENE).is_empty(),
+			"then its scene loads, with nothing else left for the loading thread")
+	GameState.take_warmed_run()
+	ScreenManager.level_packs = kept
+	RunLoader.mode_id = was_mode
+	packs.queue_free()
+
+
+func _test_retry() -> void:
+	var kept := ScreenManager.level_packs
+	var packs := _packs([&"cave"])
+	var net := packs.source as FakeSource
+	ScreenManager.level_packs = packs
+	for answer: bool in [true, false]:
+		var result: Array[bool] = []
+		var ask := func() -> void: result.append(await ScreenManager.bring_run_packs(RunLoader.CAVE_SCENE))
+		ask.call()
+		var before := net.started.size()
+		net.told[&"cave"] = [LevelPacks.State.FAILED, 0, ""]
+		for i in 5:
+			await get_tree().process_frame
+		_check(ScreenManager.has_dialog() and result.is_empty(), "a download that broke is told in a dialog")
+		var dialog := ScreenManager._dialog_holder.get_child(0) as NoticeDialog
+		if answer:
+			(dialog.get_node(^"%Confirm") as Button).pressed.emit()
+			for i in 3:
+				await get_tree().process_frame
+			_check(net.started.size() == before + 1 and result.is_empty(), "trying again fetches it again")
+			net.told[&"cave"] = [LevelPacks.State.FAILED, 0, ""]
+			for i in 5:
+				await get_tree().process_frame
+			(ScreenManager._dialog_holder.get_child(0) as NoticeDialog).cancel()
+		else:
+			dialog.cancel()
+		for i in 3:
+			await get_tree().process_frame
+		_check(result == [false] and not ScreenManager.has_dialog(), "going back gives up")
+	ScreenManager.level_packs = kept
+	packs.queue_free()
+#endregion

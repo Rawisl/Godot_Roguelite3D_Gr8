@@ -333,15 +333,15 @@ func _start_run(quiet := false) -> void:
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()
 	# Also swaps the load when the account's tutorial flag changed since it started.
-	GameState.warm_run_scene()
+	GameState.warm_run_scene(true)
 	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	_leaving_menu = true
 	var opening_path := "" if quiet else RunLoader.opening_path(RunLoader.scene_path())
-	if not opening_path.is_empty():
-		# With the run: loaded once the run is there, its pictures would hold the loading card still.
-		ResourceLoader.load_threaded_request(opening_path, "PackedScene")
+	# With the run: loaded once the run is there, its pictures would hold the loading card still.
+	var opening_requested := not opening_path.is_empty() and ResourceLoader.exists(opening_path) \
+			and ResourceLoader.load_threaded_request(opening_path, "PackedScene") == OK
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
@@ -364,12 +364,17 @@ func _start_run(quiet := false) -> void:
 	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	var opening: PackedScene = null
-	if not opening_path.is_empty():
+	if opening_requested:
 		opening = ResourceLoader.load_threaded_get(opening_path) as PackedScene
+	elif scene != null and not opening_path.is_empty():
+		# It came with the packs of the run.
+		opening = load(opening_path) as PackedScene
 	if scene == null:
 		await ScreenManager.hide_arena_loading()
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
-		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
+		# Without its packs the player was told already, and chose the menu.
+		if ScreenManager.level_packs.holds(RunLoader.scene_path()):
+			ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	RunLoader.hand_over(RunLoader.build_player_config())
 	GameState.change_state(GameState.AppState.RUN, scene, false, opening)

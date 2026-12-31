@@ -28,7 +28,11 @@ var _reduced_motion := false
 
 
 ## True when a clip of that name exists (its sheet and its row in clips.json).
+## On the web the clips come in a pack of their own, fetched the first time a page asks for one; until then there is none.
 static func has_clip(clip: String) -> bool:
+	if not ScreenManager.level_packs.is_here(LevelPacks.CLIPS):
+		ScreenManager.level_packs.want([LevelPacks.CLIPS])
+		return false
 	return _info(clip).size() > 0 and ResourceLoader.exists(FOLDER + clip + ".webp")
 
 

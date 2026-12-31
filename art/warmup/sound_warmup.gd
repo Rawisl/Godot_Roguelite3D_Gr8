@@ -37,6 +37,8 @@ var decode := func(sound: AudioStream) -> void: AudioServer.register_stream_as_s
 var _left: Array = []
 ## Sounds that wait for their map: map -> its sounds. A map opened has none left here.
 var _of_maps: Dictionary[StringName, Array] = {}
+## Files of the folders already in _left once: path -> true.
+var _swept := {}
 ## Decoded sounds: a browser drops the copy of one nothing holds.
 var _held: Array[AudioStream] = []
 
@@ -49,9 +51,19 @@ func _ready() -> void:
 			_left.append(sound)
 		else:
 			_of_maps.get_or_add(map, []).append(sound)
-	if not on_phone:
-		for folder in FOLDERS:
-			_left = ShaderWarmup._files_in(folder, EXTENSIONS) + _left
+	add_new_files()
+
+
+## The files of the folders, and again those a pack that has just come in brought there (LevelPacks).
+func add_new_files() -> void:
+	if on_phone:
+		return
+	for folder in FOLDERS:
+		var fresh := ShaderWarmup._files_in(folder, EXTENSIONS).filter(func(path: String) -> bool: return not _swept.has(path))
+		for path: String in fresh:
+			_swept[path] = true
+		_left = fresh + _left
+	set_process(not is_done())
 
 
 func _process(_delta: float) -> void:

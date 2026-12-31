@@ -459,6 +459,80 @@ window.addEventListener('keydown', function (event) {
 	};
 })();
 		</script>
+		<script>
+// The packs of the maps, which the export keeps out of index.pck (addons/web_pck_split) and the game asks for when a run
+// needs them (systems/run/level_packs.gd). A broken download goes on from where it stopped. The bytes are counted here
+// and not in the game: a server may send them compressed, and then their length on the way says nothing.
+window.gr8Packs = (function () {
+	const TRIES = 4;
+	const STALL_MS = 20000; // with no byte in this long the connection counts as gone
+	const jobs = {};
+	async function get(job) {
+		const stop = new AbortController();
+		let stall = setTimeout(() => stop.abort(), STALL_MS);
+		try {
+			const from = job.got;
+			const response = await fetch(job.file, Object.assign({ signal: stop.signal },
+				from > 0 ? { headers: { Range: 'bytes=' + from + '-' }, cache: 'no-store' } : {}));
+			if (!response.ok) {
+				throw new Error('HTTP ' + response.status);
+			}
+			// A server that knows no ranges sends the file from its beginning again.
+			let at = response.status === 206 ? from : 0;
+			const reader = response.body.getReader();
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) {
+					break;
+				}
+				clearTimeout(stall);
+				stall = setTimeout(() => stop.abort(), STALL_MS);
+				if (at + value.length > job.size) {
+					throw new Error('longer than ' + job.size + ' bytes');
+				}
+				job.bytes.set(value, at);
+				at += value.length;
+				job.got = Math.max(job.got, at);
+			}
+			if (job.got < job.size) {
+				throw new Error(job.got + ' of ' + job.size + ' bytes');
+			}
+		} finally {
+			clearTimeout(stall);
+		}
+	}
+	async function run(name, job) {
+		for (let tries = 1; ; tries += 1) {
+			try {
+				job.bytes = job.bytes || new Uint8Array(job.size);
+				await get(job);
+				engine.copyToFS('/level_packs/' + name + '.pck', job.bytes.buffer);
+				job.bytes = null;
+				job.state = 'here';
+				return;
+			} catch (error) {
+				console.warn('Pack ' + job.file + ', try ' + tries + ': ' + error.message);
+				if (tries >= TRIES) {
+					job.state = 'failed';
+					return;
+				}
+				await new Promise((resolve) => setTimeout(resolve, 1000 * tries));
+			}
+		}
+	}
+	return {
+		start(name, file, size) {
+			// Asked for again after it failed, it keeps the bytes it has.
+			const job = jobs[name] = jobs[name] || { file, size, got: 0, bytes: null };
+			job.state = 'coming';
+			run(name, job);
+		},
+		state(name) {
+			return jobs[name] ? jobs[name].state + ' ' + jobs[name].got : 'failed 0';
+		},
+	};
+}());
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const activeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;

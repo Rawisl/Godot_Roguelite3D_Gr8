@@ -58,7 +58,9 @@ func _ready() -> void:
 	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
+	await test_preload_reads_a_scene_ahead()
 	await test_preload_hook()
+	test_held_parts()
 	test_stage_reads_the_run_light()
 	await test_stage_draws_and_frees()
 	await test_boot_hook()
@@ -553,6 +555,8 @@ func test_preload_paths() -> void:
 			"preload_paths: the game's list reaches entities, screens and sounds (%d files)" % web.size())
 	_check(not web.any(func(p: String) -> bool: return p.begins_with("res://tests/") or p.begins_with("res://tools/")),
 			"preload_paths: tests and tools stay out")
+	_check(not web.any(func(p: String) -> bool: return p in ["res://main.tscn", "res://run_base.tscn"]),
+			"preload_paths: the run's own scene is in no folder that is swept, building it on the side leaves nodes behind")
 	_check(not web.any(func(p: String) -> bool: return p.contains("intro_film")),
 			"preload_paths: the intro film, seen once, stays out")
 	_check(not web.any(func(p: String) -> bool: return p.get_extension().to_lower() in ["fbx", "gltf", "glb", "obj"]),
@@ -579,6 +583,29 @@ func test_preload_a_few_a_frame_then_finish() -> void:
 	loader.queue_free()
 
 
+## With all a run scene is made of in memory, the loading thread has only the scene itself left (RunPreload.add_scene).
+func test_preload_reads_a_scene_ahead() -> void:
+	var scene := "res://ui/screens/run_end.tscn"
+	var files := RunPreload.files_of(scene)
+	_check(files.size() > 3 and not files.has(scene) and files.any(func(p: String) -> bool: return p.ends_with(".gd")),
+			"preload_reads_a_scene_ahead: its %d files are listed, scripts too" % files.size())
+	var early := files.filter(func(path: String) -> bool:
+		return path.ends_with(".tscn") and Array(ResourceLoader.get_dependencies(path)).any(func(needed: String) -> bool:
+			return files.find(RunPreload._path_of(needed)) > files.find(path)))
+	_check(early.is_empty(), "preload_reads_a_scene_ahead: no scene comes before what it needs %s" % [early])
+	var loader := RunPreload.new()
+	loader.list = ShaderWarmupList.new()
+	add_child(loader)
+	await get_tree().process_frame
+	_check(loader.is_done() and not loader.has_read(scene), "preload_reads_a_scene_ahead: not read until asked")
+	loader.add_scene(scene)
+	_check(not loader.is_done(), "preload_reads_a_scene_ahead: asked, there is more to read")
+	loader.finish()
+	_check(loader.has_read(scene) and RunPreload.files_of(scene).is_empty(),
+			"preload_reads_a_scene_ahead: then nothing but the scene is left")
+	loader.queue_free()
+
+
 func test_preload_hook() -> void:
 	var saved_list: ShaderWarmupList = ScreenManager.shader_warmup_list
 	ScreenManager.shader_warmup_list = _preload_list()
@@ -600,14 +627,51 @@ func test_preload_hook() -> void:
 	await get_tree().process_frame
 
 
+## What a split web build leaves out of its boot, cut up for the menu and the loading card.
+func test_held_parts() -> void:
+	var list := preload("res://art/warmup/web_shader_warmup.tres") as ShaderWarmupList
+	var held := list.boot_files()
+	_check(held.scenes.size() > 0 and held.shader_files.size() > 0 and held.scene_folders.is_empty() and held.shader_folders.is_empty(),
+			"held_parts: the boot list by name, its folders read")
+	held.add(list.menu_list())
+	held.add(list.card_list())
+	var all := {}
+	for path in held.scenes + held.shader_files + held.code_built_scripts:
+		all[path] = true
+	var drawn := {held.scenes[0]: true, held.shader_files[0]: true}
+	var parts := held.parts_without(drawn, 6)
+	var seen := {}
+	var small := true
+	var twice := false
+	for part in parts:
+		var files := part.scenes + part.shader_files + part.code_built_scripts
+		small = small and files.size() <= 6 and not files.is_empty()
+		for path in files:
+			twice = twice or seen.has(path)
+			seen[path] = true
+	_check(small and not twice, "held_parts: small parts, each file once")
+	_check(seen.size() == all.size() - 2 and not seen.has(held.scenes[0]) and not seen.has(held.shader_files[0]),
+			"held_parts: every file but the ones already drawn")
+
+
 func test_stage_reads_the_run_light() -> void:
-	var arena := load(WarmupStage.ARENA_SCENE) as PackedScene
-	var level := load(WarmupStage.LEVEL_SCENE) as PackedScene
-	var env: Environment = WarmupStage.node_properties(arena, &"Environment").get(&"environment")
-	_check(env != null and env.fog_enabled, "stage_reads_the_run_light: the arena's environment, fog on")
-	var sun := WarmupStage.node_properties(level, &"DirectionalLight3D")
-	_check(sun.get(&"shadow_enabled", false) == true, "stage_reads_the_run_light: the run level's sun casts shadows")
-	_check(WarmupStage.node_properties(level, &"NoSuchNode").is_empty(), "stage_reads_the_run_light: a missing node gives nothing")
+	var level := (load("res://levels/arena/arena_level.tscn") as PackedScene).instantiate() as Node3D
+	var light := (load(WarmupStage.LIGHT_SCENE) as PackedScene).instantiate()
+	var held := Node3D.new()
+	add_child(held)
+	held.add_child(level)
+	var env := (light.get_node(^"Environment") as WorldEnvironment).environment
+	_check(env != null and env.fog_enabled and (level.get_node(^"Environment") as WorldEnvironment).environment == env,
+			"stage_reads_the_run_light: the arena's environment, fog on")
+	var sun := light.get_node(^"DirectionalLight3D") as DirectionalLight3D
+	var arena_sun := level.get_node(^"DirectionalLight3D") as DirectionalLight3D
+	_check(sun.shadow_enabled and arena_sun.shadow_enabled and sun.directional_shadow_mode == arena_sun.directional_shadow_mode \
+			and is_equal_approx(sun.directional_shadow_max_distance, arena_sun.directional_shadow_max_distance),
+			"stage_reads_the_run_light: the run level's sun with its shadows")
+	var camera := light.get_node(^"Camera3D") as Camera3D
+	_check(camera.projection == (level.get_node(^"CameraRig/Camera3D") as Camera3D).projection, "stage_reads_the_run_light: a camera like the run's")
+	light.free()
+	held.free()
 
 
 func test_stage_draws_and_frees() -> void:
@@ -621,9 +685,6 @@ func test_stage_draws_and_frees() -> void:
 	var envs := stage.find_children("*", "WorldEnvironment", true, false)
 	_check(camera != null and stage.is_ancestor_of(camera) and lights.size() == 1 and envs.size() == 1,
 			"stage_draws_and_frees: a camera, the sun and the environment of the run")
-	var arena_sun := WarmupStage.node_properties(load(WarmupStage.ARENA_SCENE) as PackedScene, &"Sun")
-	_check(not lights.is_empty() and (lights[0] as DirectionalLight3D).directional_shadow_mode == arena_sun.get(&"directional_shadow_mode", -1),
-			"stage_draws_and_frees: the sun has the arena sun's shadow cascades, as the run level gives its own")
 	_check(stage.find_children("*", "ShaderWarmup", true, false).size() == 1, "stage_draws_and_frees: the list is drawn there")
 	await stage.finished
 	await get_tree().process_frame

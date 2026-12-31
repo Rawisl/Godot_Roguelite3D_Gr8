@@ -376,6 +376,10 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 	match new_state:
 		GameState.AppState.MAIN_MENU, GameState.AppState.META_SHOP, GameState.AppState.SETTINGS:
 			play_music(music.menu)
+		GameState.AppState.RUN:
+			# Behind the loading card: a track read as its fight begins would hold that frame.
+			if not _silent:
+				music.read_run_tracks()
 		GameState.AppState.RUN_LOADING:
 			_run_state = &"PREP"
 			_hazard_music_active = false
@@ -406,16 +410,14 @@ func _update_music_volume() -> void:
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
 		# The film of a won run shares its track with RunEnd, where it keeps its own level.
-		if music != null and _decks[i].stream == music.winning_outro and GameState.current == GameState.AppState.RUN:
+		if music != null and GameState.current == GameState.AppState.RUN and _decks[i].stream == music.winning_outro:
 			run_db = outro_music_db
 		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset + run_db
 	_sting.volume_db = offset
 
 
 func _is_run_track(stream: AudioStream) -> bool:
-	if music == null or stream == null:
-		return false
-	return stream == music.prep or stream == music.combat or stream == music.boss
+	return music != null and music.is_run_track(stream)
 #endregion
 
 #region Ducking

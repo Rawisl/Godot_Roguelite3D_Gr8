@@ -75,8 +75,8 @@ func _play_intro_film() -> void:
 func _warm_up_web() -> void:
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()
-	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	GameState.warm_run_scene()
 	await get_tree().process_frame
 	# Behind the boot screen: the run's shaders compile here instead of on the first run, a batch
 	# at a time. The shading line's share of the bar follows the batches instead of a set time.
@@ -102,8 +102,8 @@ func _warm_up_web() -> void:
 func _warm_up_desktop() -> void:
 	_steps_done = 0
 	_begin_step()
-	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	GameState.warm_run_scene()
 	await _end_step()
 	_begin_step()
 	var warmed := [false]

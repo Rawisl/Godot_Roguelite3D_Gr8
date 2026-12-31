@@ -144,7 +144,7 @@ static func tutorial_done() -> bool:
 
 ## The opening ends at the last gate exit. Keep the old wave-based checks for existing saves.
 static func beginner_done() -> bool:
-	if BeginnerRun.is_learned(BeginnerSteps.LESSON_BASICS):
+	if SaveManager.has_seen_guide_page(BeginnerRun.SEEN_KEY % BeginnerSteps.LESSON_BASICS):
 		return true
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("beginner_done", false)):
 		return true

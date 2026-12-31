@@ -27,6 +27,9 @@ const MENU_ROOM_SCENE := "res://levels/menu_room/menu_room.tscn"
 const MENU_ROOM_SHARE := 0.28
 ## Share of that the chest screen's things take.
 const CHESTS_SHARE := 0.25
+## Files of a split web build's held-back lists (_held_parts) built at once: behind a loading card, and in the menu.
+const CARD_PART := 60
+const MENU_PART := 6
 ## Items the menu draws of its list in each batch: one, so the menu only ever waits for a quick one.
 const MENU_ITEMS_PER_FRAME := 1
 const HAZARD_SHADERS := [
@@ -67,6 +70,8 @@ var _boot_warmed_scaled := false
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
 var run_preload: RunPreload
+## Reads the files of the next run's scene ahead of the thread that loads it (RunPreload.add_scene).
+var _run_files := RunPreload.new()
 ## Decodes the run's sounds ahead of their first play, on the Web only. See SoundWarmup.
 var sound_warmup: SoundWarmup
 var _hazard_shaders_warmed := false
@@ -77,6 +82,12 @@ var _menu_warm_left := false
 ## On while the Web boot's card list (ShaderWarmupList.card_paths) waits for the first run's fade.
 var _card_warm_left := false
 var _menu_view: SubViewport
+## The packs a web build fetches when a run needs them; a build with everything in it asks for none.
+var level_packs := LevelPacks.new()
+## Files of the held-back lists a split build has drawn: path -> true. Its boot draws none of them.
+var _drawn_files := {}
+## A pack came in since they were last looked through.
+var _packs_to_warm := false
 ## Whether the menu may draw its list while the player uses it; a Callable for tests.
 var menu_can_warm := WarmupView.can_warm_in_use
 ## Skills whose own shaders were drawn this launch (ShaderWarmupList.skill_files): id -> true.
@@ -100,8 +111,12 @@ var _touch_page := false
 @onready var _dialog_holder: Control = %DialogHolder
 @onready var _loading: LoadingSpinner = %LoadingSpinner
 @onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
+@onready var _load_progress: LoadProgress = _arena_loading_card.progress
 
 func _ready() -> void:
+	level_packs.arrived.connect(_on_pack_arrived)
+	add_child(level_packs)
+	add_child(_run_files)
 	# The defaults of this machine; a value from settings.cfg applies itself as it is read.
 	QualitySettings.apply_render_scale()
 	# A field log for testers on a phone, whose browser has no inspector at hand (WebDiagnostics).
@@ -196,7 +211,10 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	var skills: Array[StringName] = []
 	if RunLoader.is_run_scene(scene_path):
 		skills = RunLoader.next_run_skills()
-		finish_preload()
+		if level_packs.is_split() and run_preload != null:
+			await run_preload.finish_in_steps()
+		else:
+			finish_preload()
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
 	if err == OK:
@@ -225,6 +243,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
 		var walked := not _shaders_warmed
 		await _warm_shaders(scene_path)
+		await _warm_new_packs(scene_path)
 		await _warm_map(scene_path, walked)
 		await _warm_skills(scene_path, skills)
 		await _warm_hazard(scene_path)
@@ -254,6 +273,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 
 	_fade.visible = false
 	_arena_loading_card.hide()
+	_load_progress.hide_all()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
@@ -364,6 +384,41 @@ func _warm_shaders(scene_path: String) -> void:
 		_menu_warm_left = false
 	# What the first fight shows the first time, played for real under the fade (RunRehearsal).
 	await _rehearse()
+
+
+## Draws, in a split web build, what the packs that came in since the last run brought to the lists every run draws from:
+## the boot could not, as they were not there. A few files at a time, with the bar on the card telling how far it is.
+func _warm_new_packs(scene_path: String) -> void:
+	if not _packs_to_warm or not warm_shaders_on_first_run or not RunLoader.is_run_scene(scene_path):
+		return
+	_packs_to_warm = false
+	_stop_menu_warm()
+	var parts := _held_parts(CARD_PART)
+	for i in parts.size():
+		_load_progress.show_share(float(i) / parts.size(), &"loading.effects")
+		var warmup := ShaderWarmup.new()
+		warmup.list = parts[i]
+		warmup.items_per_frame = _covered_batch()
+		warmup.progress.connect(func(done: int, total: int) -> void:
+			_load_progress.show_share((i + float(done) / maxi(total, 1)) / parts.size(), &"loading.effects"))
+		get_tree().current_scene.add_child(warmup)
+		await warmup.finished
+		_note_drawn(parts[i])
+	_load_progress.hide_all()
+
+
+## The lists the boot of a one-pack build draws, and those it leaves to the menu and to the first run, but for what was
+## drawn already.
+func _held_parts(per_part: int) -> Array[ShaderWarmupList]:
+	var held := shader_warmup_list.boot_files()
+	held.add(shader_warmup_list.menu_list())
+	held.add(shader_warmup_list.card_list())
+	return held.parts_without(_drawn_files, per_part)
+
+
+func _note_drawn(part: ShaderWarmupList) -> void:
+	for path in part.scenes + part.shader_files + part.code_built_scripts:
+		_drawn_files[path] = true
 
 
 ## Lets a scene that has just opened behind the loading screen be drawn a little at a time: what brings a
@@ -480,6 +535,13 @@ func _warm_hazard(scene_path: String) -> void:
 ## so the first run only has its own tree left to warm. Boot waits for it.
 func warm_at_boot() -> void:
 	if not warm_shaders_on_first_run or _shaders_warmed or _boot_warmed_shadow >= 0:
+		return
+	if level_packs.is_split():
+		# Only the menu is ahead. What a run draws comes with its packs, a little in the menu and the rest behind the
+		# card of the run (_warm_split_in_menu, _warm_new_packs).
+		await _warm_menu_room(boot_warm_progress.emit)
+		_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+		_boot_warmed_scaled = _is_scaled()
 		return
 	var stage := WarmupStage.new()
 	stage.list = shader_warmup_list.shared_list()
@@ -608,6 +670,46 @@ func _warm_in_menu() -> void:
 	_stop_menu_warm()
 
 
+## The same for a split build, once the pack all maps share has come: what it brought to the lists every run draws from.
+## The files are read first, a few a frame (RunPreload).
+func _warm_split_in_menu() -> void:
+	if _menu_view != null or _shaders_warmed or not menu_can_warm.call() or not level_packs.is_here(LevelPacks.SHARED):
+		return
+	if _is_fading:
+		await screen_opened
+	while is_preloading():
+		await get_tree().process_frame
+	if _menu_view != null or _shaders_warmed or _leaves_menu():
+		return
+	var view := WarmupView.make("MenuWarmupView", get_viewport(), true)
+	add_child(view)
+	_menu_view = view
+	view.size = WarmupView.HIDDEN_SIZE
+	for part in _held_parts(MENU_PART):
+		if _leaves_menu():
+			break
+		var stage := WarmupStage.new()
+		stage.list = part
+		stage.items_per_frame = MENU_ITEMS_PER_FRAME
+		stage.covered = false
+		stage.hidden_view = true
+		var done := [false]
+		stage.finished.connect(func() -> void: done[0] = true)
+		view.add_child(stage)
+		while not done[0] and is_instance_valid(view) and not view.is_queued_for_deletion():
+			await get_tree().process_frame
+		if not done[0]:
+			return
+		_note_drawn(part)
+	_stop_menu_warm()
+	menu_warm_finished.emit()
+
+
+## Whether the menu is on its way out: the state changes only as the run opens.
+func _leaves_menu() -> bool:
+	return _is_fading or _arena_loading_card.visible or GameState.current != GameState.AppState.MAIN_MENU
+
+
 func _stop_menu_warm() -> void:
 	if is_instance_valid(_menu_view):
 		_menu_view.queue_free()
@@ -615,8 +717,86 @@ func _stop_menu_warm() -> void:
 
 
 func _on_app_state_changed(new_state: int, _old_state: int) -> void:
-	if new_state == GameState.AppState.MAIN_MENU:
+	if new_state != GameState.AppState.MAIN_MENU:
+		return
+	if level_packs.is_split():
+		_fetch_ahead()
+	else:
 		_warm_in_menu()
+
+
+## The pack every map needs comes while the player is in the menu, once the menu is up.
+func _fetch_ahead() -> void:
+	if _is_fading:
+		await screen_opened
+	level_packs.want([LevelPacks.SHARED])
+	_warm_split_in_menu()
+
+
+func _on_pack_arrived(pack: StringName) -> void:
+	if pack == LevelPacks.CLIPS:
+		return
+	_packs_to_warm = true
+	if run_preload != null:
+		run_preload.add_new_files()
+	if sound_warmup != null:
+		sound_warmup.add_new_files()
+	if pack == LevelPacks.SHARED and GameState.current == GameState.AppState.MAIN_MENU:
+		_warm_split_in_menu()
+
+
+## Whether a loading thread may take this run scene now: its packs are here and its files were read (RunPreload.add_scene).
+func is_run_ready(scene_path: String) -> bool:
+	return level_packs.holds(scene_path) and _run_files.has_read(scene_path)
+
+
+## Gets the packs a run scene needs and reads its files, telling how far they are. When the network fails the player is asked, and may try
+## again or go back; false for going back.
+func bring_run_packs(scene_path: String) -> bool:
+	while true:
+		var packs := level_packs.missing(scene_path)
+		if not packs.is_empty():
+			_load_progress.follow_download(level_packs.progress.bind(packs))
+		if await level_packs.bring(packs):
+			# With its files in memory the scene of the map is built at once; read by the scene itself, all of them held the
+			# page for seconds in one frame.
+			# While the fox still walks to the door they go on at the menu's pace.
+			for reader: RunPreload in [run_preload, _run_files]:
+				if reader == _run_files:
+					reader.add_scene(scene_path)
+				while reader != null and not reader.is_done() and not _arena_loading_card.visible:
+					await get_tree().process_frame
+				if reader != null:
+					await reader.finish_in_steps(_load_progress.show_share.bind(&"loading.reading"))
+			_load_progress.hide_all()
+			return true
+		_load_progress.hide_all()
+		if not await _ask_to_retry():
+			return false
+	return false
+
+
+func _ask_to_retry() -> bool:
+	while _is_fading or has_dialog():
+		await get_tree().process_frame
+	var was_loading := _loading_shown
+	hide_loading()
+	var dialog := NOTICE_SCENE.instantiate() as NoticeDialog
+	dialog.setup(NoticeDialog.WARNING, &"loading.offline.title", [tr(&"loading.offline.line1"), tr(&"loading.offline.line2")],
+			[], tr(&"loading.offline.note"))
+	dialog.set_buttons(&"loading.offline.retry", &"loading.offline.back")
+	var answer: Array[bool] = []
+	dialog.confirmed.connect(answer.append.bind(true))
+	dialog.tree_exiting.connect(answer.append.bind(false))
+	# Over the loading card, which stands above the dialogs.
+	_dialog_holder.z_index = 1
+	_dialog_holder.add_child(dialog)
+	while answer.is_empty():
+		await get_tree().process_frame
+	_dialog_holder.z_index = 0
+	if was_loading and answer[0]:
+		show_loading(true)
+	return answer[0]
 
 
 ## Starts RunPreload once per launch; boot calls it.
@@ -630,6 +810,10 @@ func start_preload() -> void:
 		sound_warmup = SoundWarmup.new()
 		sound_warmup.library = AudioManager.library
 		add_child(sound_warmup)
+
+func is_preloading() -> bool:
+	return run_preload != null and not run_preload.is_done()
+
 
 ## Loads what RunPreload has not reached yet, while the screen is covered before the run.
 func finish_preload() -> void:
