@@ -248,25 +248,24 @@ func test_level() -> void:
 func test_calls() -> void:
 	print("\n[rings]")
 	var plate := await _plate()
-	var dragon := plate.find_child("Dragon", true, false) as Control
 	var allies := plate.find_child("Allies", true, false) as Control
-	assert_true(not dragon.visible and not allies.visible, "No ring before a call")
+	assert_true(not allies.visible, "No ring before a call")
 	var name_label: Label = plate._name
 	var low := plate._box.get_combined_minimum_size().y
 	var bar := plate._hp.global_position.y
-	EventBus.sword_call_changed.emit(&"DRAGON", &"OUT", 12.0, 12.0, 1)
-	assert_true(dragon.visible and not allies.visible and dragon._number.text == "12", "The dragon is out: seconds until it leaves")
+	EventBus.sword_call_changed.emit(&"ALLIES", &"OUT", 12.0, 12.0, 1)
+	assert_true(allies.visible and allies._number.text == "12", "One is out: seconds until it leaves")
 	await get_tree().process_frame
-	assert_true(dragon.global_position.y + dragon.size.y <= name_label.global_position.y and plate._box.get_combined_minimum_size().y > low, "Its ring stands over the name")
+	assert_true(allies.global_position.y + allies.size.y <= name_label.global_position.y and plate._box.get_combined_minimum_size().y > low, "Its ring stands over the name")
 	assert_true(absf(plate._hp.global_position.y - bar) <= 1.0, "The bars stay where they were (%.1f, %.1f)" % [bar, plate._hp.global_position.y])
-	EventBus.sword_call_changed.emit(&"DRAGON", &"REST", 20.0, 20.0, 0)
+	EventBus.sword_call_changed.emit(&"ALLIES", &"REST", 20.0, 20.0, 0)
 	await _wait(0.3)
-	assert_true(dragon.visible and dragon._number.text == "20" and dragon.seconds < 20.0, "It rests: seconds until it can be called again")
-	EventBus.sword_call_changed.emit(&"DRAGON", &"GONE", 0.0, 0.0, 0)
+	assert_true(allies.visible and allies._number.text == "20" and allies.seconds < 20.0, "It rests: seconds until it can be called again")
+	EventBus.sword_call_changed.emit(&"ALLIES", &"GONE", 0.0, 0.0, 0)
 	await get_tree().process_frame
-	assert_true(dragon.visible, "Ready again, the ring lights up once")
-	await _wait(dragon.ready_time + 0.2)
-	assert_true(not dragon.visible and not plate._calls.visible and is_equal_approx(plate._hp.global_position.y, bar), "And goes, its row with it, the bars still in place")
+	assert_true(allies.visible, "Ready again, the ring lights up once")
+	await _wait(allies.ready_time + 0.2)
+	assert_true(not allies.visible and not plate._calls.visible and is_equal_approx(plate._hp.global_position.y, bar), "And goes, its row with it, the bars still in place")
 	EventBus.sword_call_changed.emit(&"ALLIES", &"OUT", 30.0, 30.0, 4)
 	assert_true(allies.visible and allies._many.text == "×4", "Ma Kiếm's units: how many and for how long")
 	EventBus.sword_call_changed.emit(&"ALLIES", &"GONE", 0.0, 0.0, 0)

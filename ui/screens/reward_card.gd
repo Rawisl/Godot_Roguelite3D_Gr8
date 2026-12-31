@@ -309,6 +309,10 @@ func show_card(card: Dictionary) -> void:
 	tooltip_text = _tip(card, data, _desc.text)
 	visible = true
 
+## Where the icon is on the screen.
+func icon_rect() -> Rect2:
+	return _icon.get_global_rect()
+
 ## True on the higher tier of a skill with a tier pair.
 func _is_high(data: SkillData, tier: int) -> bool:
 	return data != null and tier > SkillRunner.REWARD_CONFIG.tier_of(data.id)

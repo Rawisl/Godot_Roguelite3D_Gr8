@@ -136,8 +136,6 @@ func _process(_delta: float) -> void:
 
 
 static func action_text(step: StringName, run: BeginnerRun) -> String:
-	if step == BeginnerSteps.SWAP_PICK and run.practice.is_empty():
-		return TranslationServer.translate(&"practice.swap.title")
 	if step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
 		return TranslationServer.translate(&"practice.wheel.title" if step == BeginnerSteps.WHEEL_SWAP else &"practice.quick_swap.title")
 	if run.practice == &"combat" and step == BeginnerSteps.COUNTDOWN:
@@ -152,8 +150,6 @@ static func action_text(step: StringName, run: BeginnerRun) -> String:
 
 
 static func where_text(step: StringName, run: BeginnerRun) -> String:
-	if step == BeginnerSteps.SWAP_PICK and run.practice.is_empty():
-		return TranslationServer.translate(&"practice.swap.phone" if PhoneInput.enabled else &"practice.swap.body")
 	if step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
 		if PhoneInput.enabled and run.practice.is_empty() and step == BeginnerSteps.TAP_SWAP:
 			return TranslationServer.translate(&"phone.beginner.tap_swap")

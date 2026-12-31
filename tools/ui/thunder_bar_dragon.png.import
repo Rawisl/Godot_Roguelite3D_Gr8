@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxqb5snxogs6h"
-path="res://.godot/imported/dragon.png-fdcb541d853ef991630e4efac4ace252.ctex"
+uid="uid://837ocb0hck6b"
+path="res://.godot/imported/thunder_bar_dragon.png-ed120ba93deeb03e139c34868b7cdcae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/hud/plate/dragon.png"
-dest_files=["res://.godot/imported/dragon.png-fdcb541d853ef991630e4efac4ace252.ctex"]
+source_file="res://tools/ui/thunder_bar_dragon.png"
+dest_files=["res://.godot/imported/thunder_bar_dragon.png-ed120ba93deeb03e139c34868b7cdcae.ctex"]
 
 [params]
 

@@ -1293,6 +1293,11 @@ func _rain_prey(fx: Dictionary, t: float, cursor: Vector3) -> Array[Node3D]:
 	return _enemies_near(cursor, rain_seek_radius)
 
 
+## True when the swords of caster would have an enemy to go for with the cursor at point.
+func has_rain_prey(caster: Node3D, point: Vector3) -> bool:
+	return not _enemies_near(_clamp_to_rain_range({"caster": caster, "origin": point}, point), rain_seek_radius).is_empty()
+
+
 ## Live enemies within reach metres (flat) of at, nearest first.
 func _enemies_near(at: Vector3, reach: float) -> Array[Node3D]:
 	var found: Array[Node3D] = []

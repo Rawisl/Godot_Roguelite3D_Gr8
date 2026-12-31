@@ -1,21 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://systems/reward/planted_sword.gd" id="1_script"]
-[ext_resource type="Material" path="res://art/materials/slot_beam.tres" id="2_beam"]
+[ext_resource type="Material" path="res://art/materials/sword_drop_beam.tres" id="2_beam"]
 [ext_resource type="Material" path="res://art/materials/passive_crack.tres" id="3_crack"]
 [ext_resource type="Material" path="res://art/materials/boss_slam_dust.tres" id="4_dust"]
 [ext_resource type="AudioStream" path="res://audio/sfx/combat/twin_spin.wav" id="5_fly"]
 [ext_resource type="AudioStream" path="res://audio/sfx/demon_lord/plant_impact.wav" id="6_land"]
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+[sub_resource type="QuadMesh" id="QuadMesh_beam"]
 material = ExtResource("2_beam")
-top_radius = 0.42
-bottom_radius = 0.42
-height = 5.0
-radial_segments = 20
-rings = 1
-cap_top = false
-cap_bottom = false
+size = Vector2(4.2, 34)
+center_offset = Vector3(0, 17, 0)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cracks"]
 material = ExtResource("3_crack")
@@ -56,10 +51,10 @@ unique_name_in_owner = true
 
 [node name="Beam" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 visible = false
 cast_shadow = 0
-mesh = SubResource("CylinderMesh_beam")
+extra_cull_margin = 4.0
+mesh = SubResource("QuadMesh_beam")
 
 [node name="Cracks" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true

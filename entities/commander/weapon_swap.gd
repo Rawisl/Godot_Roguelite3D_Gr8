@@ -70,6 +70,11 @@ func press() -> void:
 	_pressed_at = TimeManager.pausable_real_time
 
 
+## The key is down right now.
+func is_down() -> bool:
+	return _down
+
+
 func release() -> void:
 	_set_down(false)
 	if not _held:
@@ -116,7 +121,8 @@ func _held_time() -> float:
 func _is_blocked() -> bool:
 	var run_state := _run_state()
 	return TimeManager.is_paused or ScreenManager.has_dialog() or _commander.is_dead \
-			or _commander.is_stunned or _commander.get_wave_state() == &"BOSS_INTRO" \
+			or _commander.is_stunned or _commander.is_uncuttable() or _commander.is_held_by_win() \
+			or _commander.get_wave_state() == &"BOSS_INTRO" \
 			or (run_state != null and run_state.is_run_ended())
 
 

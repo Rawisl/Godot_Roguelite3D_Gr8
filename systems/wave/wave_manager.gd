@@ -2679,6 +2679,7 @@ func _announce_victory() -> void:
 ## A mode without endless waves: its last boss falls, then the run is over and RunEnd shows the win.
 func _end_won_run() -> void:
 	_waiting_victory_continue = true
+	EventBus.victory_hold_changed.emit(true)
 	_refresh_next_wave_available()
 	if enable_winning_outro:
 		await _see_the_win()
@@ -2857,6 +2858,11 @@ func _hidden_wave_enabled() -> bool:
 ## True while the last wave's victory still has the hidden boss after it.
 func is_hidden_wave_ahead() -> bool:
 	return _hidden_wave_enabled() and hidden_wave == HiddenWave.NONE
+
+
+## The run is won, or seems to be before the hidden boss: from the fall of the boss until its victory screen is closed.
+func is_showing_victory() -> bool:
+	return _waiting_victory_continue or hidden_wave == HiddenWave.FAKE_VICTORY
 
 
 ## From the fake victory to the real one: no next wave, no PREP.

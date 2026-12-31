@@ -176,7 +176,7 @@ hud.speed.locked,Chỉ chạy x1 khi giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
 hud.status.slow,Bị làm chậm
 hud.status.stun,Bị choáng
-hud.status.guard,-{pct}% sát thương
+hud.status.guard,+{pct}%
 hud.status.guard_tip,"Chỉ huy ở trong thành nên quái gây ít hơn {pct}% sát thương lên thành"
 menu.account,Đăng nhập
 login.field.display_name,Tên hiển thị
@@ -345,14 +345,15 @@ skill.tag.absorb,Hấp thụ
 weapon.sword_base.name,Kiếm thường
 weapon.frost.name,Hàn Sương Trọng Kiếm
 weapon.chain_lightning.name,Lôi Kiếm
+weapon.thunder_greatsword.name,Lôi Trọng Kiếm
 weapon.burn.name,Xích Tiêu Kiếm
 weapon.rampage.name,Ma Kiếm
 weapon.swift.name,Song Đao Phong Ba
 weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng."
-weapon.frost.desc,"Trọng kiếm: chém chậm, rộng và xa. Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Sau {combo_swings} nhát, đòn cuối nhảy lên né đòn rồi cắm kiếm: đóng băng mọi kẻ địch trong {freeze_radius} m {freeze_duration} s, trừ boss, kể cả kẻ vừa bị hiệu ứng khác đóng băng, và để lại sàn băng {floor_duration} s làm chậm."
-weapon.chain_lightning.desc,"Mỗi nhát trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% Tấn công. Đòn cuối thả rồng sét tự đuổi kẻ địch trong {dragon_time} s: chạm con nào thì giáng cột sét xuống con đó, gây {bolt_damage_pct_x100}% Tấn công quanh {bolt_radius} m. Cứ {shock_every} s rồng phóng một sóng điện rộng {shock_radius} m, gây {shock_damage_pct_x100}% Tấn công và lan sét. Rồng đi rồi hồi {dragon_cooldown} s, mỗi lần gọi tốn {dragon_wear} độ bền."
+weapon.frost.desc,"Trọng kiếm: chém chậm, rộng và xa. Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s. Sau {combo_swings} nhát, đòn cuối nhảy lên né đòn rồi cắm kiếm: hơi lạnh gây {freeze_damage_pct_x100}% Tấn công lên mọi kẻ địch trong {freeze_radius} m, cả boss, và đóng băng chúng {freeze_duration} s, trừ boss, kể cả kẻ vừa bị hiệu ứng khác đóng băng, rồi để lại sàn băng {floor_duration} s làm chậm."
+weapon.chain_lightning.desc,"Mỗi nhát trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% Tấn công. Đòn cuối gọi rồng sét lao tới táp phía trước và sạc kiếm một nấc. Đủ {dragon_charges} nấc, một tia sét giáng xuống Chỉ huy, gây {turn_damage_pct_x100}% Tấn công trong {turn_radius} m, và kiếm hóa thành trọng kiếm trong {dragon_time} s: chém chậm hơn nhưng nặng, rộng và xa hơn. Nhát 1, 2, 4, 5 tung một con rồng chạy theo đường kiếm, gọi cột sét và phóng sóng điện; nhát 3 và 6 đập xuống đất, nổ sóng điện lớn hơn. Đòn cuối của trọng kiếm tụ lực 1 s, kéo mây giông tới rồi nhảy lên trời, gọi rồng ra khỏi mây và cùng nó lao xuống: nổ sóng điện lớn nhất và giáng cột sét vào kẻ địch trong vùng. Đánh trúng đất đòn cuối này lần thứ hai trong cùng một lần hóa kiếm thì có hai con rồng lao xuống hai bên, mỗi con nổ một sóng điện, và một loạt tia sét lớn trút xuống kẻ địch. Hết giờ, kiếm trở lại như cũ và phải sạc lại từ đầu."
 weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% Tấn công trong {burn_duration} s. Đòn cuối chém ra ba vệt lửa cháy {ground_duration} s, gây tổng {ground_total_pct_x100}%.
-weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal_x100}% thành máu, có {turn_chance_x100}% biến quái thường thành phe mình. Chém hoặc dùng kỹ năng trúng đủ {rage_max} quái thì nhát kế tiếp gọi {ally_count} quái từng hạ đánh giúp {ally_time} s rồi tự nổ; đã hạ boss thì có {boss_chance_x100}% gọi một boss từng hạ và {boss_units} quái. Độ bền hao nhanh gấp {wear_mult}."
+weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal_x100}% thành máu, có {turn_chance_x100}% biến quái thường thành phe mình. Mỗi quái trúng đòn đánh thường cho 1 nộ, hạ gục nó thì thêm 1; kỹ năng không tích nộ. Đủ {rage_max} nộ thì nhát kế tiếp gọi {ally_count} quái từng hạ đánh giúp {ally_time} s rồi tự nổ; đã hạ boss thì có {boss_chance_x100}% gọi một boss từng hạ và {boss_units} quái. Độ bền hao nhanh gấp {wear_mult}."
 weapon.swift.desc,"Hai đao chém luân phiên: tốc độ đánh x{swift_attack_speed_mult}, tốc độ chạy x{move_speed_mult}, hất kẻ địch xa hơn nhưng tầm đánh ngắn hơn. Đòn cuối xoay người gọi một cơn lốc lớn hất tung kẻ địch và làm choáng {launch_stun} s, rồi tách thành {tornado_count} lốc nhỏ cuốn kẻ địch đi theo bốn hướng. Boss không bị cuốn."
 weapon.effect.none,Không hiệu ứng
 weapon.effect.slow,Làm chậm
@@ -578,7 +579,7 @@ tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ
 tutorial.kinds.active.title,Kỹ năng chủ động
 tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
 tutorial.kinds.passive.title,Kỹ năng bị động
-tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: mảnh băng chặn quân lao tới, hồ linh tự săn mồi...\nChỉ có 1 ô bị động: lấy cái mới là thay cái đang giữ."
+tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: mảnh băng chặn quân lao tới, hồ linh săn mồi cùng bạn...\nChỉ có 1 ô bị động: lấy cái mới là thay cái đang giữ."
 tutorial.kinds.stat.title,Chỉ số
 tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, giáp, hút máu...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
 tutorial.kinds.tower.title,Thẻ tháp
@@ -603,7 +604,7 @@ tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
 tutorial.repair_small.action,Sửa kiếm mòn ít
 tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nBấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 tutorial.repair_big.action,Sửa kiếm mòn nhiều
-tutorial.repair_big.where,Kiếm giờ mất 15 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
+tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
 tutorial.repair_broken.action,Sửa kiếm đã gãy
 tutorial.repair_broken.where,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nBấm Sửa toàn bộ để dùng lại được."
 tutorial.repair_fortress.action,Sửa thành bằng Mithril
@@ -1575,7 +1576,7 @@ bestiary.weapon.burn.notes,Trúng lại khi đang cháy chỉ làm mới thời 
 bestiary.weapon.rampage.effect,Cuồng hóa
 bestiary.weapon.rampage.lore,"Nộ Kiếm từng thuộc về một anh hùng đã bại trận. Máu của người thấm đẫm lưỡi kiếm, nhuộm nó một màu đỏ vĩnh hằng.
 Người cầm càng gần cái chết, nỗi uất hận trong lưỡi kiếm càng sắc bén."
-bestiary.weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal}% thành máu và có {turn_chance}% biến quái thường thành phe mình. Chém hoặc dùng kỹ năng trúng đủ {rage_max} quái thì nhát kế tiếp gọi {ally_count} quái phe mình đánh giúp {ally_time} giây."
+bestiary.weapon.rampage.desc,"Mỗi nhát gây cả sát thương vật lý lẫn phép, hút {lifesteal}% thành máu và có {turn_chance}% biến quái thường thành phe mình. Mỗi quái trúng đòn đánh thường cho 1 nộ, hạ gục nó thì thêm 1; kỹ năng không tích nộ. Đủ {rage_max} nộ thì nhát kế tiếp gọi {ally_count} quái phe mình đánh giúp {ally_time} giây."
 bestiary.weapon.rampage.notes,"Lưỡi kiếm rực dần, trên đầu Chỉ huy hiện 1 đến 3 dấu mũi tên theo từng mốc máu."
 bestiary.weapon.swift.effect,Thần tốc
 bestiary.weapon.swift.lore,"Trong tay chủ cũ, mỗi đường kiếm của Truy Phong như một nét bút vẽ ngang bầu trời.
@@ -1614,7 +1615,7 @@ bestiary.skill.vortex_pull.notes,"Chỉ huy niệm ngắn rồi thả một vòn
 bestiary.skill.gravity_well.notes,"Đặt quả cầu trọng lực tại điểm ngắm, trong tầm **{cast_range}**. Quả cầu kéo kẻ địch trong bán kính **{radius}** về tâm, lực kéo mạnh dần. Vụ nổ gây **{damage}** sát thương Phép và hất chúng văng ra."
 bestiary.skill.sky_blade.notes,"Chỉ huy nhảy tới và chém xuống hai nhát kiếm khí đan chéo. Nhát đầu gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}** và làm choáng **{stun}**; nhát thứ hai rơi ngay sau, gây thêm **{damage}**."
 bestiary.skill.triple_dash.notes,"Chỉ huy lướt **3 lần** liên tiếp theo hướng ngắm. Hai lần đầu kết thúc bằng một nhát chém hình quạt phía trước, gây **{slash_damage}** sát thương. Lần cuối nối vào một vòng xoay kiếm, gây **{ring_damage}** sát thương cho kẻ địch trong bán kính **{reach}**."
-bestiary.skill.blade_rain.notes,"Gọi **12 thanh kiếm nhỏ** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **5 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương; kiếm bay càng nhanh, sát thương càng lớn.\n\nHết thời gian truy đuổi, kiếm phóng thẳng về trước, mỗi thanh gây **{launch_damage}** sát thương cho mỗi kẻ nó xuyên qua. Chỉ huy vẫn tự do di chuyển trong lúc kiếm bay."
+bestiary.skill.blade_rain.notes,"Gọi **12 thanh kiếm nhỏ** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **8 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương; kiếm bay càng nhanh, sát thương càng lớn.\n\nHết thời gian truy đuổi, kiếm phóng thẳng về trước, mỗi thanh gây **{launch_damage}** sát thương cho mỗi kẻ nó xuyên qua. Chỉ huy vẫn tự do di chuyển trong lúc kiếm bay."
 bestiary.skill.tower_upgrade_arrow.notes,Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3. Mỗi cấp bắn thêm mũi tên mỗi nhịp bắn.
 bestiary.skill.tower_upgrade_cannon.notes,Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3. Đạn to hơn và nổ rộng hơn.
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
@@ -1830,7 +1831,7 @@ phone.hint.stalls,"Tới gần sạp hàng hoặc lò rèn. Khi vòng vàng nh�
 phone.hint.buy_potion,Chạm Mua ở dòng Bình máu.
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
 phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần bạn hạ địch bằng kiếm.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
-phone.hint.repair_big,Kiếm giờ mất 15 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
+phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
 phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
 phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."
@@ -1908,9 +1909,9 @@ beginner.title,Trận đầu tiên
 beginner.title_late,Hướng dẫn
 beginner.key.leave,Ra khỏi thành
 beginner.key.pick_buff,Chọn một buff
-beginner.move.action,Đi lại trong thành
-beginner.move.where,Giữ các phím di chuyển để đi.
-phone.beginner.move,Kéo cần bên trái để đi.
+beginner.move.action,Đi tới gần Thành Trì
+beginner.move.where,Giữ phím di chuyển để đi theo mũi tên tới gần Thành Trì
+phone.beginner.move,Kéo cần bên trái để đi theo mũi tên tới gần Thành Trì
 beginner.leave_town.action,Ra khỏi thành
 beginner.leave_town.where,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
 phone.beginner.leave_town,Đi theo mũi tên trên mặt đất để ra khỏi cổng.
@@ -2246,7 +2247,7 @@ skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuốn
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
 menu.cards,Thẻ Bài
-menu.collection,Bộ thẻ kỹ năng
+menu.collection,Chọn thẻ bài
 menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương Tro Tàn
 chest.cave.name,Rương Băng Giá
@@ -2279,6 +2280,8 @@ chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
 wheel.title,Vòng quay kỹ năng
 wheel.swap,Có muốn thay thế kỹ năng hiện tại?
+swap.lesson,"Ba ô kỹ năng đã đầy. Bấm vào kỹ năng muốn bỏ, {skill} sẽ vào đúng ô đó."
+swap.passive,"Chỉ có 1 ô bị động. Bấm vào kỹ năng đang mang để thay bằng {skill}."
 wheel.free_slot,Kỹ năng vào ngay ô còn trống
 wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
 wheel.held,Bạn đang dùng kỹ năng này rồi
@@ -2439,7 +2442,7 @@ bestiary.skill.vortex_pull.notes_high,"Chỉ huy niệm ngắn rồi thả một
 bestiary.skill.gravity_well.notes_high,"Đặt quả cầu trọng lực tại điểm ngắm, trong tầm **{cast_range}**. Quả cầu kéo kẻ địch trong bán kính **{radius}** về tâm, lực kéo mạnh dần. Vụ nổ gây **{damage}** sát thương Phép và hất chúng văng ra."
 bestiary.skill.sky_blade.notes_high,"Chỉ huy nhảy tới điểm ngắm và chém xuống hai nhát kiếm khí đan chéo. Nhát đầu gây **{damage}** sát thương cho mọi kẻ địch trong bán kính **{radius}** và làm choáng **{stun}**; nhát thứ hai rơi ngay sau, gây thêm **{damage}**. Gây thêm **{wave_damage}** sát thương trên cùng vùng sau đó."
 bestiary.skill.triple_dash.notes_high,"Chỉ huy lướt **3 lần** liên tiếp theo hướng ngắm. Hai lần đầu kết thúc bằng một nhát chém hình quạt phía trước, gây **{slash_damage}** sát thương. Lần cuối nối vào một vòng xoay kiếm, gây **{ring_damage}** sát thương cho kẻ địch trong bán kính **{reach}**.\n\nNgay sau vòng xoay, một sóng chấn động gây thêm **{wave_damage}** sát thương trên cùng vùng và hất kẻ địch ra."
-bestiary.skill.blade_rain.notes_high,"Gọi **5 thanh kiếm lớn** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **8 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương. Kiếm bay càng nhanh, sát thương càng lớn.\n\nKhi sắp kết thúc, kiếm quay về đánh kẻ địch gần Chỉ huy rồi cắm xuống đất, mỗi vết nứt gây **{crack_damage}** sát thương quanh nó. Cuối cùng một đại kiếm giáng xuống, gây **{big_damage}** sát thương trong bán kính **{radius}** và hất văng kẻ địch. Lướt né trước khi đại kiếm xuất hiện sẽ phóng kiếm đi thẳng và bỏ đại kiếm."
+bestiary.skill.blade_rain.notes_high,"Gọi **5 thanh kiếm lớn** bay lên quanh Chỉ huy, rồi kiếm tự truy đuổi theo con trỏ trong **11 s**, lao vào kẻ địch gần chúng. Mỗi thanh kiếm xuyên qua kẻ địch gây **{damage}** sát thương. Kiếm bay càng nhanh, sát thương càng lớn.\n\nKhi sắp kết thúc, kiếm quay về đánh kẻ địch gần Chỉ huy rồi cắm xuống đất, mỗi vết nứt gây **{crack_damage}** sát thương quanh nó. Cuối cùng một đại kiếm giáng xuống, gây **{big_damage}** sát thương trong bán kính **{radius}** và hất văng kẻ địch. Lướt né trước khi đại kiếm xuất hiện sẽ phóng kiếm đi thẳng và bỏ đại kiếm."
 skill.spirit_talisman.name,Linh Phù
 skill.spirit_talisman.desc,"Đánh trúng phóng bùa nảy qua nhiều địch. Các loại bùa gồm nổ, làm choáng, chậm, đẩy lùi."
 bestiary.skill.spirit_talisman.notes,"Tám lá bùa xuất hiện sau lưng Chỉ huy. Khi đòn đánh thường trúng kẻ địch, một lá bùa tự bay tới mục tiêu và gây **{damage}** sát thương Phép cho kẻ địch trong **{touch_radius}** quanh chỗ nó đáp. Sau đó lá bùa nảy sang kẻ địch gần nhất chưa trúng trong **{bounce_range}**, tối đa **{bounces:num} lần**, mỗi lần đủ sát thương.\n- **Bùa đỏ:** phát nổ trong bán kính **{radius}**, sát thương gấp **{red_mult:num} lần**.\n- **Bùa vàng:** làm choáng **{stun}**.\n- **Bùa xanh:** làm chậm **{slow:pct}** trong **{slow_time}**, trừ boss.\n- **Bùa trắng:** đẩy lùi **{push}**."
@@ -2531,7 +2534,7 @@ skill.corpse_blast.desc,Quân bị Chỉ huy hạ nổ thành hồ hỏa và m�
 bestiary.skill.corpse_blast.notes,"Vụ nổ gây **15%** máu tối đa của quân vừa chết lên quân trong **3 m**, tối đa **150%** sát thương kiếm. Quân có chiêu khi chết nổ mạnh gấp **2** lần, không hồi sinh, không tách đôi, không để lại gì. Quân chết vì vụ nổ không nổ tiếp."
 skill.kill_streak.name,Hồ Linh Săn Mồi
 skill.kill_streak.desc,"Các hồ linh bên cạnh Chỉ huy, ưu tiên tấn công kẻ địch tầm xa."
-bestiary.skill.kill_streak.notes,"Cứ **0.5 giây** một hồ linh vồ một quân trong **14 m**, gây **150%** sát thương kiếm, mỗi con hồi **1.5 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
+bestiary.skill.kill_streak.notes,"Cứ **0.35 giây** một hồ linh vồ một quân trong **14 m**, gây **125%** sát thương kiếm, mỗi con hồi **1 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
 skill.soul_harvest.name,Đoạt Hồn
 skill.soul_harvest.desc,"Hạ địch lấy hồn, đủ **ba** hồn thì lao ra. Chặn hồi máu của kẻ địch ở gần."
 bestiary.skill.soul_harvest.notes,"Mỗi hồn giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, rồi gây **120%** sát thương kỹ năng dạng Phép khi lao ra. Với tinh anh và boss, cứ **4** nhát trúng cho một hồn. Địch trong **8 m** không hồi máu; mỗi lần chặn cũng cho một hồn, **2 giây** một lần."

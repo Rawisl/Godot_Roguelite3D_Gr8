@@ -5,8 +5,10 @@ extends RefCounted
 ## that shows and is left unused for BeginnerData.remind_after seconds of play gets an arrow in the next
 ## break between waves for remind_time seconds, gone sooner once it is used or the break ends; the next
 ## one waits remind_gap seconds from that arrow coming. The one that came due first goes first. Once the account has used one it is never
-## reminded again; until then it is reminded once in every run. ReminderArrows feeds it each frame and
-## draws the arrow. In the third-person view no arrow comes, and one that is up steps aside (step_aside) until the view is
+## reminded again; until then it is reminded once in every run. The early call is a habit rather than something found out
+## once: it is reminded again and again, until the account has called BeginnerData.remind_calls waves early. It comes
+## last: a break belongs to one thing, so it stays away from one that had a lesson or another arrow, and after its own
+## turn it leaves the next BeginnerData.remind_call_rest breaks free. ReminderArrows feeds it each frame and draws the arrow. In the third-person view no arrow comes, and one that is up steps aside (step_aside) until the view is
 ## from above again.
 
 const SPEED := &"speed"
@@ -18,7 +20,7 @@ const ALL: Array[StringName] = [SPEED, CALL, WEATHER, VIEW]
 ## they replaced, so an account that learned one there is not reminded of it.
 const LEARNED := {
 	SPEED: &"speed_up",
-	CALL: &"step_countdown2",
+	CALL: &"calls_waves",
 	WEATHER: &"weather",
 	VIEW: BeginnerViewToast.LESSON,
 }
@@ -31,6 +33,15 @@ var _done: Dictionary[StringName, bool] = {}
 var _showing: StringName = &""
 var _shown_until := INF
 var _next_at := -INF
+## Waves the account has called early so far, up to BeginnerData.remind_calls.
+var _calls := 0
+## Seconds of the break that runs until the call is reminded, how long the button could be pressed in it with nothing
+## else going on, and whether the reminder has come.
+var _call_wait := INF
+var _call_waited := 0.0
+var _call_told := false
+## Breaks to come that the call leaves free.
+var _call_rest := 0
 ## When update or step_aside last ran, in pausable real time.
 var _told_at := 0.0
 ## The ids the account has used, read from the save once and kept up to date here: update runs every
@@ -43,6 +54,48 @@ func _init(data: BeginnerData) -> void:
 	for id: StringName in ALL:
 		if BeginnerRun.is_learned(LEARNED[id]):
 			_learned[id] = true
+	while _calls < _data.remind_calls and BeginnerRun.is_learned(_call_key(_calls + 1)):
+		_calls += 1
+
+
+## What the account keeps its nth early call under.
+static func _call_key(count: int) -> StringName:
+	return StringName("%s_%d" % [LEARNED[CALL], count])
+
+
+## A break begins: the call is reminded once in it if it is its turn, after BeginnerData.remind_call_after seconds, or half way through a
+## short one (note_break_left).
+func new_break() -> void:
+	restart_wait()
+	_call_told = _call_rest > 0
+	_call_rest = maxi(_call_rest - 1, 0)
+
+
+## A lesson has the player in this break: the call stays away until the next one, and an arrow that is up goes, its turn
+## not used up.
+func give_way() -> void:
+	_call_told = true
+	if _showing == CALL:
+		_call_rest = 0
+		_showing = &""
+	elif _showing != &"":
+		put_back()
+
+
+## The clock of the break runs, or runs again after a lesson held it: the wait for the call starts here.
+func restart_wait() -> void:
+	_call_wait = _data.remind_call_after
+	_call_waited = 0.0
+
+
+## The break has this many real seconds left. The first half of a short one is the wait.
+func note_break_left(seconds: float) -> void:
+	_call_wait = minf(_call_wait, _call_waited + seconds * 0.5)
+
+
+## Waves the account has called early, as far as they are counted.
+func calls() -> int:
+	return _calls
 
 
 ## True once the account has used every one: nothing is left to remind of.
@@ -53,6 +106,9 @@ func all_learned() -> bool:
 ## The waits cut short, for tests and the like: id counts as shown long enough to be due, earlier_by
 ## seconds ahead of the others made due this way.
 func make_due(id: StringName, earlier_by := 0.0) -> void:
+	if id == CALL:
+		_call_waited = INF
+		return
 	_seen[id] = TimeManager.pausable_real_time - _data.remind_after - 1.0 - earlier_by
 
 
@@ -80,6 +136,9 @@ func step_aside(used: Dictionary) -> void:
 ## The arrow that is up goes without having been seen out: it is due again in this run, at the next chance.
 func put_back() -> void:
 	_done.erase(_showing)
+	if _showing == CALL:
+		_call_told = false
+		_call_rest = 0
 	_showing = &""
 	_next_at = -INF
 
@@ -105,6 +164,7 @@ func is_done(id: StringName) -> bool:
 ## free says whether an arrow may come up now (a break between waves, nothing else lit).
 func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 	var now := TimeManager.pausable_real_time
+	var since := now - _told_at
 	_told_at = now
 	_note_used(used)
 	for id: StringName in ALL:
@@ -114,24 +174,44 @@ func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 		if now >= _shown_until or not shown.get(_showing, false) or used.get(_showing, false):
 			_showing = &""
 		return
-	if not free or now < _next_at:
+	if not free:
 		return
+	if shown.get(CALL, false):
+		_call_waited += since
+	var due := _due(shown, now)
+	if due != &"":
+		_showing = due
+		_shown_until = now + _data.remind_time
+		_next_at = now + _data.remind_gap
+		_done[due] = true
+		_call_told = true
+	elif shown.get(CALL, false) and not is_done(CALL) and not _call_told and _call_waited >= _call_wait:
+		_showing = CALL
+		_shown_until = now + _data.remind_time
+		_call_told = true
+		_call_rest = _data.remind_call_rest
+
+
+## The one that has waited longest of those reminded once in a run, empty while none is due.
+func _due(shown: Dictionary, now: float) -> StringName:
 	var due := &""
+	if now < _next_at:
+		return due
 	for id: StringName in _seen:
-		if is_done(id) or not shown.get(id, false) or now < _seen[id] + _data.remind_after:
+		if id == CALL or is_done(id) or not shown.get(id, false) or now < _seen[id] + _data.remind_after:
 			continue
 		if due == &"" or _seen[id] < _seen[due]:
 			due = id
-	if due == &"":
-		return
-	_showing = due
-	_shown_until = now + _data.remind_time
-	_next_at = now + _data.remind_gap
-	_done[due] = true
+	return due
 
 
 func _note_used(used: Dictionary) -> void:
 	for id: StringName in ALL:
 		if used.get(id, false) and not _learned.has(id):
+			if id == CALL:
+				_calls += 1
+				BeginnerRun.mark_learned(_call_key(_calls))
+				if _calls < _data.remind_calls:
+					continue
 			_learned[id] = true
 			BeginnerRun.mark_learned(LEARNED[id])
