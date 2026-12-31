@@ -20,6 +20,7 @@ params = Dictionary[StringName, float]({
 &"max_durability": 40,
 &"freeze_radius": 6.5,
 &"freeze_duration": 2,
+&"freeze_damage_pct": 1,
 &"attack_speed_mult": 0.7,
 &"swing_arc_deg": 150,
 &"swing_targets": 8,

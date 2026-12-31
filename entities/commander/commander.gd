@@ -2858,7 +2858,7 @@ func _slam_ground(attack: float) -> void:
 			_frost_nova = FrostNova.new()
 			_frost_nova.name = "FrostNova"
 			add_child(_frost_nova)
-		_frost_nova.spread(global_position, weapon, rate, get_sword_damage_type())
+		_frost_nova.spread(global_position, weapon, attack, get_sword_dealt_mult(), rate, get_sword_damage_type())
 		reach = weapon.get_param(&"freeze_radius")
 		stays = weapon.get_param(&"floor_duration")
 	elif weapon != null and weapon.get_param(&"tornado_count") > 0.0:

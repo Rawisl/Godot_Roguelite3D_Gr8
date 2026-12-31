@@ -515,7 +515,7 @@ func test_iced_ground() -> void:
 	walker._slows.clear()
 	nova.tick(FrostNova.BEAT)
 	assert_true(nova.floor_count() == 0 and not walker.has_slow(&"frost_sword") and not nova.is_physics_processing(), "and then slows nobody any more")
-	assert_true(_lost(boss) == 0 and _lost(walker) == 0, "It does no damage")
+	assert_true(_lost(boss) == roundi(20.0 * FROST.get_param(&"freeze_damage_pct")) and _lost(walker) == 0, "Only the cold hurts, a boss too, and the iced ground does not (%d)" % _lost(boss))
 	boss.free()
 	walker.free()
 	commander.free()
@@ -543,7 +543,8 @@ func test_last_blow_freezes() -> void:
 	var time: float = FROST.get_param(&"freeze_duration")
 	assert_true(is_equal_approx(near.frozen_timer, time) and is_equal_approx(far.frozen_timer, time), "then everyone within %.1f m, behind the commander too, for %.0f s" % [radius, time])
 	assert_true(outside.frozen_timer <= 0.0 and boss.frozen_timer <= 0.0, "but nobody outside it, and no boss")
-	assert_true(_lost(near) == 0 and _lost(far) == 0, "The cold itself does no damage")
+	var cold := roundi(20.0 * FROST.get_param(&"freeze_damage_pct"))
+	assert_true(_lost(near) == cold and _lost(far) == cold and _lost(outside) == 0, "The cold hurts each of them once (%d)" % _lost(near))
 	assert_true(nova.block_count() == 2, "Each frozen enemy stands in a block of ice")
 	near.frozen_timer = 0.0
 	near.stagger_timer = 0.0
