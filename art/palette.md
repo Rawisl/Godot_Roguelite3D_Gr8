@@ -1450,4 +1450,3 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | enemy_rock | `#735945` | Phiến đá trồi lên của đòn phản | `art/materials/enemy_rock.tres` |
 | cave_mana_link | dây `#336BFF` đục 90%, hạt sáng `#DBFAFF` | Đường truyền mana từ pha lê tới khiên của Kẻ Trồng Pha Lê | `levels/cave/enemies/fx/cave_mana_link.tres` (`cord_color`, `bead_color`, `energy`, `bead_width`) |
 | cave_lock_beam | `#66E6FF` đục 20% | Tia pha lê khóa trụ | `cave_anchor.gd` (`LOCK_BEAM`) |
-| skill_pick_bubble | nền `#FFFFFF`, viền và chữ `#1A1412` | Khung chat "Chọn em đi!" hiện lần lượt ở các kỹ năng khi thay kỹ năng | `ui/hud/parts/skill_pick_bubble.gd` (`fill_color`, `line_color`, `words_color`) |

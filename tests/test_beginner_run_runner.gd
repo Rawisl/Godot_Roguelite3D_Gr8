@@ -1545,23 +1545,7 @@ func _check_fourth_skill(how: String) -> void:
 	var held := _run.stage.rewards().state.active.duplicate()
 	tray._open_swap(0)
 	assert_true(not TimeManager.is_paused and _run.step == before, "%s: the fourth skill asks while the game goes on" % how)
-	var bubble := tray._swap._bubble
-	var spoke: Array[int] = []
-	var sizes: Array[float] = [1.0]
-	var gone := [false]
-	await _until(func() -> bool:
-		var choices := tray.get_swap_choices()
-		gone[0] = gone[0] or (not spoke.is_empty() and not bubble.visible)
-		for i in choices.size():
-			if tray._swap._swap.is_waiting():
-				sizes.append(choices[i]._body.scale.x)
-			# The bubble leans out from the one that speaks, and from no other.
-			if bubble.visible and (spoke.is_empty() or gone[0]) and i not in spoke \
-					and bubble.get_global_rect().grow(4.0).intersects(Rect2(choices[i].icon_centre() - Vector2(0.0, choices[i].size.x * 0.5), Vector2.ONE * choices[i].size.x * 0.5)):
-				spoke.append(i)
-		return spoke.size() == 2, 5.0)
-	assert_true(spoke.size() == 2 and gone[0], "%s: the bubble shows at one, goes and shows at another, got %s" % [how, spoke])
-	assert_true(is_equal_approx(sizes.max(), 1.0), "%s: none swells by itself" % how)
+	await _until(func() -> bool: return tray._swap._swap.is_waiting(), 3.0)
 	assert_true(tray.get_swap_choices().size() == 3 and not tray.get_swap_choices()[1].disabled, "%s: choose a replacement directly" % how)
 	tray._swap.cancel()
 	assert_true(not tray._swap.is_asking() and not BeginnerRun.is_learned(S.LESSON_SWAP) and _run.stage.rewards().state.active == held, "%s: closed without a choice, it is not learned" % how)

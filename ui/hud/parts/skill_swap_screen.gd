@@ -2,8 +2,8 @@ class_name SkillSwapScreen
 extends CanvasLayer
 ## How a bought skill gets into its slot while the game goes on. With a free slot the card draws together into its round
 ## icon and flies there (BossWheelOrb). With none the held skills jump to the middle of the screen
-## (BossWheelSwap), dark behind them, and a press on one gives it up. The one under the pointer swells, and now one, now
-## another says "pick me" in a speech bubble. The game runs a little slower meanwhile, whatever speed the player chose.
+## (BossWheelSwap), dark behind them, and a press on one gives it up. The one under the pointer swells. The
+## game runs a little slower meanwhile, whatever speed the player chose.
 ## Lies above the HUD; the drawer of the cards (RewardTray) drives it.
 
 ## The choice is over. slot is the one given up, -1 for none.
@@ -27,11 +27,6 @@ const SLOW_HOLD := &"skill_swap"
 @export var swell := 1.2
 ## Fastest a skill changes its size, in sizes a second.
 @export var swell_speed := 2.0
-## Seconds the bubble shows, and seconds until it shows at another skill.
-@export var bubble_time := 1.0
-@export var bubble_rest := 1.0
-## Where the point of the bubble touches the skill, from the middle of its icon at its own size.
-@export var bubble_at := Vector2(64, -74)
 
 var _to: Control
 ## Seconds since the card left, -1 while none flies.
@@ -41,14 +36,10 @@ var _still := false
 var _hovered := -1
 var _hover_time := 0.0
 var _sizes: Array[float] = []
-## The skill with the bubble, and the seconds since it came there.
-var _speaker := 0
-var _spoken := 0.0
 
 @onready var _root: Control = %Root
 @onready var _dim: ColorRect = %Dim
 @onready var _swap: BossWheelSwap = %Swap
-@onready var _bubble: SkillPickBubble = %Bubble
 @onready var _orb: BossWheelOrb = %Orb
 
 
@@ -78,7 +69,7 @@ func ask(held: Array[StringName], won: StringName, skills: Dictionary[StringName
 	TimeManager.hold_speed(SLOW_HOLD, game_speed)
 	_dim.visible = true
 	_swap.open(held, won, skills, row, still)
-	_show_waiting(0.0)
+	_swell_hovered(0.0)
 	set_process(true)
 
 
@@ -114,7 +105,6 @@ func shut() -> void:
 	TimeManager.release_speed(SLOW_HOLD)
 	_flown = -1.0
 	_orb.visible = false
-	_bubble.visible = false
 	_dim.visible = false
 	_root.visible = true
 	visible = false
@@ -130,7 +120,7 @@ func _process(delta: float) -> void:
 		_root.visible = not TimeManager.is_paused
 		if _root.visible:
 			_swap.step(delta)
-			_show_waiting(delta)
+			_swell_hovered(delta)
 
 
 ## Runs before the pause menu's key: Esc drops the choice.
@@ -142,31 +132,16 @@ func _input(event: InputEvent) -> void:
 		choose(-1)
 
 
-## Once all are up and until one is chosen: the skill under the pointer swells and goes back, again and again, and the
-## bubble shows at one skill, is gone for a while and shows at another.
-func _show_waiting(delta: float) -> void:
+## Once all are up and until one is chosen, the skill under the pointer swells and goes back, again and again.
+func _swell_hovered(delta: float) -> void:
 	var shown := choices()
-	if not _swap.is_waiting() or shown.is_empty():
-		_bubble.visible = false
+	if not _swap.is_waiting():
 		if not _swap.is_leaving():
 			_hovered = -1
 			_sizes.assign(shown.map(func(_choice: BossWheelChoice) -> float: return 1.0))
 			for choice in shown:
 				choice.swell(1.0)
-			_speaker = randi() % maxi(shown.size(), 1)
-			_spoken = 0.0
 		return
-	_swell_hovered(shown, delta)
-	_spoken += delta
-	if _spoken >= bubble_time + bubble_rest:
-		_spoken = 0.0
-		if shown.size() > 1:
-			_speaker = (_speaker + 1 + randi() % (shown.size() - 1)) % shown.size()
-	_bubble.visible = _spoken < bubble_time
-	_bubble.point_at(shown[_speaker].icon_centre() + bubble_at * _sizes[_speaker])
-
-
-func _swell_hovered(shown: Array[BossWheelChoice], delta: float) -> void:
 	var hovered := -1
 	for i in shown.size():
 		# On a phone the pointer is only where the last finger was.
