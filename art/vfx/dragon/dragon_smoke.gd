@@ -34,6 +34,7 @@ static func puff(parent: Node, at: Vector3, way: Vector3, count: int, look: Demo
 
 ## Left behind by a part that moves, until stop().
 static func trail(part: Node3D, count: int, look: DemonFxLook, spread_radius: float = 0.3, size: float = 0.9) -> DragonSmoke:
+	CoopMode.echo(&"dragon_smoke", &"trail", [part, count, look, spread_radius, size])
 	var smoke := DragonSmoke.new()
 	part.add_child(smoke)
 	smoke._dress(count, look, spread_radius, size)
@@ -45,10 +46,12 @@ static func trail(part: Node3D, count: int, look: DemonFxLook, spread_radius: fl
 	smoke.initial_velocity_max = 0.8
 	smoke._streams = true
 	smoke.emitting = ParticleBudget.has_room(part.get_tree(), count, true)
+	CoopMode.track(smoke)
 	return smoke
 
 
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	emitting = false
 	_streams = false
 	_left = LIFE

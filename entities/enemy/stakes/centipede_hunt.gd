@@ -113,6 +113,42 @@ func cut() -> void:
 	_boss._set_ribs_close(0.0)
 
 
+func is_dazed() -> bool:
+	return is_instance_valid(_stars)
+
+
+## For a co-op player's machine: the step, how full the bar is and whether the night is still down; empty with no hunt.
+func pack() -> Array:
+	if _boss._move != SkeletalCentipede.MOVE_HUNT:
+		return []
+	return [step, snappedf(_meter.fill(), 0.05) if _meter != null else 0.0, is_instance_valid(_night) and not _night.is_closing()]
+
+
+## A co-op player's copy: the night and the bar as the server's pack() has them.
+func show(state: Array) -> void:
+	var dark: bool = not state.is_empty() and state[2]
+	if dark and not is_instance_valid(_night):
+		_night = CentipedeNight.open(_boss.get_parent())
+	elif not dark and is_instance_valid(_night):
+		_night.close()
+		_night = null
+	if state.is_empty():
+		_close_meter()
+		return
+	step = state[0]
+	if step != Step.LISTEN:
+		_close_meter()
+		return
+	if _meter == null:
+		_meter = BossMeter.open(_boss.get_parent(), _boss, METER_HEIGHT, &"hud.hunt_still", LISTEN_COLOR)
+	_meter.set_fill(state[1])
+
+
+## A co-op player's copy lights that player's own commander, its eyes and its blades.
+func light_here() -> void:
+	_light(_boss._get_valid_commander())
+
+
 ## Anything it can hear: running, a swing, a dodge or a cast.
 func _noisy(cmd: Node3D) -> bool:
 	var run: Variant = cmd.get(&"velocity")

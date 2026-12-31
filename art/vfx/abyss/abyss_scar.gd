@@ -25,7 +25,9 @@ static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_
 	var steps := maxi(6, ceili(deg_to_rad(absf(arc_deg)) * radius / STEP))
 	for i in steps + 1:
 		points.append(middle + way.rotated(Vector3.UP, deg_to_rad(arc_deg) * (0.5 - float(i) / steps)) * radius)
-	return _along(parent, points, look, wide, seconds)
+	var made := _along(parent, points, look, wide, seconds)
+	CoopMode.track(made)
+	return made
 
 
 ## Straight from a point along way.
@@ -35,7 +37,9 @@ static func line(parent: Node, from: Vector3, way: Vector3, length: float, look:
 	var steps := maxi(4, ceili(length / STEP))
 	for i in steps + 1:
 		points.append(from + way * length * i / steps)
-	return _along(parent, points, look, wide, seconds)
+	var made := _along(parent, points, look, wide, seconds)
+	CoopMode.track(made)
+	return made
 
 
 static func _along(parent: Node, points: PackedVector3Array, look: DemonFxLook, wide: float, seconds: float) -> AbyssScar:
@@ -78,12 +82,14 @@ static func _band(points: PackedVector3Array, wide: float) -> Mesh:
 
 ## Seconds its embers go on glowing.
 func smoulder(seconds: float) -> AbyssScar:
+	CoopMode.refine(self, &"smoulder", [seconds])
 	_glow = maxf(seconds, 0.1)
 	return self
 
 
 ## Dust and sparks drawn after the stroke.
 func with_dust(dust: int, sparks: int = 0) -> AbyssScar:
+	CoopMode.refine(self, &"with_dust", [dust, sparks])
 	var ways := PackedVector3Array()
 	var last := _points.size() - 1
 	for i in last + 1:

@@ -21,7 +21,8 @@ static func create() -> DemonPool:
 
 
 func lay(area: DemonArea, seconds: float, interval: float, slows: bool, strike: DemonStrike, look: Material) -> void:
-	CoopMode.tell(["demon_pool", area.pack(), seconds, look.resource_path if look != null else ""])
+	# Told from here: a call from show_ground, a function of this file, would count as drawn by the players themselves.
+	CoopMode.repeat(self, &"show_ground", [area, seconds, look])
 	show_ground(area, seconds, look)
 	_strike = strike
 	_strike.is_dot = true

@@ -12,6 +12,7 @@ const SIGNALS: Array[StringName] = [
 	&"band_telegraph_started", &"telegraph_cancelled", &"telegraph_updated", &"telegraph_turned", &"boss_spawned",
 	&"boss_intro_started", &"boss_hp_changed", &"boss_phase_changed", &"boss_slam_impacted", &"bulwark_sfx", &"boss_defeated",
 	&"alert_requested", &"screen_shake_requested", &"sfx_requested", &"run_ended", &"dark_seals_changed",
+	&"camera_kick_requested",
 ]
 const SWING_SIGNALS: Array[StringName] = [&"melee_telegraph_started", &"telegraph_cancelled", &"telegraph_updated"]
 ## Marks a unit among the arguments; its id follows.

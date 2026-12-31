@@ -31,6 +31,8 @@ var _worn: Array[Node] = []
 ## The model's own body, for a look that does not cut it.
 var _whole: Mesh
 var _tail: Node3D
+## What the tail was last told to do: &"rest", &"sting" or &"trail".
+var _tail_does := &"rest"
 var _ramps: Dictionary = {}  # CPUParticles3D -> authored Gradient
 
 
@@ -131,6 +133,7 @@ static func dress_pool(pool: Node3D, mesh: GeometryInstance3D, radius: float, in
 
 ## share 0..1 of the roll's top speed.
 func roll(share: float) -> void:
+	CoopMode.act_out(self, &"roll", [share])
 	_roll_dust.emitting = share > 0.15
 	_roll_chips.emitting = share > 0.5
 	if _tail != null:
@@ -143,23 +146,34 @@ func sting_root() -> Vector3:
 
 ## The sting goes for a point, over another: out -1 drawn back, 1 on it. Every frame until sting_rest().
 func sting(point: Vector3, out: float, over := Vector3.INF) -> void:
+	CoopMode.act_out(self, &"sting", [point, out, over])
+	_tail_does = &"sting"
 	if _tail != null:
 		_tail.call(&"aim", point, out, over)
 
 
 ## The tail lies out behind the body, until sting_rest().
 func sting_trail() -> void:
+	# The boss calls this every tick until the move ends: only a change is told.
+	if _tail_does != &"trail":
+		CoopMode.act_out(self, &"sting_trail", [])
+		_tail_does = &"trail"
 	if _tail != null:
 		_tail.call(&"trail")
 
 
 func sting_rest() -> void:
+	# The boss calls this every tick until the move ends: only a change is told.
+	if _tail_does != &"rest":
+		CoopMode.act_out(self, &"sting_rest", [])
+		_tail_does = &"rest"
 	if _tail != null:
 		_tail.call(&"rest")
 
 
 ## The sting goes into the ground, or strikes sparks of venom when it is hit there.
 func sting_burst(point: Vector3, dust: bool) -> void:
+	CoopMode.act_out(self, &"sting_burst", [point, dust])
 	if dust:
 		_burst(point + Vector3.UP * 0.15, 12, DUST, 1.1, Vector2(1.5, 4.0), Vector3(0, -2, 0), 80.0, 0.4)
 	_burst(point + Vector3.UP * 0.4, 14, VARIANTS[variant].aura, 0.24, Vector2(3.0, 7.0), Vector3(0, -12, 0), 60.0, 0.3)
@@ -167,16 +181,19 @@ func sting_burst(point: Vector3, dust: bool) -> void:
 
 ## The tail goes all the way round the body.
 func sweep(radius: float) -> void:
+	CoopMode.act_out(self, &"sweep", [radius])
 	_ring(global_position + Vector3.UP * 0.2, radius, Color(VARIANTS[variant].aura, 0.9), 0.4)
 
 
 ## The head ploughing into the ground after a lunge that caught nothing.
 func snap_dust(at: Vector3) -> void:
+	CoopMode.act_out(self, &"snap_dust", [at])
 	_burst(at + Vector3.UP * 0.2, 18, DUST, 1.4, Vector2(2.0, 5.0), Vector3(0, -3, 0), 80.0, 0.6)
 
 
 ## The scythes landing in the box that starts at origin and reaches reach metres along forward.
 func strike(origin: Vector3, forward: Vector3, reach: float, heavy: bool) -> void:
+	CoopMode.act_out(self, &"strike", [origin, forward, reach, heavy])
 	if _tail != null:
 		_tail.call(&"whip")
 	var at := origin + forward * reach * 0.6

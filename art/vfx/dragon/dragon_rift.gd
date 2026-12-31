@@ -8,4 +8,5 @@ static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look:
 	CoopMode.echo(&"dragon_rift", &"burst", [parent, middle, radius, rays, look, weight])
 	var rift := AbyssRupture.burst(parent, middle, radius, rays, look, weight)
 	rift._gush.mesh = null
+	CoopMode.track(rift)
 	return rift

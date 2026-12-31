@@ -95,12 +95,14 @@ func open(seconds: float) -> void:
 
 ## Something comes out: it bulges, then draws together behind it.
 func pulse() -> void:
+	CoopMode.repeat(self, &"pulse", [])
 	_since = 0.0
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, _mouth.global_position, _mouth.global_basis.z, 12, LOOK, 7.0, 40.0, 0.6)
 
 
 ## Falls in on itself and is gone.
 func close() -> void:
+	CoopMode.repeat(self, &"close", [])
 	_closing = true
 	_rate = -1.0 / CLOSE_TIME
 

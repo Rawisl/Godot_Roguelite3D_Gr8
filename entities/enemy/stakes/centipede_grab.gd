@@ -325,6 +325,10 @@ func _turn_away(delta: float) -> void:
 		_boss.rotation.y = rotate_toward(_boss.rotation.y, atan2(away.x, away.z), deg_to_rad(_boss.cdata.grab_drag_turn_deg) * delta)
 
 
+func is_dazed() -> bool:
+	return is_instance_valid(_stars)
+
+
 ## The move stops here, whatever it was doing.
 func cut() -> void:
 	_hide_aim()

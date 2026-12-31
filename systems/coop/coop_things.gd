@@ -38,6 +38,8 @@ const BY_CALLS: Array[String] = [
 	"res://entities/enemy/demon/boss/shadow_dragon/shadow_shroud.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_chain.gd",
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/blood_orb.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/blood_pulse.gd",
 	"res://entities/enemy/demon/boss/sacrifice_hierophant/death_seal.gd", "res://entities/enemy/demon/boss/sacrifice_hierophant/buried_hands.gd",
+	"res://art/vfx/demon_mist.gd", "res://art/vfx/iron/iron_breath.gd",
+	"res://entities/enemy/demon/boss/dragon/dragon_stream_sign.gd", "res://entities/enemy/demon/demon_pool.gd",
 ]
 ## Shown as the server has them from one word to the next (pack() and follow()): script -> its scene.
 const BY_STATE: Dictionary[String, String] = {
@@ -60,7 +62,8 @@ var _spells: Array[NecroSpell] = []
 var _trail: NecroPoisonTrail
 ## Server: thing -> what was last told of it. Client: the copies, and ticks since the last word.
 var _states: Dictionary[Node, Array] = {}
-var _follows: Dictionary[Node3D, int] = {}
+## Untyped: a copy that was freed is still a key to erase.
+var _follows := {}
 var _ticks := 0
 
 
@@ -121,9 +124,10 @@ func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 	var which := BY_CALLS.find(CoopScenery.script_of(thing))
 	if which < 0 and not _numbers.has(thing):
 		return
-	var plain := args.map(scenery.pack)
+	# A thing goes when the server's does, so it may be told to last for ever.
+	var plain := args.map(func(value: Variant) -> Variant: return ["@inf"] if value is float and is_inf(value) else scenery.pack(value))
 	if _numbers.has(thing):
-		scenery.shown.emit(["thing_call", _numbers[thing], method, plain])
+		call_later(thing, ["thing_call", _numbers[thing], method, plain])
 		return
 	var number := _number(thing)
 	var fields := {}
@@ -131,6 +135,16 @@ func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 		fields[field] = scenery.pack(thing.get(field))
 	# Where it stands is known at the end of the tick at the latest, and so is what its boss sets on it by hand.
 	_tell_made.call_deferred(thing, [number, which, thing.scene_file_path, thing.is_inside_tree(), fields, method, plain])
+
+
+## Server: a later call on a thing, told after what was made this tick; dropped when the thing is gone by then.
+func call_later(thing: Object, message: Array) -> void:
+	_tell_call.call_deferred(thing, message)
+
+
+func _tell_call(thing: Variant, message: Array) -> void:
+	if is_instance_valid(thing) and _numbers.has(thing):
+		scenery.shown.emit(message)
 
 
 func _tell_made(thing: Variant, made: Array) -> void:
@@ -142,7 +156,7 @@ func _tell_made(thing: Variant, made: Array) -> void:
 		var bearer: Variant = body.get(property["name"]) if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 else null
 		if not String(property["name"]).begins_with("_") and (bearer is Enemy or bearer is CoopHeroProxy):
 			made[4][property["name"]] = scenery.pack(bearer)
-	scenery.shown.emit(["thing_made"] + made + [body.global_position, body.global_rotation.y, _ties(body)])
+	scenery.shown.emit(["thing_made"] + made + [body.global_position, body.global_rotation.y, _ties(body), body.visible])
 
 
 ## What a spell asks its boss for as it goes: where it comes from and whom it is meant for.
@@ -168,14 +182,21 @@ func _aim_of(at: Vector3, boss: Necromancer) -> Array:
 	return [null, at]
 
 
+## A new number. A node taken from a pool gets a new one each time; the last of them is the one that is gone with it.
 func _number(thing: Node) -> int:
 	_last += 1
-	var number := _last
-	_numbers[thing] = number
-	thing.tree_exiting.connect(func() -> void:
-		_numbers.erase(thing)
-		scenery.shown.emit(["thing_gone", number]), CONNECT_ONE_SHOT)
-	return number
+	if not _numbers.has(thing):
+		thing.tree_exiting.connect(func() -> void:
+			var number: int = _numbers[thing]
+			_numbers.erase(thing)
+			scenery.shown.emit(["thing_gone", number]), CONNECT_ONE_SHOT)
+	_numbers[thing] = _last
+	return _last
+
+
+## Server: 0 for what has no number.
+func number_of(thing: Node) -> int:
+	return _numbers.get(thing, 0)
 
 
 ## The names of its plain fields, and of those that name a unit or a commander when the private ones are asked for.
@@ -223,7 +244,11 @@ func show(what: Array) -> void:
 			var gone: Variant = _copies.get(what[1])
 			_copies.erase(what[1])
 			if is_instance_valid(gone) and not (gone as Node).is_queued_for_deletion():
-				(gone as Node).queue_free()
+				# A pooled effect goes back to its pool: freed, the pool would hand it out again.
+				if (gone as Node).get_parent() is AbyssPool:
+					AbyssPool.give_back(gone)
+				else:
+					(gone as Node).queue_free()
 
 
 static func _new(scene: String, script: String) -> Node3D:
@@ -262,6 +287,7 @@ func _make(what: Array) -> void:
 	scenery.holder.add_child(thing)
 	thing.global_position = what[8]
 	thing.global_rotation.y = what[9]
+	thing.visible = what[11]
 	_keep(what[1], thing)
 	if what[4] and not _call(thing, what[6], what[7]):
 		thing.queue_free()
@@ -271,11 +297,23 @@ func _make(what: Array) -> void:
 
 
 func _keep(number: int, thing: Node3D) -> void:
+	# A node taken from a pool stands for its new number only.
+	for old: int in _copies.keys():
+		if is_same(_copies[old], thing):
+			_copies.erase(old)
 	_copies[number] = thing
+
+
+## Client: null for what is not here.
+func copy_of(number: int) -> Node3D:
+	var known: Variant = _copies.get(number)
+	return known if is_instance_valid(known) else null
 
 
 ## False when something it is to be called with is not here.
 func _call(thing: Node3D, method: StringName, args: Array) -> bool:
+	if thing.is_queued_for_deletion():
+		return true
 	var here := args.map(scenery.unpack)
 	if here.has(CoopScenery.LOST) or method.begins_with("_") or not thing.has_method(method):
 		return false

@@ -64,6 +64,18 @@ func _ready() -> void:
 	await test_dark_point_things()
 	await test_cave()
 	await test_centipede()
+	await test_centipede_shows()
+	await test_burning_ground_there()
+	await test_breaths_there()
+	await test_shadow_stream_there()
+	await test_eclipse_there()
+	await test_chained_and_brood_there()
+	await test_cut_charge_there()
+	await test_effects_alone()
+	await test_chained_calls_there()
+	await test_self_running_there()
+	await test_duelist_eggs_and_stakes_there()
+	test_voices_and_camera_there()
 	_as(CoopMode.Role.NONE)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	there.relay.free()
@@ -530,6 +542,7 @@ func test_dark_point_things() -> void:
 	victim.remove_from_group(&"commander")
 	_as(CoopMode.Role.SERVER)
 	trap.go_off()
+	await _told_out()
 	_pass_on()
 	assert_true((traps[0] as DuelistTrap).is_set_off(), "but with the server's")
 	_as(CoopMode.Role.SERVER)
@@ -581,6 +594,7 @@ func test_dark_point_things() -> void:
 	_as(CoopMode.Role.SERVER)
 	orb.burst(Vector3(1.0, 1.0, 1.0))
 	seal.come_apart()
+	await _told_out()
 	_pass_on()
 	assert_true(orbs[0].is_queued_for_deletion() and _things("blood_orb.gd").is_empty(), "then it does")
 	_as(CoopMode.Role.SERVER)
@@ -731,3 +745,641 @@ func test_centipede() -> void:
 	_tell_state(pair)
 	assert_true(copy._meter == null, "and the bar is gone")
 	await _done(pair)
+
+
+#region Effects told and then changed
+## The strip and the trail of the Black Dragon's breath: told once, then moved as the server's are.
+func test_burning_ground_there() -> void:
+	var pair := _pair(DEMONS % ["black_dragon", "black_dragon"])
+	await _told_out()
+	told.clear()
+	var sear := DragonSear.lay(self, DemonArea.line(Vector3(2.0, 0.0, 0.0), Vector3.BACK, 6.0, 2.0))
+	await _told_out()
+	sear.move_to(DemonArea.line(Vector3(3.0, 0.0, 0.0), Vector3.RIGHT, 6.0, 2.0))
+	sear.move_to(DemonArea.line(Vector3(4.0, 0.0, 1.0), Vector3.FORWARD, 8.0, 2.0))
+	there._tell_due()
+	await _told_out()
+	_pass_on()
+	var strips := _copies("dragon_sear.gd")
+	assert_true(strips.size() == 1 and (strips[0] as Node3D).global_position.distance_to(sear.global_position) < 0.05
+			and absf(angle_difference((strips[0] as Node3D).rotation.y, sear.rotation.y)) < 0.01, "the strip the breath burns lies and turns there as it does here")
+	_as(CoopMode.Role.SERVER)
+	sear.queue_free()
+	await _told_out()
+	_pass_on()
+	assert_true(_copies("dragon_sear.gd").is_empty(), "and goes with the server's")
+
+	_as(CoopMode.Role.SERVER)
+	var trail := DragonTrail.start(self, 3.0, 0.4, 3.0, DemonFxLook.new())
+	await _told_out()
+	for i in 8:
+		trail.lead_to(Vector3(i * 1.2, 0.0, 0.0))
+		there._tell_due()
+	var pool := DemonPool.create()
+	add_child(pool)
+	pool.lay(DemonArea.circle(Vector3(4.0, 0.0, 0.0), 1.5), 3.0, 0.5, false, (pair[0] as DemonBoss).strike_of(1.0),
+			load("res://art/materials/black_dragon_ground.tres"))
+	pool.visible = false
+	await _told_out()
+	_pass_on()
+	var trails := _copies("dragon_trail.gd")
+	var last: Vector3 = (trail._bends[-1][0] as Vector3)
+	assert_true(trails.size() == 1 and (trails[0] as DragonTrail)._bends.size() > 2
+			and ((trails[0] as DragonTrail)._bends[-1][0] as Vector3).distance_to(last) < 1.0, "the burning trail runs the same way there")
+	var pools := _copies("demon_pool.gd")
+	assert_true(pools.size() == 1 and not (pools[0] as Node3D).visible, "the unseen ground under it is unseen there too")
+	_as(CoopMode.Role.SERVER)
+	trail.lead_to(Vector3(12.0, 0.0, 0.0))
+	trail.close()
+	await _told_out()
+	var calls := told.filter(func(what: Array) -> bool: return what[0] == "thing_call").map(func(what: Array) -> StringName: return what[2])
+	assert_true(calls == [&"lead_to", &"close"], "what waits for the tick is told before the call after it (%s)" % [calls])
+	_pass_on()
+	var closed: int = (trails[0] as DragonTrail)._bends.size()
+	_as(CoopMode.Role.SERVER)
+	there._tell_due()
+	await _told_out()
+	_pass_on()
+	# Closed with nothing alight it burns out and is gone at once.
+	var left: Variant = trails[0]
+	assert_true(not is_instance_valid(left) or left._closed and left._bends.size() <= closed, "and nothing is added after it closed")
+	_as(CoopMode.Role.SERVER)
+	# Closed with nothing alight it may be gone by itself already.
+	if is_instance_valid(trail):
+		trail.put_out()
+	await _told_out()
+	_pass_on()
+	assert_true(_copies("dragon_trail.gd").is_empty(), "put out here, it is out there")
+	_as(CoopMode.Role.SERVER)
+	pool.queue_free()
+	await _done(pair)
+
+
+## A breath out of a mouth: it swings there as here, also from a node the pool hands out again.
+func test_breaths_there() -> void:
+	var mouth := Marker3D.new()
+	add_child(mouth)
+	mouth.global_position = Vector3(0.0, 3.0, 1.0)
+	var look := DemonFxLook.new()
+	told.clear()
+	_as(CoopMode.Role.SERVER)
+	var breath := DragonBreath.pour(self, mouth, DemonArea.line(Vector3.ZERO, Vector3.BACK, 6.0, 2.0), look, 3.0)
+	await _told_out()
+	breath.aim(Vector3.ZERO, Vector3.RIGHT, 7.0)
+	there._tell_due()
+	await _told_out()
+	_pass_on()
+	var first := _copies("dragon_breath.gd")
+	assert_true(first.size() == 1 and absf(angle_difference((first[0] as Node3D).rotation.y, breath.rotation.y)) < 0.01, "the breath turns there as it does here")
+
+	_as(CoopMode.Role.SERVER)
+	AbyssPool.give_back(breath)
+	var again := DragonBreath.pour(self, mouth, DemonArea.line(Vector3.ZERO, Vector3.BACK, 6.0, 2.0), look, 3.0)
+	assert_true(again == breath, "the pool hands the same node out again")
+	await _told_out()
+	_pass_on()
+	_as(CoopMode.Role.SERVER)
+	var before: float = (first[0] as Node3D).rotation.y
+	again.aim(Vector3.ZERO, Vector3.LEFT, 7.0)
+	again.stop()
+	await _told_out()
+	_pass_on()
+	var both := _copies("dragon_breath.gd")
+	var second := both.filter(func(node: Node) -> bool: return node != first[0])
+	assert_true(second.size() == 1 and absf(angle_difference((second[0] as Node3D).rotation.y, again.rotation.y)) < 0.01
+			and (second[0] as DragonBreath)._seconds <= maxf((second[0] as DragonBreath)._age, DragonBreath.RUN_TIME), "the second breath is turned and stopped there")
+	assert_true(is_equal_approx((first[0] as Node3D).rotation.y, before), "and the first one is not dragged along")
+
+	_as(CoopMode.Role.SERVER)
+	told.clear()
+	DragonBreath.bloom(self, mouth, Vector3(5.0, 0.0, 5.0), 3.0, look, 0.6)
+	await _told_out()
+	var which := CoopScenery.ECHOED.keys().find(&"dragon_breath")
+	var blooms := told.filter(func(what: Array) -> bool: return what[0] == "fx" and what[1] == which)
+	assert_true(blooms.size() == 1 and blooms[0][2] == &"bloom" and blooms[0][4] != 0, "a bloom is told once, with its number")
+
+	told.clear()
+	var sent := DragonBreath.pour(self, mouth, DemonArea.line(Vector3.ZERO, Vector3.BACK, 4.0, 2.0), look, 0.6)
+	there.relay.muted = true
+	DragonBreath.pour(self, mouth, DemonArea.line(Vector3.ZERO, Vector3.BACK, 4.0, 2.0), look, 0.6)
+	there.relay.muted = false
+	await _told_out()
+	var pours := told.filter(func(what: Array) -> bool: return what[0] == "fx" and what[1] == which)
+	assert_true(pours.size() == 1 and pours[0][4] == there._things.number_of(sent), "one left untold does not take the number of the one before")
+	get_node(^"AbyssPool").queue_free()
+	mouth.queue_free()
+	await _done([])
+
+
+## The stream of the Shadow Dragon: its red strip, both sheets of mist and the smoke in it.
+func test_shadow_stream_there() -> void:
+	var pair := _pair(DEMONS % ["shadow_dragon", "shadow_dragon"])
+	await _told_out()
+	told.clear()
+	var boss := pair[0] as ShadowDragon
+	var line := DemonArea.line(Vector3.ZERO, Vector3.BACK, 8.0, 2.0)
+	boss.show_stream(_move(boss, &"void_breath"), line)
+	await _told_out()
+	_pass_on()
+	var signs := _copies("dragon_stream_sign.gd")
+	var mists := _copies("demon_mist.gd")
+	var smokes := _copies("umbra_smoke.gd")
+	assert_true(signs.size() == 1 and mists.size() == 2 and not smokes.is_empty(), "the strip, both sheets and the smoke of the stream are there (%d, %d, %d)"
+			% [signs.size(), mists.size(), smokes.size()])
+	assert_true(mists.size() == 2 and is_equal_approx(mists[1].get(&"vault"), 0.35) and is_equal_approx(mists[1].get(&"density"), 0.55), "the wide sheet is as thin there")
+	_as(CoopMode.Role.SERVER)
+	var turned := DemonArea.line(Vector3.ZERO, Vector3.RIGHT, 8.0, 2.0)
+	boss.move_stream(turned)
+	there._tell_due()
+	await _told_out()
+	_pass_on()
+	assert_true(signs.size() == 1 and absf(angle_difference((signs[0] as Node3D).rotation.y, atan2(turned.way.x, turned.way.z))) < 0.01
+			and mists.size() == 2 and absf(angle_difference((mists[0] as Node3D).rotation.y, atan2(turned.way.x, turned.way.z))) < 0.01, "they turn with the head")
+	_as(CoopMode.Role.SERVER)
+	boss.end_stream()
+	await _told_out()
+	_pass_on()
+	assert_true(_copies("dragon_stream_sign.gd").is_empty(), "the strip is gone when the stream ends")
+	assert_true(mists.size() == 2 and is_instance_valid(mists[0]) and mists[0].get(&"pour_time") <= mists[0].get(&"_age"), "and the mist thins there")
+	await _done(pair)
+
+
+func test_eclipse_there() -> void:
+	var pair := _pair(DEMONS % ["shadow_dragon", "shadow_dragon"])
+	await _told_out()
+	told.clear()
+	var boss := pair[0] as ShadowDragon
+	var copy := pair[1] as ShadowDragon
+	victim.global_position = Vector3(6.0, 0.0, 2.0)
+	boss.fall_dark(3.0)
+	await _told_out()
+	# On a player's machine the commander is their own.
+	hero.remove_from_group(&"commander")
+	victim.add_to_group(&"commander")
+	_pass_on()
+	var halos := find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is EclipseHalo and (node as EclipseHalo).follows == victim)
+	assert_true(is_equal_approx(copy.eclipse_left, 3.0) and halos.size() == 1, "the dark falls there, round the player's own commander")
+	copy.roll_along(1.0)
+	assert_true(copy.eclipse_left < 2.1 and copy.eclipse_left > 0.0, "and runs down there (%.2f)" % copy.eclipse_left)
+	copy.roll_along(5.0)
+	var sounded: Dictionary = copy.get(&"_voice").get(&"_last_at")
+	assert_true(copy.eclipse_left < 0.0 and not sounded.has(&"eclipse_end"), "the player's machine does not end it by itself, nor sound its end")
+	victim.remove_from_group(&"commander")
+	hero.add_to_group(&"commander")
+
+	_as(CoopMode.Role.SERVER)
+	told.clear()
+	boss.call(&"_on_cut", _move(boss, &"shadow_bite"))
+	assert_true(boss.eclipse_left == 3.0, "another move cut short leaves the dark")
+	told.clear()
+	boss.call(&"_tick_eclipse", 3.5)
+	var ends := told.filter(func(what: Array) -> bool: return what[0] == "limb" and what[2] == &"end_dark")
+	var heard := told.filter(func(what: Array) -> bool: return what[0] == "limb" and what[2] == &"hear")
+	assert_true(ends.size() == 1 and heard.is_empty() and boss.eclipse_left == 0.0, "the server ends it, told once (%s)" % [told])
+	_pass_on()
+	assert_true(copy.eclipse_left == 0.0 and sounded.has(&"eclipse_end"), "and it ends there, with its sound")
+	await _done(pair)
+
+
+## The breath of the Chained Dragon and the burning ground of the Brood Queen with its flames.
+func test_chained_and_brood_there() -> void:
+	var mouth := Marker3D.new()
+	add_child(mouth)
+	mouth.global_position = Vector3(0.0, 3.0, 1.0)
+	told.clear()
+	_as(CoopMode.Role.SERVER)
+	var breath := IronBreath.new()
+	add_child(breath)
+	breath.pour(mouth, DemonArea.line(Vector3.ZERO, Vector3.BACK, 6.0, 2.0), DemonFxLook.new())
+	await _told_out()
+	_pass_on()
+	var breaths := _copies("iron_breath.gd")
+	assert_true(breaths.size() == 1, "the breath of the Chained Dragon pours there")
+	_as(CoopMode.Role.SERVER)
+	told.clear()
+	for i in 12:
+		await get_tree().process_frame
+	# What an earlier case left behind may still move or go.
+	assert_true(told.all(func(what: Array) -> bool: return what[0] in ["thing_gone", "thing_state"]), "its smoke is not told again (%s)" % [told])
+	breath.stop()
+	await _told_out()
+	_pass_on()
+	assert_true(breaths.size() == 1 and breaths[0].get(&"_age") >= breaths[0].get(&"run_time") + breaths[0].get(&"pour_time"), "and is cut off there")
+	_as(CoopMode.Role.SERVER)
+	breath.queue_free()
+	mouth.queue_free()
+	await _done([])
+
+	var pair := _pair(DEMONS % ["brood_queen", "brood_queen"])
+	await _told_out()
+	told.clear()
+	var queen := pair[0] as BroodQueen
+	var pool := queen.lay_pool(DemonArea.circle(Vector3(4.0, 0.0, 4.0), 2.0), _move(queen, &"mother_breath"), 3.0)
+	await _told_out()
+	_pass_on()
+	var pools := _copies("demon_pool.gd")
+	assert_true(pools.size() == 1 and pools[0].get_children().any(func(node: Node) -> bool: return node is BroodFlames),
+			"the Queen's ground burns there with its flames on it")
+	assert_true(victim.hurts == 0, "none of it hurts anybody there")
+	_as(CoopMode.Role.SERVER)
+	pool.queue_free()
+	await _done(pair)
+
+
+func test_cut_charge_there() -> void:
+	var pair := _pair(DEMONS % ["black_dragon", "black_dragon"])
+	await _told_out()
+	told.clear()
+	var boss := pair[0] as DemonBoss
+	boss.charge_on("Mouth", 2.0)
+	await _told_out()
+	_pass_on()
+	var charges := pair[1].find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is DemonCharge)
+	assert_true(charges.size() == 1, "the light gathers in its jaws there")
+	_as(CoopMode.Role.SERVER)
+	boss.call(&"_drop_charges")
+	await _told_out()
+	_pass_on()
+	assert_true(charges.size() == 1 and (charges[0] as DemonCharge)._fading >= 0.0, "and goes out when the move is cut")
+	await _done(pair)
+
+
+## With no co-op nothing is told and everything is drawn.
+func test_effects_alone() -> void:
+	_as(CoopMode.Role.NONE)
+	told.clear()
+	var sear := DragonSear.lay(self, DemonArea.line(Vector3.ZERO, Vector3.BACK, 6.0, 2.0))
+	sear.move_to(DemonArea.line(Vector3.ZERO, Vector3.RIGHT, 6.0, 2.0))
+	var breath := IronBreath.new()
+	add_child(breath)
+	breath.pour(self, DemonArea.line(Vector3.ZERO, Vector3.BACK, 6.0, 2.0), DemonFxLook.new())
+	await _told_out()
+	assert_true(told.is_empty() and sear.mesh != null and breath.mesh != null, "alone, nothing is told and all of it is there")
+	sear.queue_free()
+	breath.queue_free()
+	_as(CoopMode.Role.SERVER)
+	await _done([])
+
+
+## Lets what the server holds back to the end of a tick go out.
+func _told_out() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## The player's copies made by that script, wherever among them they are.
+func _copies(script: String) -> Array[Node]:
+	return holder.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+		return not node.is_queued_for_deletion() and node.get_script() != null and CoopScenery.script_of(node).ends_with(script))
+#endregion
+
+
+#region The Centipede
+## Its roll, its tail, its hunt in the dark, its blades and its voice on a player's machine.
+func test_centipede_shows() -> void:
+	var pair := _pair("res://entities/enemy/skeletal_centipede.tscn")
+	await _told_out()
+	told.clear()
+	var boss := pair[0] as SkeletalCentipede
+	var copy := pair[1] as SkeletalCentipede
+
+	boss.set(&"_roll_phase", SkeletalCentipede.RollPhase.LOOP)
+	_tell_state(pair)
+	_as(CoopMode.Role.CLIENT)
+	copy.call(&"_update_roll_zone", 1.0)
+	var zone := copy.get(&"_roll_zone") as MeshInstance3D
+	assert_true(zone != null and zone.visible and (zone.global_position - copy.global_position).dot(copy.global_basis.z) > -0.1,
+			"the ground it rolls over is marked there, ahead of it")
+	boss.set(&"_roll_phase", SkeletalCentipede.RollPhase.NONE)
+	_tell_state(pair)
+	_as(CoopMode.Role.CLIENT)
+	copy.call(&"_update_roll_zone", 1.0)
+	assert_true(zone != null and not zone.visible, "and the mark goes when the roll is over")
+
+	_as(CoopMode.Role.SERVER)
+	for each: SkeletalCentipede in [boss, copy]:
+		each.flair.wear(1, each.get(&"_body_mesh"), each.get(&"_fx"))
+	there._tell_due()
+	told.clear()
+	var tail := copy.flair.get(&"_tail") as Node3D
+	var point := Vector3(3.0, 1.0, 4.0)
+	boss.flair.sting(point, 1.0)
+	there._tell_due()
+	await _told_out()
+	_pass_on()
+	assert_true(tail != null and tail.get(&"_aiming") and (tail.get(&"_point") as Vector3).distance_to(point) < 0.01, "the sting goes for the same point there")
+	_as(CoopMode.Role.SERVER)
+	boss.flair.sting(point, 0.5)
+	for i in 10:
+		boss.flair.sting_rest()
+	assert_true(_limbs(&"sting_rest").size() == 1, "a tail told to rest every tick is told once (%d)" % _limbs(&"sting_rest").size())
+	_pass_on()
+	assert_true(tail != null and not tail.get(&"_aiming"), "after a sting of the same tick it rests there")
+	_as(CoopMode.Role.SERVER)
+	for i in 10:
+		boss.flair.sting_trail()
+	assert_true(_limbs(&"sting_trail").size() == 1, "and so is one that trails behind")
+	_pass_on()
+	_as(CoopMode.Role.SERVER)
+	boss.flair.sting(point, 1.0)
+	boss.flair.sting_rest()
+	assert_true(_limbs(&"sting").size() == 1 and _limbs(&"sting_rest").size() == 1, "the next sting is told whole")
+	_pass_on()
+	assert_true(tail != null and not tail.get(&"_aiming"), "and the tail rests again there")
+
+	_as(CoopMode.Role.SERVER)
+	var hunt := boss.get(&"_hunt") as CentipedeHunt
+	boss.set(&"_move", SkeletalCentipede.MOVE_HUNT)
+	hunt.begin()
+	hunt.call(&"_listen", 0.0)
+	(hunt.get(&"_meter") as BossMeter).set_fill(0.6)
+	hero.remove_from_group(&"commander")
+	victim.add_to_group(&"commander")
+	victim.global_position = copy.global_position + Vector3(5.0, 0.0, 0.0)
+	_tell_state(pair)
+	_as(CoopMode.Role.CLIENT)
+	copy.roll_along(1.0 / 60.0)
+	var seen := copy.get(&"_hunt") as CentipedeHunt
+	var night := seen.get(&"_night") as CentipedeNight
+	var meter := seen.get(&"_meter") as BossMeter
+	assert_true(night != null and not night.is_closing(), "the night of the hunt falls there")
+	assert_true(meter != null and is_equal_approx(meter.fill(), 0.6), "with the bar to stand still by")
+	assert_true(night != null and (night.get(&"_spots") as Array).any(func(spot: Array) -> bool:
+		return (spot[0] as Vector3).distance_to(victim.global_position + Vector3.UP) < 0.1), "and the player's own commander stays lit")
+	victim.remove_from_group(&"commander")
+	hero.add_to_group(&"commander")
+	_as(CoopMode.Role.SERVER)
+	hunt.cut()
+	boss.set(&"_move", &"")
+	_tell_state(pair)
+	assert_true(seen.get(&"_night") == null and seen.get(&"_meter") == null, "the night and the bar go with the hunt")
+
+	_as(CoopMode.Role.SERVER)
+	there._tell_due()
+	told.clear()
+	var blades := boss.get(&"_fx") as CentipedeFx
+	blades.play_slash(&"la1_vfx", 1.0)
+	_pass_on()
+	var copied := copy.get(&"_fx") as CentipedeFx
+	assert_true((copied.get(&"_vfx_player") as AnimationPlayer).assigned_animation == &"la1_vfx", "the blades cut the same way there")
+	_as(CoopMode.Role.SERVER)
+	blades.stop_all()
+	there._tell_due()
+	assert_true(told.size() == 1, "stopping everything is one word (%s)" % [told])
+	_pass_on()
+
+	_as(CoopMode.Role.SERVER)
+	var voice: Node = boss.get(&"_sfx")
+	var calls: Array[Array] = [[&"roar"], [&"slash", true], [&"coil"], [&"roll", 0.8], [&"end_motion"], [&"spit"], [&"splash"],
+			[&"stop_move"], [&"break_armor"]]
+	var untold: Array[StringName] = []
+	for call_of: Array in calls:
+		_as(CoopMode.Role.SERVER)
+		there._tell_due()
+		told.clear()
+		voice.callv(call_of[0], call_of.slice(1))
+		there._tell_due()
+		if told.size() != 1:
+			untold.append(call_of[0])
+		_pass_on()
+	assert_true(untold.is_empty(), "each sound of it is told once (%s)" % [untold])
+
+	_as(CoopMode.Role.CLIENT)
+	copy.follow_phase(&"EXPOSED")
+	assert_true((copy.flair.get(&"_embers") as CPUParticles3D).emitting, "the plates fly there as the armour goes")
+
+	_as(CoopMode.Role.SERVER)
+	boss.set(&"_move", SkeletalCentipede.MOVE_HUNT)
+	hunt.begin()
+	hunt.call(&"_listen", 0.0)
+	_tell_state(pair)
+	_as(CoopMode.Role.CLIENT)
+	copy.is_dead = true
+	copy.call(&"_play_death_anim")
+	assert_true(seen.get(&"_night") == null and seen.get(&"_meter") == null, "a boss that falls in its hunt leaves no night behind")
+	assert_true(victim.hurts == 0, "none of it hurts anybody there")
+	_as(CoopMode.Role.SERVER)
+	hunt.cut()
+	await _done(pair)
+
+
+func _limbs(method: StringName) -> Array:
+	return told.filter(func(what: Array) -> bool: return what[0] == "limb" and what[2] == method)
+#endregion
+
+
+#region Effects with calls in a row, things that run by themselves, the Duelist, eggs, stakes and voices
+func test_chained_calls_there() -> void:
+	var look := DemonFxLook.new()
+	told.clear()
+	_as(CoopMode.Role.SERVER)
+	var rupture := AbyssRupture.burst(self, Vector3(3.0, 0.0, 0.0), 3.0, 5, look).with_stones(3, 4).smoulder(1.6)
+	var rift := DragonRift.burst(self, Vector3(-9.0, 0.0, 0.0), 3.0, 5, look).with_stones(3, 4)
+	await _told_out()
+	var effects := told.filter(func(what: Array) -> bool: return what[0] == "fx")
+	assert_true(effects.size() == 2 and effects[0][5].size() == 2 and effects[1][5].size() == 1,
+			"a rupture and a rift are each told once, with what was added to them (%d)" % effects.size())
+	_pass_on()
+	var cracks := _copies("abyss_rupture.gd")
+	assert_true(cracks.size() == 2 and _count(cracks[0]) == _count(rupture) and _count(cracks[1]) == _count(rift), "they have as much in them there")
+
+	_as(CoopMode.Role.SERVER)
+	var from := Marker3D.new()
+	var to := Marker3D.new()
+	add_child(from)
+	add_child(to)
+	from.global_position = Vector3(1.0, 1.0, 0.0)
+	to.global_position = Vector3(4.0, 1.0, 0.0)
+	var beam := DemonBeam.link(self, from, to, look, 30.0)
+	await _told_out()
+	beam.set_lifts(Vector3.UP, Vector3.UP)
+	beam.snap_off()
+	await _told_out()
+	_pass_on()
+	var beams := _copies("demon_beam.gd")
+	assert_true(beams.size() == 1 and beams[0].get(&"_left") < 1.0, "a thread snaps there too")
+
+	for name: String in ["black_dragon", "shadow_dragon"]:
+		_as(CoopMode.Role.SERVER)
+		var pair := _pair(DEMONS % [name, name])
+		await _told_out()
+		told.clear()
+		var boss := pair[0] as DemonBoss
+		var script := "dragon_streams.gd" if name == "black_dragon" else "umbra_smoke.gd"
+		if name == "black_dragon":
+			(boss.get(&"_shown") as Array).append(DragonStreams.draw_in(boss, 5.0, look, 3.0, 8))
+		else:
+			boss.call(&"_lend_free", UmbraSmoke.puff(self, Vector3(2.0, 1.0, 2.0), 6, 1.0, 1.0, look, Vector3.UP, 9.0))
+		await _told_out()
+		_pass_on()
+		# The black streams hang on the dragon's copy, the shadow smoke lies on the field.
+		var drawn := _copies(script) + pair[1].find_children("*", "", true, false).filter(func(node: Node) -> bool:
+			return node.get_script() != null and CoopScenery.script_of(node).ends_with(script))
+		_as(CoopMode.Role.SERVER)
+		boss.call(&"_drop_pictures" if name == "black_dragon" else &"_take_back")
+		await _told_out()
+		_pass_on()
+		assert_true(drawn.size() >= 1 and drawn.all(func(node: Variant) -> bool:
+			return not is_instance_valid(node) or (node as Node).is_queued_for_deletion() or not (node as Node3D).is_visible_in_tree()),
+				"%s: what a cut move takes back here is gone there" % name)
+		await _done(pair)
+	_as(CoopMode.Role.SERVER)
+	from.queue_free()
+	to.queue_free()
+	if has_node(^"AbyssPool"):
+		get_node(^"AbyssPool").queue_free()
+	await _done([])
+
+
+func test_self_running_there() -> void:
+	told.clear()
+	_as(CoopMode.Role.SERVER)
+	var ring: Node3D = (load("res://entities/enemy/demon/boss/sacrifice_hierophant/rite_ring.gd") as GDScript).new()
+	add_child(ring)
+	ring.call(&"write", 3.0, 1.0)
+	await _told_out()
+	ring.call(&"knock")
+	ring.call(&"close")
+	await _told_out()
+	_pass_on()
+	var rings := _copies("rite_ring.gd")
+	assert_true(rings.size() == 1 and is_equal_approx(rings[0].get(&"_metres"), 3.0), "a ring that lasts for ever is there")
+	assert_true(rings.size() == 1 and rings[0].get(&"_left") <= 0.0, "and closes with the server's")
+	_as(CoopMode.Role.SERVER)
+	ring.queue_free()
+	await _told_out()
+	_pass_on()
+	assert_true(_copies("rite_ring.gd").is_empty(), "and is gone with it")
+
+	_as(CoopMode.Role.SERVER)
+	var stain := (load(DEMONS % ["shadow_dragon", "shadow_stain"]) as PackedScene).instantiate() as ShadowStain
+	add_child(stain)
+	stain.spread(2.0, 5.0)
+	stain.close_from(6.0, 1.0)
+	await _told_out()
+	_pass_on()
+	var stains := _copies("shadow_stain.gd")
+	assert_true(stains.size() == 1 and stains[0].get(&"_close_time") > 0.0, "a call of the same tick as the making is not lost")
+	_as(CoopMode.Role.SERVER)
+	stain.queue_free()
+	await _done([])
+
+
+func test_duelist_eggs_and_stakes_there() -> void:
+	var pair := _pair(DEMONS % ["abyss_duelist", "abyss_duelist"])
+	await _told_out()
+	told.clear()
+	var boss := pair[0] as AbyssDuelist
+	var copy := pair[1] as AbyssDuelist
+	boss.call(&"_show_bar", 4.0)
+	await _told_out()
+	_pass_on()
+	var sword := boss.own().sword_scene.instantiate() as DemonProp
+	add_child(sword)
+	_as(CoopMode.Role.CLIENT)
+	copy.roll_along(2.0)
+	assert_true(is_instance_valid(copy.get(&"_bar")) and is_equal_approx(copy.get(&"_bar_age"), 2.0), "the channel's bar fills there")
+	assert_true(sword.get_node(^"Model").has_node(^"Steel"), "and a planted sword gets its steel")
+	_as(CoopMode.Role.SERVER)
+	told.clear()
+	boss.call(&"_end_channel")
+	_pass_on()
+	assert_true(not is_instance_valid(copy.get(&"_bar")) or (copy.get(&"_bar") as Node).is_queued_for_deletion(), "the bar goes with the channel")
+	_as(CoopMode.Role.SERVER)
+	sword.queue_free()
+	await _done(pair)
+
+	pair = _pair(DEMONS % ["brood_queen", "dragon_egg"])
+	await _told_out()
+	for egg: DragonEgg in pair:
+		egg.life = 10.0
+	(pair[0] as DragonEgg).age = 9.0
+	_tell_state(pair)
+	_as(CoopMode.Role.CLIENT)
+	var young := pair[1] as DragonEgg
+	young._process(0.01)
+	var shell: Variant = young.get(&"_shell")
+	assert_true(shell != null and ShaderParams.get_param(shell, &"ripe") > 0.5, "an egg is as ripe there")
+	# Its sparks and chips are the server's to show.
+	young.kindle(0.01)
+	var pictures := func() -> int: return find_children("*", "", true, false).filter(func(node: Node) -> bool:
+		return node is AbyssSparks and (node as CPUParticles3D).one_shot and (node as CPUParticles3D).emitting).size()
+	var before: int = pictures.call()
+	for i in 30:
+		young._process(0.05)
+	assert_true(pictures.call() == before, "a copy of an egg throws no sparks of its own (%d, then %d)" % [before, pictures.call()])
+	young.age = 9.1
+	young.follow([9.0, 1.0, false])
+	assert_true(is_equal_approx(young.age, 9.1), "and keeps its own age while the server's rounded one is close")
+	young.roll_along(3.0)
+	assert_true(is_instance_valid(young) and not young.is_queued_for_deletion() and not young.is_dead, "and does not hatch there")
+	await _done(pair)
+
+	pair = _pair(DEMONS % ["chained_dragon", "dragon_chain"])
+	await _told_out()
+	told.clear()
+	var stake := pair[0] as DragonStake
+	stake.dragon = null
+	stake.call(&"_crack")
+	_pass_on()
+	assert_true((pair[1].get(&"_lean") as Vector3).is_equal_approx(stake.get(&"_lean")), "a struck stake stands as crooked there")
+	assert_true(victim.hurts == 0, "none of it hurts anybody there")
+	await _done(pair)
+
+
+## A breath that runs out ends on both sides; only the server sounds its end, and the player hears that.
+func _end_of_the_breath_is_heard_once() -> void:
+	var pair := _pair(DEMONS % ["black_dragon", "black_dragon"])
+	var voice := pair[0].get_node(^"Voices")
+	var there_voice := pair[1].get_node(^"Voices")
+	_as(CoopMode.Role.SERVER)
+	voice.call(&"pour", 0.2)
+	_pass_on()
+	_as(CoopMode.Role.CLIENT)
+	there_voice.call(&"_process", 1.0)
+	var alone: bool = there_voice.get(&"_loop_left") == INF
+	_as(CoopMode.Role.SERVER)
+	told.clear()
+	voice.call(&"_process", 1.0)
+	var ends := told.filter(func(what: Array) -> bool: return what[0] == "limb" and what[2] == &"hear" and what[3][0] == &"breath_end")
+	assert_true(alone and ends.size() == 1, "a breath that runs out is ended for the player by the server alone (%d)" % ends.size())
+	for unit in pair:
+		unit.queue_free()
+	_units.clear()
+
+
+func test_voices_and_camera_there() -> void:
+	var told_each: Array[String] = []
+	for row: Array in [["black_dragon", [[&"rage"], [&"pour", 1.0], [&"loop", &"fire_loop"], [&"end_loop"], [&"hush"]]],
+			["shadow_dragon", [[&"pour", true], [&"hush"]]], ["brood_queen", [[&"wind", true]]]]:
+		var pair := _pair(DEMONS % [row[0], row[0]])
+		var voice := pair[0].get_node_or_null(^"Voices" if row[0] == "black_dragon" else ^"Voice")
+		for call_of: Array in row[1]:
+			_as(CoopMode.Role.SERVER)
+			told.clear()
+			if voice != null:
+				voice.callv(call_of[0], call_of.slice(1))
+			if told.filter(func(what: Array) -> bool: return what[0] == "limb").size() != 1:
+				told_each.append("%s.%s" % [row[0], call_of[0]])
+			_pass_on()
+		_as(CoopMode.Role.SERVER)
+		for unit in pair:
+			unit.queue_free()
+		_units.clear()
+	assert_true(told_each.is_empty(), "each loop and cry of the dragons is told once (%s)" % [told_each])
+	_end_of_the_breath_is_heard_once()
+	var relay := CoopRelay.new()
+	relay.listen()
+	var caught: Array[Array] = []
+	relay.caught.connect(func(index: int, args: Array) -> void: caught.append([index, args]))
+	var kicks: Array[Vector3] = []
+	var hear := func(push: Vector3) -> void: kicks.append(push)
+	EventBus.camera_kick_requested.connect(hear)
+	EventBus.camera_kick_requested.emit(Vector3(0.0, 0.0, 1.5))
+	relay.muted = true
+	if not caught.is_empty():
+		relay.replay(caught[0][0], caught[0][1])
+	assert_true(caught.size() == 1 and kicks.size() == 2 and kicks[1].is_equal_approx(Vector3(0.0, 0.0, 1.5)), "a kick of the camera is passed on")
+	EventBus.camera_kick_requested.disconnect(hear)
+	relay.free()
+#endregion

@@ -28,6 +28,10 @@ func _ready() -> void:
 ## Opens over grow game seconds and stays for seconds, INF for as long as what it hangs on.
 func open(metres: float, seconds: float, grow: float = 0.25) -> void:
 	CoopMode.repeat(self, &"open", [metres, seconds, grow])
+	_open_out(metres, seconds, grow)
+
+
+func _open_out(metres: float, seconds: float, grow: float) -> void:
 	_metres = metres
 	_left = seconds
 	_grow = maxf(grow, 0.01)
@@ -36,22 +40,26 @@ func open(metres: float, seconds: float, grow: float = 0.25) -> void:
 
 ## Written at its full width instead: blood runs once round it in draw_time, and the signs come behind it.
 func write(metres: float, draw_time: float, seconds: float = INF) -> void:
+	CoopMode.repeat(self, &"write", [metres, draw_time, seconds])
 	_draw_time = maxf(draw_time, 0.05)
 	lit_time = _draw_time
-	open(metres, seconds, 0.01)
+	_open_out(metres, seconds, 0.01)
 
 
 ## One beat of the heart it belongs to.
 func knock() -> void:
+	CoopMode.repeat(self, &"knock", [])
 	_knock = 1.0
 
 
 func close() -> void:
+	CoopMode.repeat(self, &"close", [])
 	_left = minf(_left, 0.0)
 
 
 ## Breaks into pieces that fly apart and go out.
 func shatter(metres: float) -> void:
+	CoopMode.repeat(self, &"shatter", [metres])
 	_metres = metres * SHATTER_SPAN
 	_shattering = true
 	ShaderParams.set_param(self, &"span", SHATTER_SPAN)

@@ -56,10 +56,12 @@ static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook
 	fall._room = room if room != null else 1.0
 	look.paint(fall)
 	fall._show()
+	CoopMode.track(fall)
 	return fall
 
 
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	if _ending < 0.0:
 		_ending = 0.0
 

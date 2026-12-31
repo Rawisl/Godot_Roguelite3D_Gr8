@@ -55,6 +55,7 @@ func spread(radius: float, seconds: float) -> void:
 
 ## Lies drawn out along a way: under a long body, or a spot that is not quite round.
 func lie_along(way: Vector3, stretch: float) -> void:
+	CoopMode.repeat(self, &"lie_along", [way, stretch])
 	_stretch = stretch
 	rotation.y = atan2(way.x, way.z)
 	_resize()
@@ -72,6 +73,7 @@ func run_to(goal: Vector3, seconds: float) -> void:
 
 ## Starts this wide and closes to its own radius, faster toward the end, where its rim flares once.
 func close_from(radius: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"close_from", [radius, seconds])
 	_open_radius = radius
 	_close_time = maxf(seconds, 0.01)
 	_rim = ShaderParams.get_param(self, &"rim_width")

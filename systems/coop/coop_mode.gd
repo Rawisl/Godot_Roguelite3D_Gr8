@@ -66,6 +66,19 @@ static func echo(maker: StringName, method: StringName, args: Array) -> void:
 		link.call(&"echo", maker, method, args)
 
 
+## Server: the effect the last echo told of is this node, so that what is done to it later (refine) reaches the copies,
+## and so does its end.
+static func track(effect: Node) -> void:
+	if role == Role.SERVER and is_instance_valid(link):
+		link.call(&"track", effect)
+
+
+## Server: a function that changes an effect already told of is called; the players' copies of it get the same call.
+static func refine(effect: Node, method: StringName, args: Array) -> void:
+	if role == Role.SERVER and is_instance_valid(link):
+		link.call(&"refine", effect, method, args)
+
+
 ## Server: a function that builds thing is called; the players' machines build the same (CoopThings.BY_CALLS).
 static func repeat(thing: Node3D, method: StringName, args: Array) -> void:
 	if role == Role.SERVER and is_instance_valid(link):

@@ -29,6 +29,7 @@ static func warn(parent: Node, at: Vector3, radius: float, seconds: float, crack
 	ShaderParams.set_param(omen, &"radius", radius)
 	ShaderParams.set_param(omen, &"cracks", 1.0 if cracks else 0.0)
 	omen._show()
+	CoopMode.track(omen)
 	return omen
 
 

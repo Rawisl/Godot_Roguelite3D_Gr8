@@ -11,6 +11,9 @@ const LOOK := preload("res://art/materials/demon_mist.tres")
 @export var fade_time: float = 0.4
 ## Metres a second the mist rolls.
 @export var flow_speed: float = 16.0
+## How high the sheet arches and how dense it is, set before pour; below 0 keeps the material's own.
+@export var vault: float = -1.0
+@export var density: float = -1.0
 
 var _mouth: Node3D
 var _offset := Vector3.ZERO
@@ -20,6 +23,7 @@ var _age := 0.0
 ## Pours over a strip out of a mouth: a part of the model, and a point in that part's own space. Call it once it is in
 ## the tree.
 func pour(mouth: Node3D, offset: Vector3, area: DemonArea, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"pour", [mouth, offset, area, look])
 	_mouth = mouth
 	_offset = offset
 	var sheet := PlaneMesh.new()
@@ -36,11 +40,16 @@ func pour(mouth: Node3D, offset: Vector3, area: DemonArea, look: DemonFxLook) ->
 	look.paint(self)
 	ShaderParams.set_param(self, &"reach", area.reach)
 	ShaderParams.set_param(self, &"width", area.width)
+	if vault >= 0.0:
+		ShaderParams.set_param(self, &"vault", vault)
+	if density >= 0.0:
+		ShaderParams.set_param(self, &"density", density)
 	_show()
 
 
 ## Turns to where the strip lies now; its end is drawn aside by bend metres. For a breath that sweeps.
 func aim(area: DemonArea, bend: float = 0.0) -> void:
+	CoopMode.refine(self, &"aim", [area, bend])
 	global_position = Vector3(area.origin.x, 0.0, area.origin.z)
 	rotation.y = atan2(area.way.x, area.way.z)
 	ShaderParams.set_param(self, &"reach", area.reach)
@@ -49,6 +58,7 @@ func aim(area: DemonArea, bend: float = 0.0) -> void:
 
 ## Thins out from now on: the breath was cut short.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	# From its own clock on: what is there goes out, however long it was to pour.
 	pour_time = minf(pour_time, maxf(_age - run_time, 0.0))
 

@@ -33,6 +33,7 @@ static func tie(parent: Node, from: Vector3, to: Vector3, look: DemonFxLook, hol
 	parent.add_child(thread)
 	look.paint(thread)
 	thread._show()
+	CoopMode.track(thread)
 	return thread
 
 

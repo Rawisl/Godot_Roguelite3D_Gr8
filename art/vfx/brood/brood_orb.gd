@@ -27,6 +27,7 @@ static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float,
 	var drawn := AbyssSparks.gather(part.get_tree().current_scene if part.get_tree().current_scene != null else part, part.global_position, size * 1.5, seconds, streaks, look)
 	if drawn != null:
 		drawn.name = "Drawn"
+	CoopMode.track(orb)
 	return orb
 
 
@@ -38,6 +39,7 @@ static func drop(parent: Node, from: Vector3, to: Vector3, seconds: float, look:
 	orb._from = from
 	orb._to = to
 	orb._show()
+	CoopMode.track(orb)
 	return orb
 
 

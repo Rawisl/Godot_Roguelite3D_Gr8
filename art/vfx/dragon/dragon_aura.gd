@@ -8,6 +8,7 @@ var _embers: AbyssSparks
 
 
 static func rise(dragon: Node3D, look: DemonFxLook) -> DragonAura:
+	CoopMode.echo(&"dragon_aura", &"rise", [dragon, look])
 	var aura := DragonAura.new()
 	aura.name = "Aura"
 	dragon.add_child(aura)
@@ -26,6 +27,7 @@ static func rise(dragon: Node3D, look: DemonFxLook) -> DragonAura:
 	aura._embers.position.y = 1.2
 	aura._embers.initial_velocity_max = 0.8
 	aura._embers.flow(true)
+	CoopMode.track(aura)
 	return aura
 
 

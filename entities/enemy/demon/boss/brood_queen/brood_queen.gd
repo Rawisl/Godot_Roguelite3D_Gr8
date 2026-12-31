@@ -62,6 +62,7 @@ func _ready() -> void:
 	voice = BroodQueenSfx.new()
 	super()
 	notches = mini(notches, brood().max_notches)
+	voice.name = "Voice"
 	add_child(voice)
 	voice.listen_to(self)
 

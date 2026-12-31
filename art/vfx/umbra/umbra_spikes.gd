@@ -45,6 +45,7 @@ static func rise(parent: Node, area: DemonArea, height: float = 1.3, spread: flo
 	spikes._begin()
 	if share >= 0.3:
 		spikes._smoke(area, height, spread)
+	CoopMode.track(spikes)
 	return spikes
 
 
@@ -68,6 +69,7 @@ func _begin() -> void:
 
 
 func paint(material: Material) -> UmbraSpikes:
+	CoopMode.refine(self, &"paint", [material])
 	material_override = material
 	return self
 

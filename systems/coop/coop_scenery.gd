@@ -78,7 +78,11 @@ const ECHOED: Dictionary[StringName, String] = {
 	&"blow_fx": "res://levels/inferno/enemies/blow_fx.gd",
 	&"demon_mark": "res://entities/enemy/demon/demon_mark.gd",
 	&"soul_wisp": "res://systems/darkness/soul_wisp.gd",
-	&"centipede_flair": "res://art/vfx/centipede_flair.gd"
+	&"centipede_flair": "res://art/vfx/centipede_flair.gd",
+	&"dragon_sear": "res://art/vfx/dragon/dragon_sear.gd",
+	&"dragon_trail": "res://art/vfx/dragon/dragon_trail.gd",
+	&"dragon_aura": "res://art/vfx/dragon/dragon_aura.gd",
+	&"brood_flames": "res://art/vfx/brood/brood_flames.gd"
 }
 ## What draws with the scripts above and is shown on the clients in its own way, or runs there as well.
 const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd", "res://entities/enemy/demon/demon_pool.gd",
@@ -94,8 +98,17 @@ const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd",
 const LIMB_CALLS: Array[StringName] = [&"act", &"strike", &"let_go", &"flinch", &"light_up", &"paint_light", &"set_rim", &"aim", &"cover",
 	&"uncover", &"open_brood", &"throw_egg", &"fidget", &"gallop", &"strain", &"heat", &"cool_down", &"breathe_out", &"dive", &"emerge",
 	&"shatter", &"gather", &"lights_out", &"stagger", &"jolt", &"heat_up", &"rest", &"tremble", &"whirl", &"throw_back", &"drag", &"lash",
-	&"draw_back", &"throw_at", &"sound", &"melt", &"take_shape", &"say", &"hear", &"_leave_ghost", &"_glow_blade"]
-const EACH_TICK: Array[StringName] = [&"aim", &"strain", &"heat", &"tremble"]
+	&"draw_back", &"throw_at", &"sound", &"melt", &"take_shape", &"say", &"hear", &"_leave_ghost", &"_glow_blade",
+	&"fall_dark", &"end_dark",
+	&"roll", &"sting", &"sting_trail", &"sting_rest", &"sting_burst", &"sweep", &"snap_dust", &"play_slash", &"detach_slash",
+	&"resume_slash", &"stop_all", &"set_eye_glow", &"set_eye_sparks", &"set_speed_lines", &"set_spit_emitting", &"roar",
+	&"slash", &"coil", &"end_motion", &"spit", &"splash", &"stop_move", &"break_armor",
+	&"_burn_low", &"_trail_sword", &"_trail_fire", &"_show_bar", &"_drop_bar", &"kindle", &"_lean_to", &"pour", &"loop",
+	&"end_loop", &"rage", &"hush", &"breathe_from", &"cue_from", &"wind", &"burn_at"]
+const EACH_TICK: Array[StringName] = [&"aim", &"strain", &"heat", &"tremble", &"roll", &"sting", &"set_eye_glow",
+	&"set_eye_sparks", &"set_speed_lines"]
+## Those of a later call on an effect (refine) that come each tick.
+const REFINED_EACH_TICK: Array[StringName] = [&"aim", &"move_to", &"lead_to", &"lay", &"hang"]
 const LIMB_EVERY := 4
 ## A unit falls with this function on both sides.
 const FALL := "_play_death_anim"
@@ -104,10 +117,6 @@ const HIT_FUNCTIONS: Array[String] = ["_landed", "_strike"]
 const MAKER_FRAMES := 4
 ## Seconds the stand-in for a body that only exists on the server stays (the mouth a breath comes from).
 const SPOT_SECONDS := 10.0
-## Seconds a tear of the Shadow Dragon stands open and takes to shut, and seconds its breath pours.
-const TEAR_SECONDS := 1.4
-const TEAR_SHUTS := 0.3
-const FALL_SECONDS := 2.0
 const GroundSign := preload("res://entities/enemy/demon/demon_ground_sign.gd")
 const POOL := preload("res://entities/enemy/poison_pool.tscn")
 const LOST := ["@lost"]
@@ -129,9 +138,13 @@ var _running: Array[Node] = []
 ## Server: the demon bosses on the field. One that has fallen shows its own end on every machine.
 var _bosses: Array[DemonBoss] = []
 var _things := CoopThings.new()
-## Calls that come each tick: [limb, method, first argument if it is a name] -> the message, and the one last sent.
+## Calls that come each tick: [limb or effect, method, first argument if it is a name] -> the message, and the one last sent.
 var _due := {}
 var _sent := {}
+## Effects told this tick, sent at its end: ["fx", maker, method, arguments, number, calls that follow].
+var _fx_due: Array[Array] = []
+## The last of them while its maker may still track it: {"file": its script, "message": it}; empty without one.
+var _open := {}
 
 
 func _init() -> void:
@@ -161,11 +174,87 @@ func _show_split(node: Variant) -> void:
 
 
 func echo(maker: StringName, method: StringName, args: Array) -> void:
+	if not relay.muted and not _is_drawn_there():
+		var plain := args.map(pack)
+		if not plain.any(func(value: Variant) -> bool: return value is Array and value == LOST):
+			var message := ["fx", ECHOED.keys().find(maker), method, plain, 0, []]
+			if _fx_due.is_empty():
+				_flush_later.call_deferred()
+			_fx_due.append(message)
+			_open = {"file": ECHOED[maker], "message": message}
+			return
+	# Not told. Drawn inside the effect still open, that one stays open for its own track.
+	if not _open.is_empty() and not _asked_by(_open["file"]):
+		_open = {}
+
+
+func track(effect: Node) -> void:
+	# The file of the call decides, not the script of the node: a rift is a rupture that another file made. One made
+	# inside another of its kind leaves the number to the outer one. Frame 2 is the maker that calls.
+	var stack := get_stack()
+	if _open.is_empty() or effect == null or stack.size() < 3 or stack[2]["source"] != _open["file"] or _asked_by(_open["file"]):
+		return
+	_open["message"][4] = _things._number(effect)
+
+
+func refine(effect: Node, method: StringName, args: Array) -> void:
 	if relay.muted or _is_drawn_there():
 		return
 	var plain := args.map(pack)
-	if not plain.any(func(value: Variant) -> bool: return value is Array and value == LOST):
-		shown.emit(["fx", ECHOED.keys().find(maker), method, plain])
+	if plain.any(func(value: Variant) -> bool: return value is Array and value == LOST):
+		return
+	var number := _things.number_of(effect)
+	if number == 0:
+		if not _open.is_empty() and script_of(effect) == _open["file"]:
+			_open["message"][5].append([method, plain])
+		return
+	for message in _fx_due:
+		if message[4] == number:
+			message[5].append([method, plain])
+			return
+	_send_or_wait(effect, ["thing_call", number, method, plain], method in REFINED_EACH_TICK)
+
+
+## Effects go out after what was made this tick, which is deferred once (CoopThings), for their arguments may name it.
+func _flush_later() -> void:
+	_flush_fx.call_deferred()
+
+
+func _flush_fx() -> void:
+	for message in _fx_due:
+		shown.emit(message)
+	_fx_due.clear()
+	_open = {}
+
+
+## Whether the script file is among who asked for the effect being told of. Only for a function CoopMode calls here.
+func _asked_by(file: String) -> bool:
+	return get_stack().slice(MAKER_FRAMES).any(func(frame: Dictionary) -> bool: return frame["source"] == file)
+
+
+## A call that comes each tick waits for the next word; any other goes at once, after what still waits for its node.
+func _send_or_wait(node: Node, message: Array, each_tick: bool, first: String = "") -> void:
+	var method: StringName = message[2]
+	if each_tick:
+		_due[[node, method, first]] = message
+		return
+	for key: Array in _due.keys():
+		if is_same(key[0], node):
+			if _sent.get(key) != _due[key]:
+				_send(node, _due[key])
+			_due.erase(key)
+	for key: Array in _sent.keys():
+		if is_same(key[0], node):
+			_sent.erase(key)
+	_send(node, message)
+
+
+## A call on a thing waits as long as the word that makes it (CoopThings), or it would get there first.
+func _send(node: Object, message: Array) -> void:
+	if message[0] == "thing_call":
+		_things.call_later(node, message)
+	else:
+		shown.emit(message)
 
 
 ## The same for a thing that runs by itself. A function that begins with the one it stands in for says so once.
@@ -192,18 +281,19 @@ func act_out(limb: Node, method: StringName, args: Array) -> void:
 	var plain := args.map(func(value: Variant) -> Variant: return value if value is float else pack(value))
 	if plain.any(func(value: Variant) -> bool: return value is Array and value == LOST):
 		return
-	var message := ["limb", _pack_node(limb), method, plain]
-	if method in EACH_TICK:
-		_due[[limb, method, args[0] if args[0] is String else ""]] = message
-		return
-	shown.emit(message)
+	var each_tick := method in EACH_TICK
+	var first: String = args[0] if each_tick and args[0] is String else ""
+	_send_or_wait(limb, ["limb", _pack_node(limb), method, plain], each_tick, first)
 
 
 func _tell_due() -> void:
 	for key: Array in _due:
+		if not is_instance_valid(key[0]):
+			_sent.erase(key)
+			continue
 		if _sent.get(key) != _due[key]:
 			_sent[key] = _due[key]
-			shown.emit(_due[key])
+			_send(key[0], _due[key])
 	_due.clear()
 
 
@@ -357,6 +447,9 @@ func _pack_move(move: DemonBossMove) -> Array:
 
 ## A unit, a named part of one, a spot of the field, or the field itself.
 func _pack_node(node: Node) -> Array:
+	var number := _things.number_of(node)
+	if number != 0:
+		return ["@thing", number]
 	var unit := node
 	while unit != null and not unit is Enemy:
 		unit = unit.get_parent()
@@ -378,7 +471,7 @@ func _pack_node(node: Node) -> Array:
 func show(what: Array) -> void:
 	match what[0]:
 		"fx":
-			_play(what[1], what[2], what[3])
+			_play(what[1], what[2], what[3], what[4], what[5])
 		"limb":
 			var limb: Variant = unpack(what[1])
 			if limb is Node and what[2] in LIMB_CALLS and (limb as Node).has_method(what[2]):
@@ -401,8 +494,6 @@ func show(what: Array) -> void:
 			_make_split(what[1], what[2], what[3])
 		"burst":
 			_make_burst(what[1], what[2], what[3])
-		"demon_pool":
-			_make_demon_pool(what[1], what[2], what[3])
 		"act":
 			var actor: Node = unit_of.call(what[1])
 			if actor is Enemy and (actor as Enemy).net_link != null:
@@ -465,30 +556,21 @@ func _make_burst(area: Array, look: String, strength: float) -> void:
 	spikes.burst(DemonArea.unpack(area), material, null, strength)
 
 
-func _make_demon_pool(area: Array, seconds: float, look: String) -> void:
-	var pool := DemonPool.create()
-	holder.add_child(pool)
-	pool.show_ground(DemonArea.unpack(area), seconds, _look_at(look))
-
-
-func _play(which: int, method: StringName, args: Array) -> void:
+## number is what the server calls it by from now on, 0 for one it will say nothing more of; calls follow on it.
+func _play(which: int, method: StringName, args: Array, number: int, calls: Array) -> void:
 	if which < 0 or which >= ECHOED.size() or method.begins_with("_"):
 		return
 	var maker := load(ECHOED.values()[which]) as GDScript
 	var here := args.map(unpack)
 	if here.any(func(value: Variant) -> bool: return value is Array and value == LOST) or not _is_static(maker, method, here.size()):
 		return
-	_end_in_time(maker.callv(method, here))
-
-
-## These stay until their boss lets go of them, which is not told.
-func _end_in_time(made: Variant) -> void:
-	if made is UmbraTear:
-		var tear := made as UmbraTear
-		tear.create_tween().tween_callback(tear.burst.bind(TEAR_SHUTS)).set_delay(TEAR_SECONDS)
-	elif made is UmbraFall:
-		var fall := made as UmbraFall
-		fall.create_tween().tween_callback(fall.stop).set_delay(FALL_SECONDS)
+	var made: Variant = maker.callv(method, here)
+	if not made is Node3D:
+		return
+	for then: Array in calls:
+		_things._call(made, then[0], then[1])
+	if number != 0:
+		_things._keep(number, made)
 
 
 static func _is_static(maker: GDScript, method: StringName, count: int) -> bool:
@@ -554,6 +636,11 @@ func unpack(value: Variant) -> Variant:
 			return _make_spot(value[1])
 		"@nothing":
 			return Callable()
+		"@inf":
+			return INF
+		"@thing":
+			var copy := _things.copy_of(value[1])
+			return copy if copy != null else LOST
 		"@list":
 			var items: Array = (value[3] as Array).map(unpack)
 			return LOST if items.has(LOST) else Array(items, value[1], value[2], null)

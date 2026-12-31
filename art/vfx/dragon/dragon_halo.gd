@@ -21,13 +21,16 @@ static func gather(part: Node3D, seconds: float, width: float, look: DemonFxLook
 	var halo := _on(part, seconds, width, look, power)
 	halo._gathers = true
 	halo._show()
+	CoopMode.track(halo)
 	return halo
 
 
 ## On a part, as bright all the while.
 static func burn(part: Node3D, seconds: float, width: float, look: DemonFxLook, power: float = 1.0) -> DragonHalo:
 	CoopMode.echo(&"dragon_halo", &"burn", [part, seconds, width, look, power])
-	return _on(part, seconds, width, look, power)
+	var made := _on(part, seconds, width, look, power)
+	CoopMode.track(made)
+	return made
 
 
 ## In the world for a moment.
@@ -65,6 +68,7 @@ func _dress(seconds: float, width: float, look: DemonFxLook, power: float) -> vo
 
 
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	if _let_go < 0.0:
 		_let_go = 0.0
 

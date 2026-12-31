@@ -511,6 +511,8 @@ func test_effects() -> void:
 	AbyssSparks.throw(field, 0, Vector3.UP, Vector3.UP, 4, DemonFxLook.new())
 	DemonCharge.gather(unit.get_node(^"Model"), 1.0, DemonFxLook.new())
 	DemonBeam.link(field, unit, heroes[1], DemonFxLook.new(), 1.0)
+	# Effects go out at the end of the tick.
+	await _frames(1)
 	var told := _told.filter(func(what: Array) -> bool: return what[0] == "fx").map(func(what: Array) -> StringName: return what[2])
 	assert_true(told == [&"ring", &"play", &"throw", &"gather", &"link"], "each effect is told once, what it draws with others is not (%s)" % [told])
 	var shard: Node3D = (load("res://levels/cave/enemies/frost_shard.gd") as GDScript).new()

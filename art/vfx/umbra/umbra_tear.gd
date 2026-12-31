@@ -27,6 +27,7 @@ static func lay(parent: Node, from: Vector3, way: Vector3, length: float, width:
 	tear.mesh = UmbraShapes.tear(length, width)
 	tear._crack_time = maxf(crack_time, 0.02)
 	tear._start(parent, Vector3(from.x, LIFT, from.z), Basis(Vector3.UP, atan2(way.x, way.z)), length, look)
+	CoopMode.track(tear)
 	return tear
 
 
@@ -60,8 +61,16 @@ func _start(parent: Node, at: Vector3, facing: Basis, length: float, look: Demon
 	_show()
 
 
+## How wide it stands as a warning, set after it is laid.
+func opened_by(share: float) -> UmbraTear:
+	CoopMode.refine(self, &"opened_by", [share])
+	ajar = share
+	return self
+
+
 ## Breaks open from end to end over seconds, stays open a moment and closes.
 func burst(seconds: float, stay: float = 0.25) -> void:
+	CoopMode.refine(self, &"burst", [seconds, stay])
 	_burst_at = _age
 	_burst_time = maxf(seconds, 0.02)
 	_stay = stay

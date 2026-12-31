@@ -220,6 +220,9 @@ var _grab := CentipedeGrab.new(self)
 var _ribs := 0.0
 ## Co-op: where the server has them, and how fast a player's copy follows.
 var _ribs_told := 0.0
+## A co-op player's copy: whether the server's rolls, and the stars shown over its head while it is dazed.
+var _roll_told := false
+var _daze_shown: Node3D
 const RIBS_PACE := 12.0
 ## The Night Blade's hunt in the dark.
 var _hunt := CentipedeHunt.new(self)
@@ -345,6 +348,9 @@ func _notification(what: int) -> void:
 
 
 func _ready() -> void:
+	# Named, so that a co-op player's copy of them can be told what to do (CoopScenery.LIMB_CALLS).
+	_sfx.name = "Sfx"
+	flair.name = "Flair"
 	add_child(_sfx)
 	super._ready()
 	if cdata == null:
@@ -1680,22 +1686,45 @@ func _burst() -> void:
 
 ## The ribs' shape, for the break's clatter.
 #region Co-op
-## How far its ribs are closed, and whom it holds, with the share of the way they have torn themselves free.
+## How far its ribs are closed, and whom it holds, with the share of the way they have torn themselves free; then
+## whether it rolls, where its hunt stands and whether it is dazed.
 func pack() -> Array:
-	return [snappedf(_ribs, 0.05), CoopMode.word_of(_grab.held()), snappedf(_grab.torn(), 0.01)]
+	var rolling := _roll_phase == RollPhase.START or _roll_phase == RollPhase.LOOP
+	return [snappedf(_ribs, 0.05), CoopMode.word_of(_grab.held()), snappedf(_grab.torn(), 0.01), rolling, _hunt.pack(),
+			_grab.is_dazed() or _hunt.is_dazed()]
 
 
 func follow(state: Array) -> void:
 	_ribs_told = state[0]
 	_grab.show_held(CoopMode.node_of(state[1]) as Node3D, state[2])
+	_roll_told = state[3]
+	_hunt.show(state[4])
+	_show_dazed(state[5])
 
 
 func roll_along(delta: float) -> void:
 	if is_dead:
 		_grab.show_held(null, 0.0)
-	elif _ribs != _ribs_told:
+		return
+	if _ribs != _ribs_told:
 		_set_ribs_close(move_toward(_ribs, _ribs_told, RIBS_PACE * delta))
+	_hunt.light_here()
+
+
+## The stars over its head on a co-op player's machine.
+func _show_dazed(dazed: bool) -> void:
+	if dazed and not is_instance_valid(_daze_shown):
+		_daze_shown = BulwarkStakes.daze(self)
+	elif not dazed and is_instance_valid(_daze_shown):
+		_daze_shown.queue_free()
+		_daze_shown = null
 #endregion
+
+
+## A co-op player's copy: the plates fly there too.
+func _show_broken() -> void:
+	if flair.is_inside_tree():
+		flair.break_armor()
 
 
 func close_ribs(value: float) -> void:
@@ -2737,7 +2766,7 @@ func _roll_throw_direction(target: Node3D) -> Vector3:
 ## Shows the danger box while the roll runs (its start and loop, where it hits) and fades it out
 ## after. It follows the boss and points the way it moves.
 func _update_roll_zone(delta: float) -> void:
-	var rolling := _roll_phase == RollPhase.START or _roll_phase == RollPhase.LOOP
+	var rolling := _roll_phase == RollPhase.START or _roll_phase == RollPhase.LOOP or _roll_told
 	var step := delta / maxf(roll_zone_fade_time, 0.001)
 	_roll_zone_fade = move_toward(_roll_zone_fade, 1.0 if rolling else 0.0, step)
 	if _roll_zone_fade <= 0.0:
@@ -2950,6 +2979,8 @@ func _play_death_anim() -> void:
 	_dying = true
 	_grab.cut()
 	_hunt.cut()
+	_show_dazed(false)
+	_roll_told = false
 	_sfx.die()
 	_death_left = cdata.death_duration if cdata != null else 2.0
 	if flair.is_inside_tree():

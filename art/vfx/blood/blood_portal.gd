@@ -19,6 +19,7 @@ static func tear(parent: Node, at: Vector3, metres: float, open_time: float, tim
 	portal.material_override = LOOK
 	portal.begin(parent, Vector3(at.x, 0.06, at.z), null)
 	portal.rotation.y = randf() * TAU
+	CoopMode.track(portal)
 	return portal
 
 

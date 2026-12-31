@@ -59,6 +59,7 @@ static func along(parent: Node, from: Vector3, way: Vector3, length: float, look
 	CoopMode.echo(&"abyss_rupture", &"along", [parent, from, way, length, look, weight, seconds])
 	var rupture := _take(parent, from, look, weight)
 	rupture._crack(from, way, length, 0.0, seconds, 0.34 * weight, 0.9)
+	CoopMode.track(rupture)
 	return rupture._finish()
 
 
@@ -72,6 +73,7 @@ static func burst(parent: Node, middle: Vector3, radius: float, rays: int, look:
 		var turn := (i + randf_range(-0.25, 0.25)) / rays if is_round else (i + 0.5) / rays - 0.5
 		var out := way.rotated(Vector3.UP, deg_to_rad(spread_deg) * turn)
 		rupture._crack(middle, out, radius * randf_range(0.65, 0.95), 0.0, 0.16, 0.26 * weight, 0.6)
+	CoopMode.track(rupture)
 	return rupture._finish()
 
 
@@ -92,6 +94,7 @@ static func web(parent: Node, middle: Vector3, radius: float, rays: int, look: D
 			var from := middle + outs[i] * radius * share * randf_range(0.88, 1.08)
 			var to := middle + outs[(i + 1) % rays] * radius * share * randf_range(0.88, 1.08)
 			rupture._crack(from, (to - from).normalized(), from.distance_to(to), 0.2 * share, 0.06, 0.13 * weight, 0.0)
+	CoopMode.track(rupture)
 	return rupture._finish()
 
 
@@ -104,6 +107,7 @@ static func loose(parent: Node, points: PackedVector3Array, way: Vector3, look: 
 	rupture._show()
 	rupture._rift.mesh = null
 	rupture._gush.mesh = null
+	CoopMode.track(rupture)
 	return rupture
 
 
@@ -114,6 +118,7 @@ static func from_places(parent: Node, starts: Array, look: DemonFxLook, weight: 
 	var rupture := _take(parent, middle, look, weight)
 	for start: Array in starts:
 		rupture._crack(start[0], start[1], start[2], 0.0, 0.16, 0.24 * weight, 0.5)
+	CoopMode.track(rupture)
 	return rupture._finish()
 
 
@@ -268,6 +273,7 @@ func places() -> Array[Array]:
 
 ## Its slabs, stones, crystals and cracks of other ground than the abyss's, and no light welling up through them.
 func made_of(stone: Material, crystal: Material, rift: Material) -> AbyssRupture:
+	CoopMode.refine(self, &"made_of", [stone, crystal, rift])
 	_gush.visible = false
 	for part: Array in [[_slabs, stone], [_rocks, stone], [_crystals, crystal]]:
 		var many := part[0] as MultiMeshInstance3D
@@ -284,6 +290,7 @@ func made_of(stone: Material, crystal: Material, rift: Material) -> AbyssRupture
 
 ## Slabs tilted up beside the cracks, and stones thrown off them.
 func with_stones(slabs: int, rocks: int, throw_way: Vector3 = Vector3.ZERO) -> AbyssRupture:
+	CoopMode.refine(self, &"with_stones", [slabs, rocks, throw_way])
 	if _places.is_empty():
 		return self
 	for i in mini(slabs, 40):
@@ -309,6 +316,7 @@ func with_stones(slabs: int, rocks: int, throw_way: Vector3 = Vector3.ZERO) -> A
 ## Crystal forced out of the cracks, leaning the way the blow pushes; out of the crack's own way when push is zero.
 ## tall is its height in metres.
 func with_crystals(count: int, push: Vector3 = Vector3.ZERO, tall: float = 1.3) -> AbyssRupture:
+	CoopMode.refine(self, &"with_crystals", [count, push, tall])
 	if _places.is_empty():
 		return self
 	var open := _away_from_middle()
@@ -322,6 +330,7 @@ func with_crystals(count: int, push: Vector3 = Vector3.ZERO, tall: float = 1.3) 
 
 ## Its crystals in colours of their own, whatever the ground glows in.
 func crystals_of(look: DemonFxLook) -> AbyssRupture:
+	CoopMode.refine(self, &"crystals_of", [look])
 	look.paint(_crystals)
 	return self
 
@@ -337,6 +346,7 @@ func _away_from_middle() -> Array[Array]:
 
 ## A cluster of crystal at one point, forced out at a second of its own.
 func with_cluster(at: Vector3, up: Vector3, tall: float, when: float) -> AbyssRupture:
+	CoopMode.refine(self, &"with_cluster", [at, up, tall, when])
 	var ground := Vector3(at.x, 0.0, at.z)
 	_grow_crystal(ground, up, tall, when)
 	for i in 2:
@@ -357,12 +367,14 @@ func _grow_crystal(at: Vector3, up: Vector3, tall: float, when: float) -> void:
 
 ## One crystal out of the ground at a point, along up, at a second of its own.
 func with_blade(at: Vector3, up: Vector3, tall: float, when: float) -> AbyssRupture:
+	CoopMode.refine(self, &"with_blade", [at, up, tall, when])
 	_grow_crystal(Vector3(at.x, 0.0, at.z), up.normalized(), tall, when)
 	return self
 
 
 ## Its crystals fly to pieces after so many seconds instead of sinking back.
 func shattering(seconds: float) -> AbyssRupture:
+	CoopMode.refine(self, &"shattering", [seconds])
 	_shatter_at = seconds
 	_life = maxf(_life, seconds + 0.1)
 	return self
@@ -370,6 +382,7 @@ func shattering(seconds: float) -> AbyssRupture:
 
 ## Seconds the cracks go on glowing, dull red, before they close.
 func smoulder(seconds: float) -> AbyssRupture:
+	CoopMode.refine(self, &"smoulder", [seconds])
 	_glow = maxf(seconds, 0.1)
 	_life = _glow + 0.5
 	_show()
@@ -378,6 +391,7 @@ func smoulder(seconds: float) -> AbyssRupture:
 
 ## Embers and smoke out of the cracks.
 func with_embers(count: int, smoke: int = 0) -> AbyssRupture:
+	CoopMode.refine(self, &"with_embers", [count, smoke])
 	var points := PackedVector3Array()
 	var ways := PackedVector3Array()
 	for place in _places:

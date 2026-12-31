@@ -28,6 +28,7 @@ var _sheet := ArrayMesh.new()
 
 ## wide in metres; warned is how long it is red before it burns, lies how long it burns.
 static func start(parent: Node, wide: float, warned: float, lies: float, look: DemonFxLook) -> DragonTrail:
+	CoopMode.echo(&"dragon_trail", &"start", [parent, wide, warned, lies, look])
 	var trail := DragonTrail.new()
 	trail.name = "Trail"
 	trail._wide = wide
@@ -36,6 +37,7 @@ static func start(parent: Node, wide: float, warned: float, lies: float, look: D
 	trail._look = look
 	parent.add_child(trail)
 	trail.global_transform = Transform3D(Basis.IDENTITY, Vector3.UP * LIFT)
+	CoopMode.track(trail)
 	return trail
 
 
@@ -58,6 +60,7 @@ func _ready() -> void:
 
 ## The fire will be at this point when the red has run out.
 func lead_to(at: Vector3) -> void:
+	CoopMode.refine(self, &"lead_to", [at])
 	var spot := at * Vector3(1.0, 0.0, 1.0)
 	if _bends.is_empty():
 		_bends.append([spot, Vector3.RIGHT, _clock + _warned, 0.0])
@@ -90,6 +93,7 @@ func fire_at() -> Vector3:
 
 ## Nothing more is added; it burns out and is gone.
 func close() -> void:
+	CoopMode.refine(self, &"close", [])
 	_closed = true
 	# What was still red never burns.
 	_bends = _bends.filter(func(bend: Array) -> bool: return bend[2] <= _clock)
@@ -97,6 +101,7 @@ func close() -> void:
 
 ## Put out before its time.
 func put_out() -> void:
+	CoopMode.refine(self, &"put_out", [])
 	close()
 	_lies = 0.0
 	queue_free()

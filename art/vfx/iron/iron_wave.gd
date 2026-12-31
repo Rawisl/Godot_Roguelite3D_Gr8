@@ -39,11 +39,13 @@ static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, hei
 	wave._show()
 	if reach > 1.5:
 		IronDust.ring(parent, at, reach, seconds, look)
+	CoopMode.track(wave)
 	return wave
 
 
 ## The same without fire in it, for wind.
 func cold() -> IronWave:
+	CoopMode.refine(self, &"cold", [])
 	ShaderParams.set_param(self, &"fire", 0.0)
 	return self
 

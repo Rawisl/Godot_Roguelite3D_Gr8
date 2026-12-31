@@ -75,6 +75,7 @@ static func gather(parent: Node, kind: Kind, at: Vector3, radius: float, seconds
 	spray.tangential_accel_min = radius * 1.5
 	spray.tangential_accel_max = radius * 3.0
 	spray._life_left = seconds
+	CoopMode.track(spray)
 	return spray
 
 

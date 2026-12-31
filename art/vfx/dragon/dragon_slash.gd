@@ -22,6 +22,7 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 	slash.mesh = _arc(radius, absf(arc_deg), minf(band, radius * 0.85), curl)
 	ShaderParams.set_param(slash, &"side", signf(arc_deg))
 	ShaderParams.set_param(slash, &"length_m", deg_to_rad(absf(arc_deg)) * radius)
+	CoopMode.track(slash)
 	return slash
 
 
@@ -68,12 +69,14 @@ static func _arc(radius: float, arc_deg: float, band: float, curl: float) -> Mes
 
 ## Seconds it takes to go out after the stroke.
 func linger(seconds: float) -> DragonSlash:
+	CoopMode.refine(self, &"linger", [seconds])
 	_fade = maxf(seconds, 0.05)
 	return self
 
 
 ## Waits so long before it is seen.
 func after(seconds: float) -> DragonSlash:
+	CoopMode.refine(self, &"after", [seconds])
 	_wait = seconds
 	_show()
 	return self

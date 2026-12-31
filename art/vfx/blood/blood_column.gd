@@ -21,14 +21,17 @@ static func rise(parent: Node, at: Vector3, wide: float, tall: float, time: floa
 	column.mesh = BloodShapes.hoop(top, 36, 6)
 	column.material_override = LOOK
 	column.begin(parent, Vector3(at.x, 0.03, at.z), look)
+	CoopMode.track(column)
 	return column
 
 
 func let_go() -> void:
+	CoopMode.refine(self, &"let_go", [])
 	seconds = minf(seconds, age + FALL_TIME)
 
 
 func swell(wide: float, tall: float) -> void:
+	CoopMode.refine(self, &"swell", [wide, tall])
 	_wide = wide
 	_tall = tall
 

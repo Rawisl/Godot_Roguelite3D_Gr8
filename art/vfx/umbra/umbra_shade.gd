@@ -27,6 +27,7 @@ static func slip(parent: Node, from: Vector3, to: Vector3, seconds: float, size:
 	shade.rotation.y = atan2(way.x, way.z)
 	shade.scale = Vector3(size, 1.0, size)
 	shade._show()
+	CoopMode.track(shade)
 	return shade
 
 

@@ -30,11 +30,13 @@ static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float 
 	charge.position = offset
 	look.paint(charge)
 	charge._show()
+	CoopMode.track(charge)
 	return charge
 
 
 ## Lets go early: the wind-up was cut short.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	if _fading < 0.0:
 		_fading = 0.0
 
