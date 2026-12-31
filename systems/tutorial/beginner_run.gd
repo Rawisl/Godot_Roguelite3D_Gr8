@@ -597,13 +597,6 @@ static func notice_swap_open(tree: SceneTree) -> void:
 		run._swapping = true
 
 
-## The screen on which a held skill is given up also says how: until the account has done it once, and in the practice
-## about it. It stops the game itself, so the lesson needs no step of its own.
-static func teaches_swap(tree: SceneTree) -> bool:
-	var run := find(tree)
-	return not is_learned(BeginnerSteps.LESSON_SWAP) or (run != null and run.practice == &"skills")
-
-
 static func notice_swap_shut(tree: SceneTree) -> void:
 	var run := find(tree)
 	if run != null:

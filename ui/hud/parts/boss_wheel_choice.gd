@@ -17,6 +17,8 @@ extends Button
 var skill_name := ""
 
 var _tween: Tween
+var _flown := 1.0
+var _swell := 1.0
 
 @onready var _body: Control = %Body
 @onready var _lit: Control = %Lit
@@ -41,7 +43,9 @@ func fly(from: Rect2, share: float) -> void:
 	var home := Vector2(size.x * 0.5, _body.size.y * 0.5)
 	_body.position = start.lerp(home, share) - _body.size * 0.5
 	# The icon is what the slot shows; the body has the border round it.
-	_body.scale = Vector2.ONE * lerpf(from.size.x / _icon.size.x, 1.0, share)
+	_flown = lerpf(from.size.x / _icon.size.x, 1.0, share)
+	# What it had swelled to is gone by the time it is back in its slot.
+	_scale_body(share)
 
 
 ## Width of the icon, 1 to 0 and back: it turns over.
@@ -49,9 +53,15 @@ func turn(share: float) -> void:
 	_icon.scale.x = share
 
 
+## Size of the icon with its border, 1 for its own.
+func swell(factor: float) -> void:
+	_swell = factor
+	_scale_body()
+
+
 ## Middle of the icon on the screen.
 func icon_centre() -> Vector2:
-	return _body.get_global_transform() * (_body.size * 0.5)
+	return _lit.get_global_transform() * (_lit.size * 0.5)
 
 
 ## How far the border is there, and where the icon is on its way up and down: at is in seconds, and stands still
@@ -68,3 +78,7 @@ func _show_lit() -> void:
 		_tween.kill()
 	_tween = create_tween().set_ignore_time_scale()
 	_tween.tween_property(_lit, ^"scale", Vector2.ONE * (lit_scale if on else 1.0), lit_time)
+
+
+func _scale_body(swelled := 1.0) -> void:
+	_body.scale = Vector2.ONE * _flown * lerpf(1.0, _swell, swelled)

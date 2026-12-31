@@ -1542,32 +1542,33 @@ func _check_fourth_skill(how: String) -> void:
 	await _frames(3)
 	var tray := _pointer().reward_pick as RewardTray
 	var before := _run.step
-	var gold := _gold.gold
+	var held := _run.stage.rewards().state.active.duplicate()
 	tray._open_swap(0)
-	assert_true(TimeManager.is_paused and _run.step == before, "%s: the fourth skill freezes the game, over whatever the run is at" % how)
-	assert_true(await _until(func() -> bool: return tray._swap._hand.point_at.is_finite(), 3.0), "%s: a hand shows what to press the first time" % how)
-	var pointed: Array[int] = []
+	assert_true(not TimeManager.is_paused and _run.step == before, "%s: the fourth skill asks while the game goes on" % how)
+	var bubble := tray._swap._bubble
+	var spoke: Array[int] = []
+	var sizes: Array[float] = [1.0]
+	var gone := [false]
 	await _until(func() -> bool:
-		for i in 3:
-			if i not in pointed and absf(tray._swap._hand.point_at.x - tray.get_swap_choices()[i].icon_centre().x) < 2.0:
-				pointed.append(i)
-		return pointed.size() == 3, 4.0)
-	assert_true(pointed == [0, 1, 2], "%s: it goes through all three of them, got %s" % [how, pointed])
-	assert_true(tray._swap._swap._note.visible and _gold.gold == gold, "The words say so too, before any gold is spent")
+		var choices := tray.get_swap_choices()
+		gone[0] = gone[0] or (not spoke.is_empty() and not bubble.visible)
+		for i in choices.size():
+			if tray._swap._swap.is_waiting():
+				sizes.append(choices[i]._body.scale.x)
+			# The bubble leans out from the one that speaks, and from no other.
+			if bubble.visible and (spoke.is_empty() or gone[0]) and i not in spoke \
+					and bubble.get_global_rect().grow(4.0).intersects(Rect2(choices[i].icon_centre() - Vector2(0.0, choices[i].size.x * 0.5), Vector2.ONE * choices[i].size.x * 0.5)):
+				spoke.append(i)
+		return spoke.size() == 2, 5.0)
+	assert_true(spoke.size() == 2 and gone[0], "%s: the bubble shows at one, goes and shows at another, got %s" % [how, spoke])
+	assert_true(is_equal_approx(sizes.max(), 1.0), "%s: none swells by itself" % how)
 	assert_true(tray.get_swap_choices().size() == 3 and not tray.get_swap_choices()[1].disabled, "%s: choose a replacement directly" % how)
-	tray._swap.choose(-1)
-	assert_true(await _until(func() -> bool: return not TimeManager.is_paused, 3.0) and not BeginnerRun.is_learned(S.LESSON_SWAP) and _gold.gold == gold, "%s: closed without a choice, it is not learned" % how)
+	tray._swap.cancel()
+	assert_true(not tray._swap.is_asking() and not BeginnerRun.is_learned(S.LESSON_SWAP) and _run.stage.rewards().state.active == held, "%s: closed without a choice, it is not learned" % how)
 	await _swap_in(tray, 0, 1)
 	assert_true(_run.stage.rewards().state.active[1] == ids[3] and _run.step == before and not TimeManager.is_paused, "%s: the new skill takes its place and the fight goes on" % how)
 	assert_true(BeginnerRun.is_learned(S.LESSON_SWAP), "%s: done once, learned" % how)
-	_offer([ids[4], ids[5], ids[1]])
 	await _until(func() -> bool: return tray._picking < 0)
-	tray._open_swap(0)
-	await _until(func() -> bool: return tray._swap._swap.is_waiting())
-	await _frames(2)
-	assert_true(not tray._swap._swap._note.visible and not tray._swap._hand.point_at.is_finite(), "%s: the next time is a normal one" % how)
-	tray._close_swap()
-	assert_true(not TimeManager.is_paused, "%s: shut, nothing stays frozen" % how)
 	await _check_passive_slot(tray, how)
 
 
@@ -1576,7 +1577,7 @@ func _swap_in(tray: RewardTray, index: int, slot: int) -> void:
 	tray._open_swap(index)
 	await _until(func() -> bool: return tray._swap._swap.is_waiting(), 3.0)
 	tray.get_swap_choices()[slot].pressed.emit()
-	await _until(func() -> bool: return not TimeManager.is_paused, 3.0)
+	await _until(func() -> bool: return not tray._swap.is_asking(), 3.0)
 	await _frames(2)
 
 
@@ -1599,7 +1600,7 @@ func _check_passive_slot(tray: RewardTray, how: String) -> void:
 	await _frames(2)
 	assert_true(tray._offer[0]["needs_slot"], "%s: another one needs its place" % how)
 	tray._open_swap(0)
-	assert_true(tray.get_swap_choices().size() == 1 and tray._swap._swap._note.visible, "%s: the held one is shown, with the words that there is one slot" % how)
+	assert_true(tray.get_swap_choices().size() == 1, "%s: the held one is shown" % how)
 	tray._close_swap()
 	await _swap_in(tray, 0, 0)
 	assert_true(state.passive[0] == &"aftershock" and cell.skill.id == &"aftershock", "%s: the new passive takes the place" % how)
@@ -1811,7 +1812,7 @@ func test_one_lesson_at_a_time() -> void:
 	var tray := _pointer().reward_pick as RewardTray
 	tray._open_swap(0)
 	await _frames(3)
-	assert_true(_run.step == S.FREE and TimeManager.is_paused, "Everything waits as a skill is replaced")
+	assert_true(_run.step == S.FREE and tray._swap.is_asking() and not TimeManager.is_paused, "No lesson comes as a skill is replaced")
 	tray._close_swap()
 	_fall()
 	await _frames(3)
@@ -2201,10 +2202,11 @@ func test_chapter_replays() -> void:
 				hazard_intro.close()
 				continue
 			if TimeManager.is_paused:
-				# The screen of the swap has the game frozen until a skill is given up.
-				var swap := tray.get(&"_swap") as SkillSwapScreen
-				if swap.is_asking():
-					swap.choose(1)
+				continue
+			var swap := tray.get(&"_swap") as SkillSwapScreen
+			if swap.is_asking():
+				# Heard once the skills are up.
+				swap.choose(1)
 				continue
 			match _run.step:
 				S.WALL_DAMAGE, S.PARTIAL_DAMAGE:

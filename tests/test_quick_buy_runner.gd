@@ -377,6 +377,21 @@ func _press_key(code: Key) -> void:
 	get_viewport().push_input(event)
 
 
+func _until_waiting() -> void:
+	for i in 300:
+		if _tray._swap._swap.is_waiting():
+			return
+		await _frames(1)
+
+
+func _until_closed() -> void:
+	for i in 300:
+		if not _tray._swap.is_asking():
+			break
+		await _frames(1)
+	await _frames(3)
+
+
 func test_swap() -> void:
 	print("\n[GROUP 5] A card that needs a slot")
 	await _open()
@@ -396,33 +411,31 @@ func test_swap() -> void:
 	await _frames(2)
 	assert_true(card.get("needs_slot", false) and _tray._swap_index == 0 and _tray.get_swap_choices().size() == _service.state.active.size(), "the held skills are shown to give one up")
 	var before := _risen.moment
-	await _wait_for_choice()
-	assert_true(_risen.moment == before and TimeManager.is_paused, "the game and the cards wait until one is chosen")
+	await _until_waiting()
+	assert_true(_risen.moment == before and not TimeManager.is_paused, "the cards wait until one is chosen, the game goes on")
+	assert_true(is_equal_approx(Engine.time_scale, 0.75), "a little slower")
+	TimeManager.set_time_scale(2)
+	assert_true(is_equal_approx(Engine.time_scale, 0.75), "at any speed the player chose")
+	TimeManager.set_time_scale(1)
 	_tray._swap.choose(-1)
-	await _wait_for_game()
+	await _until_closed()
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "and back at its speed after it")
 	assert_true(_risen.moment > before and _risen.can_choose() and _picked.is_empty(), "dropping the choice leaves the cards up")
 	_click(_tray.risen_rects()[0].get_center())
-	await _wait_for_choice()
+	await _frames(2)
+	_set_gold(0)
+	await _frames(2)
+	assert_true(_tray._swap_index < 0 and _picked.is_empty(), "gold spent elsewhere drops the choice")
+	_set_gold(PLENTY)
+	await _frames(2)
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(2)
+	await _until_waiting()
 	_tray._swap.choose(1)
-	assert_true(_picked.is_empty(), "the card is taken once the icons are back")
-	await _wait_for_game()
+	assert_true(_picked.is_empty(), "the card is taken once the skill has turned over")
+	await _until_closed()
 	assert_true(_picked == [&"spirit_line"] and is_equal_approx(Engine.time_scale, 1.0), "choosing a slot buys the card")
 	await _close()
-
-
-func _wait_for_choice() -> void:
-	for i in 300:
-		if _tray._swap._swap.is_waiting():
-			return
-		await _frames(1)
-
-
-func _wait_for_game() -> void:
-	for i in 300:
-		if not TimeManager.is_paused:
-			break
-		await _frames(1)
-	await _frames(3)
 
 
 func test_what_takes_them_away() -> void:

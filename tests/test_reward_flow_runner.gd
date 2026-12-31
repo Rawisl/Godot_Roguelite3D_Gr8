@@ -454,12 +454,12 @@ func test_drawer_follows_the_set() -> void:
 		cards[index].pressed.emit()
 		await get_tree().process_frame
 		var canvas := tray.get_node("SwapChoice") as CanvasLayer
-		assert_true(canvas.layer > 10 and canvas.visible and TimeManager.is_paused, "the swap choice shows on a layer above the HUD, the game frozen")
+		assert_true(canvas.layer > 10 and canvas.visible and not TimeManager.is_paused, "the swap choice shows on a layer above the HUD, the game going on")
 		assert_true(tray.get_swap_choices().size() == 3, "one choice per held active skill")
 		assert_true(tray.get_swap_choices()[1].skill_name == tr(&"skill.sword_wave.name"), "each choice names its skill")
 		await _until_choice(tray)
 		tray.get_swap_choices()[1].pressed.emit()
-		await _until_running()
+		await _until_closed(tray)
 		assert_true(env.service.state.active[1] == swap_card["id"], "a click on a choice swaps that slot")
 	else:
 		assert_true(false, "a card that needs a slot shows up in the drawer")
@@ -472,9 +472,9 @@ func _until_choice(tray: RewardTray) -> void:
 		await get_tree().process_frame
 
 
-func _until_running() -> void:
+func _until_closed(tray: RewardTray) -> void:
 	for i in 300:
-		if not TimeManager.is_paused:
+		if not tray._swap.is_asking():
 			break
 		await get_tree().process_frame
 	await get_tree().process_frame
@@ -520,7 +520,7 @@ func test_swap_by_keyboard() -> void:
 	await get_tree().process_frame
 	assert_true(env.service.state.active == held and env.gold.gold == gold and env.picked.is_empty(), "nothing is swapped or paid so far")
 	assert_true(_press_number(slot, true), "Ctrl+number on the running skill takes its place")
-	await _until_running()
+	await _until_closed(tray)
 	assert_true(not screen.visible, "and the choice is gone")
 	var want := held.duplicate()
 	want[slot] = card["id"]

@@ -2037,8 +2037,8 @@ beginner.swap_again.action,Giờ chọn lại thẻ đó
 beginner.swap_again.where,Vàng và thẻ vẫn còn nguyên.\nBấm lại thẻ đang sáng để xem cách đổi kỹ năng.
 phone.beginner.swap_again,Vàng và thẻ vẫn còn nguyên.\nChạm lại thẻ đang sáng để xem cách đổi kỹ năng.
 beginner.swap_pick.action,Chọn kỹ năng muốn bỏ
-beginner.swap_pick.where,"Bấm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì bấm ra ngoài."
-phone.beginner.swap_pick,"Chạm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì chạm ra ngoài."
+beginner.swap_pick.where,"Bấm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì bấm Đóng."
+phone.beginner.swap_pick,"Chạm vào một trong ba kỹ năng đang có.\nKỹ năng mới vào đúng ô đó, kỹ năng cũ mất hẳn. Đổi ý thì chạm Đóng."
 beginner.call_wave.action,Gọi sớm đợt tiếp theo
 beginner.call_wave.where,"Bấm nút Gọi sớm để gọi sớm wave tiếp theo."
 phone.beginner.call_wave,"Chạm nút Gọi sớm để gọi sớm wave tiếp theo."
@@ -2271,8 +2271,7 @@ chest.prestige,+{n} Danh vọng
 chest.shard_ready,Có thể nâng cấp ({have}/{need})
 wheel.title,Vòng quay kỹ năng
 wheel.swap,Có muốn thay thế kỹ năng hiện tại?
-swap.lesson,"Ba ô kỹ năng đã đầy. Bấm vào kỹ năng muốn bỏ, {skill} sẽ vào đúng ô đó."
-swap.passive,"Chỉ có 1 ô bị động. Bấm vào kỹ năng đang mang để thay bằng {skill}."
+swap.pick_me,Chọn em đi!
 wheel.free_slot,Kỹ năng vào ngay ô còn trống
 wheel.better,Thay cho bản hạng thấp hơn bạn đang dùng
 wheel.held,Bạn đang dùng kỹ năng này rồi
