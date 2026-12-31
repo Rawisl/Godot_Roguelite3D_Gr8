@@ -1,7 +1,7 @@
 extends Node
 ## Run headless: godot --headless res://tests/test_fox_dodges_runner.tscn
 ## The fox dodges its own way to each side of where it looks: ahead it rolls, behind it goes over its hands, to a side
-## it leaps with its shoulder to the way. All of them go as far and take as long.
+## it leaps with its shoulder to the way and lands facing it, then turns back to the front slowly. All of them go as far.
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const KEYS: Dictionary[StringName, Vector3] = {
@@ -26,6 +26,7 @@ func _ready() -> void:
 	ground.add_child(shape)
 	add_child(ground)
 	await test_each_way()
+	await test_landing()
 	await test_looking_elsewhere()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -73,6 +74,42 @@ func test_each_way() -> void:
 		assert_true(went.normalized().dot(KEYS[key]) > 0.99, "%s: it goes that way" % key)
 		commander.free()
 	assert_true(far.min() > 2.0 and far.max() - far.min() < 0.15, "All four go as far (%.2f to %.2f m)" % [far.min(), far.max()])
+
+
+func _degrees_off(commander: CharacterBody3D, way: Vector3) -> float:
+	return rad_to_deg(absf(angle_difference(commander._aim_pivot.rotation.y, atan2(way.x, way.z))))
+
+
+## A leap to a side ends facing the way it went; standing, the fox then comes round to the front without a jump.
+func test_landing() -> void:
+	print("\n[landing]")
+	for key: StringName in [&"move_left", &"move_right"]:
+		var commander := await _commander()
+		commander.set_physics_process(false)
+		commander.aim_dir = Vector3.FORWARD
+		Input.action_press(key)
+		commander._start_dodge(_camera)
+		Input.action_release(key)
+		commander._dodge_timer = 0.0
+		commander._turn_model(0.016, Vector3.ZERO)
+		assert_true(_degrees_off(commander, KEYS[key]) < 1.0, "%s: it lands facing the way it went" % key)
+		commander._end_dodge()
+		var last: float = commander._aim_pivot.rotation.y
+		var fastest := 0.0
+		var after_tenth := 0.0
+		for tick in 60:
+			commander._turn_model(1.0 / 60.0, Vector3.ZERO)
+			var now: float = commander._aim_pivot.rotation.y
+			fastest = maxf(fastest, rad_to_deg(absf(angle_difference(last, now))))
+			last = now
+			if tick == 6:
+				after_tenth = _degrees_off(commander, KEYS[key])
+		assert_true(after_tenth < 20.0 and fastest < 8.0, "%s: it turns slowly (%.0f after a tenth of a second, %.1f a tick at most)" % [key, after_tenth, fastest])
+		assert_true(_degrees_off(commander, Vector3.FORWARD) < 2.0, "%s: and comes to look ahead" % key)
+		commander._dodge_turn_left = 0.3
+		commander._turn_model(0.016, KEYS[key])
+		assert_true(commander._dodge_turn_left == 0.0, "%s: running on ends the slow turn" % key)
+		commander.free()
 
 
 ## The way is told by where the fox looks, not by the key.

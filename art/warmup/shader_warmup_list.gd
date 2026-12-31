@@ -89,6 +89,13 @@ func picked(wanted: Callable) -> ShaderWarmupList:
 	return part
 
 
+## Adds what another list names file by file: its scenes, shader files and code-built scripts.
+func add(part: ShaderWarmupList) -> void:
+	scenes.append_array(part.scenes)
+	shader_files.append_array(part.shader_files)
+	code_built_scripts.append_array(part.code_built_scripts)
+
+
 ## This list as small ones of up to that many shader files each, its scenes left out.
 func shader_parts(shaders_per_part := 3) -> Array[ShaderWarmupList]:
 	var parts: Array[ShaderWarmupList] = []

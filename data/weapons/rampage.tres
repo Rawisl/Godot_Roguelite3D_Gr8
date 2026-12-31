@@ -21,16 +21,16 @@ params = Dictionary[StringName, float]({
 &"wear_mult": 2,
 &"rage_max": 50,
 &"ally_count": 10,
-&"max_durability": 20,
+&"max_durability": 40,
 &"boss_units": 5,
 &"boss_chance": 0.5,
 &"elite_min": 3,
 &"elite_max": 5,
 &"boss_elite_max": 1,
 &"ally_time": 10,
-&"ally_damage_mult": 2,
+&"ally_damage_mult": 1,
 &"ally_blast_radius": 2.5,
 &"ally_blast_mult": 3,
-&"swing_mult": 1.64,
-&"last_blow_mult": 3
+&"swing_mult": 1.1,
+&"last_blow_mult": 2.5
 })

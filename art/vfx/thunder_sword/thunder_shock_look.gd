@@ -4,6 +4,7 @@ extends SwordFxPart
 ## ground, crooked lines trailing behind it and a low fence of lightning standing on it. The whole ring is one mesh of
 ## one material, so a wave costs one draw call, and none between two of them. Only the band behind the front is drawn,
 ## not the ground inside.
+## It can also be drawn in from out there to the middle, as strength is gathered (draw_in).
 ## "Reduce flashing" makes it a dim one that holds still.
 
 ## Pieces the ring is made of.
@@ -20,6 +21,7 @@ const PIECES := 56
 var _age := -1.0
 var _run_time := 0.4
 var _radius := 0.0
+var _inward := false
 
 @onready var _ring := $Ring as MeshInstance3D
 
@@ -56,6 +58,7 @@ func send(at: Vector3, radius: float, run_time: float) -> void:
 	_radius = radius
 	_run_time = maxf(run_time, 0.01)
 	_age = 0.0
+	_inward = false
 	# The mesh itself has no size: the shader gives it one.
 	_ring.custom_aabb = AABB(Vector3(-radius, -0.5, -radius), Vector3(radius * 2.0, fence + 1.0, radius * 2.0))
 	var calm: bool = GameState.get_setting(&"reduce_flash", false) == true
@@ -66,12 +69,27 @@ func send(at: Vector3, radius: float, run_time: float) -> void:
 	show()
 
 
+## Runs in from radius metres to a place on the ground in so many seconds.
+func draw_in(at: Vector3, radius: float, run_time: float) -> void:
+	send(at, radius, run_time)
+	_inward = true
+	_show_it()
+
+
+## The strength is not gathered after all.
+func give_up() -> void:
+	if _inward:
+		_age = -1.0
+		_inward = false
+		hide()
+
+
 func _process(delta: float) -> void:
 	if _age < 0.0:
 		return
 	super(delta)
 	_age += delta
-	if _age >= _run_time + fade_time:
+	if _age >= _run_time + (0.0 if _inward else fade_time):
 		_age = -1.0
 		hide()
 		return
@@ -79,5 +97,10 @@ func _process(delta: float) -> void:
 
 
 func _show_it() -> void:
+	if _inward:
+		var come := clampf(_age / _run_time, 0.0, 1.0)
+		ShaderParams.set_param(_ring, &"front", lerpf(_radius, 0.6, come * come))
+		ShaderParams.set_param(_ring, &"gone", 1.0 - smoothstep(0.0, 0.3, come))
+		return
 	ShaderParams.set_param(_ring, &"front", ThunderShock.front_share(_age / _run_time) * _radius)
 	ShaderParams.set_param(_ring, &"gone", clampf((_age - _run_time * 0.6) / (fade_time + _run_time * 0.4), 0.0, 1.0))

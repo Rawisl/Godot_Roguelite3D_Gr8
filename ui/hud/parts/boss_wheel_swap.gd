@@ -1,9 +1,9 @@
 class_name BossWheelSwap
 extends Control
-## After the boss wheel, with every slot taken: the skill icons leave their row in the HUD for the middle of the screen,
-## and one of them can be given up for the won skill. The icon pressed turns over into the new skill, then all of them
-## go back to the row. The button (or Esc) leaves the skills as they are. The game stays frozen; the wheel runs the
-## clock of this screen (step), so it stands while the pause menu is open.
+## After the boss wheel or a bought card, with every slot taken: the skill icons leave their row in the HUD for the
+## middle of the screen, and one of them can be given up for the new skill. The icon pressed turns over into the new skill, then all of them
+## go back to the row. The button (or Esc) leaves the skills as they are. The game stays frozen; the screen that
+## holds it (BossWheelScreen, SkillSwapScreen) runs its clock (step), so it stands while the pause menu is open.
 
 ## The icons are back in the HUD. slot is the one given up, -1 for none.
 signal closed(slot: int)
@@ -42,6 +42,7 @@ var _turned := false
 var _still := false
 
 @onready var _title: Label = %Title
+@onready var _note: Label = %Note
 @onready var _close: Button = %Close
 @onready var _names: Control = %Names
 
@@ -62,8 +63,10 @@ func choices() -> Array[BossWheelChoice]:
 	return found
 
 
-## held is the card in each slot, row the skill cells of the HUD in the same order (null: the icons just appear).
-func open(held: Array[StringName], won: StringName, skills: Dictionary[StringName, SkillData], row: Control, still: bool) -> void:
+## held is the card in each slot, row the skill cells of the HUD in the same order (null: the icons just appear), note a
+## line over the question.
+func open(held: Array[StringName], won: StringName, skills: Dictionary[StringName, SkillData], row: Control, still: bool,
+		note := "") -> void:
 	_won = won
 	_won_data = skills.get(SkillCard.skill_of(won))
 	_row = row
@@ -78,6 +81,8 @@ func open(held: Array[StringName], won: StringName, skills: Dictionary[StringNam
 		choice.turn(1.0)
 		if choice.visible:
 			choice.show_skill(held[i], skills.get(SkillCard.skill_of(held[i])))
+	_note.text = note
+	_note.visible = note != ""
 	_close.disabled = true
 	_names.queue_redraw()
 	visible = true
@@ -89,6 +94,11 @@ func open(held: Array[StringName], won: StringName, skills: Dictionary[StringNam
 ## True while the icons wait for a press.
 func is_waiting() -> bool:
 	return visible and _ending < 0.0 and moment >= _up_from()
+
+
+## True from the press on, while the icons go back.
+func is_leaving() -> bool:
+	return _ending >= 0.0
 
 
 func choose(slot: int) -> void:
@@ -121,10 +131,15 @@ func step(delta: float) -> void:
 
 
 func _finish() -> void:
-	visible = false
-	if _row != null:
-		_row.modulate.a = 1.0
+	drop()
 	closed.emit(_slot)
+
+
+## Takes the icons away at once, back into the HUD.
+func drop() -> void:
+	visible = false
+	if is_instance_valid(_row):
+		_row.modulate.a = 1.0
 
 
 func _up_from() -> float:
@@ -172,6 +187,7 @@ func _place(i: int, share: float) -> void:
 
 func _show_words(share: float) -> void:
 	_title.modulate.a = share
+	_note.modulate.a = share
 	_close.modulate.a = share
 	_names.modulate.a = share
 	RING.set_shader_parameter(&"turned", 0.0 if _still else fposmod(ring_turn * moment, TAU))

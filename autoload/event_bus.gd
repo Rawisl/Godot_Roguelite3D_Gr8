@@ -21,6 +21,7 @@ signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
 signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the last wave's victory screen, shown before the hidden boss (not the win)
 signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
+signal victory_hold_changed(is_held: bool)  # UI, Wave -> all: the win has the screen: the commander stands, nothing else comes up
 signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
 signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows
 signal fortress_destroyed
@@ -54,9 +55,10 @@ signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
-signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: enemies cut by the sword in hand or hit by an active skill toward what its rage needs; max_value 0 for a sword without a rage
+signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: rage gathered by the plain swings of the sword in hand toward what it needs; max_value 0 for a sword without a rage
+signal sword_charge_changed(charges: int, needed: int, seconds: float, total: float)  # Commander -> HUD: last blows of the sword in hand gathered toward its other form, how many that needs (0 for a sword without one), and the game seconds of that form left out of all it lasts (0 while the sword has its own)
 signal sword_combo_changed(swings: int, last_blow: int, hold: float)  # Commander -> HUD: swings made toward the last blow, which swing that is (0 for a sword whose rage calls it) and how many game seconds the chain waits for the next swing (0 while one is being made)
-signal sword_call_changed(call: StringName, phase: StringName, seconds: float, total: float, count: int)  # Commander -> HUD: what the last blow of a sword called up. call: DRAGON | ALLIES; phase: OUT (seconds until it leaves), REST (seconds until it can be called again), GONE; count: how many are out
+signal sword_call_changed(call: StringName, phase: StringName, seconds: float, total: float, count: int)  # Commander -> HUD: what the last blow of a sword called up. call: ALLIES; phase: OUT (seconds until it leaves), REST (seconds until it can be called again), GONE; count: how many are out
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
 signal weapon_swap_key_changed(down: bool)  # Commander (F or the phone's button) -> HUD cell: it looks pushed in while down
@@ -198,6 +200,7 @@ signal camera_view_changed(view: StringName)  # CameraRig -> Commander: TOP_DOWN
 signal alert_requested(tier: int, key: StringName, params: Dictionary)  # tier 1 | 2 | 3; key = locale key
 signal screen_shake_requested(intensity: float, source: StringName)
 signal camera_kick_requested(push: Vector3)  # heavy boss blows -> CameraRig: metres the view is shoved in the world, it springs back
+signal camera_pull_back_requested(height: float, rise: float, time: float)  # a last blow -> CameraRig: shows at least height metres from top to bottom with the middle rise metres higher, within time seconds; height 0 goes back
 signal sfx_requested(sound_id: StringName, position: Vector3, priority: int)
 signal duck_requested(amount_db: float, duration: float)
 signal tutorial_step_completed(step_id: StringName)

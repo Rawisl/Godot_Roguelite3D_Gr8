@@ -33,6 +33,8 @@ const CAPTION_OUTLINE := Color("#20130b")
 @export var buy_arrow_gap := 10.0
 ## No arrow to the gate from this near, in metres: its own sign shows there.
 @export var gate_arrow_from := 4.0
+## Below the commander, the words of the walking lesson.
+@export var walk_caption_drop := 250.0
 ## Real seconds the light stays on a place, and stays away before it reminds again.
 @export var frame_time := 2.0
 @export var frame_pause := 2.0
@@ -205,6 +207,8 @@ func _hand_to_shader(lit: Array[Dictionary]) -> void:
 	_shader.set_shader_parameter(&"shapes", shapes)
 	_shader.set_shader_parameter(&"size", size)
 	_shader.set_shader_parameter(&"strength", _strength)
+	# A lesson that runs on into a wave leaves the fight as bright as ever.
+	_shader.set_shader_parameter(&"highlight_only", _run.teaches_weapon_in_fight())
 
 
 ## The light comes in turns: on for frame_time, away for frame_pause.
@@ -215,7 +219,7 @@ func _is_frame_due() -> bool:
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.practice.is_empty() and _run.step in [BeginnerSteps.MOVE, BeginnerSteps.BUILD_ARROW, BeginnerSteps.BUILD_CANNON,
-			BeginnerSteps.FIRST_ATTACK]:
+			BeginnerSteps.FIRST_ATTACK, BeginnerSteps.WHEEL_SWAP]:
 		return true
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + frame_pause) < frame_time
@@ -525,6 +529,9 @@ func _draw_buy_arrows() -> void:
 	if _run.step == BeginnerSteps.FIRST_ATTACK and _has_target:
 		_draw_attack_cue(push)
 		return
+	if _run.step == BeginnerSteps.MOVE and not _run.is_quiet() and visible and not TownStallPanel.is_any_open(get_tree()):
+		# Under the commander: the arrow that leads there turns round them.
+		_draw_caption(_hero_on_canvas() + Vector2.DOWN * walk_caption_drop, tr(&"phone.beginner.move" if PhoneInput.enabled else &"beginner.move.where"))
 	var stall := TownArea.STALL_SHOP if _run.guides_to_shop() else _run.market_target()
 	# Once the smithy is in sight an arrow hangs over it too, beside the one that leads there.
 	if stall == TownArea.STALL_NONE and _run.leads_to_smithy():
@@ -597,6 +604,8 @@ func _lead_the_way(delta: float) -> void:
 		return
 	if _run.step == BeginnerSteps.GO_REPAIR:
 		_guide_arrow.point_at(hero.global_position, _run.stage.repair_spot(), camera, delta)
+	if _run.step == BeginnerSteps.MOVE and not _run.is_quiet() and _run.walk_goal().is_finite():
+		_guide_arrow.point_at(hero.global_position, _run.walk_goal(), camera, delta)
 	# Out of the quarter: the arrow points to the gate until the commander stands at it, and again if they
 	# turn back before ever going through.
 	if _run.leads_out():
@@ -662,9 +671,8 @@ func _on_beginner_step(step: StringName) -> void:
 		BeginnerSteps.CARD_RISE:
 			_show_affordable_cards()
 		BeginnerSteps.FREE, BeginnerSteps.OFF:
-			# The fight moves again: the cards would hide it. The skill swap is made in the drawer
-			# itself, which stays open as the player left it.
-			if _step_before in BeginnerSteps.ASIDES and _step_before != BeginnerSteps.SWAP_PICK:
+			# The fight moves again: the cards would hide it.
+			if _step_before in BeginnerSteps.ASIDES:
 				reward_pick.call(&"collapse")
 		BeginnerSteps.DRINK, BeginnerSteps.LEAVE_AGAIN:
 			shop_panel.hide()

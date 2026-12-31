@@ -277,6 +277,10 @@ var moment_cues := {
 }
 ## Fewest game seconds between two plays of one moment, so a piercing orb does not stack sounds.
 const MOMENT_GAP := 0.06
+## Length of the two Blade Rain sounds at their own speed, low and high tier (tools/audio/make_skill_sfx.py), and the
+## seconds the low tier's swords fly on after the chase.
+const RAIN_SOUND_TIMES: Array[float] = [7.2, 9.2]
+const RAIN_LAUNCH_TIME := 1.0
 var _moment_times: Dictionary = {}
 var _streams: Dictionary = {}  # file name -> AudioStream, null when missing
 var _players: Array[AudioStreamPlayer] = []
@@ -549,8 +553,8 @@ func _watch_dodge() -> void:
 	_was_dodging = dodging
 
 
-## The sound is made as long as the swords fly on that tier (tools/audio/make_skill_sfx.py): the
-## rise, the chase and the launch on the low tier, the rise and the chase on the high tier.
+## The sound swells until the swords are done on that tier: the rise, the chase and the launch on the low tier, the rise
+## and the chase on the high tier. It is played as slowly as it takes to last that long.
 func _start_rain(high: bool) -> void:
 	_stop_rain()
 	var file := "blade_rain_high.ogg" if high else "blade_rain.ogg"
@@ -558,7 +562,8 @@ func _start_rain(high: bool) -> void:
 	_rain_seen = false
 	_rain_cracks = 0
 	_rain_landed = false
-	_rain_player = _play_cue({"sounds": [file], "volume_db": RAIN_VOLUME_DB}, &"blade_rain", 0.0)
+	var flight := BladeRainSkill.great_sword_call() if high else BladeRainSkill.held_time(false) + RAIN_LAUNCH_TIME
+	_rain_player = _play_cue({"sounds": [file], "volume_db": RAIN_VOLUME_DB, "pitch": RAIN_SOUND_TIMES[int(high)] / flight}, &"blade_rain", 0.0)
 	_rain_play_id = _play_count if _rain_player != null else 0
 	_rain_following = _rain_player != null
 

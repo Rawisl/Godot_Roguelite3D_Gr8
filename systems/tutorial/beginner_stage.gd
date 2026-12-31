@@ -372,6 +372,15 @@ func play_weapon_shown() -> bool:
 func play_swap_back() -> bool:
 	if not await _wait(data.swap_back_time, _take):
 		return false
+	return await _put_base_back()
+
+
+## Puts the base sword back in hand, once the sword has turned or its leaping last blow has landed. False when
+## cleared meanwhile.
+func _put_base_back() -> bool:
+	while commander() != null and commander().is_uncuttable():
+		if not await _wait(0.05, _take):
+			return false
 	run_state.reset_weapon_change()
 	return true
 
@@ -386,7 +395,12 @@ func teach_swap(way: StringName) -> void:
 		# The run has already switched back. Combat practice leaves the new sword in hand.
 		run_state.clear_weapon_swap_cooldown()
 	elif way == WeaponSwap.WAY_WHEEL:
-		run_state.reset_weapon_change()
+		_put_base_back()
+
+
+func is_swap_key_down() -> bool:
+	var swap := commander().get_node_or_null(^"WeaponSwap") as WeaponSwap if commander() != null else null
+	return swap != null and swap.is_down()
 
 
 ## Walks the commander to the gate from outside, as its keys would. False when cleared meanwhile.

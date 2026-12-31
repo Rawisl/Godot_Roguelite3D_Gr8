@@ -45,6 +45,7 @@ var _was_phone := false
 var _was_limit := 0
 ## Only there to remember the boss that Ma Kiếm calls up: it runs no wave.
 var _waves: WaveManager
+var _pull_back := CameraPullBack.new()
 
 @onready var _swords: HFlowContainer = %Swords
 @onready var _strikes: HFlowContainer = %Strikes
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_was_phone = PhoneInput.enabled
 	_was_limit = ParticleBudget.limit
 	super()
+	EventBus.camera_pull_back_requested.connect(_pull_back.request)
 	_set_view(View.GAME)
 	_choose_sword(SWORDS.find(&"burn"))
 	_floor_pick.select(FLOORS.find("dirt"))
@@ -79,8 +81,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_pull_back.undo()
 	super(delta)
 	_attack_when_free()
+	_pull_back.apply(_camera, delta)
 
 
 #region Swords and swings
@@ -167,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	if key.keycode in SWORD_KEYS:
-		_choose_sword(SWORD_KEYS.find(key.keycode))
+		_on_number_key(SWORD_KEYS.find(key.keycode))
 		return
 	match key.keycode:
 		KEY_F:
@@ -181,6 +185,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_Q, KEY_E:
 			_turn = wrapf(_turn + (TURN_STEP if key.keycode == KEY_Q else -TURN_STEP), 0.0, 360.0)
 			_set_view(_view)
+
+
+## The number keys take a sword in hand; a lab that needs them for the skills replaces this.
+func _on_number_key(index: int) -> void:
+	_choose_sword(index)
 #endregion
 
 
@@ -266,7 +275,7 @@ func _spawn_crowd() -> void:
 	_crowd.clear()
 	var count := CROWD[maxi(_crowd_pick.selected, 0)]
 	for i in count:
-		var unit := (load(ENEMY_SCENE % &"grunt") as PackedScene).instantiate() as Enemy
+		var unit := _crowd_scene().instantiate() as Enemy
 		add_child(unit)
 		var ring := 1 + i / 8
 		unit.global_position = DUMMY_SPOT + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0 + ring) * CROWD_RADIUS * (ring + 0.4)
@@ -276,6 +285,10 @@ func _spawn_crowd() -> void:
 		unit.speed_multiplier = 1.0 if _fight_back.button_pressed else 0.0
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		_crowd.append(unit)
+
+
+func _crowd_scene() -> PackedScene:
+	return load(ENEMY_SCENE % &"grunt")
 
 
 func _steer_dummy() -> void:

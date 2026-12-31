@@ -2,7 +2,7 @@ class_name ThunderStrike
 extends SwordSlam
 ## The lightning of the lightning sword's last blow going into the ground where the blade comes down: it bursts open
 ## into pointed rays, a wave of crooked lines runs outward over the ground, and a black cracked mark stays for a
-## while. The dragon that leaves with it is ThunderDragon.
+## while. The dragon that comes with it is ThunderDragon.
 
 ## Seconds until the mark on the ground is gone.
 @export var life := 2.6

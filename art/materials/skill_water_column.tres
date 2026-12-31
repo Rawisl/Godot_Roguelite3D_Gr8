@@ -1,6 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dbcbu14icykeg"]
 
 [ext_resource type="Shader" path="res://art/shaders/skill_water_column.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bqvva2rqt1v48" path="res://art/textures/passive_matter.png" id="2_matter"]
 
 [resource]
 resource_name = "skill_water_column"
@@ -8,3 +9,5 @@ render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/core_color = Color(0.88, 0.96, 1, 1)
 shader_parameter/glow_color = Color(0.3, 0.62, 1, 1)
+shader_parameter/deep_color = Color(0.05, 0.27, 0.66, 1)
+shader_parameter/matter = ExtResource("2_matter")

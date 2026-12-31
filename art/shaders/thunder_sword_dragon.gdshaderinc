@@ -19,6 +19,8 @@ uniform vec4 light_color : source_color = vec4(0.63, 0.40, 1.0, 1.0);
 uniform float gloss = 0.55;
 uniform float vein_size = 0.2;
 uniform float vein_width = 0.045;
+// Who is inside it, in the world, and in w how many metres round them the skin in front is seen through; 0 for nobody.
+uniform vec4 rider = vec4(0.0);
 uniform vec3 light_way = vec3(0.8, 0.42, -0.3);
 
 vec3 swayed(vec4 what) {
@@ -52,6 +54,17 @@ vec3 dragon_skin(vec3 n, vec3 eye, vec3 sun, vec4 what, vec2 on, float deep, flo
 	float shine = clamp(what.r * what.r * 1.05 + smoothstep(0.55, 0.95, edge) * 0.55, 0.0, 1.0);
 	vec3 rgb = mix(body, mix(light_color.rgb, bright, what.r), shine);
 	return mix(rgb, bright, clamp(vein + glowing + flash * 0.12, 0.0, 1.0));
+}
+
+// True where the skin is left out so that whoever is inside shows: pixel by pixel, the more so the squarer it faces the camera.
+// here is the place as the camera sees it, seen that of the rider.
+bool is_window(vec3 here, vec3 seen, vec3 n, vec3 eye, vec2 pixel) {
+	if (rider.w <= 0.0 || here.z < seen.z - 0.3) {
+		return false;
+	}
+	float near = 1.0 - smoothstep(rider.w * 0.62, rider.w, distance(here.xy, seen.xy));
+	float open = near * smoothstep(0.02, 0.3, clamp(dot(n, eye), 0.0, 1.0)) * 0.97;
+	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715)))) < open;
 }
 
 // How deep a place is in what is still whole, less than 0 where it is broken up already. there: 0 gone, 1 whole.

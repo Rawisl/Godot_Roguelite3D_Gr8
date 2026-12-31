@@ -170,6 +170,8 @@ var _watched: Node3D
 ## True while a glide to or back from a spot runs: it may cross the walls, so the limits must not
 ## hold it.
 var _spot_glide := false
+## Steps the view back for a great blow, on top of everything else.
+var _pull_back := CameraPullBack.new()
 
 
 func _ready() -> void:
@@ -198,6 +200,7 @@ func _ready() -> void:
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
 	EventBus.camera_kick_requested.connect(_on_camera_kick_requested)
+	EventBus.camera_pull_back_requested.connect(_on_camera_pull_back_requested)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_crossing_started.connect(_on_crossing_started)
 	EventBus.hazard_trial_crossing_cancelled.connect(_on_crossing_cancelled)
@@ -505,6 +508,15 @@ func _process(_delta: float) -> void:
 	_update_cursor()
 	var real_delta := _real_delta()
 	var game_delta := _game_delta()
+	_pull_back.undo()
+	_move_view(real_delta)
+	if _intro or _mounted != null or _crossing_origin.is_finite():
+		_pull_back.drop()
+	else:
+		_pull_back.apply(_view_camera(), game_delta)
+
+
+func _move_view(real_delta: float) -> void:
 	if _mounted != null:
 		_place_seat(real_delta)
 	if _crossing_origin.is_finite():
@@ -664,6 +676,7 @@ func _glide_size() -> void:
 func _glide_size_to(target: float) -> void:
 	if _camera == null:
 		return
+	_pull_back.undo()
 	_size_to = target
 	if reduced_motion or absf(_camera.size - _size_to) < 0.01:
 		_camera.size = _size_to
@@ -1278,6 +1291,12 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 ## Only bosses kick the view.
 func _on_camera_kick_requested(push: Vector3) -> void:
 	add_kick(push * boss_shake_share)
+
+
+## Nothing moves the view with reduced motion on.
+func _on_camera_pull_back_requested(height: float, rise: float, time: float) -> void:
+	if height <= 0.0 or not reduced_motion:
+		_pull_back.request(height, rise, time)
 
 
 func _on_screen_shake_requested(intensity: float, source: StringName) -> void:

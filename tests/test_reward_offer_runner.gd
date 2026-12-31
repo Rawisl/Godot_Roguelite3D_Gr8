@@ -335,12 +335,13 @@ func test_passive_slot_kinds() -> void:
 	var config := _config([100, 0, 0, 0])
 	config.active_cards = 0
 	config.passive_cards = 1
-	var catalog := _catalog([WHIRLWIND, load("res://data/skills/aftershock.tres"), load("res://data/skills/kill_streak.tres"), VITALITY])
+	config.card_tiers[&"frost_edge"] = RewardConfig.Tier.C
+	var catalog := _catalog([WHIRLWIND, load("res://data/skills/aftershock.tres"), load("res://data/skills/frost_edge.tres"), VITALITY])
 	for held: bool in [false, true]:
 		var state := RunSkillState.new()
 		if held:
-			state.passive[0] = &"frost_edge"
-			state.levels[&"frost_edge"] = 1
+			state.passive[0] = &"fourth_edge"
+			state.levels[&"fourth_edge"] = 1
 		var seen: Dictionary[StringName, int] = {&"ACTIVE": 0, &"PASSIVE": 0, &"STAT": 0}
 		var swaps := true
 		for s in 2000:
