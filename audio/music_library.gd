@@ -3,10 +3,9 @@ extends Resource
 ## Music for each part of the game. Loops should be .ogg at -14 LUFS with loop on in the import
 ## settings. A missing track plays silence.
 ## The long tracks of a run are named by path and read when first asked for: the menu plays none of them, and on the web
-## they only come with the first run (LevelPacks).
+## they only come with the first run (LevelPacks), or the page plays them and the build has none of them (WebMusicPlayer).
 
-## MainMenu, MetaShop and Settings.
-@export var menu: AudioStream
+@export_file("*.ogg") var menu_path := ""
 @export_file("*.ogg") var prep_path := ""
 @export_file("*.ogg") var combat_path := ""
 @export_file("*.ogg") var boss_path := ""
@@ -21,6 +20,10 @@ extends Resource
 ## Played once at RunEnd when the run had already passed the victory wave (it ended in endless).
 @export var endless_end_sting: AudioStream
 
+## MainMenu, MetaShop and Settings.
+var menu: AudioStream:
+	get: return _track(&"menu", menu_path)
+	set(value): _tracks[&"menu"] = value
 ## PREP, and after the victory sting.
 var prep: AudioStream:
 	get: return _track(&"prep", prep_path)
@@ -61,6 +64,10 @@ func is_run_track(stream: AudioStream) -> bool:
 
 func _track(id: StringName, path: String) -> AudioStream:
 	if not _tracks.has(id):
+		var in_page := WebMusicPlayer.track(path)
+		if in_page != null:
+			_tracks[id] = in_page
+			return in_page
 		if path.is_empty() or not ResourceLoader.exists(path):
 			return null
 		_tracks[id] = load(path)

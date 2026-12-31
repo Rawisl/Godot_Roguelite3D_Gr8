@@ -207,6 +207,7 @@ func _run() -> void:
 
 	_test_new_cues()
 	_run_music()
+	_run_page_music()
 	_run_ducking()
 	_run_settings()
 
@@ -396,6 +397,60 @@ func _run_music() -> void:
 	_am.music = MusicLibrary.new()
 	_am._on_wave_state_changed(&"COMBAT")
 	_check("a missing track fades to silence", _am.current_music() == null)
+
+## On the web the page plays the tracks its export put beside it (WebMusicPlayer).
+func _run_page_music() -> void:
+	var said: Array[String] = []
+	var was_page: Callable = WebMusicPlayer.page
+	const MENU := "res://audio/music/Skye Cuillin.ogg"
+	const LIGHT := "res://audio/music/Silver Blue Light.ogg"
+	var files := {MENU: "index.music_a.m4a", LIGHT: "index.music_b.m4a"}
+	WebMusicPlayer._files = null
+	WebMusicPlayer.page = func(code: String) -> Variant:
+		if code.contains("JSON.stringify"):
+			return JSON.stringify(files)
+		said.append(code)
+		return null
+	_new_manager()
+	var lib := (load("res://audio/music_library.tres") as MusicLibrary).duplicate() as MusicLibrary
+	lib._tracks = {}
+	_am.music = lib
+	_check("the page's decks play the music", _am._decks[0] is WebMusicPlayer and _am._decks[1] is WebMusicPlayer and not _am.hushes_for_loading)
+	_check("a track of the page is known by its path", lib.menu != null and lib.run_end == lib.winning_outro and lib.menu != lib.run_end
+			and lib.combat is AudioStreamOggVorbis)
+	_am.play_music(lib.menu)
+	_check("the page is told the file", said.any(func(code: String) -> bool: return code.contains(".play(") and code.contains("index.music_a.m4a")))
+	_tick(0.75)
+	said.clear()
+	for deck: Node in _am._decks:
+		deck._process(0.0)
+	var half: float = _am._decks[_am._front]._told
+	_tick(0.75)
+	for deck: Node in _am._decks:
+		deck._process(0.0)
+	var full: float = _am._decks[_am._front]._told
+	_check("its volume follows the fade", said.size() == 2 and said[0].contains(".volume(") and full > 0.0 and is_equal_approx(half, full * 0.5))
+	var master := AudioServer.get_bus_volume_db(0)
+	AudioServer.set_bus_volume_db(0, master - 6.0)
+	_am._decks[_am._front]._process(0.0)
+	_check("and the volume settings", is_equal_approx(_am._decks[_am._front]._told, full * db_to_linear(-6.0)))
+	AudioServer.set_bus_volume_db(0, master)
+	_am._decks[_am._front]._process(0.0)
+	said.clear()
+	_am._decks[_am._front]._process(0.0)
+	_check("a volume that stands is told once", said.is_empty())
+	_am.play_music(lib.run_end)
+	_tick(1.6)
+	_check("the old track stops in the page after the crossfade", said.any(func(code: String) -> bool: return code.contains(".stop("))
+			and _am.current_music() == lib.winning_outro and _playing_decks() == 1)
+	_free_manager()
+	WebMusicPlayer.page = was_page
+	WebMusicPlayer._files = null
+	WebMusicPlayer._tracks.clear()
+	for key: String in ["menu_path", "prep_path", "combat_path", "boss_path", "run_end_path", "winning_outro_path"]:
+		var copy := "res://export_templates/music/" + WebMusicPlayer.copy_name(lib.get(key))
+		_check("the web has a copy of %s" % copy.get_file(), FileAccess.file_exists(copy))
+
 
 func _run_ducking() -> void:
 	# A dip goes down fast, holds for its time in real seconds, then comes back.

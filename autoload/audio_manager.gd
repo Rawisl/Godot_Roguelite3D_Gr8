@@ -109,7 +109,8 @@ var _last_played: Dictionary = {}  # StringName -> real time
 var _warned: Dictionary = {}  # unknown ids already reported
 var _music_db: float = 0.0
 ## The two music players take turns: one fades in while the other fades out.
-var _decks: Array[AudioStreamPlayer] = []
+## AudioStreamPlayer nodes, or WebMusicPlayer ones where the page plays the music.
+var _decks: Array[Node] = []
 var _deck_gain: Array[float] = [0.0, 0.0]
 var _deck_target: Array[float] = [0.0, 0.0]
 var _front := 0
@@ -126,8 +127,8 @@ var _duck_db := 0.0
 var _duck_depth := 0.0
 var _duck_until := 0.0
 ## The browser gets its music mixed by the page's only thread: behind a loading screen, whose frames are long, it would
-## crackle, so there it fades out and stands still (hush_music).
-var hushes_for_loading := OS.has_feature("web")
+## crackle, so there it fades out and stands still (hush_music). Not needed for music the page plays (WebMusicPlayer).
+var hushes_for_loading := OS.has_feature("web") and WebMusicPlayer.files().is_empty()
 var _hush_gain := 1.0
 var _hush_target := 1.0
 var _hush_time := 0.0
@@ -155,7 +156,15 @@ func _ready() -> void:
 	add_child(_sting)
 	_sting.finished.connect(_on_sting_finished)
 	_decks = [_music, second]
-	for player in [_music, second, _sting]:
+	if not WebMusicPlayer.files().is_empty():
+		_decks.clear()
+		for deck_name: String in ["WebMusicA", "WebMusicB"]:
+			var deck := WebMusicPlayer.new()
+			deck.name = deck_name
+			deck.bus = BUS_MUSIC
+			add_child(deck)
+			_decks.append(deck)
+	for player: AudioStreamPlayer in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
 		# A browser plays a sample by decoding all of it first: the 9-minute combat track is about
 		# 200 MB of sound, past what Safari lets a phone tab hold, and decoding it stalls the frame
@@ -328,7 +337,7 @@ func unhush_music() -> void:
 func _update_hush(real_delta: float) -> void:
 	_hush_gain = move_toward(_hush_gain, _hush_target, real_delta / maxf(_hush_time, 0.001))
 	var still := _hush_gain <= 0.0
-	for player: AudioStreamPlayer in [_decks[0], _decks[1], _sting]:
+	for player: Node in [_decks[0], _decks[1], _sting]:
 		if player.stream_paused != still and (player.playing or player.stream_paused):
 			player.stream_paused = still
 

@@ -538,6 +538,99 @@ window.gr8Packs = (function () {
 		},
 	};
 }());
+// Plays the music in <audio> elements, which the browser decodes and mixes on threads of its own: the game has one thread
+// here, and the music crackled whenever a frame took long. The game's end of this is common/web_music_player.gd. The
+// export names the tracks (addons/web_pck_split); with none the game mixes its music itself.
+window.gr8Music = (function () {
+	const files = /*gr8-music*/null || {};
+	const RETRY_MS = 3000;
+	const decks = {};
+	let context = null;
+	// Refused until the player has touched the page: wake() then asks again.
+	function start(deck) {
+		if (deck.file && !deck.paused && !document.hidden) {
+			Promise.resolve(deck.audio.play()).catch(() => {});
+		}
+	}
+	function wake() {
+		if (context && context.state !== 'running') {
+			context.resume().catch(() => {});
+		}
+		Object.values(decks).forEach((deck) => {
+			if (deck.audio.paused) {
+				start(deck);
+			}
+		});
+	}
+	// A volume goes through a gain node: an iPhone ignores the one of the element.
+	function deckOf(id) {
+		if (decks[id]) {
+			return decks[id];
+		}
+		context = context || new (window.AudioContext || window.webkitAudioContext)();
+		const deck = decks[id] = { audio: new Audio(), gain: context.createGain(), file: null, paused: false, at: 0 };
+		deck.audio.loop = true;
+		deck.audio.preload = 'auto';
+		deck.gain.gain.value = 0;
+		context.createMediaElementSource(deck.audio).connect(deck.gain).connect(context.destination);
+		deck.audio.addEventListener('timeupdate', () => { deck.at = deck.audio.currentTime || deck.at; });
+		// The connection broke: the track goes on from there once it is back.
+		deck.audio.addEventListener('error', () => {
+			const file = deck.file;
+			setTimeout(() => {
+				if (file && deck.file === file && deck.audio.error) {
+					load(deck, deck.at);
+				}
+			}, RETRY_MS);
+		});
+		return deck;
+	}
+	function load(deck, at) {
+		deck.at = at;
+		deck.audio.src = deck.file;
+		if (at > 0) {
+			deck.audio.addEventListener('loadedmetadata', () => { deck.audio.currentTime = at; }, { once: true });
+		}
+		start(deck);
+	}
+	['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach((name) => window.addEventListener(name, wake, true));
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) {
+			Object.values(decks).forEach((deck) => deck.audio.pause());
+		} else {
+			wake();
+		}
+	});
+	return {
+		files,
+		decks,
+		play(id, file) {
+			const deck = deckOf(id);
+			deck.file = file;
+			deck.paused = false;
+			load(deck, 0);
+		},
+		stop(id) {
+			const deck = deckOf(id);
+			deck.file = null;
+			deck.audio.pause();
+			deck.audio.removeAttribute('src');
+			deck.audio.load();
+		},
+		pause(id, on) {
+			const deck = deckOf(id);
+			deck.paused = on;
+			if (on) {
+				deck.audio.pause();
+			} else {
+				start(deck);
+			}
+		},
+		volume(id, linear) {
+			deckOf(id).gain.gain.setTargetAtTime(linear, context.currentTime, 0.02);
+		},
+	};
+}());
 		</script>
 		<script src="$GODOT_URL"></script>
 		<script>

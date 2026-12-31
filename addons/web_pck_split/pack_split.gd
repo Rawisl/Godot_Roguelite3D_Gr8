@@ -3,12 +3,17 @@ extends EditorExportPlugin
 ## Makes the first download of a web build small. After the export the pack is written again as several: index.pck with
 ## what the menu needs, and one for each map and for what the maps share (PackPlan says which file goes where), which the
 ## game fetches when a run asks for them (LevelPacks). Pictures, sounds and models nothing names are left out.
+## The music goes beside the page too, as the .m4a copies of export_templates/music/, which the page plays (WebMusicPlayer).
 ## itch.io also refuses a file over 200 MB, so index.pck is cut into parts and the page is told their names;
 ## export_templates/game_web.html then hands the engine the parts as one stream.
 
 const PackFile := preload("res://addons/web_pck_split/pack_file.gd")
 const PackPlan := preload("res://addons/web_pck_split/pack_plan.gd")
 const LevelPacks := preload("res://systems/run/level_pack_list.gd")
+const WebMusic := preload("res://common/web_music_player.gd")
+const MUSIC_COPIES := "res://export_templates/music/"
+## The page holds this until it is told the tracks.
+const MUSIC_MARKER := "/*gr8-music*/null"
 ## Biggest part written.
 const PART_BYTES := 100 * 1024 * 1024
 ## Biggest file itch.io takes.
@@ -99,6 +104,10 @@ func _split_levels(page: String) -> bool:
 	var plan := PackPlan.new(shipped)
 	var moved := {}
 	var list := {}
+	var music := _copy_music(page, shipped)
+	for path: String in music:
+		for entry: PackFile.Entry in by_source[path]:
+			moved[entry] = true
 	for name in plan.own:
 		var chosen: Array[PackFile.Entry] = []
 		var stamp := PackedByteArray()
@@ -135,7 +144,30 @@ func _split_levels(page: String) -> bool:
 		return false
 	print("Web pack split: %s, %.1f MB." % [base.get_file() + ".pck", FileAccess.get_size(base + ".pck") / 1e6])
 	_tell_size(page)
+	if not music.is_empty():
+		var html := FileAccess.get_file_as_string(page)
+		var out := FileAccess.open(page, FileAccess.WRITE)
+		out.store_string(html.replace(MUSIC_MARKER, "/*gr8-music*/" + JSON.stringify(music)))
 	return true
+
+
+## Puts the copies of the tracks beside the page and gives track -> file. A track without a copy stays in the packs, and so
+## do all of them with a page that cannot play them.
+func _copy_music(page: String, shipped: PackedStringArray) -> Dictionary:
+	var music := {}
+	if not FileAccess.get_file_as_string(page).contains(MUSIC_MARKER):
+		return music
+	for path in shipped:
+		var copy := MUSIC_COPIES + WebMusic.copy_name(path)
+		if path.get_extension() != "ogg" or not FileAccess.file_exists(copy):
+			continue
+		var file := "%s.music_%s.%s.m4a" % [page.get_basename(), copy.get_file().get_basename(), FileAccess.get_md5(copy).left(8)]
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(copy), ProjectSettings.globalize_path(file)) != OK:
+			push_error("Web pack split: could not write %s; its track stays in the packs." % file)
+			continue
+		music[path] = file.get_file()
+		print("Web pack split: %s, %.1f MB, played by the page." % [file.get_file(), FileAccess.get_size(file) / 1e6])
+	return music
 
 
 ## The page's bar goes by the size the export noted for the whole pack.
@@ -148,7 +180,7 @@ func _tell_size(page: String) -> void:
 
 
 func _remove_level_packs(base: String) -> void:
-	var old := RegEx.create_from_string("^%s\\.\\w+\\.[0-9a-f]{8}\\.pck$" % base.get_file().replace(".", "\\."))
+	var old := RegEx.create_from_string("^%s\\.\\w+\\.[0-9a-f]{8}\\.(pck|m4a)$" % base.get_file().replace(".", "\\."))
 	for file in DirAccess.get_files_at(base.get_base_dir()):
 		if old.search(file) != null:
 			DirAccess.remove_absolute(base.get_base_dir().path_join(file))
