@@ -7,11 +7,37 @@
 # The output folder (default ../web_itch) gets pc/, mobile/, shared/ (what both builds have in
 # common, tools/web/share_builds.py), index.html and web_itch.zip next
 # to them; upload the zip as the HTML5 game, with index.html as its entry.
+#
+# First asks how many shaders each build lets the browser compile at once (tools/web/lazy_shaders.js). PC_SHADERS and
+# PHONE_SHADERS answer ahead of time; with no one to ask, the number in lazy_shaders.js stays.
 set -euo pipefail
 
 GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${2:-$ROOT/../web_itch}"
+
+# Prints the number to use: the one given, else what is typed, else the default.
+shaders_at_once() {
+	local number="$2"
+	while [[ ! "$number" =~ ^[1-9][0-9]?$ ]] || ((number > 64)); do
+		if [[ -n "$number" ]]; then
+			echo "Hãy nhập một số từ 1 đến 64." >&2
+		fi
+		if [[ ! -t 0 ]]; then
+			[[ -z "$number" ]] || exit 1
+			number="$DEFAULT_SHADERS"
+			break
+		fi
+		read -r -p "Số shader dựng cùng lúc cho $1 (1-64, Enter = $DEFAULT_SHADERS): " number
+		number="${number//[[:space:]]/}"
+		number="${number:-$DEFAULT_SHADERS}"
+	done
+	echo "$number"
+}
+DEFAULT_SHADERS="$(sed -n 's/.*const MOST_AT_ONCE = \([0-9]*\);.*/\1/p' "$ROOT/tools/web/lazy_shaders.js")"
+PC_SHADERS="$(shaders_at_once "bản PC" "${PC_SHADERS:-}")"
+PHONE_SHADERS="$(shaders_at_once "bản điện thoại" "${PHONE_SHADERS:-}")"
+echo "Shader dựng cùng lúc: PC $PC_SHADERS, điện thoại $PHONE_SHADERS"
 
 mkdir -p "$OUT"
 rm -rf "$OUT/pc" "$OUT/mobile" "$OUT/shared" "$OUT/index.html" "$OUT/web_itch.zip"
@@ -30,7 +56,8 @@ python "$ROOT/tools/web/mobile_textures.py" apply
 "$GODOT" --headless --path "$ROOT" --export-release "Web Mobile" "$OUT/mobile/index.html"
 restore_textures
 trap - EXIT
-python "$ROOT/tools/web/patch_web_build.py" "$OUT/pc" "$OUT/mobile"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "$OUT/pc"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "$OUT/mobile"
 python "$ROOT/tools/web/share_builds.py" "$OUT"
 cp "$ROOT/export_templates/itch_index.html" "$OUT/index.html"
 
