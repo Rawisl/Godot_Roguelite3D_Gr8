@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c3nn8q0eeik4r"]
+
+[ext_resource type="Script" uid="uid://b5u3dp2x082vg" path="res://tests/test_weather_hazards_runner.gd" id="1_run"]
+
+[node name="TestWeatherHazards" type="Node3D" unique_id=535758983]
+script = ExtResource("1_run")

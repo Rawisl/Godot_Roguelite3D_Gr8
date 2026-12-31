@@ -8,4 +8,5 @@ script = ExtResource("1_stats")
 id = &"fog"
 name_key = &"weather.fog"
 look = ExtResource("2_look")
-tower_range_mult = 0.85
+hazard_key = &"weather.fx.hidden"
+hides_units = true

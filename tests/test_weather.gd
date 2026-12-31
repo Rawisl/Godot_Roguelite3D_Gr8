@@ -205,9 +205,9 @@ func _test_sounds() -> void:
 ## The gameplay stats table of docs/update1/weather/design_weather.md.
 const STATS_TABLE := {
 	&"rain": {&"burn_duration_mult": 0.5},
-	&"fog": {&"tower_range_mult": 0.85},
-	&"sandstorm": {&"arrow_range_mult": 0.9, &"enemy_speed_mult": 0.9},
-	&"blood_moon": {&"enemy_speed_mult": 1.1, &"enemy_damage_mult": 1.1},
+	&"fog": {},
+	&"sandstorm": {&"enemy_speed_mult": 0.9},
+	&"blood_moon": {&"enemy_speed_mult": 1.25, &"enemy_damage_mult": 1.1},
 }
 const STAT_KEYS: Array[StringName] = [&"burn_duration_mult", &"tower_range_mult",
 		&"arrow_range_mult", &"enemy_speed_mult", &"enemy_damage_mult"]
@@ -232,7 +232,7 @@ func _test_stats() -> void:
 	_check(is_equal_approx(WeatherController.multiplier(room_unit, &"enemy_damage_mult"), 1.0),
 			"a unit in the Hazard Trial room gets no weather stats")
 	EventBus.hazard_trial_entered.emit(26, [])
-	_check(is_equal_approx(WeatherController.multiplier(unit, &"enemy_speed_mult"), 1.1),
+	_check(is_equal_approx(WeatherController.multiplier(unit, &"enemy_speed_mult"), 1.25),
 			"the main map keeps the weather's stats while the room is in use")
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	weather.set_weather(WeatherController.CLEAR, true)

@@ -28,10 +28,19 @@ Tài liệu thiết kế thời tiết: hình ảnh, âm thanh và chỉ số ga
 ## Chỉ số gameplay (chốt 03/12)
 | Kiểu | Chỉ số |
 |---|---|
-| Mưa | Thời lượng Burn của Xích Tiêu Kiếm giảm 50% (5 s còn 2,5 s); sát thương mỗi tick giữ nguyên nên tổng sát thương Burn giảm một nửa |
-| Sương mù | Tầm bắn của mọi trụ giảm 15% |
-| Bão cát | Tầm bắn của Tháp cung giảm 10%; tốc độ đi của quân địch giảm 10% |
-| Trăng máu | Sát thương và tốc độ đi của quân địch tăng 10% mỗi thứ; không giảm gì của người chơi |
+| Mưa | Tổng sát thương Burn của Xích Tiêu Kiếm giảm một nửa (thời gian cháy làm tròn lên giây chẵn) |
+| Sương mù | Không đổi chỉ số; ẩn quân thường ở xa |
+| Bão cát | Tốc độ đi của quân địch giảm 10% |
+| Trăng máu | Quân địch đi nhanh hơn 25%, đánh mạnh hơn 10% |
+
+## Hiểm họa
+
+Số liệu nằm trong `data/weather/*.tres`; sét và lốc chỉ chạy khi đang đánh, không có trong Hazard Trial.
+
+- **Mưa, sét:** vòng đỏ báo trước, trúng thì chỉ huy mất 25% máu tối đa và choáng; quân thường mất một lượng cố định nhỏ hơn và choáng; boss không choáng; trụ và thành không bị.
+- **Bão cát, lốc:** lốc hút chỉ huy; bị giữ quá lâu thì mù. Chạy ngang hướng lốc hoặc lướt để thoát.
+- **Sương:** quân thường ngoài vùng quang quanh chỉ huy bị ẩn; trụ vẫn bắn được.
+- **Trăng máu:** quân có khói đỏ sẫm bao quanh.
 
 - Chỉ số chỉ áp trên map chính, áp cho mọi quân trên map kể cả boss, và đổi cùng lúc với hình. Trong Hazard Trial không có thời tiết nên không có chỉ số thời tiết.
 - Hệ số thời tiết nhân với các hệ số khác (Frost, thẻ nguyền rủa Linh hoạt, cấp trụ), không thay thế chúng.

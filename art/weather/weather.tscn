@@ -10,11 +10,21 @@
 [ext_resource type="Script" path="res://art/weather/sand_near.gd" id="8_sand_near"]
 [ext_resource type="Script" path="res://art/weather/fog_near.gd" id="9_fog_near"]
 [ext_resource type="Script" path="res://art/weather/fog_slices.gd" id="10_fog_slices"]
+[ext_resource type="Script" uid="uid://bsevg2ly18ew6" path="res://art/weather/weather_hazards.gd" id="20_hz"]
+[ext_resource type="Material" uid="uid://b8yfi1je1agsi" path="res://art/weather/hazards/blood_aura.tres" id="21_aura"]
+[ext_resource type="Material" uid="uid://vwj4dkn32i27" path="res://art/weather/hazards/blood_aura_ring.tres" id="22_ring"]
+[ext_resource type="Material" uid="uid://dqu6i7ieehlal" path="res://art/weather/hazards/tornado_sand_funnel.tres" id="22_funnel"]
+[ext_resource type="Material" uid="uid://rgktgm0q0f2r" path="res://art/weather/hazards/tornado_sand_wind.tres" id="23_wind"]
+[ext_resource type="Material" uid="uid://l2ox3525c62b" path="res://art/weather/hazards/tornado_sand_ground.tres" id="24_ground"]
+[ext_resource type="Material" uid="uid://d0le021eqi1aq" path="res://art/weather/hazards/tornado_sand_glow.tres" id="25_glow"]
+[ext_resource type="AudioStream" uid="uid://c7puug7g30ti" path="res://audio/sfx/combat/thunder_hit_1.wav" id="26_th1"]
+[ext_resource type="AudioStream" uid="uid://bu6170dcou5fk" path="res://audio/sfx/combat/thunder_hit_2.wav" id="27_th2"]
+[ext_resource type="AudioStream" uid="uid://nichse7nop1n" path="res://audio/sfx/combat/thunder_hit_3.wav" id="28_th3"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_overlay"]
 shader = ExtResource("2_overlay")
 
-[node name="Weather" type="Node" node_paths=PackedStringArray("overlay", "ambience_player", "ambience_crossfade_player", "thunder_player", "rain_near", "sand_near", "fog_near", "fog_slices")]
+[node name="Weather" type="Node" unique_id=1095370726 node_paths=PackedStringArray("overlay", "ambience_player", "ambience_crossfade_player", "thunder_player", "rain_near", "sand_near", "fog_near", "fog_slices", "hazards")]
 script = ExtResource("1_ctrl")
 weathers = Array[Resource]([ExtResource("3_rain"), ExtResource("4_fog"), ExtResource("5_sand"), ExtResource("6_blood")])
 overlay = NodePath("Layer/Overlay")
@@ -25,6 +35,7 @@ rain_near = NodePath("RainNear")
 sand_near = NodePath("SandNear")
 fog_near = NodePath("FogNear")
 fog_slices = NodePath("FogSlices")
+hazards = NodePath("Hazards")
 
 [node name="Layer" type="CanvasLayer" parent="."]
 layer = -1
@@ -61,3 +72,13 @@ script = ExtResource("9_fog_near")
 
 [node name="FogSlices" type="Node3D" parent="."]
 script = ExtResource("10_fog_slices")
+
+[node name="Hazards" type="Node3D" parent="." unique_id=417744143]
+script = ExtResource("20_hz")
+bolt_sounds = Array[AudioStream]([ExtResource("26_th1"), ExtResource("27_th2"), ExtResource("28_th3")])
+aura_material = ExtResource("21_aura")
+aura_ring_material = ExtResource("22_ring")
+tornado_funnel = ExtResource("22_funnel")
+tornado_wind = ExtResource("23_wind")
+tornado_ground = ExtResource("24_ground")
+tornado_glow = ExtResource("25_glow")

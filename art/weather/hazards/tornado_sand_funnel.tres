@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dqu6i7ieehlal"]
+
+[ext_resource type="Shader" uid="uid://bwy1a0rvsdvfq" path="res://art/shaders/twin_tornado_funnel.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://64wdj6i4lg0g" path="res://art/vfx/sword_fx/sword_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/hollow_color = Color(0.16, 0.1, 0.05, 1)
+shader_parameter/body_color = Color(0.52, 0.37, 0.2, 1)
+shader_parameter/light_color = Color(0.78, 0.61, 0.37, 1)
+shader_parameter/rim_color = Color(0.91, 0.79, 0.56, 1)
+shader_parameter/white_color = Color(0.99, 0.93, 0.78, 1)
+shader_parameter/blue_color = Color(0.62, 0.45, 0.24, 1)
+shader_parameter/wind_color = Color(0.8, 0.68, 0.47, 1)
