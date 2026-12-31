@@ -432,7 +432,7 @@ func test_who_comes() -> void:
 			assert_true(bosses.size() == 1 and Enemy.allies.size() == 6 and elites.size() <= 1, "a boss beaten long ago comes with five units, at most one of them an elite")
 			var boss := bosses[0] as BossEnemy
 			assert_true(boss.max_armor_hp == 0 and not boss.is_in_group(&"boss"), "it has no armour and is not the wave's boss")
-			assert_true(is_equal_approx(boss.wave_dmg_mult, waves.get_wave_mults(12).x * waves._mode().enemy_hp_mult * 2.0), "its blows grow with the wave's HP")
+			assert_true(is_equal_approx(boss.wave_dmg_mult, waves.get_wave_mults(12).x * waves._mode().enemy_hp_mult * RAMPAGE.get_param(&"ally_damage_mult")), "its blows grow with the wave's HP")
 		else:
 			assert_true(bosses.is_empty() and Enemy.allies.size() == 10, "with no boss beaten yet ten units come")
 			assert_true(elites.size() >= 3 and elites.size() <= 5, "then three to five elites are among them (%d)" % elites.size())

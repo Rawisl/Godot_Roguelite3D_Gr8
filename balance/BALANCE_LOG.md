@@ -1699,3 +1699,48 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 - Đo như mục trên: một quân 744, mười quân dồn trước mặt 5378.
 - Lôi Kiếm giờ chỉ mòn khi hạ quân, như các kiếm khác. Bot chơi endless wave 4 đến 14 (3 seed, kiếm ở mức 4743) hạ khoảng 17 quân mỗi wave bằng Lôi Kiếm, nên 40 độ bền dùng được khoảng 2.3 wave (khi còn tốn 3 mỗi lần hóa kiếm: 1.9 wave).
 - Độ bền hao mỗi wave của các kiếm khác, cùng cách đo: Ma Kiếm 19.8, Xích Tiêu 13.3, Hàn Sương 11.5, Song Đao 8.4.
+
+## 2026-12-31: Xếp lại sát thương năm kiếm của boss theo đơn mục tiêu (Khang)
+
+### Nguyên tắc
+- Chỉ xét một kẻ địch. Cao: Lôi Kiếm ngang Xích Tiêu Kiếm. Vừa: Hàn Sương Trọng Kiếm ngang Song Đao Phong Ba. Thấp: Ma Kiếm.
+- Lôi Kiếm dồn sát thương vào nhát chém, giảm mạnh phần của hiệu ứng.
+- Độ bền không đổi. Mục này thay nguyên tắc "mỗi nhát ít nhất 1.5 lần kiếm thường" của 2026-12-26 cho riêng Ma Kiếm, và thay mục tiêu 5300 đến 5500% của mục trên.
+
+### Thay đổi
+`balance.xlsx`, sheet `weapons`:
+
+| Kiếm | Tham số | Cũ | Mới |
+| --- | --- | --- | --- |
+| Lôi Trọng Kiếm (`thunder_greatsword`) | Nhát 1, 2, 4, 5 (`swing_mult`) | 2.3 | 2.7 |
+| | Nhát 3, 6 (`slam_mult`) | 5.5 | 6.2 |
+| | Đòn cuối (`last_blow_mult`) | 9 | 10.5 |
+| | Sóng của nhát 1, 2, 4, 5 (`shock_damage_pct`) | 80% | 25% |
+| | Cột sét của rồng (`bolt_damage_pct`) | 60% | 20% |
+| | Sóng của nhát 3, 6 (`slam_damage_pct`) | 200% | 60% |
+| | Sóng của đòn cuối, một rồng (`heaven_damage_pct`) | 600% | 200% |
+| | Sóng của đòn cuối, hai rồng, mỗi con (`twin_damage_pct`) | 800% | 250% |
+| | Mỗi tia sét lớn (`storm_bolt_damage_pct`) | 100% | 25% |
+| Lôi Kiếm (`chain_lightning`) | Sóng của đòn cuối (`shock_damage_pct`) | 240% | 60% |
+| | Tia sét giáng xuống Chỉ huy (`turn_damage_pct`) | 300% | 100% |
+| Hàn Sương Trọng Kiếm (`frost`) | Hơi lạnh lúc đóng băng (`freeze_damage_pct`, mới), trúng cả boss | không có | 100% |
+| Song Đao Phong Ba (`swift`) | `swing_mult` | 1.5 | 1.65 |
+| | `last_blow_mult` | 2.5 | 2.6 |
+| Ma Kiếm (`rampage`) | `swing_mult` | 1.64 | 1.1 |
+| | `last_blow_mult` | 3 | 2.5 |
+| | Sát thương quân gọi lên và quân đổi phe (`ally_damage_mult`) | 2 | 1 |
+
+### Số liệu
+Đo như mục trên, % Tấn công mỗi giây, trước -> sau:
+
+| Kiếm | Một quân | Mười quân dồn trước mặt |
+| --- | --- | --- |
+| Lôi Kiếm | 744 -> 594 | 5378 -> 3683 |
+| Xích Tiêu Kiếm | 588 | 2375 |
+| Song Đao Phong Ba | 403 -> 434 | 1210 -> 1303 |
+| Hàn Sương Trọng Kiếm | 405 -> 431 | 3238 -> 3491 |
+| Ma Kiếm | 593 -> 368 | 3051 -> 1760 |
+| Kiếm thường | 212 | 636 |
+
+- Quân trong cảnh đo không kháng phép. Boss kháng phép vẫn giảm sát thương của mọi kiếm trừ kiếm thường và nửa vật lý của Ma Kiếm.
+- Chưa chạy bot sau đổi.

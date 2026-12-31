@@ -32,6 +32,6 @@ params = Dictionary[StringName, float]({
 &"storm_height": 2.4,
 &"tornado_height": 0.9,
 &"launch_stun": 1.5,
-&"last_blow_mult": 2.5,
-&"swing_mult": 1.5
+&"last_blow_mult": 2.6,
+&"swing_mult": 1.65
 })

@@ -28,9 +28,9 @@ params = Dictionary[StringName, float]({
 &"elite_max": 5,
 &"boss_elite_max": 1,
 &"ally_time": 10,
-&"ally_damage_mult": 2,
+&"ally_damage_mult": 1,
 &"ally_blast_radius": 2.5,
 &"ally_blast_mult": 3,
-&"swing_mult": 1.64,
-&"last_blow_mult": 3
+&"swing_mult": 1.1,
+&"last_blow_mult": 2.5
 })

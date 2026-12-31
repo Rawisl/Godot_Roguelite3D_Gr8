@@ -748,7 +748,7 @@ func test_greatsword_form() -> void:
 		each.free()
 	assert_true(commander._sword_fx.blade.carry == FROST.model.instantiate().get_node(^"SwordBlade").carry and commander._sword_fx.blade.carry != stands, "It is carried as the ice sword is")
 	assert_true(commander.stat_block.get_value(&"sword_range") > reach * 1.3, "and reaches further")
-	assert_true(GREAT.get_param(&"swing_mult") == FROST.get_param(&"swing_mult") and GREAT.get_param(&"swing_mult") > THUNDER.get_param(&"swing_mult"), "Its swings hurt as much as the ice sword's, more than the long sword's")
+	assert_true(GREAT.get_param(&"swing_mult") > FROST.get_param(&"swing_mult") and FROST.get_param(&"swing_mult") > THUNDER.get_param(&"swing_mult"), "Its swings hurt more than the ice sword's, and more than the long sword's")
 	var foe := _dummy(commander.global_position + Vector3(-0.2, 0, -2.2))
 	await _settle()
 	var raws: Array[float] = []
@@ -1165,7 +1165,7 @@ func test_shock_wave() -> void:
 	assert_true(own.call(beside).is_empty() and hits[far].is_empty(), "Nobody further out does")
 	var share: float = THUNDER.get_param(&"shock_damage_pct")
 	var info: DamageInfo = own.call(boss)[0][1]
-	assert_true(is_equal_approx(share, 2.4) and is_equal_approx(info.raw, commander.get_attack() * share), "It hurts for %d%% of the Attack" % roundi(share * 100.0))
+	assert_true(is_equal_approx(share, 0.6) and is_equal_approx(info.raw, commander.get_attack() * share), "It hurts for %d%% of the Attack" % roundi(share * 100.0))
 	assert_true(info.is_weapon_effect and info.is_area and info.poise_damage == 0 and not info.is_true, "and does not stagger")
 	assert_true(clock.opened == 3 and hits[beside].size() == 1 and hits[beside][0][1].is_chain, "Three chains leap from it, one of them on to an enemy beside it")
 	assert_true(shock._look.find_children("*", "GeometryInstance3D", true, false).size() == 1, "All of it is one mesh")
