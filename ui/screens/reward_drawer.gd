@@ -27,13 +27,10 @@ extends Control
 @export var tab_shadow_color := Color(0, 0, 0, 0.5)
 @export var tab_shadow_width := 14.0
 @export var tab_shadow_layers := 3
-## While the drawer is shut and a card can be paid, the tab shakes hard once every hop_period once
-## the drawer has stayed shut nag_after seconds, or hop_period seconds while the gold is over nag_gold.
+## While the drawer is shut and a card can be paid, the tab shakes hard once every hop_period seconds.
 ## How long a shake lasts, how high it hops and how far it sways (tray pixels). Reduced motion keeps
 ## it still.
-@export var nag_after := 20.0
-@export var nag_gold := 500
-@export var hop_period := 7.5
+@export var hop_period := 4.0
 @export var hop_time := 0.9
 @export var hop_height := 22.0
 @export var hop_sway := 14.0
@@ -362,20 +359,15 @@ func beat_alert() -> void:
 
 ## Shakes the tab now and every hop_period after, as if the drawer had been left shut too long.
 func nag_now() -> void:
-	_shut_since = TimeManager.pausable_real_time - nag_after
+	_shut_since = TimeManager.pausable_real_time - hop_period
 	_nag_from = TimeManager.pausable_real_time
-
-## The gold the player holds; the reward pick knows it.
-func gold_held() -> int:
-	return 0
 
 func _nag_due() -> bool:
 	if not available or opened or reduced_motion or not is_visible_in_tree():
 		return false
 	if TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree()):
 		return false
-	var shut_for := TimeManager.pausable_real_time - _shut_since
-	return shut_for >= nag_after or (gold_held() > nag_gold and shut_for >= hop_period)
+	return TimeManager.pausable_real_time - _shut_since >= hop_period
 
 ## How far the tab sits from its place now: a hop with a sway that dies out, once per hop_period.
 func _hop_offset() -> Vector2:

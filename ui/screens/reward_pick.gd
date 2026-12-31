@@ -441,10 +441,6 @@ func refresh() -> void:
 	_refresh_enabled()
 
 
-func gold_held() -> int:
-	return _gold
-
-
 ## Opening the drawer shows the real cards, so a card rising out of it goes away.
 func _toggle(value: bool) -> void:
 	if _swap_index >= 0:
