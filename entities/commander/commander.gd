@@ -665,6 +665,11 @@ func is_uncuttable() -> bool:
 	return is_turning() or _is_in_leaping_blow()
 
 
+## True while the win has the screen (EventBus.victory_hold_changed): no key of the commander's does anything.
+func is_held_by_win() -> bool:
+	return _cmd_input != null and _cmd_input.is_won
+
+
 ## It is in the air, on its way to the ground.
 func _is_leaping() -> bool:
 	return _is_in_leaping_blow() and not (_blow_charges and _take_off_left > 0.0)
