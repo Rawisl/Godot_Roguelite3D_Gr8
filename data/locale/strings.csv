@@ -2525,7 +2525,7 @@ skill.corpse_blast.desc,Quân bị Chỉ huy hạ nổ thành hồ hỏa và m�
 bestiary.skill.corpse_blast.notes,"Vụ nổ gây **15%** máu tối đa của quân vừa chết lên quân trong **3 m**, tối đa **150%** sát thương kiếm. Quân có chiêu khi chết nổ mạnh gấp **2** lần, không hồi sinh, không tách đôi, không để lại gì. Quân chết vì vụ nổ không nổ tiếp."
 skill.kill_streak.name,Hồ Linh Săn Mồi
 skill.kill_streak.desc,"Các hồ linh bên cạnh Chỉ huy, ưu tiên tấn công kẻ địch tầm xa."
-bestiary.skill.kill_streak.notes,"Cứ **0.5 giây** một hồ linh vồ một quân trong **14 m**, gây **130%** sát thương kiếm, mỗi con hồi **2 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
+bestiary.skill.kill_streak.notes,"Cứ **0.35 giây** một hồ linh vồ một quân trong **14 m**, gây **125%** sát thương kiếm, mỗi con hồi **1 giây**. Chúng chọn quân bắn xa trước, kéo dơi khỏi tháp, giật quỷ khỏi đỉnh cột và ép Sát thủ hiện hình. Mỗi quân Chỉ huy hạ rút ngắn **1 giây**."
 skill.soul_harvest.name,Đoạt Hồn
 skill.soul_harvest.desc,"Hạ địch lấy hồn, đủ **ba** hồn thì lao ra. Chặn hồi máu của kẻ địch ở gần."
 bestiary.skill.soul_harvest.notes,"Mỗi hồn giảm **0.75 giây** hồi chiêu của kỹ năng chủ động còn hồi trên **4 giây**, rồi gây **120%** sát thương kỹ năng dạng Phép khi lao ra. Với tinh anh và boss, cứ **4** nhát trúng cho một hồn. Địch trong **8 m** không hồi máu; mỗi lần chặn cũng cho một hồn, **2 giây** một lần."
