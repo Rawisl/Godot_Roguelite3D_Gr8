@@ -26,6 +26,7 @@ enum State { IDLE, CONNECTING, WAITING, PLAYING, LOST, BROKEN, OVER, OPENING }
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const ARROW := preload("res://entities/projectile/enemy_projectile.tscn")
+const GATHER := preload("res://levels/coop/gather/coop_gather.tscn")
 const HERO_EVERY := 3
 const PING_FAST := 0.2
 const PING_SLOW := 1.0
@@ -99,6 +100,8 @@ var commander: CharacterBody3D
 ## The other players who are in, by slot.
 var allies: Dictionary[int, CoopAlly] = {}
 var names := {}
+## Who was in when the word came that the run is over. It is shown a little later, and by then the first may have left.
+var _names_at_end := {}
 var kills := {}
 var units: Dictionary[int, CoopPuppet] = {}
 var out_path := ""
@@ -367,14 +370,37 @@ func to_menu() -> void:
 	ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 
 
-## From here on it is a run like any other: the film of its end, then the results.
+## Everybody for the scene of a won run, by slot, so that every machine lines them up the same: {slot, name, is_dead}.
+func party_at_end() -> Array[Dictionary]:
+	var everybody: Dictionary = _names_at_end if not _names_at_end.is_empty() else names
+	var slots: Array = everybody.keys()
+	if not slot in slots:
+		slots.append(slot)
+	slots.sort()
+	var party: Array[Dictionary] = []
+	for of_slot: int in slots:
+		var down := false
+		if of_slot == slot:
+			down = commander != null and commander.get(&"is_dead") == true
+		elif allies.has(of_slot):
+			down = allies[of_slot].is_dead
+		party.append({"slot": of_slot, "name": everybody.get(of_slot, player_name), "is_dead": down})
+	return party
+
+
+## The end of the run: the foxes leaving the field if it is won, then the results as in any run.
 func _on_run_over(end_type: StringName, summary: Dictionary) -> void:
 	if out_path != "":
 		return
+	var party := party_at_end()
 	_close_run()
 	summary["coop"] = true
 	if end_type == GameState.VICTORY:
-		await run.waves.play_winning_film()
+		var gather := GATHER.instantiate() as CoopGather
+		add_child(gather)
+		await gather.play(party)
+		if not is_inside_tree():
+			return
 	GameState.finish_run(end_type, summary)
 
 
@@ -465,6 +491,7 @@ func _clear() -> void:
 	_forget_fight()
 	_played = 0.0
 	names = {}
+	_names_at_end = {}
 	kills = {}
 	stats = NOTHING_MEASURED.duplicate(true)
 	transport.bytes_in = 0
@@ -507,6 +534,8 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			stats["gaps"] += 1
 			transport.send(CoopTransport.SERVER, CoopProtocol.resync())
 		_last_seq = packet["seq"]
+		if kind == CoopProtocol.Kind.SIGNAL and packet["index"] == CoopRelay.SIGNALS.find(&"run_ended"):
+			_names_at_end = names.duplicate()
 		_events.append(packet)
 		return
 	match kind:

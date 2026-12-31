@@ -35,7 +35,7 @@ Mọi người vào chung một phòng. Hết người thì phòng tự mở tr�
 
 | Chuyện xảy ra | Phòng |
 |---|---|
-| Trận kết thúc, thua hoặc thắng | Mỗi máy chiếu phim kết thúc rồi hiện bảng tổng kết như chơi đơn, và rời phòng lúc đó. Người cuối rời thì phòng đóng |
+| Trận kết thúc, thua hoặc thắng | Thắng thì mỗi máy tự diễn cảnh cả nhóm cáo túm lại rồi biến về (`levels/coop/gather/`), thua thì chiếu phim thua như chơi đơn. Xong hiện bảng tổng kết và rời phòng lúc đó. Người cuối rời thì phòng đóng |
 | Mọi người bấm thoát giữa trận | Đóng ngay |
 | Một người thoát giữa trận | Về thẳng menu chính. Những người còn lại chơi tiếp, giữ nguyên độ khó. Chỗ trống có người khác vào được |
 | Rớt mạng | Giữ chỗ 60 giây, tự vào lại. Hết hạn mà không còn ai thì đóng |

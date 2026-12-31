@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://62jqeewd3rsc"]
+
+[ext_resource type="Script" uid="uid://dw1bcnx5p1l04" path="res://tools/coop_gather_preview/preview.gd" id="1_preview"]
+
+[node name="CoopGatherPreview" type="Node" unique_id=1620260300]
+script = ExtResource("1_preview")

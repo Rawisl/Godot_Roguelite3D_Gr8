@@ -2749,11 +2749,6 @@ func debug_win_run() -> void:
 	enable_winning_outro = film
 
 
-## The film of a won run, for a co-op player: there the server ends the run and shows nothing.
-func play_winning_film() -> void:
-	await _see_the_win()
-
-
 ## Loaded here, so a scene without the film does not pull its models in.
 func _play_winning_outro() -> void:
 	var battlefield := get_tree().current_scene

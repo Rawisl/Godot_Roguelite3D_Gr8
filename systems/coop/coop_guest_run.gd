@@ -69,6 +69,13 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 	_map_rules = config.mode.duplicate() as GameModeData
 	RunLoader.hand_over(config)
 	_run = CoopMaps.build_run(map)
+	# The film of a lost run is looked for on the scene being shown, which in co-op is the client, not the run
+	# inside it. The client is used again for another room after a lost one, so a film the map does not have is
+	# taken off.
+	if _run.has_meta(GameState.DEFEAT_FILM):
+		client.set_meta(GameState.DEFEAT_FILM, _run.get_meta(GameState.DEFEAT_FILM))
+	elif client.has_meta(GameState.DEFEAT_FILM):
+		client.remove_meta(GameState.DEFEAT_FILM)
 	for path in NOT_HERE:
 		CoopHostRun._drop(_run, path)
 	EventBus.telegraph_started.connect(func(kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
