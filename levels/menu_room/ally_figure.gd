@@ -4,7 +4,6 @@ extends Node3D
 ## its head. Its front looks along +Z.
 
 const ANIM_IDLE := &"general/Idle_A"
-const ANIM_WALK := &"move/Walking_A"
 const BLEND := 0.18
 ## What a click has to hit, before the figure's scale.
 const BODY := AABB(Vector3(-0.55, 0.0, -0.45), Vector3(1.1, 1.95, 0.9))
@@ -14,6 +13,7 @@ const BODY := AABB(Vector3(-0.55, 0.0, -0.45), Vector3(1.1, 1.95, 0.9))
 @export var turn_time := 0.25
 
 var data: AllyData
+var walk_clip := &"move/Walking_A"
 
 var _anim: AnimationPlayer
 var _motion: Tween
@@ -36,7 +36,7 @@ static func of(hero: AllyData) -> AllyFigure:
 func _ready() -> void:
 	_anim.play(ANIM_IDLE)
 	# Not all of them breathe in step.
-	_anim.seek(fmod(absf(hash(data.id)) * 0.001, _anim.current_animation_length), true)
+	_anim.seek(fmod(absf(hash(name)) * 0.001, _anim.current_animation_length), true)
 
 
 ## Puts it there at once.
@@ -55,7 +55,7 @@ func walk_to(at: Transform3D) -> void:
 	if way.length() < 0.05:
 		stand(at)
 		return
-	_anim.play(ANIM_WALK, BLEND)
+	_anim.play(walk_clip, BLEND)
 	_motion = create_tween()
 	_motion.tween_property(self, ^"rotation:y", rotation.y + angle_difference(rotation.y, atan2(way.x, way.z)), turn_time * 0.6)
 	_motion.parallel().tween_property(self, ^"position", at.origin, way.length() / walk_speed)
@@ -63,6 +63,20 @@ func walk_to(at: Transform3D) -> void:
 	var last := at.basis.get_euler().y
 	_motion.tween_method(func(weight: float) -> void: rotation.y = lerp_angle(rotation.y, last, weight), 0.0, 1.0, turn_time)
 	await _motion.finished
+
+
+## Turns on the spot to look this way.
+func turn_to(yaw: float, time: float) -> void:
+	_stop()
+	_anim.play(ANIM_IDLE, BLEND)
+	_motion = create_tween().set_trans(Tween.TRANS_SINE)
+	_motion.tween_property(self, ^"rotation:y", rotation.y + angle_difference(rotation.y, yaw), time)
+
+
+## Seconds walk_to() takes to there.
+func walk_time(at: Vector3) -> float:
+	var way := at - position
+	return Vector2(way.x, way.z).length() / walk_speed + turn_time
 
 
 ## No: it turns a little to one side and the other.

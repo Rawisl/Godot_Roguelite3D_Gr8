@@ -309,7 +309,10 @@ func test_placing() -> void:
 	_button_event(MOUSE_BUTTON_RIGHT)
 	assert_true(_squad.placing == AllySquad.NOBODY, "so does the right button")
 	_key(&"ally_1")
-	EventBus.ally_view_requested.emit(0)
+	_squad._show_spot(Vector3.ZERO)
+	assert_true(_squad._foot.visible, "a mark shows where it will stand")
+	EventBus.ally_view_requested.emit(0, false)
+	assert_true(not _squad._foot.visible, "which goes with the choice")
 	assert_true(_squad.placing == AllySquad.NOBODY and _squad.watched == 0, "looking at the hero ends the choice")
 	_squad.watch(AllySquad.NOBODY)
 	_squad.set_auto(1, true)
@@ -688,10 +691,14 @@ func test_hud() -> void:
 	assert_true(seen.is_empty(), "a short press of the key does not move the camera")
 	await _wait(0.4)
 	assert_true(seen == [[0, _knight()]], "half a second on it looks at the ally as well")
+	Input.action_press(&"move_right")
+	EventBus.town_state_changed.emit(true)
 	await _wait(0.7)
+	Input.action_release(&"move_right")
+	assert_true(seen.size() == 1, "and stays on it whatever the commander does")
 	Input.action_release(&"ally_1")
-	assert_true(seen.size() == 1, "and holding on does not turn the camera back")
-	_squad.watch(AllySquad.NOBODY)
+	await _wait(0.1)
+	assert_true(seen.back() == [-1, null], "until the key is let go")
 	seen.clear()
 	Input.action_press(&"ally_1")
 	EventBus.ally_key_pressed.emit(0)
@@ -758,20 +765,58 @@ func test_screen() -> void:
 	assert_true(stage.figure(ARCHER).position.is_equal_approx(kept), "and the other one keeps its side")
 	stage.lineup_camera.make_current()
 	await get_tree().process_frame
-	var door := stage.lineup_camera.unproject_position(Vector3(0, 2, -15.6))
-	assert_true(screen._under(door) == AllyScreen.DOOR, "the door can be pointed at")
-	var body := stage.lineup_camera.unproject_position(stage.figure(ARCHER).to_global(Vector3.UP))
-	assert_true(screen._under(body) == ARCHER, "and each hero")
+	screen._look_under(stage.lineup_camera.unproject_position(Vector3(-3.3, 2.15, -15.55)))
+	assert_true(screen._on == AllyScreen.BOARD, "the quest board can be pointed at, past the heroes")
+	screen._look_under(stage.lineup_camera.unproject_position(stage.figure(ARCHER).to_global(Vector3.UP)))
+	assert_true(screen._on == ARCHER, "and each hero")
+	screen.roll(0)
+	assert_true(not screen.is_rolling(), "nothing is rolled away from the board")
+	await screen.go_to_board()
+	assert_true(screen.is_at_board() and stage.fox().is_visible_in_tree() and not stage.figure(ARCHER).is_visible_in_tree(), "at the board there is only the fox")
+	var counts := {}
+	for i in 60:
+		stage.hang_posters()
+		counts[stage.posters().size()] = true
+	assert_true(counts.size() == 3 and counts.has(2) and counts.has(4), "two to four sheets hang there")
+	await _wait(2.5)
+	assert_true(not stage.fox().is_moving() and stage.fox().position.distance_to(Vector3(-3.3, 0, -15.5)) < 2.2, "the fox walked up to it")
+	stage.board_camera.make_current()
+	await get_tree().process_frame
+	var last := stage.posters().size() - 1
+	screen._look_under(stage.board_camera.unproject_position(stage.posters()[last].global_position))
+	assert_true(screen._sheet == last, "each sheet can be pointed at")
 	var lives := _all_lives()
-	screen.roll()
+	var sheets := stage.posters().size()
+	screen._press()
 	await _wait(0.3)
-	assert_true(screen.is_rolling() and stage.guest() != null and not stage.figure(ARCHER).is_visible_in_tree(), "a roll shows the one hero who comes in and nobody else")
+	assert_true(screen.is_rolling() and stage.is_taking() and stage.guest() == null, "a press on it sends the fox for the sheet")
 	assert_true(not (stage.get_node("%Price") as Node3D).is_visible_in_tree() and not (screen.get_node("%Balance") as Control).visible, "with no price or purse")
-	await _wait(4.0)
-	assert_true(not screen.is_rolling() and stage.guest() == null and stage.figure(ARCHER).is_visible_in_tree(), "then the others are back")
+	await _wait(1.6)
+	assert_true(stage.posters().size() == sheets - 1 and stage._taken != null, "it takes that one down")
+	while stage.is_taking():
+		await get_tree().process_frame
+	await _wait(0.2)
+	assert_true(stage._taken == null and stage.guest() != null, "and once it is burnt the one hero comes in")
+	while screen.is_rolling():
+		await get_tree().process_frame
+	assert_true(stage.guest() == null and screen.is_at_board() and stage.posters().size() >= 2, "then fresh sheets hang there")
 	assert_true(_all_lives() == lives + 3 and int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"]) == 0, "the roll was paid and its lives are on the card")
-	screen.roll()
-	assert_true(not screen.is_rolling(), "without prestige the door stays shut")
+	screen.roll(0)
+	assert_true(not screen.is_rolling(), "without prestige no sheet is taken")
+	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 300
+	screen.roll(0)
+	screen._hurry = true
+	await _wait(0.3)
+	assert_true(stage.guest() != null and stage._taken == null and stage.posters().size() < 4, "a press skips to the hero")
+	while screen.is_rolling():
+		await get_tree().process_frame
+	var left := [0]
+	screen.closed.connect(func() -> void: left[0] += 1)
+	screen.close()
+	await _wait(0.5)
+	assert_true(left[0] == 0 and not screen.is_at_board() and stage.figure(ARCHER).is_visible_in_tree() and not stage.fox().visible, "back goes to the heroes first")
+	screen.close()
+	assert_true(left[0] == 1, "and then to the menu")
 	screen.queue_free()
 
 

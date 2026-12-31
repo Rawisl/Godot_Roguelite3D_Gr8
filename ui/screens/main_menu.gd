@@ -508,7 +508,6 @@ func _open_allies() -> void:
 ## Back from the ally heroes: the camera glides back and the menu returns.
 func _close_allies(layer: CanvasLayer) -> void:
 	_ally_screen = null
-	_room.set_door_ajar(false)
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	layer.hide()
 	await _room.return_from_view()

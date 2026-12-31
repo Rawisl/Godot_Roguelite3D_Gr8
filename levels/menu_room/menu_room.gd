@@ -110,8 +110,6 @@ const VIGNETTE_OUTER_WIDE := 1.9
 ## Before bursting open the leaves give a little, as if pressed against a spring.
 @export var door_squeeze_degrees := 4.0
 @export var door_squeeze_time := 0.18
-## How far the door stands open while the ally screen's mouse is on it.
-@export var door_ajar_degrees := 26.0
 @export var door_open_time := 0.45
 ## How far the brim of the hat sticks out in front of the fox, in metres. The door is well open
 ## before that reaches the leaves.
@@ -459,7 +457,7 @@ func return_from_chests() -> void:
 	await glide.finished
 
 
-#region Door
+#region Views, door and quest board
 ## Glides the camera to another view of the room, at full light. Returns once it has arrived.
 func go_to_view(view: Camera3D) -> void:
 	_menu_view = _camera.global_transform
@@ -498,25 +496,18 @@ func shut_door() -> void:
 	_door_beam.set_shader_parameter(&"intensity", 0.0)
 
 
-## The shut door stands a little ajar while it is pointed at.
-func set_door_ajar(on: bool) -> void:
-	if _door_opened:
-		return
-	var turn := deg_to_rad(door_ajar_degrees) if on else 0.0
-	var nudge := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	nudge.tween_property(_door_l, "rotation:y", turn, 0.15)
-	nudge.tween_property(_door_r, "rotation:y", -turn, 0.15)
-	nudge.tween_property(_door_glow, "light_energy", door_glow_open if on else 0.0, 0.15)
+## Glides on to a view, while the camera is away from the menu.
+func glide_to_view(view: Camera3D, time: float) -> void:
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, view.global_transform), 0.0, 1.0, time)
+	glide.tween_property(_camera, "fov", view.fov, time)
+	await glide.finished
 
 
-## The door is tried and does not open.
-func rattle_door() -> void:
-	if _door_opened:
-		return
-	var rattle := create_tween()
-	for turn: float in [2.5, -1.0, 2.0, 0.0]:
-		rattle.tween_property(_door_l, "rotation:y", deg_to_rad(turn), 0.05)
-		rattle.parallel().tween_property(_door_r, "rotation:y", -deg_to_rad(turn), 0.05)
+## The small sheets on the quest board make room while others hang there.
+func show_quests(on: bool) -> void:
+	for sheet: Node3D in _room.find_children("Quest_Paper*", "MeshInstance3D", true, false):
+		sheet.visible = on
 #endregion
 
 
