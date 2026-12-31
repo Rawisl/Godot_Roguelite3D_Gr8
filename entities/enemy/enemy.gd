@@ -11,10 +11,13 @@ const MeshMerger := preload("res://entities/enemy/skinned_mesh_merger.gd")
 const FREEZE_MATERIAL := preload("res://art/materials/enemy_freeze.tres")
 const PATH_UPDATE_INTERVAL: float = 0.3
 ## Units whose helmet, cape and weapon are drawn with the body (MeshMerger.join_gear), each with what stays apart: the
-## Undead throws its scythe, a lit bomb glows alone.
+## Undead throws its scythe, a lit bomb glows alone, the giant's heads shatter one by one.
 const JOINED_GEAR := {
 	&"grunt": [], &"archer": [], &"brute": [], &"knight": [], &"rider": [], &"assassin": [], &"sniper": [],
 	&"undead": [&"Scythe"], &"captain": [&"Bomb"], &"suicide_squad": [&"Bomb"],
+	&"bone_miner": [], &"frost_archer": [], &"jade_guard": [], &"ice_bones": [], &"frost_mage": [],
+	&"fallen_barbarian": [], &"haunted_armour": [], &"spider_rider": [], &"bone_bomber": [&"Keg"],
+	&"ice_giant": [&"Giant_Head0", &"Giant_Head1"],
 }
 ## Game seconds between two looks for something to steer around, and the metres to it that are always enough.
 const AVOIDANCE_LOOK_INTERVAL := 0.25

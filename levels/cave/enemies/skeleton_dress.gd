@@ -17,8 +17,25 @@ const EYES := {
 	&"ve_ngoc": Color(0.37, 0.95, 1.0),
 }
 
+## The atlas is a grid of this many swatches. Its last row is free but for the eyes', and holds the colours of what is
+## made here (tools/cave/bake_skeleton_variants.gd), so that a unit wears one material and is drawn in one call.
+const GRID := Vector2i(8, 4)
+const EYE_CELL := Vector2i(7, 3)
+## Shines in full; the eyes get EYE_SHARE of that.
+const SHINE_CELL := Vector2i(3, 3)
+const EYE_SHARE := 0.6
+const WOOD := Vector2i(0, 3)
+const IRON := Vector2i(1, 3)
+const LAMP := Vector2i(2, 3)
+const ROPE := Vector2i(0, 3)
+## The helmet's own swatches -> where the miner's atlas has them, as they mean something else on the body.
+const HELMET_CELLS := {Vector2i(6, 2): Vector2i(4, 3), Vector2i(3, 0): Vector2i(5, 3), Vector2i(4, 0): Vector2i(6, 3)}
+
 ## One material per atlas, shared by every unit, so their parts can be joined and batched.
 static var _materials: Dictionary = {}
+static var _glow_mask: ImageTexture = null
+## What was welded together, by name: the same for every unit.
+static var _welded: Dictionary = {}
 static var _helmet: Mesh = null
 static var _helmet_seat := Transform3D.IDENTITY
 
@@ -49,71 +66,161 @@ static func apply(model: Node3D, look: StringName) -> void:
 			_paint(shield, look)
 
 
+## Lights only the eyes and the shining swatch of an atlas, so that they need no material of their own.
+static func glow_mask() -> ImageTexture:
+	if _glow_mask == null:
+		const CELL := Vector2i(8, 8)
+		var image := Image.create_empty(GRID.x * CELL.x, GRID.y * CELL.y, false, Image.FORMAT_RGB8)
+		image.fill_rect(Rect2i(SHINE_CELL * CELL, CELL).grow(-1), Color.WHITE)
+		image.fill_rect(Rect2i(EYE_CELL * CELL, CELL), Color(EYE_SHARE, EYE_SHARE, EYE_SHARE).linear_to_srgb())
+		_glow_mask = ImageTexture.create_from_image(image)
+	return _glow_mask
+
+
+## Makes the eyes of a material's atlas glow with energy, and nothing else on it but what SHINE_CELL colours.
+static func light_eyes(material: ShaderMaterial, glow: Color, energy: float) -> void:
+	material.set_shader_parameter(&"glow", glow)
+	material.set_shader_parameter(&"glow_energy", energy / EYE_SHARE)
+	material.set_shader_parameter(&"glow_texture", glow_mask())
+
+
 static func material_of(name: StringName, glow := Color.BLACK) -> ShaderMaterial:
 	var key := [name, glow]
 	if not _materials.has(key):
 		var material := MATERIAL.duplicate() as ShaderMaterial
 		material.set_shader_parameter(&"albedo_texture", load(ATLAS % name))
 		if glow != Color.BLACK:
-			material.set_shader_parameter(&"glow", glow)
-			material.set_shader_parameter(&"glow_energy", 1.1)
+			light_eyes(material, glow, 1.1)
 		_materials[key] = material
 	return _materials[key]
 
 
 static func _paint(node: Node, look: StringName) -> void:
-	var body := material_of(look)
-	var eyes := material_of(look, EYES[look])
+	var material := material_of(look, EYES[look])
 	var meshes := node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
 		meshes.append(node)
 	for mesh: MeshInstance3D in meshes:
-		mesh.material_override = eyes if mesh.name.ends_with("Eyes") else body
+		mesh.material_override = material
 		for surface in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, null)
 
 
+## The meshes under node as pieces for weld, all of one swatch.
+static func _pieces(node: Node3D, cell: Vector2i) -> Array:
+	return node.get_children().map(func(part: MeshInstance3D) -> Array: return [part.mesh, part.transform, cell])
+
+
+## One mesh of many, laid out like the skinned parts of a unit so that it can be joined to them. pieces: [mesh, where it
+## goes, its colours]; the colours are the swatch all of it takes, or {swatch: the one to use instead}, or null.
+static func weld(pieces: Array) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
+	var uvs := PackedVector2Array()
+	var order := PackedInt32Array()
+	for piece: Array in pieces:
+		var place: Transform3D = piece[1]
+		var turn := place.basis.inverse().transposed()
+		for surface in (piece[0] as Mesh).get_surface_count():
+			var arrays := (piece[0] as Mesh).surface_get_arrays(surface)
+			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var out: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var base := points.size()
+			for i in at.size():
+				points.append(place * at[i])
+				normals.append((turn * out[i]).normalized())
+				tangents.append_array([1.0, 0.0, 0.0, 1.0])
+				uvs.append(_recolour(arrays[Mesh.ARRAY_TEX_UV][i] if arrays[Mesh.ARRAY_TEX_UV] != null else Vector2.ZERO, piece[2]))
+			if arrays[Mesh.ARRAY_INDEX] == null:
+				order.append_array(PackedInt32Array(range(base, base + at.size())))
+			else:
+				for i: int in arrays[Mesh.ARRAY_INDEX]:
+					order.append(base + i)
+	var joined := []
+	joined.resize(Mesh.ARRAY_MAX)
+	joined[Mesh.ARRAY_VERTEX] = points
+	joined[Mesh.ARRAY_NORMAL] = normals
+	joined[Mesh.ARRAY_TANGENT] = tangents
+	joined[Mesh.ARRAY_TEX_UV] = uvs
+	joined[Mesh.ARRAY_INDEX] = order
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
+	return mesh
+
+
+static func _recolour(uv: Vector2, colours: Variant) -> Vector2:
+	if colours is Vector2i:
+		return (Vector2(colours as Vector2i) + Vector2(0.5, 0.5)) / Vector2(GRID)
+	if colours is Dictionary:
+		var spot := uv * Vector2(GRID)
+		var cell := Vector2i(spot.floor())
+		return (spot + Vector2((colours as Dictionary).get(cell, cell) - cell)) / Vector2(GRID)
+	return uv
+
+
+## A welded thing in the look's own material.
+static func _worn(name: String, mesh: Mesh, look: StringName) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = name
+	node.mesh = mesh
+	node.material_override = material_of(look, EYES[look])
+	return node
+
+
 ## A helmet with a lamp, and a pickaxe where the blade was.
 static func _miner(model: Node3D, skeleton: Skeleton3D) -> void:
-	_load_helmet()
-	var helmet := MeshInstance3D.new()
-	helmet.name = "MinerHelmet"
-	helmet.mesh = _helmet
-	helmet.material_override = material_of(&"mu")
+	if not _welded.has(&"helmet"):
+		_welded[&"helmet"] = _make_helmet()
+		_welded[&"pick"] = _make_pick()
+	var helmet := _worn("MinerHelmet", _welded[&"helmet"], &"tho_mo")
 	_attach(skeleton, "head").add_child(helmet)
 	helmet.transform = _helmet_seat
-	# The lamp sits on the front of the helmet, found from its own box.
-	var box := helmet.get_aabb()
-	var at := Vector3(box.get_center().x, box.position.y + box.size.y * 0.66, box.end.z)
-	var lamp := Kit.new()
-	lamp.rod(at + Vector3(0, 0, -0.08), at + Vector3(0, 0, 0.07), 0.13, 0.15, lamp.toon(Color(0.2, 0.2, 0.26)), lamp)
-	var lens := SphereMesh.new()
-	lens.radius = 0.11
-	lens.height = 0.14
-	lens.radial_segments = 8
-	lens.rings = 4
-	lamp.add(lens, lamp.shine(Color(1.0, 0.8, 0.36), 1.8), Transform3D(Basis(), at + Vector3(0, 0, 0.08)), lamp)
-	helmet.add_child(lamp)
 
 	var hand := model.find_child("RightHandSlot", true, false) as Node3D
 	if hand == null or hand.get_child_count() == 0:
 		return
-	var pick := Kit.new()
-	var wood: Material = pick.toon(Color(0.44, 0.27, 0.17))
-	var iron: Material = pick.toon(Color(0.42, 0.45, 0.52))
-	pick.rod(Vector3(0, -0.2, 0), Vector3(0, 0.95, 0), 0.06, 0.055, wood)
-	for side: float in [-1.0, 1.0]:
-		pick.rod(Vector3(0, 0.93, 0), Vector3(0.28 * side, 0.89, 0), 0.11, 0.08, iron)
-		pick.rod(Vector3(0.26 * side, 0.89, 0), Vector3(0.52 * side, 0.7, 0), 0.085, 0.01, iron)
 	var old := hand.get_child(0) as Node3D
 	var place := old.transform
 	var leaf := old
 	while leaf.get_child_count() == 1 and not leaf.get_child(0) is MeshInstance3D and leaf.get_child(0) is Node3D:
 		leaf = leaf.get_child(0) as Node3D
 		place *= leaf.transform
+	var pick := _worn("Pick", _welded[&"pick"], &"tho_mo")
 	hand.add_child(pick)
 	pick.transform = place * Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
 	old.visible = false
+
+
+static func _make_helmet() -> ArrayMesh:
+	_load_helmet()
+	# The lamp sits on the front of the helmet, found from its own box.
+	var box := _helmet.get_aabb()
+	var at := Vector3(box.get_center().x, box.position.y + box.size.y * 0.66, box.end.z)
+	var lamp := Kit.new()
+	lamp.rod(at + Vector3(0, 0, -0.08), at + Vector3(0, 0, 0.07), 0.13, 0.15, null)
+	var lens := SphereMesh.new()
+	lens.radius = 0.11
+	lens.height = 0.14
+	lens.radial_segments = 8
+	lens.rings = 4
+	var pieces := [[_helmet, Transform3D.IDENTITY, HELMET_CELLS],
+			[lens, Transform3D(Basis(), at + Vector3(0, 0, 0.08)), SHINE_CELL]] + _pieces(lamp, LAMP)
+	lamp.free()
+	return weld(pieces)
+
+
+static func _make_pick() -> ArrayMesh:
+	var wood := Kit.new()
+	var iron := Kit.new()
+	wood.rod(Vector3(0, -0.2, 0), Vector3(0, 0.95, 0), 0.06, 0.055, null)
+	for side: float in [-1.0, 1.0]:
+		iron.rod(Vector3(0, 0.93, 0), Vector3(0.28 * side, 0.89, 0), 0.11, 0.08, null)
+		iron.rod(Vector3(0.26 * side, 0.89, 0), Vector3(0.52 * side, 0.7, 0), 0.085, 0.01, null)
+	var pieces := _pieces(wood, WOOD) + _pieces(iron, IRON)
+	wood.free()
+	iron.free()
+	return weld(pieces)
 
 
 ## A powder keg with a lit fuse on the back, in the bomb's place.
@@ -129,15 +236,9 @@ static func _bomber(model: Node3D, skeleton: Skeleton3D) -> void:
 		mesh.material_override = kit.toon(Color(0.8, 0.62, 0.55), 0.0, own.albedo_texture if own != null else null)
 	kit.free()
 
-	var fuse := Kit.new()
-	var rope: Material = fuse.toon(Color(0.2, 0.14, 0.1))
-	var tip := Vector3(-0.18, 0.38, 0.0)
-	fuse.rod(Vector3.ZERO, Vector3(0.0, 0.26, -0.04), 0.035, 0.035, rope)
-	fuse.rod(Vector3(0.0, 0.26, -0.04), tip, 0.035, 0.03, rope)
-	var spark: Material = fuse.shine(Color(1.0, 0.36, 0.02), 1.6)
-	for way: Vector3 in [Vector3(0, 1, 0), Vector3(1, 0.3, 0), Vector3(-1, 0.3, 0), Vector3(0.6, -0.7, 0),
-			Vector3(-0.6, -0.7, 0), Vector3(0, 0.2, 1)]:
-		fuse.rod(tip, tip + way.normalized() * 0.14, 0.05, 0.004, spark)
+	if not _welded.has(&"fuse"):
+		_welded[&"fuse"] = _make_fuse()
+	var fuse := _worn("Fuse", _welded[&"fuse"], &"thuoc_no")
 	var hold := _attach(skeleton, "chest")
 	hold.add_child(fuse)
 	var pose := _bone_in_model(model, skeleton, "chest")
@@ -145,6 +246,21 @@ static func _bomber(model: Node3D, skeleton: Skeleton3D) -> void:
 	# The wind-up of the blast lights the keg instead of the hidden bomb.
 	if model.has_method(&"add_fuse_meshes"):
 		model.call(&"add_fuse_meshes", keg)
+
+
+static func _make_fuse() -> ArrayMesh:
+	var rope := Kit.new()
+	var spark := Kit.new()
+	var tip := Vector3(-0.18, 0.38, 0.0)
+	rope.rod(Vector3.ZERO, Vector3(0.0, 0.26, -0.04), 0.035, 0.035, null)
+	rope.rod(Vector3(0.0, 0.26, -0.04), tip, 0.035, 0.03, null)
+	for way: Vector3 in [Vector3(0, 1, 0), Vector3(1, 0.3, 0), Vector3(-1, 0.3, 0), Vector3(0.6, -0.7, 0),
+			Vector3(-0.6, -0.7, 0), Vector3(0, 0.2, 1)]:
+		spark.rod(tip, tip + way.normalized() * 0.14, 0.05, 0.004, null)
+	var pieces := _pieces(rope, ROPE) + _pieces(spark, SHINE_CELL)
+	rope.free()
+	spark.free()
+	return weld(pieces)
 
 
 static func _load_helmet() -> void:
