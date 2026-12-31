@@ -988,6 +988,8 @@ func test_second_heaven_blow() -> void:
 	commander._anim_player.stop()
 	await _until(is_over)
 	assert_true(rain._fallen == 0 and hits == [0, 0, 0], "Broken off, it brings no great bolts")
+	# The wave of the first blow may be worth as much as one of the two.
+	waves.fill(0)
 	commander.global_position = Vector3.ZERO
 	await _swing(commander, LAST, watch)
 	assert_true(seen.most == 2 and seen.near > 1.8, "Struck, both come down, one on either side, and never cross (%.1f m)" % seen.near)

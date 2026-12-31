@@ -1657,3 +1657,29 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 | Thẻ bị động tặng ở lượt chọn thứ hai | `data/config/beginner_run.tres`, `card_offers` | `kill_streak` | `aftershock` |
 
 - Hồ Linh Săn Mồi đã lên rank A, run thường chỉ ra từ cấp chỉ huy 20. Dư Chấn là thẻ bị động rank C, đúng với thứ người chơi gặp ở đầu run.
+
+## 2026-12-31: hạ sát thương đám đông của Lôi Trọng Kiếm (Khang)
+
+- Đo cả sáu kiếm trong cảnh thử: Lôi Kiếm đánh mười quân dồn trước mặt gấp khoảng 2.4 lần kiếm đứng thứ hai. Mục tiêu là 4500 đến 4800% Tấn công mỗi giây.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số quân mỗi nhát | `balance.xlsx`, sheet `weapons`, `thunder_greatsword`, `swing_targets` | 8 | 5 |
+| Sóng của nhát 1, 2, 4, 5 | như trên, `shock_damage_pct` | 120% | 80% |
+| Cột sét của rồng | như trên, `bolt_damage_pct` | 120% | 60% |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 300% | 150% |
+| Sóng của đòn cuối, một rồng | như trên, `heaven_damage_pct` | 900% | 600% |
+| Sóng của đòn cuối, hai rồng (mỗi con) | như trên, `twin_damage_pct` | 1000% | 600% |
+| Mỗi tia sét lớn của đòn hai rồng | như trên, `storm_bolt_damage_pct` | 250% | 100% |
+
+- Kiếm dài, thời gian 22 giây, cách sạc và sát thương từng nhát chém không đổi.
+
+Đo 58 giây chém liên tục, quân đứng yên, tính cả lúc sạc, theo % Tấn công mỗi giây:
+
+| Lôi Kiếm | Một quân | Mười quân dồn trước mặt | Mười quân đứng quanh |
+| --- | --- | --- | --- |
+| Trước | 920 | 7772 | 4202 |
+| Sau | 713 | 4743 | 2888 |
+
+- Các kiếm khác, mười quân dồn trước mặt: Hàn Sương 3238, Ma Kiếm 3051, Xích Tiêu 2375, Song Đao 1210, kiếm thường 636.
+- Chưa đo bằng bot và chưa chơi thử.
