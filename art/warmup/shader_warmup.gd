@@ -36,10 +36,11 @@ const OMNI_RANGE := 1.0
 ## With background compiles, how many times more items a batch holds (submitting is cheap) and the
 ## share of the progress that submitting them is, the rest being the wait for the compiler.
 const BACKGROUND_BATCH := 4
-## CPU work between yields and maximum samples per draw on desktop boot.
-const BOOT_BUDGET_USEC := 4000
+## Desktop boot: most samples per draw, the seconds within which a batch counts as quick, and how many
+## shader files are read between two frames (a scene or a script always gets a frame of its own).
 const BOOT_MAX_BATCH := 2
-const BOOT_QUICK_BATCH_USEC := 35000
+const BOOT_QUICK_BATCH := 0.035
+const BOOT_SHADERS_PER_FRAME := 8
 ## A batch drawn within this many seconds had little to compile: the next one may hold twice as many items, up to
 ## MOST_ITEMS. A slower one brings the batches back to items_per_frame. See grows.
 const QUICK_BATCH := 0.08
@@ -155,21 +156,15 @@ func _ready() -> void:
 		var omni := OmniLight3D.new()
 		omni.omni_range = OMNI_RANGE
 		lit.add_child(omni)
-		var batch_start := Time.get_ticks_usec() if slice_boot_work else 0
 		var batch_end := mini(done + per_batch, jobs.size())
 		for i in range(done, batch_end):
 			jobs[i].call(plain, lit)
-			if slice_boot_work and Time.get_ticks_usec() - batch_start >= BOOT_BUDGET_USEC:
-				batch_end = i + 1
-				break
 		done = batch_end
 		var began := TimeManager.real_time
 		for i in FRAMES:
 			await WarmupView.frame_drawn(get_tree())
 		if slice_boot_work:
-			# Include driver stalls in the two draws, even when the game clock caps delta.
-			var elapsed := Time.get_ticks_usec() - batch_start
-			per_batch = mini(per_batch * 2, BOOT_MAX_BATCH) if elapsed < BOOT_QUICK_BATCH_USEC else 1
+			per_batch = mini(per_batch * 2, BOOT_MAX_BATCH) if TimeManager.real_time - began < BOOT_QUICK_BATCH else 1
 		elif grows and not background:
 			per_batch = clampi(per_batch * 2, least, maxi(least, MOST_ITEMS)) if TimeManager.real_time - began < QUICK_BATCH else least
 		progress.emit(int(done * share), jobs.size())
@@ -230,21 +225,21 @@ func _collect_boot() -> Dictionary:
 		sources = _sources(list)
 	var found := _empty_samples()
 	var seen := {}
-	var started := Time.get_ticks_usec()
+	var shaders := 0
 	for source in sources:
 		var path := source.path
 		var resource: Resource
 		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
 			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				await get_tree().process_frame
-				started = Time.get_ticks_usec()
 			resource = ResourceLoader.load_threaded_get(path)
 		else:
 			resource = load(path)
 		source.collect_resource.call(resource, found, seen)
-		if Time.get_ticks_usec() - started >= BOOT_BUDGET_USEC:
+		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
+		if shaders >= BOOT_SHADERS_PER_FRAME:
+			shaders = 0
 			await get_tree().process_frame
-			started = Time.get_ticks_usec()
 	await get_tree().process_frame
 	return found
 

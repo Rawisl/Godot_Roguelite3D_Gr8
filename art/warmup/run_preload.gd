@@ -42,12 +42,11 @@ static func is_phone_web() -> bool:
 func _process(_delta: float) -> void:
 	if _done:
 		return
-	var started := Time.get_ticks_usec()
 	for i in maxi(files_per_frame, 1):
 		if _next >= _paths.size():
 			break
 		if threaded:
-			if not _try_next() or Time.get_ticks_usec() - started >= 4000:
+			if not _try_next():
 				break
 			continue
 		_load_next()
