@@ -39,7 +39,7 @@ RAIN_LAUNCH_SPEED = 60.0
 # Constants of the skill scripts the model needs (BladeRainSkill, BladeTempestSkill, SkyBladeSkill,
 # TripleDashSkill, VortexPullSkill, GravityWellSkill).
 RAIN_SWORDS, RAIN_HIGH_SWORDS = 12, 5
-RAIN_LIFT, RAIN_CHASE, RAIN_HIGH_CHASE, RAIN_FINISH = 1.2, 5.0, 8.0, 2.27
+RAIN_LIFT, RAIN_CHASE, RAIN_HIGH_CHASE, RAIN_FINISH = 1.2, 8.0, 11.0, 2.27
 TEMPEST_TURN, TEMPEST_HIGH_TURN, TEMPEST_OVERSHOOT = 0.45, 0.25, 30.0
 SKY_BUSY = 0.58 + 0.15 + 0.1
 # The high tier's light column hits this long after the first blade lands.

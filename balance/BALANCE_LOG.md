@@ -1606,3 +1606,17 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 - Lúc sét giáng xuống có 0.5 giây biến hình: không nhận phím, không trúng đòn, không bị choáng. 22 giây chỉ bắt đầu chạy từ lúc sét đánh. Độ bền vẫn mất 3 cho mỗi lần hóa kiếm, đòn chỉ để sạc thì không mất.
 - Đo 21 giây chém liên tục bằng trọng kiếm trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây: một quân 962 (trước khi hạ: 1077), mười quân 4549 (trước khi hạ: 5790). Số trước khi hạ có cả hai rồng và 10 tia sét.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-31: Kiếm Vũ trên điện thoại luôn tự nhắm và bay lâu hơn (Khang)
+
+- Góp ý chơi thử: trong run trên điện thoại, triệu hồi xong thì kiếm đứng yên rồi mất. Nguyên nhân là một ngón tay đặt ở chỗ trống trên sân (lệch
+  cần di chuyển một chút, kéo góc nhìn) tắt phần tự nhắm suốt chiêu.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Ngắm trên điện thoại | `art/vfx/skill_fx_manager.gd` (`_rain_aim`) | ngón tay trên sân luôn thắng, không có quân thì đứng ở chỗ triệu hồi | tự nhắm quân trong 12 m; ngón tay chỉ dẫn kiếm khi có quân trong 3 m quanh nó; không có quân thì theo Chỉ huy |
+| `CHASE_TIME` (rank A) | `systems/skill/blade_rain_skill.gd` | 5 s | 8 s |
+| `HIGH_CHASE_TIME` (rank S) | `systems/skill/blade_rain_skill.gd` | 8 s | 11 s |
+
+- Thời gian mới tính cho cả PC. Mô hình (`skill_model.py`, hồi chiêu chạy sau khi kiếm hết bay): rank A 65.6 lên 76.1 dps, rank S 57.0 lên 62.1 dps.
+- Trên màn chơi thật giả lập điện thoại, một ngón để yên cạnh cần di chuyển suốt chiêu: kiếm rank A trúng 311 lần.

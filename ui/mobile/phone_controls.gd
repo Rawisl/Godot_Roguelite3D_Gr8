@@ -455,7 +455,7 @@ func _press_action(action: StringName) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 
-## A finger that lands on the open field (no button took it) steers Blade Rain's swords: where it
+## A finger that lands on the open field (no button took it) leads Blade Rain's swords: where it
 ## lands and where it drags meet the ground at the commander's feet (Commander.tap_point).
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -673,7 +673,7 @@ func _process(_delta: float) -> void:
 	if _aim_slot >= 0:
 		_show_aim()
 	if _commander() != null:
-		# A finger that rests where it is still steers.
+		# A finger that rests on an enemy still leads the swords to it.
 		_commander().field_held = _field_finger >= 0
 	var label := _interact_now()
 	if label != _interact_label:

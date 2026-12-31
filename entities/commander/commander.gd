@@ -198,11 +198,11 @@ var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
 ## Phones only: where the last tap on the open field (no button under it) met the ground, INF from
-## the start of each Blade Rain until such a tap. Its swords chase this instead of a cursor, so the
-## finger on the walking stick never steers them.
+## the start of each Blade Rain until such a tap. It leads the swords to an enemy near it, so the
+## finger on the walking stick never does.
 var tap_point: Vector3 = Vector3.INF
-## Phones only: true while a finger is on the open field and steers Blade Rain's swords. Without one they pick their
-## own target (SkillFxManager).
+## Phones only: true while a finger is on the open field. Without one, or with no enemy near it, Blade Rain's swords
+## pick their own target (SkillFxManager).
 var field_held: bool = false
 ## One cached sector prism per arc kind (0: normal swing, 1: wide finisher), rebuilt only when the reach or arc changes.
 var _sword_prisms: Array = [[], [], [], []]
