@@ -1684,3 +1684,18 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 
 - Các kiếm khác, mười quân dồn trước mặt: Hàn Sương 3238, Ma Kiếm 3051, Xích Tiêu 2375, Song Đao 1210, kiếm thường 636.
 - Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-31: Lôi Trọng Kiếm mạnh lại một phần, hóa kiếm không tốn độ bền (Khang)
+
+- Mức 4743 ở mục trên hơi thấp. Mục tiêu mới là 5300 đến 5500% Tấn công mỗi giây với mười quân dồn trước mặt.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số quân mỗi nhát | `balance.xlsx`, sheet `weapons`, `thunder_greatsword`, `swing_targets` | 5 | 6 |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 150% | 200% |
+| Sóng của đòn cuối, hai rồng (mỗi con) | như trên, `twin_damage_pct` | 600% | 800% |
+| Độ bền mất mỗi lần hóa kiếm | như trên, `chain_lightning`, `dragon_wear` | 3 | bỏ |
+
+- Đo như mục trên: một quân 744, mười quân dồn trước mặt 5378.
+- Lôi Kiếm giờ chỉ mòn khi hạ quân, như các kiếm khác. Bot chơi endless wave 4 đến 14 (3 seed, kiếm ở mức 4743) hạ khoảng 17 quân mỗi wave bằng Lôi Kiếm, nên 40 độ bền dùng được khoảng 2.3 wave (khi còn tốn 3 mỗi lần hóa kiếm: 1.9 wave).
+- Độ bền hao mỗi wave của các kiếm khác, cùng cách đo: Ma Kiếm 19.8, Xích Tiêu 13.3, Hàn Sương 11.5, Song Đao 8.4.

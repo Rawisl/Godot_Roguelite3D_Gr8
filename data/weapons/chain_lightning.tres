@@ -27,7 +27,6 @@ params = Dictionary[StringName, float]({
 &"turn_damage_pct": 3,
 &"bolt_radius": 3,
 &"bolt_damage_pct": 1.2,
-&"dragon_wear": 3,
 &"shock_radius": 8.6,
 &"shock_damage_pct": 2.4,
 &"shock_chains": 3,

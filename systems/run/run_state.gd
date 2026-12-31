@@ -429,7 +429,7 @@ func next_usable_weapon() -> StringName:
 	return &""
 
 
-## Wears the equipped weapon by points: one for a kill by the commander, more for a last blow that costs the weapon.
+## Wears the equipped weapon by points: one for a kill by its blade or its effect, more with a wear_mult.
 ## At 0 the commander takes the base sword back at once, without the change cooldown. Nothing wears in the Hazard
 ## Trial or training room.
 func wear_equipped_weapon(points := 1) -> void:

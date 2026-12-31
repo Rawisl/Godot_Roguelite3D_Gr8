@@ -2742,12 +2742,11 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	if is_heavy:
 		_slam_ground(get_attack())
-	var dragon_wear := 0
 	if _has_dragons():
 		_bring_up_dragons()
 		_dragon_swings.strike()
-		if combo_step == FINISHER and _dragon_swings.charge(_equipped_weapon_data):
-			dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
+		if combo_step == FINISHER:
+			_dragon_swings.charge(_equipped_weapon_data)
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
 	var candidates: Array[Dictionary] = []
@@ -2829,8 +2828,6 @@ func _execute_sword_strike(combo_step: int) -> void:
 	if rage_max() > 0 and combo_step != FINISHER and not enemies_hit.is_empty():
 		var killed := enemies_hit.filter(func(node: Node) -> bool: return is_instance_valid(node) and (node as Enemy).is_dead)
 		_set_sword_rage(_sword_rage + enemies_hit.size() + killed.size())
-	# Last, since it may break the sword.
-	_wear_weapon(dragon_wear)
 
 
 ## The blade of the last blow meets the ground: the sword's own effect starts there. What it does beside the hit comes
