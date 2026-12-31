@@ -83,6 +83,7 @@ photo_mode.rain_launch,Kiếm Vũ · Phóng kiếm
 dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
 run_end.play_again,Chơi lại
+run_end.next_map,Màn tiếp theo
 run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
 run_end.type.abandoned,Đã bỏ cuộc
