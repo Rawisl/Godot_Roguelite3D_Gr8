@@ -106,6 +106,11 @@ func is_out() -> bool:
 	return not _outs.is_empty() and _sink_from == INF
 
 
+## Cards are on the screen, also on their way back down.
+func is_shown() -> bool:
+	return not _outs.is_empty()
+
+
 ## All cards have come up and stopped turning.
 func is_standing() -> bool:
 	return is_out() and moment >= stand_from()

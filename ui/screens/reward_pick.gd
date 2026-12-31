@@ -390,6 +390,17 @@ func is_quick_buy_out() -> bool:
 	return _risen.is_out() and not _risen.is_guided()
 
 
+## Cards, or the held skills one of them may replace, lie over the middle of the screen.
+func is_over_screen() -> bool:
+	return is_visible_in_tree() and (opened or _swap_index >= 0 or _risen.is_shown())
+
+
+## True while the drawer of this tree covers the middle of the screen (is_over_screen).
+static func covers_screen(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer.is_over_screen()
+
+
 ## The risen cards can be bought from, or are about to: the cursor must be free, and nothing may cut in.
 func is_quick_buying() -> bool:
 	return _risen.is_standing() and not _risen.is_guided()

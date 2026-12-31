@@ -1229,10 +1229,21 @@ func _check_wave_three_view() -> void:
 	_kill_all()
 	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
 	await _wait_unpaused(0.6)
+	if not PhoneInput.enabled:
+		# The cards that rise for a quick buy go first.
+		await _until(func() -> bool: return toast.visible, 8.0)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "The break after wave 3 shows the camera note on a computer only")
 	if PhoneInput.enabled:
 		return
+	var tray := _pointer().reward_pick as RewardTray
+	tray.expand()
+	await _frames(2)
+	assert_true(tray.opened and not toast.visible, "It is gone at once while the drawer is open")
+	await _wait_unpaused(0.4)
+	tray.collapse()
+	await _wait_unpaused(0.6)
+	assert_true(toast.visible and _arrows().showing() == PlayReminders.VIEW, "And back once it is shut")
 	_play(S.VIEW)
 	await _frames(3)
 	assert_true(rig.is_third_person_chosen() and BeginnerRun.is_learned(BeginnerViewToast.LESSON), "Trying the view once is enough")
@@ -1400,6 +1411,7 @@ func test_camera_after_town() -> void:
 	_gate()
 	_arrows().reminders().end_gap()
 	await _wait_unpaused(0.6)
+	await _until(func() -> bool: return toast.visible, 8.0)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(_wm.current_wave == 3 and toast.visible, "Leaving town after the third wave shows the note")
 	_play(S.VIEW)
