@@ -207,10 +207,13 @@ func _strike_hits(cmd: CharacterBody3D, lane_z: float, target: Enemy) -> bool:
 func test_sword_reach() -> void:
 	print("\n[GROUP 3] Sword reaches the hurt box edge")
 	var shakes: Array[float] = []
-	var record_shake := func(intensity: float, source: StringName) -> void:
-		if source in [&"sword_hit", &"sword_swing"]:
-			shakes.append(intensity)
+	# A plain swing moves its own cuts, never the camera.
+	var record_shake := func(intensity: float, _source: StringName) -> void:
+		shakes.append(intensity)
+	var record_kick := func(push: Vector3) -> void:
+		shakes.append(push.length())
 	EventBus.screen_shake_requested.connect(record_shake)
+	EventBus.camera_kick_requested.connect(record_kick)
 	var cmd := COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(cmd)
 	cmd.set_physics_process(false)
@@ -228,39 +231,44 @@ func test_sword_reach() -> void:
 		cmd._announce_sword_hit(step, targets)
 		assert_true(not TimeManager.is_hit_stopped(), "Hit %d leaves time running" % step)
 		assert_true(shakes.is_empty(), "Hit %d leaves the camera steady" % step)
+	var cuts: EffectJolt = cmd._combo_trail._jolt
+	cuts._strength = 0.0
 	cmd._announce_sword_hit(4, targets)
-	assert_true(TimeManager.is_hit_stopped(), "Hit 4 triggers hit stop")
-	assert_true(shakes.size() == 1 and shakes[0] > 0.0, "Hit 4 shakes once")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(TimeManager.is_hit_stopped(), "Sword hit stop survives the contact frame")
-	await TimeManager.wait_real(0.12)
+	assert_true(TimeManager.is_hit_stopped(), "Hit 4 stops the game for a moment")
+	assert_true(cuts.is_moving() and cmd._combo_trail.global_position.length() > 0.001, "Hit 4 shakes its own cut")
+	assert_true(shakes.is_empty(), "Hit 4 leaves the camera steady")
+	await TimeManager.wait_real(0.4)
 	assert_true(not TimeManager.is_hit_stopped(), "Sword hit stop releases automatically")
+	assert_true(cmd._combo_trail.global_position == Vector3.ZERO, "The cut lies still again")
+	cmd._announce_sword_hit(7, targets)
+	await get_tree().process_frame
+	assert_true(cuts.is_moving() and shakes.is_empty(), "Nor does the last blow shake the camera")
+	await TimeManager.wait_real(0.5)
 	TimeManager.reset()
 	# The settings that calm the skills' and the screen's effects calm the sword too.
-	var whole_shake := shakes[0]
 	for setting: Array in [[&"reduce_flash", true], [&"reduced_motion", true], [&"combat_effects", QualitySettings.LOW]]:
 		var before: Variant = GameState.get_setting(setting[0])
 		GameState._settings[setting[0]] = setting[1]
-		shakes.clear()
 		cmd._announce_sword_hit(4, targets)
+		await get_tree().process_frame
+		await get_tree().process_frame
 		assert_true(not TimeManager.is_hit_stopped(), "No sword hit stop with %s = %s" % setting)
-		assert_true(shakes.size() == 1 and (shakes[0] < whole_shake) == (setting[0] == &"reduce_flash"),
-				"Its shake is %s with %s" % ["cut" if setting[0] == &"reduce_flash" else "whole", setting[0]])
+		assert_true(cuts.is_moving() == (setting[0] != &"reduced_motion"), "The cut %s with %s" % ["lies still" if setting[0] == &"reduced_motion" else "shakes", setting[0]])
 		if before == null:
 			GameState._settings.erase(setting[0])
 		else:
 			GameState._settings[setting[0]] = before
+		await TimeManager.wait_real(0.4)
 		TimeManager.reset()
-	shakes.clear()
-	shakes.append(whole_shake)
 	_clear([inside])
 
 	var outside := _bulwark_with_edge(reach + 0.1, 200.0)
 	await _physics_frames()
 	assert_true(not await _strike_hits(cmd, 200.0, outside), "Bulwark edge 0.1 m outside the range is not hit")
 	assert_true(not TimeManager.is_hit_stopped(), "A missed swing leaves time running")
-	assert_true(shakes.size() == 1, "A miss adds no camera shake")
+	assert_true(shakes.is_empty() and not cuts.is_moving(), "Nor does it shake anything")
 	_clear([outside])
 
 	var radius: float = (_grunt_radius())
@@ -283,12 +291,10 @@ func test_sword_reach() -> void:
 	cmd.position = Vector3(0, 0, 600.0)
 	cmd._attack_strike_dir = Vector3.RIGHT
 	var side_hp := _hp(side)
-	var hit4_shake := shakes[0] if not shakes.is_empty() else 0.0
-	shakes.clear()
 	TimeManager.reset()
 	cmd._execute_sword_strike(7)
-	var miss_shake := shakes[0] if not shakes.is_empty() else 0.0
-	assert_true(shakes.size() == 1 and miss_shake > 0.0, "A missed finisher shakes once")
+	var miss_shake := cuts._strength
+	assert_true(shakes.is_empty() and miss_shake > 0.0, "A missed finisher shakes its cut, not the camera")
 	assert_true(not TimeManager.is_hit_stopped(), "A missed finisher leaves time running")
 	assert_true(_hp(side) == side_hp, "Grunt 100 degrees off is outside the 90 degree finisher")
 	_clear([behind, side])
@@ -299,14 +305,19 @@ func test_sword_reach() -> void:
 	await _physics_frames()
 	var left_hp := _hp(left)
 	var right_hp := _hp(right)
-	shakes.clear()
+	await TimeManager.wait_real(0.5)
 	TimeManager.reset()
 	cmd._execute_sword_strike(7)
 	EventBus.screen_shake_requested.disconnect(record_shake)
-	assert_true(shakes.size() == 1 and shakes[0] > maxf(hit4_shake, miss_shake), "A two-target finisher gives one stronger shake")
+	EventBus.camera_kick_requested.disconnect(record_kick)
+	assert_true(shakes.is_empty() and cuts._strength > miss_shake, "A two-target finisher shakes it harder, and the camera still not")
 	assert_true(_hp(left) < left_hp and _hp(right) < right_hp, "Finisher hits both grunts")
+	# The stop comes with the next frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	assert_true(TimeManager.is_hit_stopped(), "Hit 7 triggers hit stop")
-	assert_true(is_equal_approx(TimeManager._stop_until - TimeManager.real_time, 0.14), "Two targets share one finisher stop")
+	var stop_left := TimeManager._stop_until - TimeManager.real_time
+	assert_true(stop_left > 0.0 and stop_left < 0.141, "Two targets share one finisher stop (%.3f s left)" % stop_left)
 	TimeManager.reset()
 	_clear([left, right])
 

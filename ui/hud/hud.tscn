@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" uid="uid://csopdaxvf7sac" path="res://ui/hud/parts/speed_buttons.tscn" id="9_aixkq"]
 [ext_resource type="PackedScene" uid="uid://cq44hfvyi502b" path="res://ui/hud/parts/wave_counter.tscn" id="10_cxhb7"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/rage_bar.tscn" id="66_rage"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/thunder_bar.tscn" id="67_thunder"]
 [ext_resource type="PackedScene" uid="uid://b0k826c63b0wy" path="res://ui/panels/fortress_panel.tscn" id="10_m6r7j"]
 [ext_resource type="PackedScene" uid="uid://c3jndrrp8vrgp" path="res://ui/hud/parts/start_wave_button.tscn" id="12_uyo40"]
 [ext_resource type="Script" uid="uid://chy1j70x80shi" path="res://ui/world/selection_controller.gd" id="14_olkg6"]
@@ -236,6 +237,17 @@ offset_right = 150.0
 offset_bottom = 276.0
 grow_horizontal = 2
 
+[node name="ThunderBar" parent="Root" instance=ExtResource("67_thunder")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 184.0
+offset_right = 150.0
+offset_bottom = 276.0
+grow_horizontal = 2
+
 [node name="StartWaveButton" parent="Root" unique_id=1260135002 instance=ExtResource("12_uyo40")]
 layout_mode = 1
 anchors_preset = -1
@@ -276,7 +288,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 38.0
 offset_top = -148.0
-offset_right = 394.0
+offset_right = 476.0
 offset_bottom = -36.0
 grow_vertical = 0
 
@@ -286,9 +298,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 436.0
+offset_left = 518.0
 offset_top = -132.0
-offset_right = 532.0
+offset_right = 614.0
 offset_bottom = -36.0
 grow_vertical = 0
 
@@ -296,24 +308,30 @@ grow_vertical = 0
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 676.0
+offset_left = -234.0
 offset_top = -132.0
-offset_right = 772.0
+offset_right = -138.0
 offset_bottom = -36.0
+grow_horizontal = 0
 grow_vertical = 0
 
 [node name="DashCell" parent="Root" instance=ExtResource("60_battle_cry")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 556.0
+offset_left = -346.0
 offset_top = -132.0
-offset_right = 652.0
+offset_right = -250.0
 offset_bottom = -36.0
+grow_horizontal = 0
 grow_vertical = 0
 action = &"dodge"
 hero_timer = &"_dodge_cooldown_timer"
@@ -432,8 +450,9 @@ stall = &"SMITHY"
 [node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
 layout_mode = 1
 
-[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar") instance=ExtResource("18_rwpck")]
+[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "passive_slots", "avatar") instance=ExtResource("18_rwpck")]
 active_slots = NodePath("../SkillBar/ActiveRow")
+passive_slots = NodePath("../SkillBar/PassiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
 

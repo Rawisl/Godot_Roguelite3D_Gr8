@@ -26,7 +26,7 @@ theme_override_constants/margin_bottom = 60
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="KindBand" type="PanelContainer" parent="Margin/Body" unique_id=1288405713]
@@ -51,7 +51,7 @@ alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Margin/Body/IconRow" unique_id=1958392041]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(216, 216)
+custom_minimum_size = Vector2(186, 186)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -62,6 +62,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"RewardCardTitle"
+theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -69,11 +70,11 @@ autowrap_mode = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_vertical = 3
 mouse_filter = 2
 theme_type_variation = &"RewardCardText"
 theme_override_colors/font_color = Color(0.369, 0.353, 0.337, 1)
 theme_override_constants/line_spacing = 0
+horizontal_alignment = 1
 autowrap_mode = 3
 clip_text = true
 text_overrun_behavior = 3

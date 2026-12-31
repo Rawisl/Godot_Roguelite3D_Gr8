@@ -108,6 +108,8 @@ func _test_desktop() -> void:
 	await test_low_hp_reminder()
 	await test_card_rises()
 	await test_fourth_skill()
+	await test_weapon_lesson_in_a_fight()
+	await test_weapon_lesson_left_alone()
 	await test_lessons_left_for_a_later_run()
 	await test_boss_in_the_hazard_room()
 	await test_boss_killed_on_the_map()
@@ -295,7 +297,7 @@ func _play(step: StringName) -> void:
 			_view_key(true)
 			_view_key(false)
 		S.MOVE:
-			_run._moved_at = TimeManager.pausable_real_time - _run.data.move_time
+			_hero.global_position = _run.walk_goal()
 		S.BUILD_ARROW, S.BUILD_CANNON:
 			_run.stage.builds().build(_run.guided_slot().slot_id, S.BUILDS[step])
 		S.LEAVE_TOWN when not _hero.town_state.in_town:
@@ -505,6 +507,11 @@ func test_opening_order() -> void:
 			assert_true(not body.contains("{") and not body.contains("phím") and not body.contains("chuột") and not body.begins_with("practice."), "Touch instructions for %s" % step)
 	assert_true(_run.step == S.MOVE and _hero.town_state.in_town, "It opens inside the quarter with the first step")
 	await _until(func() -> bool: return false, 1.0)
+	assert_true(_pointer()._guide_arrow.visible and _hero.global_position.distance_to(_run.walk_goal()) > _run.data.move_near + 3.0, "An arrow leads to the Fortress, some way off")
+	_run._has_moved = true
+	_hero.global_position += (_hero.global_position - _run.walk_goal()).normalized() * 2.0
+	await _until(func() -> bool: return false, 3.5)
+	assert_true(_run.step == S.MOVE, "Walking about, away from it, does not end the lesson")
 	assert_true(_hero.health.hp == _hero.health.max_hp, "The commander starts with full HP")
 	assert_true(not _pointer().reward_pick.get(&"opened"), "The skill cards do not open over it")
 	var clocks := get_tree().current_scene.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.has_method(&"show_time"))
@@ -740,7 +747,7 @@ func test_cards() -> void:
 	assert_true(not rig.is_third_person() and rig._spot.is_finite() and rig.position.is_equal_approx(rig._spot), "T cannot interrupt the glide to the tower")
 	await _play_to(S.COUNTDOWN2)
 	assert_true(tower.level == 2, "The card raised it once the view was on it")
-	assert_true(_rs.skill_state.passive.has(&"kill_streak"), "The passive skill is held")
+	assert_true(_rs.skill_state.passive.has(&"aftershock"), "The passive skill is held")
 	assert_true(_run.step == S.COUNTDOWN2 and not _hero.town_state.in_town, "Then wave 2 is called from outside the gate")
 	await _close()
 
@@ -867,8 +874,8 @@ func _leave_one(distance: float) -> void:
 		unit.health.take_damage(DamageInfo.true_damage(999999))
 
 
-## The speed buttons, the early call and the weather are reminded by an arrow, never by stopping the fight,
-## once each in every run.
+## The speed buttons and the weather are reminded by an arrow once in every run, the early call in every break until
+## the account has called five waves early. None stops the fight.
 func test_reminders() -> void:
 	print("\n[CASE] test_reminders")
 	await _open()
@@ -877,23 +884,55 @@ func test_reminders() -> void:
 	var reminders := _arrows().reminders()
 	assert_true(reminders != null and reminders.showing() == &"", "The reminders watch in the beginner run, nothing shows yet")
 	var data := _run.data
+	# Fed by hand from here on.
+	_arrows().set_process(false)
+	reminders.new_break()
 	reminders.make_due(PlayReminders.CALL)
 	reminders.make_due(PlayReminders.SPEED, 1.0)
 	reminders.end_gap()
 	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == PlayReminders.SPEED, "The one due first comes first")
+	assert_true(reminders.showing() == PlayReminders.SPEED, "What is reminded once goes before the call")
 	reminders.update({PlayReminders.SPEED: true, PlayReminders.CALL: true}, {PlayReminders.SPEED: true}, true)
 	assert_true(reminders.showing() == &"" and BeginnerRun.is_learned(PlayReminders.LEARNED[PlayReminders.SPEED]), "Used, its arrow goes, never to come back for the account")
+	reminders.make_due(PlayReminders.CALL)
 	reminders.update({PlayReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == &"", "The next waits for the gap")
-	reminders.end_gap()
+	assert_true(reminders.showing() == &"", "A break that had another arrow has none for the call")
+	reminders.new_break()
+	reminders.make_due(PlayReminders.CALL)
 	reminders.update({PlayReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == PlayReminders.CALL, "Then the call comes")
+	assert_true(reminders.showing() == PlayReminders.CALL, "The next one has, whatever the gap between the others")
 	reminders.end_showing()
 	reminders.update({PlayReminders.CALL: true}, {}, true)
-	assert_true(reminders.showing() == &"" and reminders.is_done(PlayReminders.CALL), "Unused, it goes after its time, once for the run")
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == &"" and not reminders.is_done(PlayReminders.CALL), "Unused, it goes after its time, and stays away for this break")
+	reminders.new_break()
+	reminders.make_due(PlayReminders.CALL)
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == &"", "The break after its turn is left free")
+	reminders.new_break()
+	reminders.make_due(PlayReminders.CALL)
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	reminders.give_way()
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == &"", "A lesson takes its arrow down for the rest of the break")
+	reminders.new_break()
+	reminders.note_break_left(0.4)
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == &"", "The next break starts without it")
+	await _wait_unpaused(0.3)
+	reminders.update({PlayReminders.CALL: true}, {}, false)
+	assert_true(reminders.showing() == &"", "Time in which something else has the player does not count")
+	await _wait_unpaused(0.3)
+	reminders.update({PlayReminders.CALL: true}, {}, true)
+	assert_true(reminders.showing() == PlayReminders.CALL, "Its turn was not used up: half of a short break later it is there again")
+	reminders.update({PlayReminders.CALL: true}, {PlayReminders.CALL: true}, true)
+	assert_true(reminders.showing() == &"" and reminders.calls() == 1 and not reminders.is_done(PlayReminders.CALL), "One call takes it down but is not a habit yet")
 	var next_run := PlayReminders.new(data)
-	assert_true(not next_run.is_done(PlayReminders.CALL) and next_run.is_done(PlayReminders.SPEED), "The next run reminds the unused one again, never the used one")
+	assert_true(next_run.calls() == 1 and not next_run.is_done(PlayReminders.CALL) and next_run.is_done(PlayReminders.SPEED), "The next run counts on, and never reminds of the used one")
+	for i in data.remind_calls - 1:
+		assert_true(not next_run.is_done(PlayReminders.CALL), "Reminded after %d calls" % next_run.calls())
+		next_run.update({}, {PlayReminders.CALL: true}, true)
+	assert_true(data.remind_calls == 5 and next_run.is_done(PlayReminders.CALL) and PlayReminders.new(data).is_done(PlayReminders.CALL), "After five early calls the account is not reminded again")
 	await _close()
 
 
@@ -1141,13 +1180,17 @@ func test_wave_two() -> void:
 	await _open()
 	await _play_to(S.COUNTDOWN2)
 	assert_true(_run.is_quiet() and not _wm.wait_for_early_call and not _pointer()._has_target, "The break before wave 2 shows nothing and waits for no call")
-	assert_true(_wm.wave_timer > 0.0 and _wm.wave_timer <= GameConfig.cycle_early_warning + 0.01, "It is as short as in a normal run: %.2f" % _wm.wave_timer)
+	assert_true(_wm.wave_timer > 0.0 and _wm.wave_timer <= GameConfig.cycle_early_warning + 0.01, "It is as short as in a normal run: %.2f (%s)" % [_wm.wave_timer, _arrows().showing()])
 	var reminders := _arrows().reminders()
 	reminders.skip_for_run(PlayReminders.SPEED)
 	reminders.skip_for_run(PlayReminders.WEATHER)
 	reminders.end_gap()
 	reminders.make_due(PlayReminders.CALL)
-	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The early call's arrow comes in the break after wave 1")
+	await _frames(6)
+	assert_true(_arrows().showing() == &"", "The break after wave 1 had the cards lesson: no arrow for the early call in it")
+	reminders.new_break()
+	reminders.make_due(PlayReminders.CALL)
+	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The next one has it")
 	assert_true(_wm.wave_timer > _run.data.remind_break - 1.0 and _wm.wave_timer <= _run.data.remind_break and not _run.stage.is_fight_frozen(), "It raises the break, nothing stops: %.2f" % _wm.wave_timer)
 	assert_true(await _until(func() -> bool: return _run.step == S.WATCH_WAVE2, _run.data.remind_break + 3.0), "Its clock runs out and wave 2 comes by itself")
 	await _play_to(S.WATCH_WAVE2)
@@ -1489,20 +1532,65 @@ func _check_fourth_skill(how: String) -> void:
 	var before := _run.step
 	var gold := _gold.gold
 	tray._open_swap(0)
-	assert_true(_run.step == S.SWAP_PICK and _run.stage.is_fight_frozen() != _run.practice.is_empty(), "%s: the fourth skill opens its lesson, the fight going on" % how)
-	await _frames(2)
-	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
-	# The real run teaches on the HUD: the slots to pick from are lit, with no card over them.
-	assert_true(not guide.visible and _pointer()._has_target and _gold.gold == gold, "The slots are lit before any gold is spent")
-	assert_true(not (tray.get_swap_choices()[1] as Button).disabled, "%s: choose a replacement directly" % how)
-	tray._on_swap_slot(1)
-	await _frames(2)
-	assert_true(_run.stage.rewards().state.active[1] == ids[3] and _run.step == before and not _run.stage.is_fight_frozen(), "%s: the new skill takes its place and the fight goes on" % how)
+	assert_true(TimeManager.is_paused and _run.step == before, "%s: the fourth skill freezes the game, over whatever the run is at" % how)
+	assert_true(await _until(func() -> bool: return tray._swap._hand.point_at.is_finite(), 3.0), "%s: a hand shows what to press the first time" % how)
+	var pointed: Array[int] = []
+	await _until(func() -> bool:
+		for i in 3:
+			if i not in pointed and absf(tray._swap._hand.point_at.x - tray.get_swap_choices()[i].icon_centre().x) < 2.0:
+				pointed.append(i)
+		return pointed.size() == 3, 4.0)
+	assert_true(pointed == [0, 1, 2], "%s: it goes through all three of them, got %s" % [how, pointed])
+	assert_true(tray._swap._swap._note.visible and _gold.gold == gold, "The words say so too, before any gold is spent")
+	assert_true(tray.get_swap_choices().size() == 3 and not tray.get_swap_choices()[1].disabled, "%s: choose a replacement directly" % how)
+	tray._swap.choose(-1)
+	assert_true(await _until(func() -> bool: return not TimeManager.is_paused, 3.0) and not BeginnerRun.is_learned(S.LESSON_SWAP) and _gold.gold == gold, "%s: closed without a choice, it is not learned" % how)
+	await _swap_in(tray, 0, 1)
+	assert_true(_run.stage.rewards().state.active[1] == ids[3] and _run.step == before and not TimeManager.is_paused, "%s: the new skill takes its place and the fight goes on" % how)
+	assert_true(BeginnerRun.is_learned(S.LESSON_SWAP), "%s: done once, learned" % how)
 	_offer([ids[4], ids[5], ids[1]])
 	await _until(func() -> bool: return tray._picking < 0)
 	tray._open_swap(0)
-	assert_true(_run.step == before, "%s: the next time is a normal one" % how)
+	await _until(func() -> bool: return tray._swap._swap.is_waiting())
+	await _frames(2)
+	assert_true(not tray._swap._swap._note.visible and not tray._swap._hand.point_at.is_finite(), "%s: the next time is a normal one" % how)
 	tray._close_swap()
+	assert_true(not TimeManager.is_paused, "%s: shut, nothing stays frozen" % how)
+	await _check_passive_slot(tray, how)
+
+
+## Buys the card at index in place of the held skill in slot, as a player would.
+func _swap_in(tray: RewardTray, index: int, slot: int) -> void:
+	tray._open_swap(index)
+	await _until(func() -> bool: return tray._swap._swap.is_waiting(), 3.0)
+	tray.get_swap_choices()[slot].pressed.emit()
+	await _until(func() -> bool: return not TimeManager.is_paused, 3.0)
+	await _frames(2)
+
+
+## There is one passive slot, shown on the HUD: a free one is flown to, a taken one asks first.
+func _check_passive_slot(tray: RewardTray, how: String) -> void:
+	var cell := tray.passive_slots.get_child(0) as SkillCell
+	var state := _run.stage.rewards().state
+	# The cards lesson of the beginner run gave one.
+	for id: StringName in state.passive:
+		state.levels.erase(id)
+	state.passive.fill(&"")
+	EventBus.skill_slots_changed.emit(state.active, state.passive, state.levels)
+	assert_true(cell.is_visible_in_tree() and cell.skill == null, "%s: the empty passive slot shows on the HUD" % how)
+	_offer([&"kill_streak"])
+	await _until(func() -> bool: return tray._picking < 0)
+	tray._on_chosen(tray._offer[0], 0)
+	assert_true(not TimeManager.is_paused and tray._landing == cell, "%s: the first passive flies to it, nothing stops" % how)
+	assert_true(await _until(func() -> bool: return tray._picking < 0, 3.0) and cell.skill.id == &"kill_streak" and cell.modulate.a > 0.9, "%s: and shows there" % how)
+	_offer([&"aftershock"])
+	await _frames(2)
+	assert_true(tray._offer[0]["needs_slot"], "%s: another one needs its place" % how)
+	tray._open_swap(0)
+	assert_true(tray.get_swap_choices().size() == 1 and tray._swap._swap._note.visible, "%s: the held one is shown, with the words that there is one slot" % how)
+	tray._close_swap()
+	await _swap_in(tray, 0, 0)
+	assert_true(state.passive[0] == &"aftershock" and cell.skill.id == &"aftershock", "%s: the new passive takes the place" % how)
 
 
 func test_fourth_skill() -> void:
@@ -1511,6 +1599,96 @@ func test_fourth_skill() -> void:
 	await _play_to(S.FREE)
 	await _frames(3)
 	await _check_fourth_skill("Wave 2")
+	await _close()
+
+
+## A sword pulled out after the break: its lesson comes over the wave, which goes on as ever, and makes room for a fall
+## or a boss.
+func test_weapon_lesson_in_a_fight() -> void:
+	print("\n[CASE] test_weapon_lesson_in_a_fight")
+	await _open(false)
+	BeginnerRun.mark_learned(S.LESSON_CARDS)
+	var reminders := _arrows().reminders()
+	for id: StringName in [PlayReminders.SPEED, PlayReminders.WEATHER, PlayReminders.VIEW]:
+		reminders.skip_for_run(id)
+	_wm.start_combat()
+	_spawn_wave()
+	_kill_all()
+	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP, 6.0), "The first break")
+	_wm.wave_timer = 20.0
+	reminders.make_due(PlayReminders.CALL)
+	assert_true(await _until(func() -> bool: return _arrows().showing() == PlayReminders.CALL, 2.0), "The call has its arrow")
+	_run._sword_wave = _wm.current_wave
+	assert_true(await _until(func() -> bool: return _arrows().showing() == &"", 1.0) and _run.expects_weapon_lesson(), "A first sword in the ground takes it away")
+	_wm.start_combat()
+	_spawn_wave()
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT, "The next wave is on")
+	_rs.dropped_weapons.append(&"frost")
+	_rs.take_dropped_weapon(&"frost")
+	var at := TimeManager.pausable_real_time
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 4.0) and _wm.wave_state == Enums.WaveState.COMBAT, "The lesson comes in the fight")
+	assert_true(TimeManager.pausable_real_time - at >= 1.4, "After a moment with the sword")
+	for action: StringName in [&"attack", &"battle_cry", &"dodge", &"skill_1", &"move_up", &"weapon_swap", &"use_potion"]:
+		assert_true(_run.allows(action), "It holds nothing back: %s" % action)
+	assert_true(not _run.holds_clicks() and not _run.stage.is_fight_frozen() and not TimeManager.is_paused, "The fight goes on")
+	await _frames(3)
+	assert_true((_pointer().material as ShaderMaterial).get_shader_parameter(&"highlight_only"), "On a screen as bright as ever")
+	await _check_nothing_opens()
+	_fall()
+	assert_true(await _until(func() -> bool: return _run.step == S.OFF, 1.0) and _rs.equipped_weapon == &"frost" and not BeginnerRun.is_learned(S.LESSON_WEAPON), "A fall puts it off, the sword back in hand")
+	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall is explained as ever")
+	EventBus.revive_buff_pick_requested.emit(CommanderRevive.BUFF_NORMAL)
+	await _until(func() -> bool: return not _hero.is_dead, 8.0)
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 15.0), "Then the lesson is back")
+	_wm.wave_state = Enums.WaveState.BOSS_INTRO
+	_rs._current_state = &"BOSS_INTRO"
+	await _frames(3)
+	assert_true(_run.step == S.OFF and _rs.equipped_weapon == &"frost", "It makes room for a boss too, the sword in hand")
+	await _wait_unpaused(2.0)
+	assert_true(_run.step == S.OFF, "And stays away from it")
+	_wm.wave_state = Enums.WaveState.COMBAT
+	_rs._current_state = &"COMBAT"
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 3.0), "Back once it fell")
+	_play(S.WHEEL_SWAP)
+	assert_true(await _until(func() -> bool: return BeginnerRun.is_learned(S.LESSON_WEAPON) and not _run.is_active(), 8.0) and _rs.equipped_weapon == &"frost", "Changed once, it is learned")
+	await _close()
+
+
+## While the lesson shows how to change weapons, no panel can be opened over it.
+func _check_nothing_opens() -> void:
+	var tray := _pointer().reward_pick as RewardTray
+	var panels := get_tree().get_first_node_in_group(&"panel_host") as PanelHost
+	assert_true(not _run.allows(&"character_status"), "The key of the character panel waits")
+	tray.expand()
+	panels._toggle_character()
+	panels._show_fortress()
+	panels._selection._select_slot(_run.stage.guided_slots()[0])
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	await _frames(2)
+	assert_true(not tray.opened and not panels.is_any_open() and not TownStallPanel.is_any_open(get_tree()), "Neither the cards nor a panel opens over it")
+
+
+## Left alone, the lesson about changing weapons is over after five seconds and never comes again.
+func test_weapon_lesson_left_alone() -> void:
+	print("\n[CASE] test_weapon_lesson_left_alone")
+	await _open(false)
+	BeginnerRun.mark_learned(S.LESSON_CARDS)
+	_rs.dropped_weapons.append(&"frost")
+	_rs.take_dropped_weapon(&"frost")
+	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP and not _run.prompt_pending(), 5.0), "The lesson shows")
+	var at := TimeManager.pausable_real_time
+	await _wait_unpaused(3.0)
+	assert_true(_pointer()._strength >= 1.0, "Lit all along")
+	var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
+	swap.press()
+	await _wait_unpaused(2.6)
+	assert_true(_run.step == S.WHEEL_SWAP, "It does not go while the key is held")
+	swap.cancel()
+	assert_true(await _until(func() -> bool: return _run.step == S.OFF, 1.0) and TimeManager.pausable_real_time - at >= 5.0, "Then its five seconds are over")
+	assert_true(_rs.equipped_weapon == &"frost" and BeginnerRun.is_learned(S.LESSON_WEAPON) and swap.only_way == &"", "The sword is back in hand, and the lesson is done for the account")
+	assert_true(not _run.expects_weapon_lesson(), "Nothing waits for it any more")
+	await _wait_unpaused(2.5)
+	assert_true(_run.step == S.OFF, "It does not come again")
 	await _close()
 
 
@@ -1618,12 +1796,14 @@ func test_one_lesson_at_a_time() -> void:
 	_gold.add(5000, true, false)
 	_offer([ids[3], ids[4], ids[5]])
 	await _frames(3)
-	(_pointer().reward_pick as RewardTray)._open_swap(0)
+	var tray := _pointer().reward_pick as RewardTray
+	tray._open_swap(0)
 	await _frames(3)
-	assert_true(_run.step == S.SWAP_PICK and not _run.stage.is_fight_frozen(), "The fight goes on as a skill is replaced")
+	assert_true(_run.step == S.FREE and TimeManager.is_paused, "Everything waits as a skill is replaced")
+	tray._close_swap()
 	_fall()
 	await _frames(3)
-	assert_true(_hero.is_dead and _run.step == S.FREE and not _run.stage.is_fight_frozen(), "Should it fall all the same, the lesson about the cards goes")
+	assert_true(_hero.is_dead and _run.step == S.FREE and not _run.stage.is_fight_frozen(), "Then it falls")
 	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0) and _run.step == S.FREE, "Only then the buffs are explained, alone")
 	assert_true(await _until(func() -> bool: return not _hero.is_dead, 8.0) and _hero.town_state.in_town, "The commander comes back inside")
 	_gold.add(5000, true, false)
@@ -2009,6 +2189,10 @@ func test_chapter_replays() -> void:
 				hazard_intro.close()
 				continue
 			if TimeManager.is_paused:
+				# The screen of the swap has the game frozen until a skill is given up.
+				var swap := tray.get(&"_swap") as SkillSwapScreen
+				if swap.is_asking():
+					swap.choose(1)
 				continue
 			match _run.step:
 				S.WALL_DAMAGE, S.PARTIAL_DAMAGE:
@@ -2223,9 +2407,8 @@ func test_chapter_replays() -> void:
 					panel.hide()
 				S.SWAP_AGAIN:
 					assert_true(S.CHARACTER in _steps and not _steps.has(&"cast"), "Straight from the skills check to the swap, with no skill to cast")
-					tray.call(&"_open_swap", 0)
-				S.SWAP_PICK:
-					tray.call(&"_on_swap_slot", 1)
+					if not _run._picked:
+						tray.call(&"_open_swap", 0)
 				S.WAIT_ENEMY:
 					_spawn_wave()
 					if not _enemies().is_empty():
@@ -2293,7 +2476,7 @@ func test_chapter_replays() -> void:
 		assert_true(_run.notice == &"done" and guide.visible, "Completion: %s (step %s, wave %s)" % [chapter, _run.step, _wm.current_wave])
 		if chapter == &"skills":
 			assert_true(_steps.has(S.WATCH_TOWER) and _run.stage.guided_slots()[0].tower.level == 2, "Practice shows the upgraded arrow tower")
-			assert_true(_rs.skill_state.passive.has(&"kill_streak"), "The passive skill is granted")
+			assert_true(_rs.skill_state.passive.has(&"aftershock"), "The passive skill is granted")
 			assert_true(_steps.count(S.SWAP_PICK) == 1 and SaveManager.is_lesson_done(&"skills"), "Replacing once unlocks combat")
 		if chapter == &"trade":
 			assert_true(S.WATCH_SIEGE not in _steps and _steps.count(S.WALL_DAMAGE) == 1 and _steps.count(S.PARTIAL_DAMAGE) == 1, "Trade uses only the two HP demonstrations")

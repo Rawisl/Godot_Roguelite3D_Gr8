@@ -4,8 +4,8 @@ extends PassiveEffect
 ## kept `sword_time` seconds from the last one. At `swords` of them they all burst for `burst_damage` percent of a
 ## sword hit, plus `hp_share` of the enemy's max HP for each sword (`boss_hp_share` on a boss), and break its poise,
 ## once every `break_rest` seconds. A hit of an active skill bursts the swords there are, for their part of the damage.
-## Looks: the swords stay stuck in the enemy; as they burst they pull out and stab in crosswise,
-## with a cut of light for each and a wave over the floor.
+## Looks: the swords dive into the enemy and stay there; as they burst they are torn out, whirl round it and stab through it from all
+## sides, with a cut of light for each and a wave over the floor (PassiveStuckSwords).
 
 const AURA_STRENGTH := 0.7
 const AURA_PRIORITY := 30
@@ -38,7 +38,7 @@ func stick(enemy: Enemy) -> void:
 	_stuck[key] = entry
 	var look := fx()
 	if look != null:
-		look.props.stick_sword(enemy, int(entry.swords) - 1)
+		look.props.stuck.stick(enemy, int(entry.swords) - 1)
 		look.spirit_step(enemy.global_position + Vector3.UP, int(entry.swords))
 	if int(entry.swords) >= int(value(&"swords")):
 		burst(enemy)
@@ -59,8 +59,8 @@ func burst(enemy: Enemy) -> void:
 	entry.left = 0.0
 	var look := fx()
 	if look != null:
-		look.props.burst_swords(enemy)
-		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.burst_time, way_to(enemy))
+		look.props.stuck.burst(enemy)
+		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.stuck.burst_time, way_to(enemy))
 	EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
 	if enemy.is_dead:
 		return
@@ -83,7 +83,7 @@ func on_removed() -> void:
 	var look := fx()
 	if look != null:
 		for entry: Dictionary in _stuck.values():
-			look.props.drop_swords(entry.target)
+			look.props.stuck.drop(entry.target)
 	_stuck.clear()
 
 
@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 		if float(entry.left) > 0.0 and not gone:
 			continue
 		if int(entry.swords) > 0 and fx() != null:
-			fx().props.drop_swords(target)
+			fx().props.stuck.drop(target)
 		entry.swords = 0
 		if gone or float(entry.rest) <= 0.0:
 			_stuck.erase(key)

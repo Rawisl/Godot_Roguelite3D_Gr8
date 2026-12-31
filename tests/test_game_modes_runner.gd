@@ -48,6 +48,7 @@ func _ready() -> void:
 	var real_repo := SaveManager.repository
 	_fresh_save()
 	test_locks()
+	test_next_map()
 	test_guided_waves()
 	test_prestige_factor()
 	test_records_stay_apart()
@@ -132,6 +133,27 @@ func test_locks() -> void:
 	_fresh_save()
 	SaveManager.get_section(SaveManager.PROFILE)["max_wave_cleared"] = GameConfig.victory_wave
 	assert_true(RunLoader.mode_unlocked(&"endless") and RunLoader.mode_unlocked(&"nightmare"), "An older save with wave 30 cleared has both open")
+
+
+## The order of the maps lives in one place, and each map but the endless ones opens behind its comic.
+func test_next_map() -> void:
+	print("\n[CASE] test_next_map")
+	for row: Array in [[&"campaign", &"cave"], [&"cave", &"inferno"], [&"inferno", &"dark_point"], [&"dark_point", &""],
+			[&"endless", &""], [&"nightmare", &""]]:
+		assert_true(GameModeData.next_map(row[0]) == row[1], "After %s comes '%s'" % row)
+	for id: StringName in [&"campaign", &"cave", &"inferno", &"dark_point", &"endless", &"nightmare"]:
+		assert_true(GameModeData.load_mode(id).campaign_map == GameModeData.CAMPAIGN_MAPS.has(id),
+				"%s is in CAMPAIGN_MAPS when its data says it is a map of the campaign" % id)
+	var played := RunLoader.mode_id
+	for row: Array in [[&"campaign", RunLoader.RUN_SCENE, "arena/comic/arena"], [&"cave", RunLoader.CAVE_SCENE, "cave/comic/cave"],
+			[&"inferno", RunLoader.INFERNO_SCENE, "inferno/comic/inferno"],
+			[&"dark_point", RunLoader.DARK_POINT_SCENE, "dark_point/comic/dark_point"]]:
+		RunLoader.mode_id = row[0]
+		assert_true(RunLoader.opening_path(row[1]) == "res://levels/%s_intro.tscn" % row[2], "%s opens behind its comic" % row[0])
+	for id: StringName in [&"endless", &"nightmare"]:
+		RunLoader.mode_id = id
+		assert_true(RunLoader.opening_path(RunLoader.RUN_SCENE) == "", "%s has no comic" % id)
+	RunLoader.mode_id = played
 
 
 func test_guided_waves() -> void:
@@ -543,7 +565,7 @@ func test_mode_page() -> void:
 	menu._inferno_map.pressed.emit()
 	assert_true(not menu._inferno_map._dimmed and RunLoader.mode_id == GameModeData.INFERNO and RunLoader.scene_path() == RunLoader.INFERNO_SCENE
 			and RunLoader.is_run_scene(RunLoader.INFERNO_SCENE), "The first map won, the inferno starts on its own scene")
-	assert_true(menu._opening_path(RunLoader.scene_path()) == "res://levels/inferno/comic/inferno_intro.tscn", "behind its comic")
+	assert_true(RunLoader.opening_path(RunLoader.scene_path()) == "res://levels/inferno/comic/inferno_intro.tscn", "behind its comic")
 	menu._dark_point_map.pressed.emit()
 	assert_true(not menu._dark_point_map._dimmed and RunLoader.mode_id == GameModeData.DARK_POINT, "The first map won, the dark point starts")
 	assert_true(RunLoader.scene_path() == RunLoader.DARK_POINT_SCENE, "on its own scene, Play again too")

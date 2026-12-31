@@ -3,7 +3,7 @@ extends SceneTree
 ## and demon_*.
 ##
 ## Usage: godot --headless --path . -s res://tools/audio/make_sword_sfx.gd -- <folder> [sword ...] [--recordings=<folder>]
-## A sword is fire, frost, thunder, twin or demon; without one, all five are made. Fire, ice and lightning
+## A sword is fire, frost, thunder, dragon (the roar of the lightning greatsword's), twin or demon; without one, all are made. Fire, ice and lightning
 ## need the folder with the recordings listed under RECORDINGS.
 ##
 ## Every sound is noise and sine waves made here, laid over sounds the project already has, the team's
@@ -54,7 +54,7 @@ func _init() -> void:
 		else:
 			swords.append(arg)
 	if swords.is_empty():
-		swords = ["fire", "frost", "thunder", "twin", "demon"]
+		swords = ["fire", "frost", "thunder", "dragon", "twin", "demon"]
 	if (swords.has("fire") or swords.has("frost") or swords.has("thunder")) and not FileAccess.file_exists(_recordings.path_join(RECORDINGS[&"shatter"])):
 		push_error("Fire, ice and lightning need their recordings: --recordings=<folder>.")
 		quit(1)
@@ -186,6 +186,33 @@ func _thunder_hit(length: float, speed: float) -> Array:
 		[_shape(_take(THUNDER, 0.3, 0.3 + length, speed), 0.01, length * 0.6), 0.02, 0.6],
 		[_thump(length * 0.8, speed), 0.02, 0.9],
 		[_shape(_sparks(length, 200.0, 70.0), 0.02, length * 0.85, 1.6), 0.03, 0.6]]), 4000.0), 0.23]
+
+
+## The dragon of the greatsword's last blow, as it falls out of the storm: one deep throat with a second, deeper one under it
+## and an edge over it, all shaken like a growl, current crackling in it, and the sky giving it back.
+func _dragon() -> Dictionary:
+	return {
+		"thunder_roar": func() -> Array:
+			var voice := _mix([
+				[_shape(_take(CRY, 0.12, 1.2, 0.62), 0.05, 0.9), 0.0, 1.0],
+				[_shape(_take(CRY, 0.12, 1.0, 0.44), 0.09, 1.1), 0.03, 0.9],
+				[_shape(_filter(_take(CRY, 0.12, 1.2, 0.95), Pass.HIGH, 900.0, 700.0, 0.7), 0.04, 0.7), 0.0, 0.35],
+				[_shape(_filter(_noise(1.7), Pass.BAND, 420.0, 190.0, 1.1), 0.1, 1.2), 0.0, 0.55]])
+			return [_soft(_room(_mix([
+				[_growl(voice, 34.0, 17.0, 0.45), 0.0, 1.0],
+				[_shape(_tone(1.6, 78.0, 38.0), 0.06, 1.3), 0.0, 0.5],
+				[_shape(_sparks(1.3, 160.0, 50.0), 0.12, 1.0, 1.4), 0.05, 0.28]]), 2.3, 0.22), 5200.0), 0.3],
+	}
+
+
+## A throat that shakes so many times a second, slower towards the end; deep is how much of the sound each shake takes away.
+func _growl(samples: PackedFloat32Array, from_hz: float, to_hz: float, deep: float) -> PackedFloat32Array:
+	var out := samples.duplicate()
+	var phase := 0.0
+	for i in out.size():
+		phase += lerpf(from_hz, to_hz, float(i) / out.size()) * TAU_F
+		out[i] *= 1.0 - deep * (0.5 + 0.5 * sin(phase))
+	return out
 
 
 func _twin() -> Dictionary:

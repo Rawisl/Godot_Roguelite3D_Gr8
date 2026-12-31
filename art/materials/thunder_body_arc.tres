@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/thunder_body_arc.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/sword_fx/sword_noise.png" id="2_noise"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/noise_tex = ExtResource("2_noise")
+shader_parameter/way = Vector3(0, 0, 0)
+shader_parameter/half_width = 0.32
+shader_parameter/line_width = 0.026
+shader_parameter/glow_width = 0.045
+shader_parameter/wander = 0.2
+shader_parameter/crook = 1.5
+shader_parameter/branches = 1

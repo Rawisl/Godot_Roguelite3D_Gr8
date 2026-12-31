@@ -8,11 +8,14 @@ const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const BURN := preload("res://data/weapons/burn.tres")
 const THUNDER := preload("res://data/weapons/chain_lightning.tres")
+const GREAT := preload("res://data/weapons/thunder_greatsword.tres")
 const RAMPAGE := preload("res://data/weapons/rampage.tres")
 const BOSS_SWORDS: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
 const LAST := 7
 const CAMPAIGN := &"campaign"
 const ENDLESS := &"endless"
+## Milliseconds a swing of the lightning sword and all it sends out may take before the test gives up on it.
+const LONGEST_BLOW := 20000
 
 var _passed := 0
 var _failed := 0
@@ -20,6 +23,9 @@ var _run_state: RunState
 
 
 func _ready() -> void:
+	# A script error only stops the test it is in, and the rest would still add up to a pass.
+	var errors := ScriptErrorCounter.new()
+	OS.add_logger(errors)
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.look_at_from_position(Vector3(0, 12, 10), Vector3.ZERO)
@@ -35,12 +41,17 @@ func _ready() -> void:
 	await test_plain_sword_keeps_its_damage()
 	print("\n[effects]")
 	await test_fire_is_halved()
-	await test_lightning_is_halved()
+	await test_frost_cold_is_halved()
 	await test_called_units_are_halved()
+	print("\n[the lightning sword]")
+	await test_lightning_is_halved()
+	await test_what_outlives_the_lightning_sword()
 	print("\n[where swords still wear]")
 	await test_lesson_and_training_keep_their_damage()
 	print("\n[what is not damage]")
 	await test_reach_speed_and_control_are_unchanged()
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "no script stopped half way (%d)" % errors.count)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -52,6 +63,16 @@ func assert_true(ok: bool, what: String) -> void:
 	else:
 		_failed += 1
 		printerr("  [FAIL] ", what)
+
+
+## Counts the errors of the scripts while it listens.
+class ScriptErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
 
 
 ## A new run of a mode; the one before it is gone, so the commander made after it reads this one.
@@ -198,56 +219,176 @@ func test_fire_is_halved() -> void:
 	assert_true(whole.beat > 0.0 and is_equal_approx(half.beat, whole.beat * 0.5), "so is a beat of the burning ground (%s of %s)" % [half.beat, whole.beat])
 
 
-## The chain, a column of the dragon, its shock wave, and a column after the plain sword was taken back.
-func _lightning(mode_id: StringName) -> Dictionary:
+## The one beat of cold that the ice sword's last blow sends out, past the reach of its blade.
+func _cold(mode_id: StringName) -> Array[float]:
 	_start_run(mode_id)
-	var commander := await _commander(&"chain_lightning")
-	var target := _dummy(Vector3(0, 0, -20))
+	var commander := await _commander(&"frost")
+	var target := _dummy(Vector3(0, 0, -5.0))
 	await _settle()
-	var raws := _listen(target)
-	commander.open_chain(target, THUNDER.damage_type, THUNDER)
-	var chain: Array[float] = raws.duplicate()
-
+	var raws: Array[float] = []
+	target.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+		if info.is_weapon_effect:
+			raws.append(info.raw))
 	_strike(commander, LAST)
-	var dragon := commander._thunder_dragon as ThunderDragon
-	dragon.set_physics_process(false)
-	dragon._bolts.set_physics_process(false)
-	dragon._shock.set_physics_process(false)
-
-	raws.clear()
-	_column(dragon, target)
-	var column: Array[float] = raws.duplicate()
-
-	raws.clear()
-	dragon._shock.send(target.global_position, THUNDER, commander)
-	dragon._shock.set_physics_process(false)
-	dragon._shock.tick(1.0)
-	var shock: Array[float] = raws.duplicate()
-	shock.sort()
-
-	commander._apply_weapon(RunState.BASE_WEAPON)
-	raws.clear()
-	_column(dragon, target)
-	var column_after: Array[float] = raws.duplicate()
+	var nova := commander._frost_nova as FrostNova
+	nova.set_physics_process(false)
+	for i in 60:
+		nova.tick(1.0 / 60.0)
 	commander.free()
 	target.free()
-	return {"chain": chain, "column": column, "shock": shock, "column_after": column_after}
+	return raws
 
 
-## A column of the dragon comes down on target.
-func _column(dragon: ThunderDragon, target: Enemy) -> void:
-	dragon._strike(target, target.global_position)
-	for i in 6:
-		dragon._bolts.tick(1.0 / 60.0)
+func test_frost_cold_is_halved() -> void:
+	var whole := await _cold(ENDLESS)
+	var half := await _cold(CAMPAIGN)
+	assert_true(whole.size() == 1 and whole[0] > 0.0 and _is_half(half, whole), "so is the cold of the ice sword (%s of %s)" % [half, whole])
+
+
+## The share of the Attack of each thing that swing hit of the lightning sword weapon is meant to send out. "cut" is the
+## blade itself and "chain" the lightning that leaps from one it hit; the others are named after their number in weapon.
+func _lightning_shares(commander: CharacterBody3D, weapon: WeaponData, hit: int, effects: Array[StringName]) -> Dictionary[StringName, float]:
+	var mult := &"last_blow_mult" if hit == LAST else &"slam_mult" if commander.is_slam(hit) else &"swing_mult"
+	var shares: Dictionary[StringName, float] = {
+		&"cut": commander._attack_pct(hit) / 100.0 * weapon.get_param(mult),
+		&"chain": weapon.get_param(&"chain_damage_pct"),
+	}
+	for effect in effects:
+		shares[effect] = weapon.get_param(StringName(effect + "_damage_pct"))
+	return shares
+
+
+## True while a swing of the lightning sword, or anything it sent out, is still on its way.
+func _lightning_busy(commander: CharacterBody3D) -> bool:
+	var swings := commander._dragon_swings as DragonSwings
+	if commander.is_attacking or commander.is_turning() or swings.is_waiting():
+		return true
+	if swings.dragons.any(func(each: ThunderDragon) -> bool:
+			return each.is_out() or each._shock.is_physics_processing() or not each._bolts._due.is_empty()):
+		return true
+	var rain := swings._great_bolts
+	return swings._slam.is_physics_processing() or swings._storm.is_out() or rain._left > 0 or not rain._due.is_empty()
+
+
+## Swings from the middle of the field and waits for all that comes of it. Every share of it has to land on target, and
+## nothing but them: power is what the run leaves of the sword.
+func _check_blow(commander: CharacterBody3D, target: Enemy, what: String, weapon: WeaponData, hit: int,
+		effects: Array[StringName], power: float) -> void:
+	commander.global_position = Vector3.ZERO
+	commander.aim_dir = Vector3.FORWARD
+	var shares := _lightning_shares(commander, weapon, hit, effects)
+	var attack: float = commander.get_attack()
+	var landed: Array[StringName] = []
+	var strays: Array[String] = []
+	var hear := func(_amount: int, info: DamageInfo) -> void:
+		var known := false
+		for kind in shares:
+			if info.is_chain == (kind == &"chain") and info.is_weapon_effect == (kind != &"cut") \
+					and is_equal_approx(info.raw, attack * power * shares[kind]):
+				known = true
+				if not kind in landed:
+					landed.append(kind)
+		if not known:
+			strays.append("%.3f%s" % [info.raw / attack, " chain" if info.is_chain else ""])
+	target.health.damaged.connect(hear)
+	commander._start_attack(hit)
+	var until := Time.get_ticks_msec() + LONGEST_BLOW
+	while _lightning_busy(commander) and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	target.health.damaged.disconnect(hear)
+	var missing := shares.keys().filter(func(kind: StringName) -> bool: return not kind in landed)
+	assert_true(not _lightning_busy(commander) and missing.is_empty(), "%s: all it sends out lands (missing %s)" % [what, missing])
+	assert_true(strays.is_empty(), "%s: and nothing else (shares of the Attack %s)" % [what, strays])
+
+
+## One run with the long sword and then the greatsword its last blows turn it into: every blow that sends out something
+## of its own.
+func _lightning(mode_id: StringName, power: float) -> void:
+	_start_run(mode_id)
+	var commander := await _commander(&"chain_lightning")
+	commander.set_physics_process(true)
+	var target := _dummy(Vector3(-0.2, 0, -1.6))
+	await _settle()
+	var swings := commander._dragon_swings as DragonSwings
+	assert_true(swings != null, "%s: the lightning sword has its dragons" % mode_id)
+	if swings != null:
+		await _check_blow(commander, target, "%s, a swing of the long sword" % mode_id, THUNDER, 1, [], power)
+		await _check_blow(commander, target, "%s, its first last blow" % mode_id, THUNDER, LAST, [&"shock", &"bolt"], power)
+		await _check_blow(commander, target, "%s, its second, which turns it" % mode_id, THUNDER, LAST, [&"shock", &"bolt", &"turn"], power)
+		assert_true(commander.is_greatsword(), "%s: it is the greatsword now" % mode_id)
+	if swings != null and commander.is_greatsword():
+		target.global_position = Vector3(-0.2, 0, -2.2)
+		await _settle()
+		# Its seconds are filled up again before each, so that it stays a greatsword.
+		var time := THUNDER.get_param(&"dragon_time")
+		swings._left = time
+		await _check_blow(commander, target, "%s, a swing of the greatsword" % mode_id, GREAT, 1, [&"shock", &"bolt"], power)
+		swings._left = time
+		await _check_blow(commander, target, "%s, one brought down on the ground" % mode_id, GREAT, 3, [&"slam"], power)
+		swings._left = time
+		await _check_blow(commander, target, "%s, its first last blow from the sky" % mode_id, GREAT, LAST, [&"heaven", &"bolt"], power)
+		swings._left = time
+		await _check_blow(commander, target, "%s, its second" % mode_id, GREAT, LAST, [&"twin", &"bolt", &"storm_bolt"], power)
+	commander.free()
+	target.free()
 
 
 func test_lightning_is_halved() -> void:
-	var whole := await _lightning(ENDLESS)
-	var half := await _lightning(CAMPAIGN)
-	assert_true(_is_half(half.chain, whole.chain), "the chain (%s of %s)" % [half.chain, whole.chain])
-	assert_true(_is_half(half.column, whole.column), "the dragon's column (%s of %s)" % [half.column, whole.column])
-	assert_true(whole.shock.size() == 2 and _is_half(half.shock, whole.shock), "its shock wave and the chain it opens (%s of %s)" % [half.shock, whole.shock])
-	assert_true(_is_half(half.column_after, whole.column_after), "a dragon that still flies after the plain sword is back is no stronger (%s of %s)" % [half.column_after, whole.column_after])
+	await _lightning(ENDLESS, 1.0)
+	await _lightning(CAMPAIGN, 0.5)
+
+
+## A dragon and the great bolts still on their way when the plain sword is back in hand are the lightning sword's, and
+## as soft.
+func test_what_outlives_the_lightning_sword() -> void:
+	_start_run(CAMPAIGN)
+	var commander := await _commander(&"chain_lightning")
+	var target := _dummy(Vector3(-0.2, 0, -2.0))
+	await _settle()
+	var swings := commander._dragon_swings as DragonSwings
+	var half: float = commander.get_attack() * 0.5
+	# What lands beside the chains, as shares of half the Attack: the shares of the sword, if it is half as strong.
+	var shares: Array[float] = []
+	target.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+		if info.is_weapon_effect and not info.is_chain:
+			shares.append(info.raw / half))
+
+	commander._aim_pivot.rotation.y = PI
+	swings._left = 100.0
+	swings.begin_cut(commander._sword_fx._paths[commander._swing_clip(1)], commander._sword_fx.blade, false, THUNDER)
+	var dragon := swings._current
+	dragon._player = null
+	swings.strike()
+	dragon.set_physics_process(false)
+	dragon._blade = null
+	dragon._shock.set_physics_process(false)
+	commander._apply_weapon(RunState.BASE_WEAPON)
+	for i in 200:
+		dragon.tick(1.0 / 60.0)
+		dragon._bolts.tick(1.0 / 60.0)
+		dragon._shock.tick(1.0 / 60.0)
+	var column := THUNDER.get_param(&"bolt_damage_pct")
+	var wave := THUNDER.get_param(&"shock_damage_pct")
+	assert_true(shares.any(func(share: float) -> bool: return is_equal_approx(share, column))
+			and shares.all(func(share: float) -> bool: return is_equal_approx(share, column) or is_equal_approx(share, wave)),
+			"a dragon that still flies after the plain sword is back is no stronger (%s)" % [shares])
+
+	commander._apply_weapon(&"chain_lightning")
+	shares.clear()
+	var rain := swings._great_bolts
+	rain.rain(target.global_position, GREAT, commander)
+	commander._apply_weapon(RunState.BASE_WEAPON)
+	var ticks := 0
+	while (rain._left > 0 or not rain._due.is_empty()) and ticks < 200:
+		ticks += 1
+		rain.tick(0.1)
+	rain.set_physics_process(false)
+	var great := GREAT.get_param(&"storm_bolt_damage_pct")
+	assert_true(shares.size() == roundi(GREAT.get_param(&"storm_bolts"))
+			and shares.all(func(share: float) -> bool: return is_equal_approx(share, great)),
+			"nor are the great bolts that fall after it (%s)" % [shares])
+	commander.free()
+	target.free()
 
 
 ## The damage of one blow of each unit Ma Kiếm calls up, of the blast one ends with, and of one it turns.

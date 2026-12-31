@@ -5,7 +5,7 @@ extends PlatePart
 ## last of them; after that, for a call that has to rest, the picture is dark behind the seconds to go and the ring
 ## fills again. Ready, it lights up once and goes.
 
-## The call it shows: DRAGON or ALLIES (EventBus.sword_call_changed).
+## The call it shows: ALLIES (EventBus.sword_call_changed).
 @export var call_id: StringName
 @export var picture: Texture2D
 @export_group("Colours")

@@ -15,6 +15,8 @@ const FULL_LIMIT := 3000.0
 var clock := 0.0
 var _meshes: Array[GeometryInstance3D] = []
 var _emitters: Array[GPUParticles3D] = []
+## How far off its place a jolt holds it.
+var _shifted := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -36,6 +38,13 @@ func _process(delta: float) -> void:
 	for mesh in _meshes:
 		if mesh.visible:
 			ShaderParams.set_param(mesh, &"clock", clock)
+
+
+## Draws it by metres off the place it was put, for a jolt; Vector3.ZERO puts it back.
+func shift(by: Vector3) -> void:
+	if by != _shifted:
+		global_position += by - _shifted
+		_shifted = by
 
 
 ## Takes the particle amounts for this device and the particle limit; before each effect, since the limit

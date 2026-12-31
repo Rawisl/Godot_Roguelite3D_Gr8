@@ -368,7 +368,7 @@ func test_wave5_drop() -> void:
 	assert_true(rs.owned_weapons.back() == expected, "The new weapon is the seeded pick")
 	assert_true(rs.equipped_weapon == expected and _equipped == [expected], "The new weapon is in hand at once")
 	assert_true(rs.weapon_swap_cd == 0.0, "Taking the boss weapon starts no swap cooldown")
-	assert_true(rs.get_durability(expected) == 20, "The new weapon is at full durability")
+	assert_true(rs.get_durability(expected) == 40, "The new weapon is at full durability")
 	assert_true(_gained.size() == 1 and _gained[0] == expected, "weapon_gained is sent once with that id")
 	wm.free()
 	rs.free()
@@ -599,7 +599,7 @@ func test_one_from_every_boss() -> void:
 func _check_wear(rs: RunState, mode: StringName) -> void:
 	var weapon: StringName = rs.equipped_weapon
 	if mode != GameModeData.CAMPAIGN:
-		assert_true(rs.get_max_durability(weapon) == 20 and rs.get_durability(weapon) == 20, "It comes with 20 durability, full")
+		assert_true(rs.get_max_durability(weapon) == 40 and rs.get_durability(weapon) == 40, "It comes with 40 durability, full")
 		return
 	for i in 100:
 		rs.wear_equipped_weapon()

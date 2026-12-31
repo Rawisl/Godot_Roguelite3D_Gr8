@@ -1,7 +1,7 @@
 class_name BladeRainSkill
 extends TimedSkill
-## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor (a
-## phone's last tap on the open field, SkillFxManager._rain_aim) on
+## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor (on a
+## phone an enemy they pick themselves, SkillFxManager._rain_aim) on
 ## their own while the commander is free, each going for an enemy near it (SkillAreaFx.rain_seek_radius;
 ## the high tier turns to the enemies nearest the caster at the end), until the chase ends, when
 ## they fly straight on. The swords
@@ -32,13 +32,13 @@ const MIN_SPEED := 10.0
 ## Seconds the swords take to rise and line up, and to chase on each tier (SkillAreaFx's
 ## rain_lift_end, rain_chase_time and rain_high_chase_time take these); the commander is held for them.
 const LIFT_TIME := 1.2
-const CHASE_TIME := 5.0
-const HIGH_CHASE_TIME := 8.0
+const CHASE_TIME := 8.0
+const HIGH_CHASE_TIME := 11.0
 ## Seconds the high tier's finish takes from the great sword's call until it has faded
 ## (SkillAreaFx.blade_rain_length(true) - great_sword_call() with its default exports).
 const FINISH_TIME := 2.27
 ## Longest it may run if the effect never shows: summon, the high tier's chase, and its finish.
-const MAX_TIME := 14.0
+const MAX_TIME := 17.0
 ## Game seconds the great sword's push out takes.
 const PUSH_TIME := 0.3
 
