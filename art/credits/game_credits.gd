@@ -107,8 +107,6 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Chunky knight", "by": "thanhtp", "licence": CC_BY_4, "url": "https://skfb.ly/6CwEJ"},
 			{"name": "Toon Mutant Wolf", "by": "Fubbi", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
 			{"name": "Fire Golem anim", "by": "blam", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
-			{"name": "Rock Golem", "by": "RaySunandar", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
-			{"name": "Spider. Low Poly", "by": "cattleya", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
 			{"name": "Rock Dragon", "by": "drawsgood", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
 			{"name": "Kenney: Castle Kit, Graveyard Kit", "by": "Kenney (www.kenney.nl)", "licence": CC0, "source": ["art/journey_film"]},
 			{"name": "Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08", "by": "Poly Haven (polyhaven.com)", "licence": CC0, "url": "https://polyhaven.com", "source": ["levels/arena_blockout/textures"]},
