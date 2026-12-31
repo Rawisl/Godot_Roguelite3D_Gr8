@@ -252,8 +252,8 @@ func _on_gold_changed(gold: int) -> void:
 	_covered = covered
 
 
-## A set that is covered as the break starts has its turn now, also one that was when it came in. A wave that starts
-## sends the cards back; cut short like that, they have not had their turn.
+## A set that is covered as the break starts has its turn now, also one that was when it came in. Cards only come up in a
+## break, but a wave that starts leaves the ones that are up: they go when their time is over or at a press beside them.
 func _on_wave_state_changed(new_state: StringName) -> void:
 	_in_break = new_state == &"PREP"
 	if _in_break:
@@ -330,10 +330,6 @@ func _tend_risen() -> void:
 	if _risen.is_out() and not is_visible_in_tree():
 		_risen.clear()
 	_risen.held = _swap_index >= 0
-	if not _in_break and is_quick_buy_out() and _swap_index < 0 and _picking < 0:
-		_want_rise = not _risen.can_choose()
-		_rose = not _want_rise
-		_risen.sink()
 	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
 			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) or _is_boss_loot_due():
 		return

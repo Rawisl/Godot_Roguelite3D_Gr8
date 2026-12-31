@@ -4,7 +4,7 @@ extends Control
 ## one can be clicked, then sink back by themselves or at a click beside them. For the first moment they stand they
 ## take no click, so a click meant for something else buys nothing. The game goes on at its speed all the while.
 ## In the lessons they only show themselves (guided): nothing to click.
-## The clock is real time that stops with the pause menu; show_at draws any moment of it.
+## The clock is real time that stops with the pause menu, but not with the entrance of a boss; show_at draws any moment of it.
 
 signal chosen(card: Dictionary, index: int)
 
@@ -151,7 +151,7 @@ func rects() -> Array[Rect2]:
 
 
 func _process(delta: float) -> void:
-	if held or (TimeManager.is_paused and not _guided):
+	if held or (TimeManager.is_paused_besides(TimeManager.REASON_BOSS_INTRO) and not _guided):
 		return
 	show_at(moment + delta / maxf(Engine.time_scale, 0.001))
 	if is_out() and moment >= stand_from() + (guided_stay_time if _guided else stay_time):
