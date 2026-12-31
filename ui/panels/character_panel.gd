@@ -3,6 +3,9 @@ extends PanelContainer
 signal closed
 signal weapons_requested
 
+## The theme of the menu's screens, worn by the details of a skill.
+const DETAIL_THEME := preload("res://ui/screens/wood_theme_vi.tres")
+
 ## The weapon slot wears a white dashed rim that blinks once every few seconds, on PC and phone,
 ## so the player sees the sword can be swapped from here (on a phone it also sits above the skills).
 ## Palette `weapon_slot_rim`: colour, line width, dash length (the gaps match it), inset, seconds between blinks,
@@ -18,6 +21,7 @@ signal weapons_requested
 @export var weapon_rim_low := 0.15
 
 var _rim: Control
+var _detail: SkillDetailPanel
 
 func _ready() -> void:
 	%Title.text = tr(&"hud.commander")
@@ -31,6 +35,42 @@ func _ready() -> void:
 	if PhoneInput.enabled:
 		_weapon_first()
 	_add_weapon_rim()
+	for row: Node in [%SheetSkills, %PassiveRow]:
+		for node in row.find_children("*", "Control", true, false):
+			var cell := node as SkillCell
+			if cell != null:
+				cell.enable_details()
+				cell.details_requested.connect(_show_details)
+	visibility_changed.connect(_close_details_when_hidden)
+	tree_exiting.connect(_close_details)
+
+## The details of the skill in cell, as the run holds it. The run stands still meanwhile: the dialog takes the
+## commander's moves and swings away.
+func _show_details(cell: SkillCell) -> void:
+	# Another pause (a boss walking in) would be drawn out by this one.
+	if cell.skill == null or is_instance_valid(_detail) or TimeManager.is_paused:
+		return
+	_detail = SkillDetailPanel.new()
+	_detail.theme = DETAIL_THEME
+	if not ScreenManager.open_dialog(_detail):
+		_detail = null
+		return
+	# However it closes, the run goes on as it leaves the tree.
+	_detail.tree_exiting.connect(TimeManager.release_pause.bind(TimeManager.REASON_SKILL_DETAIL))
+	TimeManager.request_pause(TimeManager.REASON_SKILL_DETAIL)
+	_detail.show_held(cell.skill, cell.tier, _meta_level(cell))
+
+func _meta_level(cell: SkillCell) -> int:
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+	return runner.meta_level(cell.skill.id) if runner != null else 0
+
+func _close_details_when_hidden() -> void:
+	if not is_visible_in_tree():
+		_close_details()
+
+func _close_details() -> void:
+	if is_instance_valid(_detail) and not _detail.is_queued_for_deletion():
+		_detail.close()
 
 func _weapon_first() -> void:
 	var slot := %WeaponSlot as Button

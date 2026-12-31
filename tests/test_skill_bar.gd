@@ -124,7 +124,7 @@ func _run_checks() -> void:
 	_check((active[1] as SkillCell).level == 1 and (active[2] as SkillCell).skill == null, "slot 2 is filled, slot 3 still empty")
 	_check((passive[0] as SkillCell).skill != null and (passive[0] as SkillCell).skill.id == &"sharpness", "passive slot 1 holds Sharpness")
 	var square := passive[0] as SkillCell
-	_check(first.tooltip_text.begins_with(tr(&"skill.whirlwind.name") + "\n") and not first.tooltip_text.contains("1/"), "the tooltip has the name and no level")
+	_check(first.tooltip_text == tr(&"skill.whirlwind.name"), "the tooltip has the name alone")
 	var round_icon := first.get_node("%Icon") as TextureRect
 	var round_ring := round_icon.material as ShaderMaterial
 	_check(round_icon.visible and round_icon.texture == TierRing.plain_icon(first.skill, first.tier), "a round slot shows the plain icon of its tier")
@@ -295,7 +295,272 @@ func _run_checks() -> void:
 	_check(first.is_visible_in_tree() and not sheet.visible, "new run shows only active slots")
 	_check(first.skill == null and count.text == UiFormat.tr_fmt(&"hud.weapon.count", {"value": 1, "max": 6}), "new run clears slots and weapons")
 	(get_tree().root.find_child("PanelHost", true, false) as PanelHost).close_all()
+	await _check_details(sheet)
+	await _check_phone_touch()
 	print("test_skill_bar: %d passed, %d failed" % [_passed, _failed])
+
+## A click on a filled cell of the character sheet opens the details of the skill; every way of closing them lets the
+## run go on.
+func _check_details(sheet: Control) -> void:
+	_new_run()
+	_fill_slots()
+	_press_key(KEY_V)
+	await _settle_xp()
+	var row := sheet.find_child("SheetSkills", true, false).find_child("ActiveRow", true, false)
+	var cell := row.get_child(0) as SkillCell
+	var other := row.get_child(1) as SkillCell
+	var passive := sheet.find_child("PassiveRow", true, false).get_child(0) as SkillCell
+	var hud_cell := _cells("ActiveRow")[0] as SkillCell
+	_check(cell.tooltip_text == tr(&"skill.whirlwind.name"), "the tooltip in the sheet has the name alone")
+	cell.set_locked(true)
+	_check(cell.tooltip_text == tr(&"skill.whirlwind.name") + "\n" + tr(cell.lock_tip), "a locked one adds its reason")
+	cell.set_locked(false)
+	var round_cell := preload("res://ui/hud/parts/skill_round.tscn").instantiate() as SkillCell
+	add_child(round_cell)
+	round_cell.set_skill(cell.skill, 1)
+	_check(round_cell.tooltip_text == tr(&"skill.whirlwind.name"), "the round button too")
+	round_cell.free()
+
+	await _click(cell)
+	var detail: SkillDetailPanel = sheet._detail
+	_check(is_instance_valid(detail) and detail._name.text.to_lower() == tr(&"skill.whirlwind.name").to_lower() and sheet.visible,
+			"a click opens the details over the sheet")
+	_check(get_tree().paused and TimeManager.has_pause_reason(TimeManager.REASON_SKILL_DETAIL), "and the run stands still")
+	_check(not detail.upgrade_button.visible and not detail.bar.visible and not detail._shards.visible, "nothing to upgrade")
+	_check(not _detail_text(detail).contains("›"), "and no numbers of a next level")
+	_press_key(KEY_ESCAPE)
+	await _closed()
+	_check(sheet.visible and _resumed(), "Escape closes the details, not the sheet, and the run goes on")
+
+	await _click_at(cell, cell.size * 0.5, cell.size * 3.0)
+	_check(not is_instance_valid(sheet._detail), "a release outside the cell opens nothing")
+	await _click(row.get_child(2) as SkillCell)
+	_check(not is_instance_valid(sheet._detail), "an empty cell opens nothing")
+	await _click(hud_cell)
+	_check(not is_instance_valid(sheet._detail), "nor does a cell of the HUD bar")
+
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	for way: String in ["dim", "button", "close_all"]:
+		await _click(cell)
+		match way:
+			"dim":
+				sheet._detail._on_dim_input(press)
+			"button":
+				sheet._detail.close_button.pressed.emit()
+			"close_all":
+				ScreenManager.close_all_dialogs()
+		await _closed()
+		_check(sheet.visible and _resumed(), "closed by %s: the run goes on" % way)
+	for way: String in ["commander_died", "hazard_trial_entered", "run_started"]:
+		if not sheet.visible:
+			_press_key(KEY_V)
+			await _settle_xp()
+		_fill_slots()
+		await _click(cell)
+		_check(is_instance_valid(sheet._detail), "open before %s" % way)
+		match way:
+			"commander_died":
+				EventBus.commander_died.emit()
+			"hazard_trial_entered":
+				EventBus.hazard_trial_entered.emit(5, [])
+			"run_started":
+				EventBus.run_started.emit()
+		await _closed()
+		_check(not sheet.visible and _resumed(), "%s closes it with the sheet and the run goes on" % way)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+
+	_fill_slots()
+	_press_key(KEY_V)
+	await _settle_xp()
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	await _click(cell)
+	_check(not is_instance_valid(sheet._detail), "another pause: a click opens nothing")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	var blocker := Control.new()
+	ScreenManager.open_dialog(blocker)
+	await _click(cell)
+	_check(not is_instance_valid(sheet._detail) and not TimeManager.has_pause_reason(TimeManager.REASON_SKILL_DETAIL),
+			"another dialog up: nothing opens and no pause is left")
+	ScreenManager.close_all_dialogs()
+	await _closed()
+	_release(cell, cell.size * 0.5, cell.size * 0.5)
+	_release(other, other.size * 0.5, other.size * 0.5)
+	await _settle_xp()
+	_check(ScreenManager.find_children("*", "SkillDetailPanel", false, false).size() <= 1 and is_instance_valid(sheet._detail)
+			and sheet._detail._name.text.to_lower() == tr(&"skill.whirlwind.name").to_lower(), "two clicks in one frame open one panel")
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	ScreenManager.close_all_dialogs()
+	await _closed()
+	_check(get_tree().paused, "closing it leaves another pause in place")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+
+	EventBus.skill_slots_changed.emit([&"whirlwind", &"sword_wave", &""], [&"aftershock", &"", &""],
+			{&"whirlwind": 1, &"sword_wave": 1, &"aftershock": 1})
+	await _click(passive)
+	var tags := _detail_text(sheet._detail)
+	_check(tags.contains(tr(&"reward.slots.passive")) and not tags.contains(tr(&"detail.cooldown").get_slice("{", 0)),
+			"a passive card says so and has no cooldown")
+	ScreenManager.close_all_dialogs()
+	await _closed()
+
+	var held := SkillDetailPanel.new()
+	add_child(held)
+	held.show_held(cell.skill, 2, 3)
+	await _settle_xp()
+	var high := not cell.skill.single_tier and 2 > SkillRunner.REWARD_CONFIG.tier_of(cell.skill.id)
+	var boosted := SkillCollection.CONFIG.boost(cell.skill, 3)
+	var text := _detail_text(held)
+	var found := 0
+	var wanted := 0
+	for key: StringName in SkillDetailPanel.DAMAGE_KEYS:
+		if not cell.skill.values.has(key) or (key in cell.skill.high_only_values and not high):
+			continue
+		wanted += 1
+		found += int(text.contains(held._with_unit(key, held._shown_value(key, boosted, 2, 3, high))))
+	_check(held._level.text.contains("III") and wanted > 0 and found == wanted,
+			"tier and meta level of the run: level III and %d of %d damage numbers" % [found, wanted])
+	held.free()
+
+	var was_phone := PhoneInput.enabled
+	PhoneInput.enabled = true
+	await _click(cell)
+	_check(is_instance_valid(sheet._detail)
+			and get_viewport().get_visible_rect().encloses(sheet._detail._panel.get_global_rect()), "on a phone the panel fits the view")
+	PhoneInput.enabled = was_phone
+	ScreenManager.close_all_dialogs()
+	await _closed()
+	var host := get_tree().root.find_child("PanelHost", true, false) as PanelHost
+	await _click(cell)
+	var parent := sheet.get_parent()
+	parent.remove_child(sheet)
+	await _closed()
+	_check(_resumed(), "the sheet leaving the tree closes the details")
+	parent.add_child(sheet)
+	host.close_all()
+
+
+## Real touches on the phone HUD, through the drawer that scrolls: a tap opens the details, also right after they were
+## closed, and a swipe over a cell opens nothing.
+func _check_phone_touch() -> void:
+	var was_phone := PhoneInput.enabled
+	PhoneInput.enabled = true
+	get_parent().get_node(^"Hud").free()
+	var hud: Node = preload("res://ui/hud/hud.tscn").instantiate()
+	hud.name = "Hud"
+	get_parent().add_child(hud)
+	for i in 3:
+		await get_tree().process_frame
+	_new_run()
+	_fill_slots()
+	_press_key(KEY_V)
+	for i in 20:
+		await get_tree().process_frame
+	var sheet := hud.find_child("CharacterPanel", true, false) as Control
+	var cell := sheet.find_child("SheetSkills", true, false).find_child("ActiveRow", true, false).get_child(0) as SkillCell
+	var at := cell.get_global_transform_with_canvas() * (cell.size * 0.5)
+	at = get_viewport().get_final_transform() * at
+	for attempt: String in ["a tap", "a tap right after closing"]:
+		await _touch(at, true)
+		await _touch(at, false)
+		await _until_true(func() -> bool: return is_instance_valid(sheet._detail))
+		var opened: bool = sheet.visible and is_instance_valid(sheet._detail)
+		_check(opened, "phone: %s opens the details" % attempt)
+		if not opened:
+			_print_phone_state(hud, sheet)
+		ScreenManager.close_all_dialogs()
+		await _until_true(func() -> bool: return _resumed() and not is_instance_valid(sheet._detail))
+	await _touch(at, true)
+	for step in 4:
+		var drag := InputEventScreenDrag.new()
+		drag.index = 0
+		drag.position = at + Vector2(0.0, -30.0 * (step + 1))
+		drag.relative = Vector2(0.0, -30.0)
+		Input.parse_input_event(drag)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+	# Back over the cell before the release: only the swipe itself keeps the details shut.
+	var back := InputEventScreenDrag.new()
+	back.index = 0
+	back.position = at
+	back.relative = Vector2(0.0, 120.0)
+	Input.parse_input_event(back)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+	await _touch(at, false)
+	await _closed()
+	_check(sheet.visible and not is_instance_valid(sheet._detail), "phone: a swipe over the cell opens nothing")
+	(hud.find_child("PanelHost", true, false) as PanelHost).close_all()
+	PhoneInput.enabled = was_phone
+
+
+## Waits up to 60 frames for check to hold.
+func _until_true(check: Callable) -> void:
+	for frame in 60:
+		if check.call():
+			return
+		await get_tree().process_frame
+
+
+## What could have eaten a tap, printed when one opens nothing.
+func _print_phone_state(hud: Node, sheet: Control) -> void:
+	var controls := hud.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+		return node.get_script() == preload("res://ui/mobile/phone_controls.gd"))
+	print("    sheet %s, paused %s, dialog %s, suppress_mouse %s, scroll_finger %s" % [sheet.visible, TimeManager.is_paused,
+			ScreenManager.has_dialog(), controls[0]._suppress_mouse if controls else "?",
+			controls[0]._scroll_finger if controls else "?"])
+
+
+func _touch(at: Vector2, pressed: bool) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = at
+	touch.pressed = pressed
+	Input.parse_input_event(touch)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+
+
+func _click(cell: SkillCell) -> void:
+	await _click_at(cell, cell.size * 0.5, cell.size * 0.5)
+
+
+func _click_at(cell: SkillCell, down: Vector2, up: Vector2) -> void:
+	_release(cell, down, up)
+	await _settle_xp()
+
+
+## A press and a release handed to the cell, without waiting for what follows.
+func _release(cell: SkillCell, down: Vector2, up: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		button.position = down if pressed else up
+		cell._gui_input(button)
+
+
+func _closed() -> void:
+	for i in 3:
+		await get_tree().process_frame
+
+
+func _resumed() -> bool:
+	return not get_tree().paused and not ScreenManager.has_dialog() \
+			and not TimeManager.has_pause_reason(TimeManager.REASON_SKILL_DETAIL)
+
+
+## Every line of the panel's text, tags included.
+func _detail_text(panel: SkillDetailPanel) -> String:
+	var lines := PackedStringArray()
+	for node in panel._text.find_children("*", "", true, false):
+		if node is Label:
+			lines.append((node as Label).text)
+		elif node is RichTextLabel:
+			lines.append((node as RichTextLabel).text)
+	return "\n".join(lines)
+
 
 ## Lets the XP ring and a level up catch up.
 func _settle_xp() -> void:
