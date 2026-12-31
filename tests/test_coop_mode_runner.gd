@@ -8,6 +8,7 @@ extends Node
 ## - leaving while the map loads does not hold the game
 ## - the lobby lists rooms and goes into them, by mouse, also when its scene is opened on its own
 ## - a run for two keeps its rules when one leaves
+## - the arrow to a player off screen points their way, also when they are behind the camera
 
 var passes: int = 0
 var fails: int = 0
@@ -23,6 +24,7 @@ func _ready() -> void:
 	test_broken_line()
 	await test_loader_stops()
 	await test_lobby()
+	await test_ally_arrow()
 	await test_focus_in_a_run()
 	test_kept_rules()
 	test_late_wave_button()
@@ -440,6 +442,65 @@ func test_lobby() -> void:
 	await game.loader.stop()
 	game.queue_free()
 	GameState.current = before
+
+
+## The arrow to who is off screen points their way, also when they are behind a camera that looks through perspective.
+func test_ally_arrow() -> void:
+	var game := (load("res://levels/coop/coop_game.tscn") as PackedScene).instantiate() as CoopClient
+	game.rooms.free()
+	game.rooms = FakeRooms.new()
+	var before := GameState.current
+	GameState.current = GameState.AppState.RUN
+	add_child(game)
+	await _frames(6)
+	var hud := game.get_node("CoopHud") as CoopHud
+	var ally := CoopAlly.new()
+	add_child(ally)
+	ally.setup(1, "Ban")
+	var camera := Camera3D.new()
+	camera.position = Vector3(0.0, 3.0, 0.0)
+	add_child(camera)
+	camera.make_current()
+
+	var way := _arrow_to(hud, ally, Vector3(20.0, 0.0, 8.0))
+	assert_true(way.x > 0.0, "one behind and to the right has the arrow on the right (%s)" % way)
+	way = _arrow_to(hud, ally, Vector3(-20.0, 0.0, 8.0))
+	assert_true(way.x < 0.0, "one behind and to the left has it on the left (%s)" % way)
+	way = _arrow_to(hud, ally, Vector3(0.0, 0.0, 8.0))
+	assert_true(way.y > 0.0, "one right behind has it at the bottom (%s)" % way)
+	way = _arrow_to(hud, ally, Vector3.ZERO)
+	assert_true(way != Vector2.ZERO, "one level with the camera has an arrow (%s)" % way)
+	# Looking up, what is behind stands above the camera's own level.
+	camera.rotation_degrees.x = 30.0
+	way = _arrow_to(hud, ally, Vector3(0.0, 0.0, 8.0))
+	assert_true(way.y > 0.0, "with the camera tilted up, one right behind still has it at the bottom (%s)" % way)
+	camera.rotation_degrees.x = 0.0
+	way = _arrow_to(hud, ally, Vector3(0.0, 0.0, -10.0))
+	assert_true(way == Vector2.ZERO, "one in sight has none (%s)" % way)
+	way = _arrow_to(hud, ally, Vector3(30.0, 0.0, -10.0))
+	assert_true(way.x > 0.0, "one past the right edge has it on the right (%s)" % way)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 10.0
+	way = _arrow_to(hud, ally, Vector3(30.0, 0.0, -10.0))
+	assert_true(way.x > 0.0, "also for a camera without perspective (%s)" % way)
+
+	camera.queue_free()
+	ally.queue_free()
+	await game.loader.stop()
+	game.queue_free()
+	GameState.current = before
+
+
+## Where the HUD puts the arrow to the ally standing there, from the middle of the screen; zero when it shows none.
+func _arrow_to(hud: CoopHud, ally: CoopAlly, at: Vector3) -> Vector2:
+	for shown: Label in hud._arrows.values():
+		shown.hide()
+	ally.global_position = at
+	hud._point_at(ally, false)
+	var arrow: Label = hud._arrows.get(ally.slot)
+	if arrow == null or not arrow.visible:
+		return Vector2.ZERO
+	return arrow.position + arrow.size * 0.5 - get_viewport().get_visible_rect().size * 0.5
 
 
 ## Buttons of a run give the focus back, text fields keep it.

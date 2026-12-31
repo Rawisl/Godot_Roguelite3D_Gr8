@@ -213,15 +213,25 @@ func _point_at(ally: CoopAlly, calls: bool) -> void:
 	if camera == null or ally.is_away:
 		return
 	var size := get_viewport().get_visible_rect().size
-	var at := camera.unproject_position(ally.global_position + Vector3.UP)
-	if Rect2(Vector2.ZERO, size).has_point(at):
-		return
+	var middle := size * 0.5
+	var spot := ally.global_position + Vector3.UP
+	var way: Vector2
+	# A point behind a perspective camera projects mirrored, and one level with it not at all.
+	if camera.is_position_behind(spot):
+		# Always the lower half: a camera looking up sees what is behind it above its own level.
+		var seen := camera.to_local(spot)
+		way = Vector2(seen.x, absf(seen.y)).normalized()
+		if way == Vector2.ZERO:
+			way = Vector2.DOWN
+	else:
+		var at := camera.unproject_position(spot)
+		if Rect2(Vector2.ZERO, size).has_point(at):
+			return
+		way = (at - middle).normalized()
 	if not _arrows.has(ally.slot):
 		_arrows[ally.slot] = _arrow.duplicate() as Label
 		add_child(_arrows[ally.slot])
 	var arrow := _arrows[ally.slot]
-	var middle := size * 0.5
-	var way := (at - middle).normalized()
 	var room := middle - Vector2.ONE * EDGE
 	var reach := minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001))
 	arrow.show()
