@@ -202,6 +202,12 @@ func clear_held() -> void:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true
 
+## Hears the move keys again without a new press: the finger on the phone's stick stayed down through what
+## made them be ignored (PhoneControls._walk_on).
+func free_moves() -> void:
+	for action in MOVE_ACTIONS:
+		_blocked.erase(action)
+
 ## True while the held skill key still aims at the picked target: the mouse has not moved past
 ## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
 ## Movement inside AIM_GRACE does not count; the distance is measured from where the mouse rests

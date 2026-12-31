@@ -17,6 +17,10 @@ const AIM_RING := 140.0
 const AIM_KNOB := 40.0
 const AIM_TRAVEL := 112.0
 const AIM_DEAD_ZONE := 0.3
+## The corner that walks: its right and top edge, in shares of the screen. A finger anywhere in it is the middle of
+## the stick until it lifts; what stands on the field under it hears nothing.
+const WALK_CORNER := Vector2(0.36, 0.45)
+const WALK_CORNER_PORTRAIT := Vector2(0.55, 0.70)
 
 ## The gate button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
@@ -47,7 +51,9 @@ var _scroll_start := Vector2.ZERO
 var _scroll_initial := 0
 var _swiping := false
 var _suppress_mouse := false
+## Where the stick rests, and where it is now: under the finger that came down in the corner.
 var _stick := Vector2.ZERO
+var _stick_at := Vector2.ZERO
 var _attack := Vector2.ZERO
 var _dash := Vector2.ZERO
 ## The beginner run keeps the dash off screen until it hands it over.
@@ -65,6 +71,10 @@ var _factor := 1.0
 ## The round plates by size and colours, ready to be laid down (_plate).
 var _plates: Dictionary[Array, WoodMesh] = {}
 var _fingers: Dictionary[int, StringName] = {}
+## The finger that came down on the stick and where it is now, kept until it lifts (-1 for none): a pause, a
+## dialog or a hidden HUD lets the stick go, and the finger still on it walks on after it.
+var _walk_finger := -1
+var _walk_point := Vector2.ZERO
 var _swap_origin := Vector2.ZERO
 var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
@@ -168,6 +178,8 @@ func _layout() -> void:
 	_factor = unit / 140.0
 	var at := func(x: float, y: float) -> Vector2: return area.position + area.size * Vector2(x, y)
 	_stick = at.call(0.16, 0.78 if not portrait else 0.87)
+	if _walk_finger == -1:
+		_stick_at = _stick
 	_attack = at.call(0.915 if not portrait else 0.86, 0.795 if not portrait else 0.875)
 	_dash = at.call(0.956 if not portrait else 0.921, 0.46)
 	var angles := [182.0, 224.0, 267.0]
@@ -292,8 +304,8 @@ func _place(cell: Control, center: Vector2, diameter: float) -> void:
 ## itself is up to three. The controls are redrawn each frame the stick moves.
 func _draw() -> void:
 	var mesh := WoodMesh.new(get_canvas_item())
-	_plate(mesh, _stick, 135, PLATE, 3, Color(RIM, 0.52), 64)
-	_plate(mesh, _stick + _axis * 72 * _factor, 56, KNOB, 3, RIM)
+	_plate(mesh, _stick_at, 135, PLATE, 3, Color(RIM, 0.52), 64)
+	_plate(mesh, _stick_at + _axis * 72 * _factor, 56, KNOB, 3, RIM)
 	_plate(mesh, _attack, 103, PLATE.lightened(0.25) if _fingers.values().has(&"attack") else PLATE, 5, RIM, 64)
 	if not _dash_hidden:
 		_disc(mesh, _dash, 69, &"dodge")
@@ -364,6 +376,19 @@ func _plate(mesh: WoodMesh, center: Vector2, radius: float, color: Color, rim_wi
 
 
 func _region(point: Vector2) -> StringName:
+	var button := _button_at(point)
+	return &"walk" if button.is_empty() and _in_walk_corner(point) else button
+
+
+## The walking corner without what else is drawn in it (the wave's cards and their list).
+func _in_walk_corner(point: Vector2) -> bool:
+	var corner := WALK_CORNER_PORTRAIT if size.y > size.x else WALK_CORNER
+	if point.x > size.x * corner.x or point.y < size.y * corner.y or _deck.phone_list_is_open():
+		return false
+	return not (_deck.is_visible_in_tree() and _deck.get_global_rect().has_point(get_global_transform() * point))
+
+
+func _button_at(point: Vector2) -> StringName:
 	if not _interact_label.is_empty() and point.distance_to(_interact) <= 68 * _factor:
 		return &"interact"
 	if point.distance_to(_pause) <= 61 * _factor:
@@ -404,6 +429,9 @@ func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventScreenTouch or not event.pressed or event.canceled:
 		return
 	var action := _region(event.position)
+	if action == &"walk":
+		# Also when it cannot walk now (a second finger): the field under the corner never hears it.
+		accept_event()
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
@@ -416,6 +444,9 @@ func _gui_input(event: InputEvent) -> void:
 		&"pause":
 			GameState.open_pause()
 		&"walk":
+			_walk_finger = event.index
+			_walk_point = event.position
+			_stick_at = _stick if event.position.distance_to(_stick) <= 138 * _factor else event.position
 			_move(event.position)
 		&"interact":
 			_press_action(&"interact")
@@ -465,8 +496,6 @@ func _press_action(action: StringName) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if not event.pressed:
-			if event.index == _field_finger:
-				_field_finger = -1
 			return
 		_field_finger = event.index
 	elif not (event is InputEventScreenDrag and event.index == _field_finger):
@@ -483,6 +512,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
+	# Heard here: the engine may still count the finger as one on a button and keep its lift from the field.
+	if event is InputEventScreenTouch and not event.pressed and event.index == _field_finger:
+		_field_finger = -1
+	_follow_walk_finger(event)
 	var clicks := _follow_mouse_finger(event)
 	if _handle_drawer_input(event):
 		get_viewport().set_input_as_handled()
@@ -528,6 +561,41 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	get_viewport().set_input_as_handled()
 
+## Keeps where the walking finger is, also while the stick is let go. The same finger coming down anew means its
+## lift was never heard.
+func _follow_walk_finger(event: InputEvent) -> void:
+	if _walk_finger == -1 or not (event is InputEventScreenDrag or event is InputEventScreenTouch) or event.index != _walk_finger:
+		return
+	if event is InputEventScreenDrag:
+		_walk_point = get_global_transform_with_canvas().affine_inverse() * event.position
+	else:
+		_let_stick_go()
+
+
+## No finger is on the stick any more: it goes back to its place.
+func _let_stick_go() -> void:
+	_walk_finger = -1
+	_stick_at = _stick
+	queue_redraw()
+
+
+## True while the stick may walk: not under a pause, a dialog, a hidden HUD or the win.
+func _can_walk() -> bool:
+	return is_visible_in_tree() and not _is_won and not TimeManager.is_paused and not ScreenManager.has_dialog()
+
+
+## The stick was let go under a finger that never lifted: it walks on as soon as it may. The commander took the
+## directions held before for old presses, so it is told to hear them again.
+func _walk_on() -> void:
+	if _walk_finger == -1 or _fingers.has(_walk_finger) or not _can_walk():
+		return
+	_fingers[_walk_finger] = &"walk"
+	var commander := _commander()
+	if commander != null:
+		commander.command_input().free_moves()
+	_move(_walk_point)
+
+
 ## True for a touch of the finger the engine also turns into the mouse, as it does: the first one
 ## down while no other is, until it lifts.
 func _follow_mouse_finger(event: InputEvent) -> bool:
@@ -552,7 +620,7 @@ func _handle_tray_tap(event: InputEvent) -> bool:
 		if _fingers.has(touch.index):
 			return false
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * touch.position
-		if not _region(point).is_empty() or _tray_button_at(touch.position) == null:
+		if not _button_at(point).is_empty() or _tray_button_at(touch.position) == null:
 			return false
 		_tray_taps[touch.index] = touch.position
 		return true
@@ -645,7 +713,7 @@ func _wheel_point() -> Vector2:
 	return _wheel.size * 0.5 + (_swap_delta * 2.0).limit_length(_wheel.outer_radius - 1.0)
 
 func _move(point: Vector2) -> void:
-	var axis := ((point - _stick) / (95 * _factor)).limit_length(1)
+	var axis := ((point - _stick_at) / (95 * _factor)).limit_length(1)
 	_set_axis(axis if axis.length() >= 0.12 else Vector2.ZERO)
 
 func _set_axis(axis: Vector2) -> void:
@@ -663,23 +731,29 @@ func _on_victory_hold_changed(is_held: bool) -> void:
 	_is_won = is_held
 	_reset()
 
+## Lets go of every button. The stick keeps walking under its finger where it may (a wave change, a drawer), as a
+## held move key does on PC (CommanderInput._on_wave_state_changed).
 func _reset() -> void:
 	_end_aim()
 	if _weapon_tween:
 		_weapon_tween.kill()
 		_weapon.scale = _weapon_scale
 		_weapon.position = _weapon_position
-	if _fingers.values().has(&"walk"):
+	var walks := _walk_finger != -1 and _fingers.has(_walk_finger) and _can_walk()
+	if not walks and _fingers.values().has(&"walk"):
 		_set_axis(Vector2.ZERO)
 	if is_instance_valid(_swap):
 		_swap.cancel()
 	_fingers.clear()
+	if walks:
+		_fingers[_walk_finger] = &"walk"
 	_field_finger = -1
 	queue_redraw()
 
 ## Shows the interact button by a gate; one tap on it walks through. A stall is opened by tapping
 ## the stall itself (TownStallPrompt), so it gets no button.
 func _process(_delta: float) -> void:
+	_walk_on()
 	if _aim_slot >= 0:
 		_show_aim()
 	if _commander() != null:
@@ -817,4 +891,6 @@ func interact_rect() -> Rect2:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
+		# The lift of a finger is not heard any more.
+		_let_stick_go()
 		_reset()

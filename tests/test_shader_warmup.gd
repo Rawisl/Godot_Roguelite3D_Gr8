@@ -54,6 +54,7 @@ func _ready() -> void:
 	await test_effects_asked_for_in_a_run()
 	test_library_sounds()
 	await test_sounds_decoded_ahead()
+	test_sounds_of_one_map()
 	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
@@ -61,6 +62,7 @@ func _ready() -> void:
 	test_stage_reads_the_run_light()
 	await test_stage_draws_and_frees()
 	await test_boot_hook()
+	await test_first_run_draws_the_held_scripts()
 	await test_hook_off_does_nothing()
 	await test_hook_runs_once_for_the_run()
 	test_deferred_parts()
@@ -501,6 +503,30 @@ func test_sounds_decoded_ahead() -> void:
 		warmup.free()
 
 
+## The sounds only one map plays wait until a run opens on it.
+func test_sounds_of_one_map() -> void:
+	var decoded: Array[String] = []
+	var warmup := SoundWarmup.new()
+	warmup.library = AudioManager.library
+	warmup.on_phone = true
+	warmup.decode = func(sound: AudioStream) -> void: decoded.append(sound.resource_path)
+	add_child(warmup)
+	var of_inferno := func(path: String) -> bool:
+		return path.begins_with("res://audio/sfx/inferno/") or path.begins_with("res://audio/sfx/siege/")
+	warmup.open_map(&"arena")
+	warmup.finish()
+	_check(not decoded.is_empty() and not decoded.any(of_inferno), "sounds_of_one_map: a run on another map decodes none of the inferno's")
+	decoded.clear()
+	warmup.open_map(&"inferno")
+	_check(not warmup.is_done() and warmup.is_processing(), "sounds_of_one_map: a run in the inferno asks for them")
+	warmup.finish()
+	_check(decoded.size() > 100 and decoded.all(of_inferno), "sounds_of_one_map: and decodes those alone (%d)" % decoded.size())
+	decoded.clear()
+	warmup.open_map(&"inferno")
+	_check(warmup.is_done(), "sounds_of_one_map: once a launch")
+	warmup.free()
+
+
 func test_looping_sound_is_shared() -> void:
 	var ogg := load("res://audio/sfx/skills/tails_burn.ogg") as AudioStreamOggVorbis
 	var copy := WebAudio.looped(ogg) as AudioStreamOggVorbis
@@ -645,6 +671,37 @@ func test_boot_hook() -> void:
 	ScreenManager._boot_warmed_shadow = -1
 	ScreenManager.shader_warmup_list = saved_list
 	get_tree().current_scene = saved_scene
+	stage.queue_free()
+	await get_tree().process_frame
+
+
+## The scripts the Web boot leaves to the card are drawn with it: they were dropped, so a boss's entrance was drawn cold.
+func test_first_run_draws_the_held_scripts() -> void:
+	const STARS := "res://entities/hazard/stun_stars.gd"
+	var stage := _stage(true)
+	var saved := [get_tree().current_scene, ScreenManager.shader_warmup_list, ScreenManager._boot_warmed_shadow, ScreenManager._boot_warmed_scaled]
+	get_tree().current_scene = stage
+	var list := ShaderWarmupList.new()
+	list.code_built_scripts = PackedStringArray([STARS])
+	list.card_paths = PackedStringArray(["res://entities/hazard/"])
+	ScreenManager.shader_warmup_list = list
+	ScreenManager.warm_shaders_on_first_run = true
+	ScreenManager._shaders_warmed = false
+	ScreenManager._boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+	ScreenManager._boot_warmed_scaled = ScreenManager._is_scaled()
+	ScreenManager._card_warm_left = true
+	var drawn: Array[String] = []
+	stage.child_entered_tree.connect(func(node: Node) -> void:
+		if node is ShaderWarmup:
+			drawn.append_array((node as ShaderWarmup).list.code_built_scripts))
+	await ScreenManager._warm_shaders(RUN_SCENE)
+	_check(drawn == [STARS] and not ScreenManager._card_warm_left, "first_run_draws_the_held_scripts: %s" % [drawn])
+	ScreenManager.warm_shaders_on_first_run = false
+	ScreenManager._shaders_warmed = false
+	get_tree().current_scene = saved[0]
+	ScreenManager.shader_warmup_list = saved[1]
+	ScreenManager._boot_warmed_shadow = saved[2]
+	ScreenManager._boot_warmed_scaled = saved[3]
 	stage.queue_free()
 	await get_tree().process_frame
 
