@@ -36,7 +36,11 @@ var allies: Array[AllyHero] = []
 var watched := NOBODY
 var placing := NOBODY
 
+## True while the key of the watched ally holds the view on it.
+var _by_key := false
+
 var _ring: RangeRing
+var _foot: FootMarker
 var _ring_left := 0.0
 
 
@@ -55,17 +59,20 @@ func _ready() -> void:
 	_ring = RangeRing.new()
 	_ring.color = zone_color
 	add_child(_ring)
+	_foot = FootMarker.new()
+	_foot.color = Color(zone_color, 1.0)
+	add_child(_foot)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.ally_move_dragged.connect(_on_dragged)
 	EventBus.ally_move_requested.connect(_on_move_requested)
-	EventBus.ally_move_cancelled.connect(func() -> void: _ring.hide_ring())
+	EventBus.ally_move_cancelled.connect(_hide_spot)
 	EventBus.ally_upgrade_requested.connect(upgrade)
 	EventBus.ally_auto_requested.connect(set_auto)
 	EventBus.ally_rest_requested.connect(set_rest)
 	EventBus.ally_view_requested.connect(_on_view_requested)
 	# The commander is needed, or the view goes elsewhere.
-	EventBus.town_state_changed.connect(watch.bind(NOBODY).unbind(1))
-	EventBus.commander_died.connect(watch.bind(NOBODY))
+	EventBus.town_state_changed.connect(_back_to_commander.unbind(1))
+	EventBus.commander_died.connect(_back_to_commander)
 	EventBus.hazard_trial_entered.connect(_stand_down.unbind(2))
 	EventBus.boss_intro_started.connect(_stand_down.unbind(1))
 	EventBus.run_ended.connect(_stand_down.unbind(2))
@@ -96,7 +103,7 @@ func _input(event: InputEvent) -> void:
 		var slot := placing
 		if send(slot, _ground_under(slot, _pointer())):
 			place(NOBODY)
-			_ring.show_at(allies[slot].fighter.home, RULES.zone_radius)
+			_show_spot(allies[slot].fighter.home)
 			_ring_left = SHOW_AFTER
 
 
@@ -108,8 +115,18 @@ func place(slot: int) -> void:
 		return
 	placing = slot
 	if slot == NOBODY:
-		_ring.hide_ring()
+		_hide_spot()
 	EventBus.ally_placing_changed.emit(slot)
+
+
+func _show_spot(at: Vector3, blocked := false) -> void:
+	_ring.show_at(at, RULES.zone_radius, blocked)
+	_foot.show_at(at, blocked)
+
+
+func _hide_spot() -> void:
+	_ring.hide_ring()
+	_foot.hide()
 
 
 ## Has the camera follow an ally; NOBODY gives it back to the commander.
@@ -119,15 +136,24 @@ func watch(slot: int) -> void:
 	if slot == watched:
 		return
 	watched = slot
+	_by_key = false
 	EventBus.ally_view_changed.emit(slot, allies[slot] if slot != NOBODY else null)
 
 
-## Looks at the ally, or at the commander again. A key held for it had started choosing a spot, which ends here.
-func _on_view_requested(slot: int) -> void:
+## Looks at the ally, or at the commander again. By key the view stays on the ally until the key is let go. The key had
+## started choosing a spot, which ends here.
+func _on_view_requested(slot: int, by_key: bool) -> void:
 	if slot < 0 or slot >= allies.size() or allies[slot].is_dead:
 		return
 	place(NOBODY)
-	watch(NOBODY if slot == watched else slot)
+	watch(NOBODY if slot == watched and not by_key else slot)
+	_by_key = by_key
+
+
+## Something calls for the commander: the view goes back to it, unless a key holds it on an ally.
+func _back_to_commander() -> void:
+	if not _by_key:
+		watch(NOBODY)
 
 
 func _stand_down() -> void:
@@ -154,14 +180,16 @@ func _calls_commander() -> bool:
 
 
 func _process(delta: float) -> void:
-	if watched != NOBODY and _calls_commander():
+	if _by_key and not Input.is_action_pressed(PLACE_KEYS[watched]):
+		watch(NOBODY)
+	elif watched != NOBODY and not _by_key and _calls_commander():
 		watch(NOBODY)
 	if placing != NOBODY:
 		_on_dragged(placing, _pointer())
 	if _ring_left > 0.0:
 		_ring_left -= delta
 		if _ring_left <= 0.0:
-			_ring.hide_ring()
+			_hide_spot()
 
 
 func _on_run_started() -> void:
@@ -307,17 +335,17 @@ func _on_dragged(slot: int, screen: Vector2) -> void:
 	_ring_left = 0.0
 	if at.is_finite():
 		var fine := can_stand(at)
-		_ring.show_at(_on_mesh(at) if fine else at, RULES.zone_radius, not fine)
+		_show_spot(_on_mesh(at) if fine else at, not fine)
 	else:
-		_ring.hide_ring()
+		_hide_spot()
 
 
 func _on_move_requested(slot: int, screen: Vector2) -> void:
 	if slot >= 0 and slot < allies.size() and send(slot, _ground_under(slot, screen)):
-		_ring.show_at(allies[slot].fighter.home, RULES.zone_radius)
+		_show_spot(allies[slot].fighter.home)
 		_ring_left = SHOW_AFTER
 	else:
-		_ring.hide_ring()
+		_hide_spot()
 
 
 ## The ground under a place on the screen, INF when there is none.

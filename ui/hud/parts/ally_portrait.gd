@@ -3,8 +3,9 @@ extends Control
 ## One ally under the commander's plate, on a small plate of the same make: its face with its level, its HP, the lives left
 ## on its card, and a button that says what it is told to do. The button goes from hunting all over the map to resting in the
 ## fortress quarter and back; dragging the face to the field sends the ally there and has it keep to the spot. Holding the
-## face or the ally's key down has the camera follow the ally. While it is down the time until it is back takes the place of the button; without a
-## life left the plate goes dim and takes no more orders. It only asks (EventBus); AllySquad decides.
+## face down has the camera follow the ally; the key of the ally does so only while it is held. While the ally is down, the
+## time until it is back takes the place of the button; without a life left the plate goes dim and takes no more orders.
+## It only asks (EventBus); AllySquad decides.
 
 const FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## Pixels the mouse moves with the button down before it counts as a drag.
@@ -131,7 +132,7 @@ func _process(delta: float) -> void:
 		_face.queue_redraw()
 		if _held >= hold_time:
 			_held = -1.0
-			EventBus.ally_view_requested.emit(slot)
+			EventBus.ally_view_requested.emit(slot, _key_down)
 	if is_fallen() and seconds_left() != _shown_seconds:
 		_show_away()
 
