@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ChestData" format=3 uid="uid://wtxtnaxf2pvt"]
+
+[ext_resource type="Script" uid="uid://c1pjnah3nnm2c" path="res://common/chest_data.gd" id="1_chest"]
+[ext_resource type="Texture2D" uid="uid://fyxo1b6il72w" path="res://ui/icons/chests/chest_cave.svg" id="2_icon"]
+[ext_resource type="PackedScene" uid="uid://dy88b2w4bfge3" path="res://art/models/chests/chest_common.glb" id="3_model"]
+
+[resource]
+script = ExtResource("1_chest")
+id = &"cave"
+name_key = &"chest.cave.name"
+tab_key = &"chest.cave.tab"
+mode_key = &"mode.cave"
+icon = ExtResource("2_icon")
+model = ExtResource("3_model")
+wood_tint = Color(0.62, 0.95, 1.7, 1)
+metal_tint = Color(0.8, 1.25, 1.55, 1)
+color = Color(0.45, 0.8, 1, 1)
+tier_weights = PackedFloat32Array(55, 30, 12, 3)
+shards_per_duplicate = 4
+cards = Array[StringName]([&"whirlwind:C", &"wind_step:C", &"ground_pound:C", &"whirlwind:B", &"ice_lotus:B", &"torrent:B", &"ground_pound:B", &"vortex_pull:B", &"triple_dash:B", &"mirror_fox:B", &"moon_beat:B", &"mirror_array:A", &"star_shower:A", &"star_chart:S", &"eclipse:S"])

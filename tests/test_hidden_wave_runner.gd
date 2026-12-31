@@ -8,6 +8,7 @@ extends Node
 ## - its death removes its summons without reward and is the real win: run_victory, PREP, then the first endless wave
 ## - a Fortress falling with it loses; an empty hidden_boss_id keeps the old flow; no weapon drop
 ## - the boss bar reads stage II, the intro knows the Necromancer
+## - it drops the chests its mode sets for it, not those of the last wave's boss
 ## - on an endless boss wave that rolls it: escorts, no countdown, no Hazard Trial, summons, boss reward
 
 class MemorySaveRepository extends SaveRepository:
@@ -70,6 +71,7 @@ func _ready() -> void:
 	await test_h12_boss_bar_calm_after_hiding()
 	await test_h13_glitch_waits_for_a_pause()
 	await test_h14_endless_boss_wave()
+	await test_h15_chests_of_its_own()
 
 	GameConfig.wave_cycle_enabled = cycle_was
 	SaveManager.set_repository(real_repo)
@@ -208,6 +210,20 @@ func test_h9_no_weapon_drop() -> void:
 	var owned := _rs.owned_weapons.size()
 	await _kill_necromancer(_necromancers()[0] as Necromancer)
 	assert_true(_rs.owned_weapons.size() == owned, "H9 the Necromancer drops no weapon")
+	await _teardown()
+
+
+func test_h15_chests_of_its_own() -> void:
+	await _setup()
+	_rs.mode = GameModeData.load_mode(GameModeData.CAMPAIGN)
+	var drops: Array[int] = []
+	var on_drop := func(_at: Vector3, _id: StringName, count: int) -> void: drops.append(count)
+	EventBus.boss_chests_dropped.connect(on_drop)
+	await _to_hidden_fight()
+	drops.clear()
+	await _kill_necromancer(_necromancers()[0] as Necromancer)
+	EventBus.boss_chests_dropped.disconnect(on_drop)
+	assert_true(drops == [_rs.mode.hidden_boss_chests], "H15 the hidden boss drops its own number of chests, once")
 	await _teardown()
 
 

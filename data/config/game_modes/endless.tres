@@ -5,5 +5,7 @@
 [resource]
 script = ExtResource("1_script")
 needs_campaign = true
-boss_chest_id = &"dusk"
+boss_chests_base = 2
 boss_chests_from_wave = 18
+boss_chests_first = 6
+boss_chests_step_waves = 5

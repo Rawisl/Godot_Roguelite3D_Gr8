@@ -10,14 +10,16 @@ extends RefCounted
 ## Nothing changes and the array is empty when fewer chests are held than asked for. A result:
 ## {"card", "tier", "is_new", "shards" (paid now), "prestige" (paid now), "level", "shards_total"
 ## (of the card after the opening)}. meta and profile are the save sections of the same names; the
-## caller saves them and announces the prestige. cards is every card that can be drawn.
+## caller saves them and announces the prestige. cards is every card of the game; the chest draws from its
+## own (ChestData.cards_from).
 static func open(meta: Dictionary, profile: Dictionary, chest: ChestData, count: int,
 		rng: RandomNumberGenerator, cards: Array[StringName]) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	if chest == null or count <= 0 or not SkillCollection.take_chests(meta, chest.id, count):
 		return results
+	var own := chest.cards_from(cards)
 	for i in count:
-		results.append(_open_one(meta, profile, chest, rng, cards))
+		results.append(_open_one(meta, profile, chest, rng, own))
 	return results
 
 
