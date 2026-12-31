@@ -79,6 +79,9 @@ var blade: SwordBlade
 var off_blade: SwordBlade
 ## Holds the sword between the swings.
 var carry: FoxSwordCarry
+## The fox that holds it when that is not the local commander's, null for theirs. Its sword sounds like the rest of
+## what another player's fox does: from near, and not while it is away.
+var holder: Node3D
 
 var _paths: Dictionary = DATA.get_meta(&"paths")
 var _clip := StringName()
@@ -406,6 +409,8 @@ func _break_off() -> void:
 
 ## Plays it with the small change of pitch every sword sound has, so repeats differ.
 func _sound(audio: AudioStreamPlayer) -> void:
+	if holder != null and not (holder.is_visible_in_tree() and SkillActor.is_heard(holder)):
+		return
 	audio.pitch_scale = randf_range(1.0 - SKILL_SFX.PITCH_JITTER, 1.0 + SKILL_SFX.PITCH_JITTER)
 	audio.play()
 

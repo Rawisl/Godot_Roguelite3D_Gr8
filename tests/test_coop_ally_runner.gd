@@ -4,6 +4,8 @@ extends Node3D
 ##   passes for a cast of the local commander
 ## - damage dealt elsewhere shows on a unit as a number, on its bar and as a flash, and damage of one's own only once
 ## - the other fox holds that player's weapon, trails its sword and leaves the ground in a leap
+## - with every weapon it holds, carries, cuts and strikes the ground as that player's own commander does, keeping the
+##   pace of that player's clip
 ## - the other player's passive cards run beside that fox as that player's would, and do nothing but look
 ## - in the room the owner starts the run, and only the owner gives it up
 ## About half a minute.
@@ -11,6 +13,10 @@ extends Node3D
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const PORT := 8794
+const WEAPON_DIR := "res://data/weapons"
+## Seconds between two marks the server sends.
+const MARK_GAP := 1.0 / 15.0
+const IDLE := &"general/Idle_A"
 
 var passes: int = 0
 var fails: int = 0
@@ -56,6 +62,10 @@ func _ready() -> void:
 	await test_card_looks()
 	await test_card_moves()
 	await test_weapon_swings()
+	await test_ally_swords()
+	await test_ally_sword_pace()
+	await test_ally_sword_forms()
+	await test_marks_from_snapshots()
 	await test_spell_snatching()
 	await test_spirit_foxes()
 	await test_dash_trail()
@@ -105,22 +115,25 @@ func test_skills() -> void:
 	await get_tree().physics_frame
 	var health: int = me.get(&"health").hp
 	var silent := PackedStringArray()
-	for data in SkillRunner.SKILLS:
-		for high: bool in [false, true]:
-			var before := _things(ally)
-			ally.fx.cast(data.id, 1, high)
-			# Some start their effect a moment later, or take the place of the last one.
-			var is_new := func() -> bool: return _things(ally).any(func(id: int) -> bool: return not id in before)
-			var shows := false
-			for frame in 14:
-				await get_tree().physics_frame
-				shows = shows or is_new.call()
-			if data.id == &"sky_blade":
-				await get_tree().create_timer(SkyBladeSkill.DEFAULT_CUT + 0.2).timeout
-				shows = shows or is_new.call()
-			if not shows:
-				silent.append("%s %s" % [data.id, high])
-	assert_true(silent.is_empty(), "all %d skills show at both tiers (silent: %s)" % [SkillRunner.SKILLS.size(), silent])
+	# Once more with a sword of an element, whose own cuts the slashing skills borrow.
+	for weapon: StringName in [&"sword_base", &"frost"]:
+		ally.show_pose(Vector3.ZERO, PI * 0.5, _pose({"weapon": CoopProtocol.WEAPONS.find(weapon)}))
+		for data in SkillRunner.SKILLS:
+			for high: bool in [false, true]:
+				var before := _things(ally)
+				ally.fx.cast(data.id, 1, high)
+				# Some start their effect a moment later, or take the place of the last one.
+				var is_new := func() -> bool: return _things(ally).any(func(id: int) -> bool: return not id in before)
+				var shows := false
+				for frame in 14:
+					await get_tree().physics_frame
+					shows = shows or is_new.call()
+				if data.id == &"sky_blade":
+					await get_tree().create_timer(SkyBladeSkill.DEFAULT_CUT + 0.2).timeout
+					shows = shows or is_new.call()
+				if not shows:
+					silent.append("%s %s %s" % [weapon, data.id, high])
+	assert_true(silent.is_empty(), "all %d skills show at both tiers, with a plain sword and one of an element (silent: %s)" % [SkillRunner.SKILLS.size(), silent])
 	await get_tree().create_timer(9.0).timeout
 	assert_true(wire.sent == 0, "none of them touches a unit (%d did)" % wire.sent)
 	assert_true(puppets.all(func(p: CoopPuppet) -> bool: return p.enemy.health.hp == p.enemy.health.max_hp), "nor takes HP off one here")
@@ -531,8 +544,13 @@ func test_card_looks() -> void:
 	ally.fx._swing(2)
 	assert_true(ally.fx._trail.support_color == band, "the next swing has the sword's own colour")
 	ally.fx.card_move(&"perfect_rhythm", &"riposte", [unit.enemy, 100.0])
-	await _frames(2)
-	assert_true(looks.bursts._live.any(func(entry: Dictionary) -> bool: return entry["key"] == &"parry_cut"), "a parry cuts across the attacker")
+	# The cuts come a moment later, counted in drawn frames, which a busy machine has fewer of than ticks.
+	var is_cut := func() -> bool: return looks.bursts._live.any(func(entry: Dictionary) -> bool: return entry["key"] == &"parry_cut")
+	var left := 0.5
+	while left > 0.0 and not is_cut.call():
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+	assert_true(is_cut.call(), "a parry cuts across the attacker")
 
 	_held(ally, &"elemental_resonance", [0, 0, 0, 0])
 	ally.fx.card_move(&"elemental_resonance", &"start", [])
@@ -745,6 +763,392 @@ func test_weapon_swings() -> void:
 	unit.enemy.queue_free()
 	wire.queue_free()
 	await get_tree().create_timer(0.5).timeout
+
+
+## Every weapon there is, read off the folder.
+func _weapons() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for file in DirAccess.get_files_at(WEAPON_DIR):
+		var path := file.trim_suffix(".remap")
+		if path.ends_with(".tres"):
+			found.append(StringName(path.get_basename()))
+	return found
+
+
+func _weapon(weapon_id: StringName) -> WeaponData:
+	return load(CoopAllyFx.COMMANDER.WEAPON_DATA_PATH % weapon_id) as WeaponData
+
+
+## The commander holds the weapon as they would in a run: the other form of a sword is turned into from it.
+func _arm(commander: CharacterBody3D, weapon_id: StringName) -> void:
+	for base in _weapons():
+		var form := _weapon(base).form
+		if form != null and form.id == weapon_id:
+			commander.call(&"_apply_weapon", base)
+			commander.call(&"_take_in_hand", form, true)
+			return
+	commander.call(&"_apply_weapon", weapon_id)
+
+
+func _clip_pose(ally: CoopAlly, weapon_id: StringName, clip: StringName, phase: float, more := {}) -> Dictionary:
+	var pose := _pose({"weapon": CoopProtocol.WEAPONS.find(weapon_id), "clip": ally._clips.find(String(clip)), "phase": phase})
+	pose.merge(more, true)
+	return pose
+
+
+## Shows the fox at that place of the clip, with the next mark told where mark is not negative.
+func _show_at(ally: CoopAlly, weapon_id: StringName, clip: StringName, phase: float, mark := -1.0, mark_in := 0.0, more := {}) -> void:
+	ally.show_pose(Vector3.ZERO, PI * 0.5, _clip_pose(ally, weapon_id, clip, phase, more), mark, mark_in)
+
+
+## Takes the fox through a whole clip as the marks of a player bring it.
+func _swing_through(ally: CoopAlly, weapon_id: StringName, clip: StringName, meshes := {}) -> void:
+	# Trails of the swing before may still be fading.
+	var old: Array = ally.fx._trail.get_children()
+	for step in 6:
+		_show_at(ally, weapon_id, clip, step / 5.0, minf((step + 1) / 5.0, 1.0), MARK_GAP)
+		for frame in 4:
+			await get_tree().physics_frame
+			for node in ally.fx._trail.get_children():
+				if node is MeshInstance3D and not node in old:
+					meshes[node.get_instance_id()] = true
+
+
+## The names of what each hand holds.
+func _in_hands(fox: Node) -> Array:
+	var hands: Array = []
+	for group: StringName in [&"weapon_mount", &"weapon_mount_left"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if fox.is_ancestor_of(node):
+				hands.append(node.get_children().map(func(child: Node) -> String: return String(child.name)))
+				break
+	return hands
+
+
+func _carried_as(fox: Node) -> Array:
+	var sway := fox.find_child("FoxBodySway", true, false) as FoxBodySway
+	var carry := fox.find_child("FoxSwordCarry", true, false) as FoxSwordCarry
+	return [sway.carry.resource_path if sway.carry != null else "-", carry.carry.resource_path if carry.carry != null else "-",
+			snappedf(carry.blade_length, 0.001)]
+
+
+func _scene_of(node: Node) -> String:
+	return "" if node == null else node.scene_file_path
+
+
+## A blow to the ground, keeping the attack speed it was told.
+class SlamSpy extends SwordSlam:
+	var rates: Array[float] = []
+
+	func launch(_from: Vector3, _way: Vector3, _distance: float, rate: float) -> void:
+		rates.append(rate)
+
+	func is_playing() -> bool:
+		return false
+
+	func front() -> Vector3:
+		return Vector3.ZERO
+
+
+func _spy_slams(effects: SwordFx) -> SlamSpy:
+	var spy := SlamSpy.new()
+	for slam in effects._slams:
+		slam.visible = false
+	effects._slams.assign([spy])
+	return spy
+
+
+func test_ally_swords() -> void:
+	print("[TEST] every weapon in the hands of the other fox")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	await _frames(2)
+
+	var weapons := _weapons()
+	var unsent := weapons.filter(func(id: StringName) -> bool: return not id in CoopProtocol.WEAPONS)
+	assert_true(weapons.size() >= 7 and unsent.is_empty(), "the protocol can tell of all %d weapons (%s)" % [weapons.size(), unsent])
+
+	var held: Array = []
+	var carried: Array = []
+	var coloured: Array = []
+	var effects_of: Array = []
+	var cuts_wrong: Array = []
+	var slams_wrong: Array = []
+	var two_handed := 0
+	for weapon_id in weapons:
+		_arm(me, weapon_id)
+		ally.show_pose(Vector3.ZERO, PI * 0.5, _pose({"weapon": CoopProtocol.WEAPONS.find(weapon_id)}))
+		await _frames(2)
+		var mine := _in_hands(me)
+		var theirs := _in_hands(ally._model)
+		if mine != theirs:
+			held.append([weapon_id, mine, theirs])
+		if theirs.size() == 2 and not theirs[1].is_empty() and "OffHand" in theirs[1]:
+			two_handed += 1
+		if _carried_as(me) != _carried_as(ally._model):
+			carried.append([weapon_id, _carried_as(me), _carried_as(ally._model)])
+		var trail: Node = me.get(&"_combo_trail")
+		if not (ally.fx._trail.support_color as Color).is_equal_approx(trail.get(&"support_color")):
+			coloured.append([weapon_id, trail.get(&"support_color"), ally.fx._trail.support_color])
+		var effects := ally.sword_effects()
+		if _scene_of(effects) != _scene_of(me.call(&"sword_effects") as SwordFx):
+			effects_of.append([weapon_id, _scene_of(me.call(&"sword_effects") as SwordFx), _scene_of(effects)])
+
+		var cuts: Array = []
+		var spy: SlamSpy = null
+		if effects != null:
+			effects.cut_begun.connect(func(path: Dictionary, _last: bool) -> void: cuts.append(path))
+			spy = _spy_slams(effects)
+		for hit in 7:
+			var clip: StringName = me.call(&"_swing_clip", hit + 1)
+			var animation := ally._player.get_animation(clip)
+			var path: Dictionary = effects._paths.get(clip, {}) if effects != null else ally.fx._trail._paths.get(clip, {})
+			var meshes := {}
+			var had := cuts.size()
+			var had_slams := spy.rates.size() if spy != null else 0
+			await _swing_through(ally, weapon_id, clip, meshes)
+			var made := cuts.size() - had if effects != null else meshes.size()
+			var wanted := int(path.has("tip"))
+			if made != wanted or (effects != null and not meshes.is_empty()) or ally.fx._step != hit:
+				cuts_wrong.append([weapon_id, hit + 1, clip, made, wanted, meshes.size(), ally.fx._step + 1])
+			if spy == null:
+				continue
+			var lands := int(hit == 6 or animation.has_meta(&"floor_point"))
+			if spy.rates.size() - had_slams != lands:
+				slams_wrong.append([weapon_id, hit + 1, clip, spy.rates.size() - had_slams, lands])
+		if spy != null:
+			spy.free()
+	assert_true(held.is_empty(), "each weapon is in the hands it is in on its owner's screen (%s)" % [held])
+	assert_true(two_handed >= 1, "one of them comes in two, one in each hand (%d)" % two_handed)
+	assert_true(carried.is_empty(), "it is carried the same way (%s)" % [carried])
+	assert_true(coloured.is_empty(), "its trail has the same colour (%s)" % [coloured])
+	assert_true(effects_of.is_empty(), "a sword of an element has the same effects (%s)" % [effects_of])
+	assert_true(cuts_wrong.is_empty(), "each swing that cuts leaves one trail, on the right hit (%s)" % [cuts_wrong])
+	assert_true(slams_wrong.is_empty(), "each blow that meets the ground does so once, no other (%s)" % [slams_wrong])
+
+	ally.show_pose(Vector3.ZERO, PI * 0.5, _pose({"weapon": CoopProtocol.WEAPONS.find(&"sword_base")}))
+	assert_true(_in_hands(ally._model) == [[], []] or _in_hands(ally._model)[1].is_empty(), "nothing is left of the last weapon (%s)" % [_in_hands(ally._model)])
+	me.queue_free()
+	ally.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+func test_ally_sword_pace() -> void:
+	print("[TEST] the pace of the other player's swing")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	await _frames(2)
+	_arm(me, &"frost")
+	var clip: StringName = me.call(&"_swing_clip", 1)
+	var other: StringName = me.call(&"_swing_clip", 2)
+	var last: StringName = me.call(&"_swing_clip", 7)
+	_show_at(ally, &"frost", IDLE, 0.0)
+	var effects := ally.sword_effects()
+	var cuts: Array = []
+	if effects != null:
+		effects.cut_begun.connect(func(path: Dictionary, _is_last: bool) -> void: cuts.append(path))
+	var length := ally._player.get_animation(clip).length
+	var turns_at: float = (effects._paths[clip] as Dictionary).t0 if effects != null else length * 0.3
+
+	# The owner raises a heavy sword slowly and brings it down fast; a mark is taken of it 15 times a second.
+	var marks: Array[float] = []
+	var at := 0.0
+	while at < length:
+		marks.append(at / length)
+		at += MARK_GAP * (0.3 if at < turns_at else 2.8)
+	marks.append(1.0)
+	var shown := 0.0
+	var was := 0.0
+	var back := 0
+	var fastest := 0.0
+	while shown < (marks.size() - 1) * MARK_GAP:
+		var a := mini(floori(shown / MARK_GAP), marks.size() - 2)
+		var phase := lerpf(marks[a], marks[a + 1], shown / MARK_GAP - a)
+		_show_at(ally, &"frost", clip, phase, marks[a + 1], (a + 1) * MARK_GAP - shown)
+		await get_tree().process_frame
+		shown += get_process_delta_time()
+		if ally._player.is_playing():
+			back += int(ally._player.current_animation_position < was - 0.001)
+			was = ally._player.current_animation_position
+			fastest = maxf(fastest, ally._player.get_playing_speed())
+	assert_true(back == 0, "a heavy swing never runs backwards on this screen (%d times)" % back)
+	assert_true(cuts.size() == 1, "so it leaves one trail (%d)" % cuts.size())
+	assert_true(fastest > 1.5 and fastest <= 8.0, "it runs as fast as the marks do, no more than 8 (%.2f)" % fastest)
+
+	_show_at(ally, &"frost", IDLE, 0.0)
+	assert_true(ally._player.speed_scale == 1.0, "standing runs at its own speed again")
+	_show_at(ally, &"frost", other, 0.1, 0.1, MARK_GAP)
+	await _frames(2)
+	var had := cuts.size()
+	_show_at(ally, &"frost", other, 0.9, 0.9, MARK_GAP)
+	assert_true(ally._player.current_animation_position >= ally._player.get_animation(other).length * 0.85, "a fox that fell behind jumps ahead")
+	await _frames(3)
+	assert_true(cuts.size() == had + 1, "and still leaves its trail (%d)" % (cuts.size() - had))
+
+	# A clip held still, then another.
+	_show_at(ally, &"frost", clip, 0.0, 0.0, MARK_GAP)
+	await _frames(3)
+	_show_at(ally, &"frost", other, 0.0)
+	await _frames(4)
+	assert_true(ally._player.current_animation_position > 0.0, "a new clip runs at once after one held still")
+	_show_at(ally, &"frost", other, 0.1, 0.5, 0.0)
+	assert_true(ally._player.get_playing_speed() <= 8.0 and ally._player.get_playing_speed() > 0.0, "no time left to the mark does not throw the speed (%.1f)" % ally._player.get_playing_speed())
+
+	# A clip that is over before the last mark is told.
+	_show_at(ally, &"frost", clip, 0.5, 1.0, 0.01)
+	await get_tree().create_timer(0.4).timeout
+	had = cuts.size()
+	_show_at(ally, &"frost", clip, 0.7, 0.8, MARK_GAP)
+	await _frames(3)
+	assert_true(not ally._player.is_playing() and cuts.size() == had, "a clip that ran out stays at its end, it is not played again")
+
+	# The same swing made again.
+	ally.fx._struck[0] = true
+	_show_at(ally, &"frost", clip, 0.0, 0.1, MARK_GAP)
+	assert_true(ally.fx._struck.is_empty(), "the same clip from its start is a new swing")
+	await _swing_through(ally, &"frost", clip)
+	assert_true(cuts.size() == had + 1, "with its own trail (%d)" % (cuts.size() - had))
+
+	# A blow to the ground, cut before it lands, then one at either end of the speeds.
+	var spy := _spy_slams(effects) if effects != null else null
+	var floor_time: float = ally._player.get_animation(last).get_meta(&"floor_time", 0.0)
+	var floor_at := floor_time / ally._player.get_animation(last).length
+	_show_at(ally, &"frost", last, 0.05, 0.1, MARK_GAP)
+	await _frames(2)
+	_show_at(ally, &"frost", IDLE, 0.0)
+	await _frames(40)
+	assert_true(spy != null and spy.rates.is_empty(), "a blow cut before it lands does not strike the ground")
+	for pace: float in [0.0, 1.0]:
+		_show_at(ally, &"frost", IDLE, 0.0)
+		_show_at(ally, &"frost", last, 0.05, 0.05, MARK_GAP)
+		await _frames(2)
+		# Past the floor at once: with no speed, then as fast as it may run.
+		_show_at(ally, &"frost", last, minf(floor_at + 0.02, 0.98), floor_at + 0.02 if pace == 0.0 else 1.0, MARK_GAP if pace == 0.0 else 0.001)
+		await _frames(3)
+	assert_true(spy != null and spy.rates.size() == 2 and spy.rates.all(func(rate: float) -> bool: return rate >= 0.5 and rate <= 2.5),
+			"its effect is told a speed between 0.5 and 2.5 (%s)" % [spy.rates if spy != null else []])
+	if spy != null:
+		spy.free()
+	me.queue_free()
+	ally.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+func test_ally_sword_forms() -> void:
+	print("[TEST] a sword that turns into another, and what this player hears of it")
+	var pair := _pair(Vector3(100.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	var unit := _copy_of_unit(Vector3(1.5, 0.0, 0.0), wire)
+	await _frames(2)
+	var told: Array = []
+	var charge := func(_c: int, _n: int, _s: float, _t: float) -> void: told.append("charge")
+	var rage := func(_v: int, _m: int) -> void: told.append("rage")
+	EventBus.sword_charge_changed.connect(charge)
+	EventBus.sword_rage_changed.connect(rage)
+	var shakes := _shakes
+
+	var base := &""
+	var big := &""
+	for weapon_id in _weapons():
+		if _weapon(weapon_id).form != null:
+			base = weapon_id
+			big = _weapon(weapon_id).form.id
+	assert_true(base == &"chain_lightning" and big == &"thunder_greatsword", "one sword turns into another (%s, %s)" % [base, big])
+
+	var seen := func() -> Array: return [_in_hands(ally._model), _carried_as(ally._model), ally.fx._trail.support_color, _scene_of(ally.sword_effects())]
+	_show_at(ally, base, IDLE, 0.0)
+	var small: Array = seen.call()
+	var first := ally.sword_effects()
+	_show_at(ally, big, IDLE, 0.0)
+	var large: Array = seen.call()
+	assert_true(large[1] != small[1] and large[3] != small[3], "the big form is held and carried another way, with its own effects")
+	assert_true(large[2] == small[2] and large[2] == CoopAllyFx.COMMANDER.PALETTES[base].band, "in the colour of the sword it came from")
+	assert_true(first != null and is_instance_valid(first) and not first.is_queued_for_deletion(), "what still shows of the small one plays out")
+	_show_at(ally, base, IDLE, 0.0)
+	assert_true(seen.call() == small, "and back again it is as before")
+	await get_tree().create_timer(SwordFx.RETIRE_TIME + 0.3).timeout
+	var left := ally.fx.get_children().filter(func(node: Node) -> bool: return node is SwordFx)
+	assert_true(left.size() == 1 and left[0] == ally.sword_effects(), "the ones laid aside are gone (%d)" % left.size())
+
+	var late := CoopAlly.new()
+	add_child(late)
+	late.setup(2, "Sau")
+	_show_at(late, big, IDLE, 0.0)
+	assert_true(late.fx._trail.support_color == CoopAllyFx.COMMANDER.PALETTES[base].band, "who comes in late sees the big form in that colour too")
+	late.queue_free()
+
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
+	assert_true(ally.sword_effects() != null and not ally.sword_effects().visible, "reduced flashing hides them")
+	_show_at(ally, big, IDLE, 0.0)
+	assert_true(ally.sword_effects() != null and not ally.sword_effects().visible, "a sword taken in hand then too")
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
+	assert_true(ally.sword_effects() != null and ally.sword_effects().visible, "and back")
+
+	var swing := ally.sword_effects().get_node_or_null(^"SwingSound") as AudioStreamPlayer if ally.sword_effects() != null else null
+	var clip: StringName = &"combo/Great_1"
+	var heard: Array = []
+	for case: Array in [[Vector3(100.0, 0.0, 0.0), 0], [Vector3(3.0, 0.0, 0.0), 0], [Vector3(3.0, 0.0, 0.0), CoopProtocol.HERO_AWAY]]:
+		me.global_position = case[0]
+		_show_at(ally, big, IDLE, 0.0)
+		if swing != null:
+			swing.stop()
+		_show_at(ally, big, clip, 0.0, 1.0, 0.15, {"flags": case[1]})
+		await get_tree().create_timer(0.2).timeout
+		heard.append(swing != null and swing.playing)
+	assert_true(heard == [false, true, false], "its swings are heard from near only, and not of a fox that is away (%s)" % [heard])
+	_show_at(ally, big, IDLE, 0.0)
+
+	ally.fx.strike(unit.enemy)
+	await _frames(1)
+	assert_true(ally.sword_effects() != null and ally.sword_effects()._sprays[-1].places() == 1, "a hit of theirs sprays off the unit")
+	assert_true(wire.sent == 0 and unit.enemy.health.hp == unit.enemy.health.max_hp, "no unit is hurt by any of it")
+	assert_true(_shakes == shakes and Engine.time_scale == 1.0, "nothing shakes or holds this screen")
+	assert_true(told.is_empty(), "and the HUD hears nothing (%s)" % [told])
+
+	EventBus.sword_charge_changed.disconnect(charge)
+	EventBus.sword_rage_changed.disconnect(rage)
+	me.queue_free()
+	ally.queue_free()
+	unit.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+func test_marks_from_snapshots() -> void:
+	print("[TEST] the next mark of the other player's clip reaches their fox")
+	var ally := CoopAlly.new()
+	add_child(ally)
+	ally.setup(1, "Ban")
+	var client := CoopClient.new()
+	client.slot = 0
+	client.allies = {1: ally} as Dictionary[int, CoopAlly]
+	var clip := &"combo/Great_1"
+	var mark := func(at: float, name: StringName, phase: float) -> Dictionary:
+		var hero := _clip_pose(ally, &"frost", name, phase, {"slot": 1, "pos": Vector3.ZERO, "yaw": 0.0})
+		return {"at": at, "heroes": [hero], "units": {}}
+	client._snapshots.assign([mark.call(1.0, clip, 0.3), mark.call(1.1, clip, 0.5)])
+	client._show(1.02)
+	var length := ally._player.get_animation(clip).length
+	assert_true(absf(ally._player.current_animation_position - 0.34 * length) < 0.02 and absf(ally._player.get_playing_speed() - 0.16 * length / 0.08) < 0.05,
+			"between two marks of a clip it heads for the later one, there on time (%.2f at %.2f)" % [ally._player.current_animation_position, ally._player.get_playing_speed()])
+	var speed := ally._player.get_playing_speed()
+	client._snapshots.assign([mark.call(1.1, clip, 0.5), mark.call(1.2, &"combo/Great_2", 0.1)])
+	client._show(1.12)
+	assert_true(String(ally._player.assigned_animation) == String(clip) and ally._player.get_playing_speed() == speed,
+			"before another clip it goes on at the speed it has")
+	client._show(1.18)
+	assert_true(String(ally._player.assigned_animation) == "combo/Great_2" and ally._player.get_playing_speed() == 1.0, "then takes up the next one")
+	client.free()
+	ally.queue_free()
+	await get_tree().process_frame
 
 
 ## The sparks of a hit, keeping which way each cut lay.

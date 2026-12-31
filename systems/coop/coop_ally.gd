@@ -16,6 +16,9 @@ const NAME_HEIGHT := 2.5
 const RING_RADIUS := 0.75
 const RING_WIDTH := 0.08
 const RING_DASHES := 10
+## Most a clip is played faster than it was made to keep up with its marks: a swing of the greatsword runs near 3 times
+## as fast, and marks that come unevenly ask for half as much again.
+const MOST_SPEED := 8.0
 
 var slot := 0
 var player_name := ""
@@ -40,6 +43,8 @@ var fx := CoopAllyFx.new()
 var _model: Node3D
 var _player: AnimationPlayer
 var _clips: PackedStringArray = []
+## The place of the clip last told of, of the one it plays.
+var _clip_phase := 0.0
 var _label := Label3D.new()
 var _ring := MeshInstance3D.new()
 
@@ -104,11 +109,50 @@ func tint_swing(color: Color) -> void:
 	fx.tint_swing(color)
 
 
+## A clip that does not loop keeps the pace of its owner's: it heads for the next mark at the speed that gets it there
+## on time and never runs backwards, for the effects of a sword take that for a new swing. mark_phase is that mark as a
+## share of the clip, negative when none is known, and mark_in the seconds until it. A loop is played as the units are.
+func _run_clip(index: int, phase: float, mark_phase: float, mark_in: float) -> void:
+	if index >= _clips.size():
+		return
+	var clip := _clips[index]
+	var animation := _player.get_animation(clip)
+	if animation.loop_mode != Animation.LOOP_NONE or animation.length <= 0.0:
+		_player.speed_scale = 1.0
+		CoopPuppet.show_clip(_player, _clips, index, phase)
+		return
+	var is_fresh := String(_player.assigned_animation) != clip
+	# The same clip made again from its start.
+	var is_again := not is_fresh and phase < _clip_phase - CoopPuppet.PHASE_SLACK
+	_clip_phase = phase
+	if is_fresh or is_again:
+		_player.speed_scale = 1.0
+		if is_again:
+			_player.stop()
+			fx.swing_again()
+		_player.play(clip, CoopPuppet.CLIP_BLEND)
+		if phase > CoopPuppet.PHASE_SLACK:
+			_player.seek(phase * animation.length)
+	elif not _player.is_playing():
+		# It ran out before the marks did: it stays at its end.
+		return
+	elif _player.current_animation_position / animation.length < phase - CoopPuppet.PHASE_SLACK:
+		_player.seek(phase * animation.length)
+	if mark_phase >= 0.0:
+		var left := maxf(mark_in, 1.0 / Engine.physics_ticks_per_second)
+		_player.speed_scale = clampf((mark_phase * animation.length - _player.current_animation_position) / left, 0.0, MOST_SPEED)
+
+
+## What the sword in its hand shows and sounds like when it has an element, for the skills that cut with it.
+func sword_effects() -> SwordFx:
+	return fx.sword_effects()
+
+
 func model_facing() -> Vector3:
 	return Vector3(sin(yaw), 0.0, cos(yaw))
 
 
-func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
+func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary, mark_phase := -1.0, mark_in := 0.0) -> void:
 	global_position = pos
 	yaw = p_yaw
 	velocity = pose["velocity"]
@@ -125,7 +169,7 @@ func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
 	is_recovering = int(pose["flags"]) & CoopProtocol.HERO_RECOVERING != 0
 	visible = not is_away
 	_ring.visible = not is_dead
-	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"])
+	_run_clip(pose["clip"], pose["phase"], mark_phase, mark_in)
 	if was_up and (is_dead or is_away):
 		fx.drop_carried(is_dead)
 	fx.follow(StringName(_player.assigned_animation), int(pose["flags"]) & CoopProtocol.HERO_DODGING != 0,

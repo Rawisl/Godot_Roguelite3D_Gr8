@@ -52,3 +52,5 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Cổng và ụ đá của quái tinh anh (`demon_gate.gd`, `stone_mound.gd`): chưa làm.
 - Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
 - Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.
+- Kiếm của đồng đội dùng đúng `SwordFx` như chỉ huy, suy từ clip và vũ khí đang cầm, nhưng những thứ gắn với đòn đánh thì chưa: rồng, sóng sét của nhát nện, mây giông, cột sét, tia sét lúc đổi dạng và sét quanh người khi đang tích (Lôi Kiếm); đất cháy sau nhát cuối (Xích Tiêu Kiếm); khối băng bọc quân bị đóng băng (Hàn Sương Trọng Kiếm); các cơn lốc (Song Đao); quân được gọi lên hay đổi phe (Ma Kiếm).
+- Tiếng chiêu chém của đồng đội vẫn theo kiếm của người đang xem (`audio/skill_sfx.gd` hỏi chỉ huy của máy này).

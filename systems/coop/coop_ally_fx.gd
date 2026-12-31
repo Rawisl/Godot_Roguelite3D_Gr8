@@ -8,6 +8,7 @@ extends Node3D
 const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
 const CONTACT := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
 const COMMANDER := preload("res://entities/commander/commander.gd")
+const SWORD_PALETTES := preload("res://art/vfx/sword_palettes.gd")
 const HIT_HEIGHT := 0.9
 const SWORD_REACH := 2.2
 
@@ -19,7 +20,14 @@ var _contact := CONTACT.new()
 var _dash := DodgeTrail.new()
 var _dust := FootDust.new()
 var _weapon_id := &""
-var _weapon_model: Node = null
+var _weapon: WeaponData
+var _weapon_model: Node3D
+var _off_hand_model: Node3D
+## The effects of a sword of an element, null for a plain one.
+var _sword_fx: SwordFx
+## Seconds into the clip of the swing being made at which its blade meets the ground; INF for one that does not, and
+## once it has.
+var _lands_at := INF
 var _swing_clip := &""
 ## The clips of a combo with the weapon in its hand, in the order of the hits, and the hit of the swing it made last.
 var _combo: Array[StringName] = PhantomEchoSkill.CLIPS
@@ -57,6 +65,8 @@ func _show_flashes() -> void:
 	var reduced: bool = GameState.get_setting(&"reduce_flash", false) == true
 	_trail.visible = not reduced
 	_contact.visible = not reduced
+	if _sword_fx != null:
+		_sword_fx.visible = not reduced
 
 
 ## A cast of the other player: the skill starts where its fox stands, toward where that player aims.
@@ -154,9 +164,12 @@ func drop_carried(is_dead: bool) -> void:
 
 ## Its sword hit a unit.
 func strike(unit: Enemy) -> void:
+	var at := unit.global_position + Vector3.UP * HIT_HEIGHT
+	var across: Vector3 = Basis(Vector3.UP, ally.yaw) * COMMANDER.CUT_AXIS[maxi(_step, 0)]
 	if _contact.visible:
-		var step := maxi(_step, 0)
-		_contact.spawn_hit(unit.global_position + Vector3.UP * HIT_HEIGHT, Basis(Vector3.UP, ally.yaw) * COMMANDER.CUT_AXIS[step])
+		_contact.spawn_hit(at, across)
+	if sword_effects() != null:
+		_sword_fx.struck(at, across)
 	SkillActor.play(ally, func() -> void:
 		for skill in _skills():
 			if skill is SpiritTalismanSkill:
@@ -170,6 +183,25 @@ func strike(unit: Enemy) -> void:
 func tint_swing(color: Color) -> void:
 	_trail.support_color = color
 	_contact.sword_color = color
+	if _sword_fx != null:
+		_sword_fx.tint_swing(color)
+
+
+## Back to the colours of the sword, after a card coloured a swing.
+func _own_colors() -> void:
+	_trail.support_color = _band
+	_contact.sword_color = _band
+	if _sword_fx != null:
+		_sword_fx.tint_swing(Color(1, 1, 1, 0))
+
+
+func sword_effects() -> SwordFx:
+	return _sword_fx if is_instance_valid(_sword_fx) and not _sword_fx.is_queued_for_deletion() else null
+
+
+## The clip it plays was started over: it is a new swing.
+func swing_again() -> void:
+	_swing_clip = &""
 
 
 func _skills() -> Array[TimedSkill]:
@@ -192,13 +224,14 @@ func follow(clip: StringName, is_dashing: bool, weapon_id: StringName) -> void:
 	_dust.set_moving(not ally.is_dead and not is_dashing and ally.velocity.length_squared() > 0.25)
 	if weapon_id != _weapon_id:
 		_hold(weapon_id)
-	if clip == _swing_clip:
-		return
-	_swing_clip = clip
-	var step := step_of(_combo, clip, _step)
-	if step >= 0:
-		_step = step
-		_swing(step)
+	if clip != _swing_clip:
+		_swing_clip = clip
+		_lands_at = INF
+		var step := step_of(_combo, clip, _step)
+		if step >= 0:
+			_step = step
+			_swing(step)
+	_land_blow(clip)
 
 
 ## The hit of combo that clip is, -1 for a clip that is no swing. Looked for after the hit made last first: a weapon
@@ -208,20 +241,16 @@ static func step_of(combo: Array[StringName], clip: StringName, after: int) -> i
 	return step if step >= 0 else combo.find(clip)
 
 
-## The clips of a combo with the weapon whose model that is, as the commander picks them (Commander._swing_clip): a
-## sword with an element may swing its own way, every hit or the last one.
-static func combo_of(weapon: Node) -> Array[StringName]:
+## The clips of a combo with a sword, as the commander picks them (Commander._swing_clip): one with an element may
+## swing its own way, every hit or the last one.
+static func combo_of(effects: SwordFx) -> Array[StringName]:
 	var combo: Array[StringName] = PhantomEchoSkill.CLIPS.duplicate()
-	var blade := weapon.get_node_or_null(^"SwordBlade") as SwordBlade if weapon != null else null
-	if blade == null or blade.effects == null:
+	if effects == null:
 		return combo
-	# What the scene leaves at its default is only there once it is built.
-	var effects := blade.effects.instantiate() as SwordFx
 	for hit in combo.size():
 		var own := effects.last_clip if hit == combo.size() - 1 else effects.clip_of(hit + 1)
 		if own != &"":
 			combo[hit] = own
-	effects.free()
 	return combo
 
 
@@ -229,7 +258,8 @@ static func combo_of(weapon: Node) -> Array[StringName]:
 func _swing(step: int) -> void:
 	_struck.clear()
 	# A card coloured the last one.
-	tint_swing(_band)
+	_own_colors()
+	_lands_at = _ground_time(step)
 	var swing := {"combo_step": step + 1, "direction": ally.model_facing(), "reach": SWORD_REACH, "arc_deg": 120.0,
 			"speed": 1.0, "strike_in": 0.12, "length": 0.4}
 	SkillActor.play(ally, func() -> void:
@@ -240,32 +270,105 @@ func _swing(step: int) -> void:
 		_passives.show_swing(swing)
 
 
-## The weapon in its hand, as the commander holds it (Commander._swap_weapon_model).
+## When the blade of that hit meets the ground, in seconds into its clip; INF for a hit that does not, and for a sword
+## with no effect of its own there.
+func _ground_time(step: int) -> float:
+	if _sword_fx == null:
+		return INF
+	var animation := _trail.player.get_animation(_combo[step])
+	if step < _combo.size() - 1 and not animation.has_meta(&"floor_point"):
+		return INF
+	return animation.get_meta(&"floor_time", animation.get_meta(&"contact", SwordFx.DATA.get_meta(&"floor_time")))
+
+
+## The sword's own effect starts where the blade meets the ground, as on the commander (Commander._slam_ground). Only
+## its look: what the blow does there is the server's.
+func _land_blow(clip: StringName) -> void:
+	if _lands_at == INF or ally.is_dead or ally.is_away or sword_effects() == null:
+		return
+	var player := _trail.player
+	var animation := player.get_animation(clip)
+	if (player.current_animation_position if player.is_playing() else animation.length) < _lands_at:
+		return
+	_lands_at = INF
+	var speed := absf(player.get_playing_speed()) / (1.0 if animation.has_meta(&"take_off") else TRAIL.FINISHER_SWING_SPEED)
+	var rate := 1.0 if is_zero_approx(speed) else clampf(speed, 0.5, 2.5)
+	var way := ally.model_facing()
+	var shape := COMMANDER.slam_shape(_weapon)
+	if _sword_fx is FireSwordFx:
+		(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(_weapon))
+	_sword_fx.slam(COMMANDER.slam_spot(ally.global_position, way), way, rate, shape.x, shape.y)
+
+
+## The weapon in its hands, held, carried and coloured as the commander does it (Commander._take_in_hand).
 func _hold(weapon_id: StringName) -> void:
 	_weapon_id = weapon_id
-	if is_instance_valid(_weapon_model):
-		_weapon_model.free()
+	for model: Node3D in [_weapon_model, _off_hand_model]:
+		if is_instance_valid(model):
+			model.free()
 	_weapon_model = null
-	_combo = PhantomEchoSkill.CLIPS
-	var palette: SkillPalette = COMMANDER.PALETTES.get(weapon_id, COMMANDER.PALETTES[&"sword_base"])
-	_band = palette.band
-	tint_swing(_band)
+	_off_hand_model = null
+	var before := _weapon
+	var path := COMMANDER.WEAPON_DATA_PATH % weapon_id
+	_weapon = load(path) as WeaponData if ResourceLoader.exists(path) else null
+	_band = SWORD_PALETTES.of(weapon_id).band
+	_step = -1
+	_lands_at = INF
 	var sword := _part(&"weapon_default_model")
 	var mount := _part(&"weapon_mount")
-	if sword == null or mount == null:
+	if sword != null and mount != null:
+		sword.show()
+		if _weapon != null and _weapon.model != null:
+			var models := COMMANDER.put_in_hands(_weapon, mount, _part(&"weapon_mount_left"))
+			_weapon_model = models[0]
+			_off_hand_model = models[1] if models.size() > 1 else null
+			sword.hide()
+	var body := ally.get_node(^"CommanderModel")
+	COMMANDER.carry_sword(_weapon_model, body.find_child("FoxBodySway", true, false) as FoxBodySway,
+			body.find_child("FoxSwordCarry", true, false) as FoxSwordCarry)
+	# The same sword in its other form: what still shows of the last one plays out.
+	var is_turned := before != null and _weapon != null and (before.form == _weapon or _weapon.form == before)
+	_bring_up_sword_fx(is_turned)
+	if is_turned and before.form == _weapon and _sword_fx != null:
+		_sword_fx.turn_up()
+	_combo = combo_of(_sword_fx)
+	_own_colors()
+
+
+## A sword with an element cuts and sounds its own way instead of with the plain trail, as on the commander
+## (Commander._bring_up_sword_fx). turns: it is the sword in hand in another form.
+func _bring_up_sword_fx(turns: bool) -> void:
+	var blade := _blade_of(_weapon_model)
+	var effects := blade.effects if blade != null else null
+	_trail.plain_cuts = effects == null
+	_trail.last_blow(PhantomEchoSkill.CLIPS[-1])
+	if _sword_fx != null and (effects == null or _sword_fx.scene_file_path != effects.resource_path):
+		if turns:
+			_sword_fx.retire()
+		else:
+			_sword_fx.queue_free()
+		_sword_fx = null
+	if effects == null:
 		return
-	sword.show()
-	var path := COMMANDER.WEAPON_DATA_PATH % weapon_id
-	var weapon := load(path) as WeaponData if ResourceLoader.exists(path) else null
-	if weapon != null and weapon.model != null:
-		_weapon_model = weapon.model.instantiate()
-		mount.add_child(_weapon_model)
-		_combo = combo_of(_weapon_model)
-		sword.hide()
+	if _sword_fx == null:
+		_sword_fx = effects.instantiate() as SwordFx
+		_sword_fx.player = _trail.player
+		_sword_fx.fox = _trail.fox
+		_sword_fx.carry = ally.get_node(^"CommanderModel").find_child("FoxSwordCarry", true, false) as FoxSwordCarry
+		_sword_fx.holder = ally
+		_sword_fx.visible = _trail.visible
+		add_child(_sword_fx)
+	_sword_fx.take_up(blade, _blade_of(_off_hand_model))
+	_trail.last_blow(_sword_fx.last_clip)
+
+
+static func _blade_of(model: Node3D) -> SwordBlade:
+	return model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(model) else null
 
 
 func _part(group: StringName) -> Node3D:
+	var body := ally.get_node(^"CommanderModel")
 	for node in get_tree().get_nodes_in_group(group):
-		if node is Node3D and ally.is_ancestor_of(node):
+		if node is Node3D and body.is_ancestor_of(node):
 			return node
 	return null

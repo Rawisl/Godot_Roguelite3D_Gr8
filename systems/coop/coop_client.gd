@@ -964,8 +964,15 @@ func _show(shown: float) -> void:
 			continue
 		if pose_a.is_empty():
 			pose_a = pose_b
+		var pose := pose_a if share < 0.5 else pose_b
+		# Between two marks of one clip the fox is told where the clip stands now and where it goes next.
+		var mark := -1.0
+		if pose_a["clip"] == pose_b["clip"] and pose_b["phase"] >= pose_a["phase"] and b["at"] > shown:
+			pose = pose.duplicate()
+			pose["phase"] = lerpf(pose_a["phase"], pose_b["phase"], share)
+			mark = pose_b["phase"]
 		ally.show_pose((pose_a["pos"] as Vector3).lerp(pose_b["pos"], share), lerp_angle(pose_a["yaw"], pose_b["yaw"], share),
-				pose_a if share < 0.5 else pose_b)
+				pose, mark, b["at"] - shown)
 
 
 func _pose_of(snapshot: Dictionary, of_slot: int) -> Dictionary:

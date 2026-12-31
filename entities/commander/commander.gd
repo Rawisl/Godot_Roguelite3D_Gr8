@@ -2842,20 +2842,16 @@ func _execute_sword_strike(combo_step: int) -> void:
 ## commander and spends the rage (Ma Kiếm).
 func _slam_ground(attack: float) -> void:
 	var way := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z).normalized()
-	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
-	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
-	var from := global_position + facing * Vector3(blade_lands.x, 0.0, blade_lands.z * 0.6)
+	var from := slam_spot(global_position, way)
 	var rate := _swing_speed / (1.0 if _blow_leaps else TRAIL.FINISHER_SWING_SPEED)
 	var weapon := _equipped_weapon_data
-	var reach := 0.0
-	var stays := 0.0
+	var shape := slam_shape(weapon)
 	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
 		if _burning_ground == null:
 			_burning_ground = BurningGround.new()
 			_burning_ground.name = "BurningGround"
 			add_child(_burning_ground)
 		_burning_ground.lay(from, way, weapon, attack, get_sword_dealt_mult(), get_sword_damage_type(), rate)
-		reach = weapon.get_param(&"ground_length")
 		if _sword_fx is FireSwordFx:
 			(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(weapon))
 	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
@@ -2864,8 +2860,6 @@ func _slam_ground(attack: float) -> void:
 			_frost_nova.name = "FrostNova"
 			add_child(_frost_nova)
 		_frost_nova.spread(global_position, weapon, attack, get_sword_dealt_mult(), rate, get_sword_damage_type())
-		reach = weapon.get_param(&"freeze_radius")
-		stays = weapon.get_param(&"floor_duration")
 	elif weapon != null and weapon.get_param(&"tornado_count") > 0.0:
 		if _sword_tornadoes == null:
 			_sword_tornadoes = SWORD_TORNADOES.instantiate() as SwordTornadoes
@@ -2876,7 +2870,23 @@ func _slam_ground(attack: float) -> void:
 		if _host_of_demons().call_up(global_position, way, weapon, self):
 			_set_sword_rage(0)
 	if _sword_fx != null:
-		_sword_fx.slam(from, way, rate, reach, stays)
+		_sword_fx.slam(from, way, rate, shape.x, shape.y)
+
+
+## Where the sword's own effect of a blow to the ground starts, for one who stands at stands and strikes along way.
+static func slam_spot(stands: Vector3, way: Vector3) -> Vector3:
+	var facing := Basis(Vector3.UP.cross(way), Vector3.UP, way)
+	var blade_lands: Vector3 = TRAIL.DATA.get_meta(&"floor_point")
+	return stands + facing * Vector3(blade_lands.x, 0.0, blade_lands.z * 0.6)
+
+
+## How far that effect reaches (x) and how many seconds it lies there (y), where the weapon's data sets them; else 0.
+static func slam_shape(weapon: WeaponData) -> Vector2:
+	if weapon != null and weapon.get_param(&"ground_duration") > 0.0:
+		return Vector2(weapon.get_param(&"ground_length"), 0.0)
+	if weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
+		return Vector2(weapon.get_param(&"freeze_radius"), weapon.get_param(&"floor_duration"))
+	return Vector2.ZERO
 
 
 ## Tells the skills that a plain swing landed: once per swing, only when it hit an enemy. Enemies the
@@ -3585,13 +3595,17 @@ func _swap_weapon_model(weapon: WeaponData) -> void:
 
 ## The model of a weapon on the mount of the right hand and, of one that comes in two, its other half in the left hand.
 func _put_in_hands(weapon: WeaponData, mount: Node3D) -> Array[Node3D]:
+	return put_in_hands(weapon, mount, _weapon_group_node(&"weapon_mount_left"))
+
+
+## The same for any fox with those two mounts; left_mount may be null.
+static func put_in_hands(weapon: WeaponData, mount: Node3D, left_mount: Node3D) -> Array[Node3D]:
 	var model := weapon.model.instantiate() as Node3D
 	mount.add_child(model)
 	_drop_real_shadow(model)
 	var models: Array[Node3D] = [model]
 	# A weapon that comes in two carries the one for the other hand with it.
 	var off_hand := model.get_node_or_null(^"OffHand") as Node3D
-	var left_mount := _weapon_group_node(&"weapon_mount_left")
 	if off_hand != null and left_mount != null:
 		off_hand.reparent(left_mount, false)
 		off_hand.transform = Transform3D.IDENTITY
@@ -3601,7 +3615,7 @@ func _put_in_hands(weapon: WeaponData, mount: Node3D) -> Array[Node3D]:
 
 ## Takes the meshes under root out of the shadow map: like the units, the commander has a spot on the ground instead
 ## (UnitShadows).
-func _drop_real_shadow(root: Node) -> void:
+static func _drop_real_shadow(root: Node) -> void:
 	for node in root.find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if root is GeometryInstance3D:
@@ -3610,14 +3624,19 @@ func _drop_real_shadow(root: Node) -> void:
 
 ## Runs and stands the way the sword in hand is carried.
 func _carry_sword() -> void:
-	if _body_sway == null or _sword_carry == null:
+	carry_sword(_weapon_model if is_instance_valid(_weapon_model) else null, _body_sway, _sword_carry)
+
+
+## The same for any fox: model is the sword in its hand, null for the one of the fox model itself.
+static func carry_sword(model: Node3D, sway: FoxBodySway, holder: FoxSwordCarry) -> void:
+	if sway == null or holder == null:
 		return
-	var blade := _weapon_model.get_node_or_null(^"SwordBlade") as SwordBlade if is_instance_valid(_weapon_model) else null
+	var blade := model.get_node_or_null(^"SwordBlade") as SwordBlade if model != null else null
 	var carry := blade.carry if blade != null and blade.carry != null else FoxCarry.new()
-	_body_sway.carry = carry
-	_sword_carry.carry = carry
+	sway.carry = carry
+	holder.carry = carry
 	if blade != null:
-		_sword_carry.blade_length = blade.tip_y * _weapon_model.get_parent_node_3d().transform.basis.get_scale().y
+		holder.blade_length = blade.tip_y * model.get_parent_node_3d().transform.basis.get_scale().y
 
 
 ## A sword with an element, told by the SwordBlade in its model, cuts and sounds its own way instead of with the
