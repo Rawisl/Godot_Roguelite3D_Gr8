@@ -58,6 +58,11 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	super(delta)
+	advance(delta)
+
+
+## Moves every whirlwind on by so many seconds.
+func advance(delta: float) -> void:
 	var struck: Array[TwinTornado] = []
 	for one in _all:
 		if not one.is_free() and one.tick(delta):

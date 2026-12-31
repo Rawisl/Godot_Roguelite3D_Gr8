@@ -186,6 +186,7 @@ func follow(path: Dictionary, fox: Node3D, player: AnimationPlayer, blade: Sword
 	_swing_gone = false
 	_was_ahead = false
 	_caster = caster
+	_look.holder = caster
 	_weapon = weapon
 	_is_last = is_last
 	_struck = false
@@ -224,6 +225,7 @@ func dive(fox: Node3D, player: AnimationPlayer, way: Dictionary, strikes_at: Vec
 	_on_sword = false
 	_swing_gone = false
 	_caster = caster
+	_look.holder = caster
 	_weapon = weapon
 	_is_last = true
 	_struck = false

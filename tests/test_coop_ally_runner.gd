@@ -63,6 +63,10 @@ func _ready() -> void:
 	await test_card_moves()
 	await test_weapon_swings()
 	await test_ally_swords()
+	await test_ally_sword_lightning()
+	await test_ally_sword_fields()
+	await test_ally_cut_sounds()
+	await test_ally_every_sword()
 	await test_ally_sword_pace()
 	await test_ally_sword_forms()
 	await test_marks_from_snapshots()
@@ -933,6 +937,572 @@ func test_ally_swords() -> void:
 	me.queue_free()
 	ally.queue_free()
 	await get_tree().create_timer(0.5).timeout
+
+
+## The row of the lightning sword as the server passes it on: charges, stage, and whether a second last blow comes next.
+func _lightning(ally: CoopAlly, charges: int, stage: int, second := 0) -> void:
+	ally.fx.set_cards([[&"chain_lightning", 1, [charges, stage, second]]])
+
+
+## The dragons, storm and bolts the other fox carries; null before it has held the lightning sword.
+func _dragons_of(ally: CoopAlly) -> DragonSwings:
+	return ally.fx._sword.swings
+
+
+## Great columns of lightning on their way or just fallen: the one that turns the sword and the storm's.
+func _columns(ally: CoopAlly) -> int:
+	return _dragons_of(ally)._great_bolts._due.size() if _dragons_of(ally) != null else 0
+
+
+## Takes the fox through one swing and counts what it brings: dragons that come out, waves of a blow brought down on
+## the ground, waves of a dragon's strike and the columns of a storm, and whether a storm came up.
+func _sword_swing(ally: CoopAlly, weapon_id: StringName, clip: StringName) -> Dictionary:
+	_show_at(ally, weapon_id, IDLE, 0.0)
+	await _frames(2)
+	var swings := _dragons_of(ally)
+	var got := {"dragons": 0, "slams": 0, "waves": 0, "columns": 0, "storm": false}
+	var ages := {}
+	var shocks: Array[ThunderShock] = [swings._slam]
+	for dragon in swings.dragons:
+		dragon.let_go()
+		ages[dragon] = dragon.age() if dragon.is_out() else INF
+		shocks.append(dragon._shock)
+	for shock in shocks:
+		shock._age = 99.0
+	swings._great_bolts._left = 0
+	swings._great_bolts._fallen = 0
+	for step in 6:
+		_show_at(ally, weapon_id, clip, step / 5.0, minf((step + 1) / 5.0, 1.0), MARK_GAP * 2.0)
+		for frame in 9:
+			await get_tree().physics_frame
+			for dragon in swings.dragons:
+				if dragon.is_out():
+					if dragon.age() < ages[dragon]:
+						got["dragons"] += 1
+					ages[dragon] = dragon.age()
+			got["storm"] = got["storm"] or swings._storm.is_out()
+	got["slams"] = int(swings._slam._age < 99.0)
+	got["waves"] = shocks.slice(1).filter(func(shock: ThunderShock) -> bool: return shock._age < 99.0).size()
+	got["columns"] = swings._great_bolts._left + swings._great_bolts._fallen
+	return got
+
+
+## A whole combo with the clips the sword in hand swings, one row for each hit.
+func _sword_combo(ally: CoopAlly, weapon_id: StringName, key: String) -> Array:
+	var row: Array = []
+	_show_at(ally, weapon_id, IDLE, 0.0)
+	for clip in CoopAllyFx.combo_of(ally.sword_effects()):
+		row.append((await _sword_swing(ally, weapon_id, clip))[key])
+		# The dragons of this swing are gone before the next one is counted.
+		await get_tree().create_timer(2.5).timeout
+	return row
+
+
+func test_ally_sword_lightning() -> void:
+	print("[TEST] the lightning sword of the other fox")
+	var base := &"chain_lightning"
+	var big := &"thunder_greatsword"
+	var great := _weapon(big)
+	var pair := _pair(Vector3(-40.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	var unit := _copy_of_unit(Vector3(1.5, 0.0, 0.0), wire)
+	var pulls: Array = []
+	var pull := func(height: float, _rise: float, _time: float) -> void: pulls.append(height)
+	EventBus.camera_pull_back_requested.connect(pull)
+	var shakes := _shakes
+	_show_at(ally, base, IDLE, 0.0)
+	_lightning(ally, 0, 0)
+	await _frames(2)
+	assert_true(_dragons_of(ally) != null and not _dragons_of(ally).is_on(), "the dragons are ready once the sword is in its hand")
+
+	var row := await _sword_combo(ally, base, "dragons")
+	assert_true(row == [0, 0, 0, 0, 0, 0, 1], "with nothing gathered only the last blow brings a dragon (%s)" % [row])
+	_lightning(ally, 0, 1)
+	var full := await _sword_swing(ally, base, &"Combo7_1")
+	assert_true(full["dragons"] == 1 and full["waves"] == 1, "once it is full every swing does, which strikes with a wave (%s)" % [full])
+	assert_true(_dragons_of(ally)._body.is_crackling(), "and lightning jumps on their body")
+
+	_show_at(ally, base, IDLE, 0.0)
+	var had := _columns(ally)
+	_lightning(ally, 0, 2)
+	assert_true(_columns(ally) == had, "the word that it turned brings no bolt while the fox holds the long sword")
+	_show_at(ally, big, IDLE, 0.0)
+	assert_true(_columns(ally) == had + 1, "the bolt strikes as they take the greatsword (%d)" % (_columns(ally) - had))
+	_show_at(ally, big, IDLE, 0.1)
+	_lightning(ally, 0, 2)
+	assert_true(_columns(ally) == had + 1 and _dragons_of(ally)._body.is_blazing(), "once, and the blaze stays round them")
+	await get_tree().create_timer(1.0).timeout
+
+	row = await _sword_combo(ally, big, "dragons")
+	assert_true(row == [1, 1, 0, 1, 1, 0, 1], "every cut of the greatsword brings a dragon, a blow on the ground none (%s)" % [row])
+	row = await _sword_combo(ally, big, "slams")
+	assert_true(row == [0, 0, 1, 0, 0, 1, 0], "which sends a wave instead (%s)" % [row])
+	# Their word once a blow of the greatsword has landed, then as after turning anew: the first one again.
+	_lightning(ally, 0, 2, 1)
+	_lightning(ally, 0, 2, 0)
+	var clips := CoopAllyFx.combo_of(ally.sword_effects())
+	var last := await _sword_swing(ally, big, clips[-1])
+	assert_true(last["storm"] and last["dragons"] == 1 and last["columns"] == 0, "the last blow comes down with a dragon out of a storm (%s)" % [last])
+	await get_tree().create_timer(3.0).timeout
+	_lightning(ally, 0, 2, 1)
+	last = await _sword_swing(ally, big, clips[-1])
+	assert_true(last["dragons"] == 2 and last["columns"] == roundi(great.get_param(&"storm_bolts")),
+			"the second one with two dragons and the columns (%s)" % [last])
+	await get_tree().create_timer(3.0).timeout
+
+	had = _columns(ally)
+	_show_at(ally, &"burn", IDLE, 0.0)
+	assert_true(not _dragons_of(ally)._body.is_blazing() and not _dragons_of(ally)._body.is_crackling(), "another sword in hand takes the lightning off them")
+	_show_at(ally, big, IDLE, 0.0)
+	assert_true(_columns(ally) == had and _dragons_of(ally)._body.is_blazing(), "back in hand it is on them again, with no second bolt")
+	_lightning(ally, 0, 3)
+	_dragons_of(ally).tick(10.0)
+	await _frames(20)
+	assert_true(_dragons_of(ally).is_on() and _dragons_of(ally)._body._falter > 0.5, "running out it flickers, and only theirs ends it")
+	_show_at(ally, base, IDLE, 0.0)
+	_lightning(ally, 0, 0)
+	assert_true(not _dragons_of(ally).is_on(), "which the long sword again says")
+
+	# The word that it is over mostly comes before the pose that shows the long sword again.
+	_lightning(ally, 0, 2)
+	_show_at(ally, big, IDLE, 0.0)
+	_lightning(ally, 0, 0)
+	var body := _dragons_of(ally)._body
+	assert_true(body.is_blazing(), "the word that it is over leaves the greatsword blazing")
+	_show_at(ally, base, IDLE, 0.0)
+	assert_true(body.visible and not body.is_blazing() and not body.is_crackling(), "and it flares out as they take the long sword")
+	await _frames(6)
+	var age := body._age
+	_lightning(ally, 0, 0)
+	assert_true(body._phase == ThunderBody.Phase.GO_OUT and body._age >= age, "the same word again leaves that one flare to play out")
+
+	# And the pose first, the word after.
+	_lightning(ally, 0, 2)
+	_show_at(ally, big, IDLE, 0.0)
+	_show_at(ally, base, IDLE, 0.0)
+	assert_true(body._phase == ThunderBody.Phase.GO_OUT, "with the pose ahead of the word it flares out too")
+	await _frames(6)
+	age = body._age
+	_lightning(ally, 0, 0)
+	assert_true(body._phase == ThunderBody.Phase.GO_OUT and body._age >= age, "and the word after it starts no second one")
+
+	_lightning(ally, 1, 0)
+	assert_true(_dragons_of(ally)._body.is_crackling(), "one charge gathered shows on them")
+	_show_at(ally, base, IDLE, 0.0, -1.0, 0.0, {"flags": CoopProtocol.HERO_AWAY})
+	await _frames(2)
+	assert_true(_nodes_of(ally.fx, DragonSwings).is_empty(), "off the field nothing of it is left")
+	_show_at(ally, base, IDLE, 0.0)
+	await _frames(2)
+	assert_true(_dragons_of(ally) != null and _dragons_of(ally)._body.is_crackling(), "and back it is gathered as before")
+	_show_at(ally, base, IDLE, 0.0, -1.0, 0.0, {"flags": CoopProtocol.HERO_DEAD})
+	await _frames(2)
+	assert_true(_nodes_of(ally.fx, DragonSwings).is_empty(), "nor when they fall")
+	_show_at(ally, base, IDLE, 0.0)
+	await _frames(2)
+	assert_true(_dragons_of(ally) != null and _dragons_of(ally)._body.is_crackling(), "up again they have it still")
+	assert_true(wire.sent == 0 and unit.enemy.health.hp == unit.enemy.health.max_hp, "no unit is hurt by any of it")
+	assert_true(pulls.is_empty() and _shakes == shakes and Engine.time_scale == 1.0, "and this screen is left alone (%s)" % [pulls])
+
+	# The two words may come either way round, and somebody who comes in late hears of it turned already.
+	for late_case: Array in [["sword first", 1], ["word first", 1], ["late, word first", 0], ["late, sword first", 0]]:
+		var other := CoopAlly.new()
+		add_child(other)
+		other.setup(2, "Sau")
+		match late_case[0]:
+			"sword first":
+				_show_at(other, base, IDLE, 0.0)
+				_lightning(other, 0, 1)
+				_show_at(other, big, IDLE, 0.0)
+				_lightning(other, 0, 2)
+			"word first":
+				_show_at(other, base, IDLE, 0.0)
+				_lightning(other, 0, 1)
+				_lightning(other, 0, 2)
+				_show_at(other, big, IDLE, 0.0)
+			"late, word first":
+				_lightning(other, 0, 2)
+				_show_at(other, big, IDLE, 0.0)
+			"late, sword first":
+				_show_at(other, big, IDLE, 0.0)
+				_lightning(other, 0, 2)
+		assert_true(_columns(other) == late_case[1] and _dragons_of(other)._body.is_blazing(), "%s: %d bolt (%d)" % [late_case[0], late_case[1], _columns(other)])
+		other.queue_free()
+	# One who came in while it was great sees the bolt every time after.
+	var later := CoopAlly.new()
+	add_child(later)
+	later.setup(2, "Sau")
+	_lightning(later, 0, 2)
+	_show_at(later, big, IDLE, 0.0)
+	_lightning(later, 0, 0)
+	_show_at(later, base, IDLE, 0.0)
+	_lightning(later, 0, 1)
+	_lightning(later, 0, 2)
+	_show_at(later, big, IDLE, 0.0)
+	assert_true(_columns(later) == 1 and _dragons_of(later)._body.is_blazing(), "who came in while it was great sees it turn the next time (%d)" % _columns(later))
+	later.queue_free()
+
+	# The list comes again whenever any card of theirs changes: what the sword shows goes on as it was.
+	var steady := CoopAlly.new()
+	add_child(steady)
+	steady.setup(2, "Vung")
+	_show_at(steady, base, IDLE, 0.0)
+	_lightning(steady, 1, 0)
+	await _frames(12)
+	var on_them := _dragons_of(steady)._body
+	var gathered_for := on_them._age
+	steady.fx.set_cards([[&"frost_edge", 1, [1]], [&"chain_lightning", 1, [1, 0, 0]]])
+	assert_true(gathered_for > 0.0 and on_them._age >= gathered_for, "another card changing leaves the lightning gathering as it was")
+	_show_at(steady, big, IDLE, 0.0)
+	_lightning(steady, 0, 3)
+	_dragons_of(steady).tick(2.0)
+	var flicker := on_them._falter
+	steady.fx.set_cards([[&"frost_edge", 1, [2]], [&"chain_lightning", 1, [0, 3, 0]]])
+	await _frames(2)
+	assert_true(flicker > 0.4 and on_them._falter >= flicker, "and running out is not counted again from the start (%.2f to %.2f)" % [flicker, on_them._falter])
+	steady.queue_free()
+
+	var burning := CoopAlly.new()
+	add_child(burning)
+	burning.setup(3, "Lua")
+	_show_at(burning, &"burn", IDLE, 0.0)
+	_lightning(burning, 0, 1)
+	_show_at(burning, base, IDLE, 0.0)
+	assert_true(_dragons_of(burning).is_on() and _dragons_of(burning)._body.is_crackling(), "told before they hold it, it shows as they take it")
+	burning.queue_free()
+
+	EventBus.camera_pull_back_requested.disconnect(pull)
+	me.queue_free()
+	ally.queue_free()
+	unit.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## The one block of ice a fox of the other player or this commander has round each enemy.
+func _blocks_of_ice() -> int:
+	var total := 0
+	for ice: IceBlocks in get_tree().get_nodes_in_group(IceBlocks.GROUP):
+		total += ice.count()
+	return total
+
+
+## Whether any sound of under is playing.
+func _is_sounding(under: Node) -> bool:
+	return under.find_children("*", "AudioStreamPlayer", true, false).any(func(node: Node) -> bool: return node.playing) \
+			or under.find_children("*", "AudioStreamPlayer3D", true, false).any(func(node: Node) -> bool: return node.playing)
+
+
+## The nodes a sword leaves on the field, under the other fox.
+func _fire_of(ally: CoopAlly) -> BurningGround:
+	var found := _nodes_of(ally, BurningGround)
+	return found[0] if not found.is_empty() else null
+
+
+func _storm_of(ally: CoopAlly) -> SwordTornadoes:
+	var found := _nodes_of(ally, SwordTornadoes)
+	# The one that runs: the one built with the sword waits beside those called up before this player came.
+	for node: SwordTornadoes in found:
+		if node.is_out():
+			return node
+	return found[0] if not found.is_empty() else null
+
+
+## The fire, the whirlwinds and the ice another player's sword leaves.
+func test_ally_sword_fields() -> void:
+	print("[TEST] the fire, the whirlwinds and the ice of the other fox")
+	var pair := _pair(Vector3(-40.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	var near := _copy_of_unit(Vector3(1.5, 0.0, 0.3), wire)
+	var far := _copy_of_unit(Vector3(9.0, 0.0, 0.0), wire)
+	var burn := _weapon(&"burn")
+	var swift := _weapon(&"swift")
+	await _frames(2)
+
+	_show_at(ally, &"burn", IDLE, 0.0)
+	var at := Vector3(0.4, 0.0, 0.0)
+	ally.fx.sword_move(&"burn", &"lay", [at, PI * 0.5, 1.25], 0.0, 1)
+	var fire := _fire_of(ally)
+	assert_true(fire != null and fire.get_parent() == ally and fire.count() == 1, "their fire is laid under their fox")
+	if fire != null:
+		var strip: Object = fire._strips[0]
+		assert_true(strip.stands.origin.is_equal_approx(at) and strip.stands.basis.z.is_equal_approx(Vector3.RIGHT)
+				and strip.turns == BurningGround.arms_of(burn), "where and which way it was, with every arm of it")
+		ally.fx.sword_move(&"burn", &"lay", [at, PI * 0.5, 1.25], 0.0, 1)
+		assert_true(fire.count() == 1, "told again, as after a lost line, it is laid once")
+		ally.fx.sword_move(&"burn", &"lay", [at, 0.0, 1.0], burn.get_param(&"ground_duration") - 1.0, 2)
+		assert_true(fire.count() == 2 and is_equal_approx(fire._strips[1].age, burn.get_param(&"ground_duration") - 1.0),
+				"one that has burnt a while has only the rest of its time")
+		ally.fx.sword_move(&"burn", &"lay", [at, 0.0, 1.0], burn.get_param(&"ground_duration") + 0.1, 3)
+		assert_true(fire.count() == 2, "one that is over is not laid")
+		_show_at(ally, &"sword_base", IDLE, 0.0)
+		await get_tree().create_timer(1.3).timeout
+		assert_true(fire.count() == 1, "another sword in hand takes none of it away, and each ends in its own time (%d)" % fire.count())
+		_show_at(ally, &"burn", IDLE, 0.0, -1.0, 0.0, {"flags": CoopProtocol.HERO_DEAD})
+		await _frames(2)
+		assert_true(fire.count() == 0, "it goes out when they fall")
+	_show_at(ally, &"burn", IDLE, 0.0)
+
+	_show_at(ally, &"swift", IDLE, 0.0)
+	assert_true(_storm_of(ally) != null and not _storm_of(ally).is_out(), "their whirlwinds are built as the sword is taken, not as the blow lands")
+	ally.fx.sword_move(&"swift", &"call_up", [Vector3.ZERO, PI * 0.5], 0.0, 4)
+	var storm := _storm_of(ally)
+	assert_true(storm != null and storm.is_out(), "their whirlwinds are called up")
+	if storm != null:
+		await get_tree().create_timer(swift.get_param(&"storm_time") + 0.5).timeout
+		var ways: Array = storm._runs.map(func(run: Object) -> Vector3: return run.way)
+		var wanted: Array = []
+		for i in roundi(swift.get_param(&"tornado_count")):
+			wanted.append(Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(swift.get_param(&"tornado_angle")) + TAU * i / swift.get_param(&"tornado_count")))
+		assert_true(ways.size() == wanted.size() and range(ways.size()).all(func(i: int) -> bool: return (ways[i] as Vector3).is_equal_approx(wanted[i])),
+				"as many of them, along the same ways (%s)" % [ways])
+		assert_true(near.enemy.global_position.is_equal_approx(Vector3(1.5, 0.0, 0.3)) and not near.enemy.is_thrown_up() and near._dragged == Vector3.ZERO,
+				"they neither throw nor carry a unit off")
+		# One run from the start and one told late, stepped by hand so that both have had the same time to the tick.
+		var step := 1.0 / Engine.physics_ticks_per_second
+		var pair_of: Array[SwordTornadoes] = []
+		var others: Array[CoopAlly] = []
+		for late_by: float in [0.0, 66.0 * step]:
+			var other := CoopAlly.new()
+			add_child(other)
+			other.setup(2, "Sau")
+			_show_at(other, &"swift", IDLE, 0.0)
+			other.fx.sword_move(&"swift", &"call_up", [Vector3.ZERO, PI * 0.5], late_by, 4)
+			others.append(other)
+			pair_of.append(_storm_of(other))
+			pair_of[-1].set_physics_process(false)
+		for i in 66:
+			pair_of[0].tick(step)
+		var places: Array = pair_of.map(func(node: SwordTornadoes) -> Vector3: return node._runs[0].at if not node._runs.is_empty() else Vector3.INF)
+		assert_true(pair_of[1]._runs.size() == pair_of[0]._runs.size() and (places[0] as Vector3).distance_to(places[1]) < 0.1,
+				"who comes in late finds them where they are (%s)" % [places])
+		for other in others:
+			other.queue_free()
+		_show_at(ally, &"sword_base", IDLE, 0.0)
+		assert_true(storm.is_out(), "another sword in hand leaves them running")
+		_show_at(ally, &"swift", IDLE, 0.0, -1.0, 0.0, {"flags": CoopProtocol.HERO_AWAY})
+		await _frames(2)
+		assert_true(_storm_of(ally) == null, "off the field none is left")
+	_show_at(ally, &"swift", IDLE, 0.0)
+
+	_show_at(ally, &"frost", IDLE, 0.0)
+	near.enemy.frozen_timer = 1.0
+	far.enemy.frozen_timer = 1.0
+	var clips := CoopAllyFx.combo_of(ally.sword_effects())
+	await _swing_through(ally, &"frost", clips[-1])
+	await _frames(3)
+	assert_true(_blocks_of_ice() == 1, "their last blow closes ice round the frozen within reach only (%d)" % _blocks_of_ice())
+	var second := CoopAlly.new()
+	add_child(second)
+	second.setup(2, "Bang")
+	_show_at(second, &"frost", IDLE, 0.0)
+	await _swing_through(second, &"frost", clips[-1])
+	await _frames(3)
+	assert_true(_blocks_of_ice() == 1, "two who freeze one unit close one block round it (%d)" % _blocks_of_ice())
+	second.queue_free()
+	near.enemy.frozen_timer = 0.0
+	await _frames(3)
+	assert_true(_blocks_of_ice() == 0, "which breaks as the unit thaws")
+	near.enemy.frozen_timer = 1.0
+	await _swing_through(ally, &"frost", clips[-1])
+	await _frames(3)
+	_show_at(ally, &"sword_base", IDLE, 0.0)
+	await _frames(2)
+	assert_true(_blocks_of_ice() == 1, "another sword in hand leaves the ice till the thaw")
+	_show_at(ally, &"sword_base", IDLE, 0.0, -1.0, 0.0, {"flags": CoopProtocol.HERO_DEAD})
+	await _frames(2)
+	assert_true(_blocks_of_ice() == 0, "it goes when they fall")
+	near.enemy.frozen_timer = 0.0
+	assert_true(wire.sent == 0 and near.enemy.health.hp == near.enemy.health.max_hp, "no unit is hurt or frozen by any of it, and nothing is said of one")
+
+	# Far from this player's own fox nothing of theirs is heard; near it is.
+	for case: Array in [[Vector3(-40.0, 0.0, 0.0), false], [Vector3(3.0, 0.0, 0.0), true]]:
+		me.global_position = case[0]
+		var other := CoopAlly.new()
+		add_child(other)
+		other.setup(2, "Xa")
+		_show_at(other, &"swift", IDLE, 0.0)
+		other.fx.sword_move(&"swift", &"call_up", [Vector3.ZERO, 0.0], 0.0, 9)
+		await _frames(2)
+		assert_true(_is_sounding(_storm_of(other)) == case[1] if _storm_of(other) != null else false, "their whirlwinds are heard: %s" % case[1])
+		_show_at(other, &"frost", IDLE, 0.0)
+		near.enemy.frozen_timer = 1.0
+		await _swing_through(other, &"frost", clips[-1])
+		near.enemy.frozen_timer = 0.0
+		await _frames(3)
+		var ice := _nodes_of(other, IceBlocks)
+		assert_true(not ice.is_empty() and _is_sounding(ice[0]) == case[1], "and their ice as it breaks: %s" % case[1])
+		other.queue_free()
+		await get_tree().create_timer(2.5).timeout
+
+	me.queue_free()
+	ally.queue_free()
+	near.enemy.queue_free()
+	far.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## Watches the players of the skill sounds for so many seconds and counts the plays of each list of sounds.
+func _plays(sfx: Node, lists: Array, seconds: float) -> Array:
+	var seen := {}
+	var until := seconds
+	while until > 0.0:
+		for player: AudioStreamPlayer in sfx._players:
+			if player.playing:
+				seen[player.get_meta(&"play_id")] = player.stream
+		await get_tree().physics_frame
+		until -= get_physics_process_delta_time()
+	return lists.map(func(list: Array) -> int: return seen.values().filter(func(stream: AudioStream) -> bool: return stream in list).size())
+
+
+func _quiet(sfx: Node) -> void:
+	for player: AudioStreamPlayer in sfx._players:
+		player.stop()
+
+
+## The sounds of a skill that cuts with the sword, cast by the other fox.
+## Every sword there is, through all its blows among copies of units: none of them is touched, and from past earshot
+## nothing of it is heard.
+func test_ally_every_sword() -> void:
+	print("[TEST] every sword of the other fox")
+	var swords: Array = Array(DirAccess.get_files_at("res://data/weapons")).map(
+			func(file: String) -> StringName: return StringName(file.get_slice(".", 0)))
+	var laid := 100
+	for far: bool in [false, true]:
+		var pair := _pair(Vector3(60.0 if far else -6.0, 0.0, 0.0))
+		var me: CharacterBody3D = pair[0]
+		var ally: CoopAlly = pair[1]
+		me.set_physics_process(false)
+		var wire := Wire.new()
+		add_child(wire)
+		var units: Array[CoopPuppet] = [_copy_of_unit(Vector3(1.5, 0.0, 0.0), wire), _copy_of_unit(Vector3(2.5, 0.0, 1.0), wire)]
+		var pulls: Array = []
+		var pull := func(height: float, _rise: float, _time: float) -> void: pulls.append(height)
+		EventBus.camera_pull_back_requested.connect(pull)
+		var shakes := _shakes
+		await _frames(2)
+		var stood: Array = units.map(func(unit: CoopPuppet) -> Vector3: return unit.enemy.global_position)
+		var touched: Array = []
+		var heard := {}
+		var iced := 0
+		for sword: StringName in swords:
+			var weapon := _weapon(sword)
+			var freezes := weapon.get_param(&"freeze_duration") > 0.0
+			_show_at(ally, sword, IDLE, 0.0)
+			_lightning(ally, 0, 2 if weapon.get_param(&"slam_every") > 0.0 else 1)
+			if freezes:
+				for unit in units:
+					unit.enemy.frozen_timer = 30.0
+			for clip in CoopAllyFx.combo_of(ally.sword_effects()):
+				for step in 6:
+					_show_at(ally, sword, clip, step / 5.0, minf((step + 1) / 5.0, 1.0), MARK_GAP)
+					for frame in 4:
+						await get_tree().physics_frame
+						if _is_sounding(ally):
+							heard[sword] = true
+			laid += 1
+			if sword == &"burn":
+				ally.fx.sword_move(sword, &"lay", [Vector3(1.0, 0.0, 0.0), PI * 0.5, 1.0], 0.0, laid)
+			elif sword == &"swift":
+				ally.fx.sword_move(sword, &"call_up", [Vector3.ZERO, PI * 0.5], 0.0, laid)
+			for frame in 180:
+				await get_tree().physics_frame
+				if _is_sounding(ally):
+					heard[sword] = true
+				iced = maxi(iced, _blocks_of_ice())
+				# The frozen thaw near the end, so the ice is seen to break.
+				if freezes and frame == 120:
+					for unit in units:
+						unit.enemy.frozen_timer = 0.0
+			for i in units.size():
+				var enemy := units[i].enemy
+				if enemy.health.hp < enemy.health.max_hp or enemy.is_thrown_up() or units[i]._dragged != Vector3.ZERO \
+						or enemy.frozen_timer > 0.0 or enemy.global_position.distance_to(stood[i]) > 0.05:
+					touched.append(sword)
+		assert_true(swords.size() >= 7 and touched.is_empty() and wire.sent == 0, "no sword touches a copy of a unit (%s)" % [touched])
+		assert_true(pulls.is_empty() and _shakes == shakes and Engine.time_scale == 1.0, "nor this screen (%s)" % [pulls])
+		assert_true(iced > 0, "the frozen wear ice meanwhile")
+		if not far:
+			await get_tree().create_timer(2.0).timeout
+			var clip: StringName = CoopAllyFx.combo_of(null)[0]
+			var was_heard := false
+			for step in 6:
+				_show_at(ally, &"sword_base", clip, step / 5.0, minf((step + 1) / 5.0, 1.0), MARK_GAP, {"flags": CoopProtocol.HERO_AWAY})
+				for frame in 4:
+					await get_tree().physics_frame
+					was_heard = was_heard or ally.fx._trail._swing_audio.playing
+			assert_true(not ally.visible and not was_heard, "one who is away swings without a sound, however near")
+		if far:
+			assert_true(heard.is_empty(), "from past earshot no player of theirs sounds (%s)" % [heard.keys()])
+		else:
+			assert_true(heard.has(&"chain_lightning") and heard.has(&"swift") and heard.has(&"frost"), "from near they are heard (%s)" % [heard.keys()])
+		EventBus.camera_pull_back_requested.disconnect(pull)
+		for node: Node in [me, ally, wire, units[0].enemy, units[1].enemy]:
+			node.queue_free()
+		await _frames(2)
+
+
+func test_ally_cut_sounds() -> void:
+	print("[TEST] the sword the other fox's skills cut with")
+	var pair := _pair(Vector3(3.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	# Without a screen AudioManager makes none.
+	var sfx: Node = preload("res://audio/skill_sfx.gd").new()
+	add_child(sfx)
+	_arm(me, &"frost")
+	_show_at(ally, &"burn", IDLE, 0.0)
+	await _frames(2)
+	var mine: Array = (me.call(&"sword_effects") as SwordFx).swing_sounds
+	var theirs: Array = ally.sword_effects().swing_sounds
+	var cast := func() -> void: sfx._on_skill_cast(&"triple_dash", -1, 1, Vector3.ZERO, 0.0)
+	var cuts := 0
+	for cue: Dictionary in sfx.cues[&"triple_dash"]:
+		cuts += int(cue.get("blade", false))
+	_quiet(sfx)
+	cast.call()
+	SkillActor.play(ally, cast)
+	var got := await _plays(sfx, [mine, theirs], 2.0)
+	assert_true(cuts >= 3 and got == [cuts, cuts], "each cuts with their own sword, and theirs takes none of mine away (%s of %d)" % [got, cuts])
+
+	_quiet(sfx)
+	var gone := CoopAlly.new()
+	add_child(gone)
+	gone.setup(2, "Di")
+	_show_at(gone, &"burn", IDLE, 0.0)
+	var other: Array = gone.sword_effects().swing_sounds
+	SkillActor.play(gone, cast)
+	gone.free()
+	got = await _plays(sfx, [mine, other], 2.0)
+	assert_true(got[0] == 0 and got[1] <= 1, "one who has left cuts with no sword, never with mine (%s)" % [got])
+
+	var moment := func() -> void: sfx._on_skill_moment(&"phantom_echo", &"slash", Vector3.ZERO)
+	for case: Array in [[Vector3(-40.0, 0.0, 0.0), 0], [Vector3(3.0, 0.0, 0.0), 1]]:
+		me.global_position = case[0]
+		_quiet(sfx)
+		await get_tree().create_timer(0.3).timeout
+		SkillActor.play(ally, moment)
+		got = await _plays(sfx, [theirs, mine], 0.3)
+		assert_true(got == [case[1], 0], "a moment of theirs is heard from near only, with their sword (%s)" % [got])
+	sfx.queue_free()
+	me.queue_free()
+	ally.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## Every node of a script under root.
+func _nodes_of(root: Node, script: Script) -> Array:
+	return root.find_children("*", "", true, false).filter(func(node: Node) -> bool:
+		return is_instance_of(node, script) and not node.is_queued_for_deletion())
 
 
 func test_ally_sword_pace() -> void:

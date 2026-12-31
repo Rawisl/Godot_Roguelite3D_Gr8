@@ -26,6 +26,9 @@ func _ready() -> void:
 	await test_shared_run()
 	test_clashes()
 	await test_cards()
+	test_sword_moves()
+	test_sword_lists()
+	await test_sword_owner()
 	test_every_boss_pays()
 	test_places()
 	test_late_comer()
@@ -246,8 +249,11 @@ func test_clashes() -> void:
 ## Keeps what the server or a player would have put on the line.
 class Line extends CoopTransport:
 	var sent: Array[Dictionary] = []
+	## Who each packet of sent went to.
+	var peers: Array[int] = []
 
-	func send(_peer: int, bytes: PackedByteArray) -> void:
+	func send(peer: int, bytes: PackedByteArray) -> void:
+		peers.append(peer)
 		sent.append(CoopProtocol.decode(bytes))
 
 	func send_cards(rows: Array) -> void:
@@ -356,6 +362,223 @@ func test_cards() -> void:
 
 
 ## The bound on a card's counts must leave room for every card as full as its own data lets it get.
+## A server with one player in peer 7, over a line that keeps what it sends.
+func _sword_server(line: Line) -> CoopServer:
+	var server := CoopServer.new()
+	server.transport.free()
+	server.transport = line
+	server.run = CoopHostRun.new()
+	server._has_begun = true
+	_join(server, 7, 0)
+	return server
+
+
+func _join(server: CoopServer, peer: int, slot: int) -> CoopHeroProxy:
+	server._on_peer_joined(peer)
+	var hero := _hero(slot)
+	server._peers[peer]["proxy"] = hero
+	return hero
+
+
+## What lies on the field as peer is told of it when it asks for everything.
+func _told_in_full(server: CoopServer, line: Line, peer: int) -> Array:
+	line.sent.clear()
+	line.peers.clear()
+	server._send_full(peer)
+	return line.shown("sword")
+
+
+## The server's counts of a second start over; the player has not gone quiet in it.
+func _next_second(server: CoopServer) -> void:
+	server._watch_peer(7, 1.0)
+	server._peers[7]["proxy"].silent = 0.0
+
+
+## What a sword leaves on the field, on its way to the others and to whoever comes in later.
+func test_sword_moves() -> void:
+	print("[TEST] what a sword leaves on the field")
+	var line := Line.new()
+	var server := _sword_server(line)
+	var hero: CoopHeroProxy = server._peers[7]["proxy"]
+	var fire := CoopProtocol.card_move(&"burn", &"lay", [Vector3(2.0, 0.0, 0.0), 1.0, 1.25])
+	var burns := (load("res://data/weapons/burn.tres") as WeaponData).get_param(&"ground_duration")
+	hero.weapon = CoopProtocol.WEAPONS.find(&"sword_base")
+	server._on_packet(7, fire)
+	hero.weapon = 200
+	server._on_packet(7, fire)
+	server._on_packet(7, CoopProtocol.card_move(&"swift", &"call_up", [Vector3.ZERO, 0.0]))
+	assert_true(line.shown("sword").is_empty(), "nothing is laid by a sword its player does not hold, whatever weapon they say")
+	hero.weapon = CoopProtocol.WEAPONS.find(&"burn")
+	server._on_packet(7, fire)
+	var laid := line.shown("sword")
+	assert_true(laid.size() == 1 and laid[0].slice(0, 4) == ["sword", 0, &"burn", &"lay"] and laid[0][5] == 0.0, "the one in hand does (%s)" % [laid])
+	assert_true(not laid.is_empty() and (laid[0][4][0] as Vector3).is_equal_approx(Vector3(2.0, 0.0, 0.0))
+			and is_equal_approx(laid[0][4][1], 1.0) and is_equal_approx(laid[0][4][2], 1.25), "with where, which way and how fast")
+
+	line.sent.clear()
+	hero.flags = CoopProtocol.HERO_DEAD
+	server._on_packet(7, fire)
+	hero.flags = CoopProtocol.HERO_AWAY
+	server._on_packet(7, fire)
+	hero.flags = 0
+	var refused: int = server.stats["refused"]
+	server._on_packet(7, CoopProtocol.card_move(&"burn", &"lay", [Vector3(30.0, 0.0, 0.0), 0.0, 1.0]))
+	assert_true(line.shown("sword").is_empty(), "nothing for a fox that is down or off the field, or far from them")
+	assert_true(server.stats["refused"] == refused + 1, "which the server counts (%d)" % (server.stats["refused"] - refused))
+	server._on_packet(7, CoopProtocol.card_move(&"burn", &"lay", [Vector3.ZERO, 9.0, -3.0]))
+	server._on_packet(7, CoopProtocol.card_move(&"burn", &"lay", [Vector3.ZERO, 0.0, 100.0]))
+	var held := line.shown("sword")
+	assert_true(held.size() == 2 and is_equal_approx(held[0][4][1], wrapf(9.0, -PI, PI)) and is_equal_approx(held[0][4][2], 0.5)
+			and is_equal_approx(held[1][4][2], 2.5), "a made-up way or speed is held within bounds (%s)" % [held])
+	line.sent.clear()
+	_next_second(server)
+	for i in 200:
+		server._on_packet(7, fire)
+	assert_true(line.shown("sword").size() == CoopServer.CARD_MOVES_PER_SECOND, "200 in a second: %d are shown" % line.shown("sword").size())
+
+	hero.flags = CoopProtocol.HERO_DEAD
+	server._tell_cards()
+	hero.flags = 0
+	assert_true(_told_in_full(server, line, 7).is_empty(), "nothing of a fox that fell lies on")
+	_next_second(server)
+	line.sent.clear()
+	for i in 5:
+		server._on_packet(7, CoopProtocol.card_move(&"burn", &"lay", [Vector3(i, 0.0, 0.0), 0.0, 1.0]))
+	var numbers := line.shown("sword").map(func(what: Array) -> int: return what[6])
+	assert_true(numbers.size() == 5 and numbers == range(numbers[0], numbers[0] + 5), "each is numbered (%s)" % [numbers])
+	server.now += 2.0
+	_join(server, 8, 1)
+	var late := _told_in_full(server, line, 8)
+	assert_true(late.map(func(what: Array) -> int: return what[6]) == numbers.slice(1),
+			"who comes in is told of the last four that still lie, by the same numbers (%s)" % [late])
+	assert_true(late.size() == 4 and late.all(func(what: Array) -> bool: return is_equal_approx(what[5], 2.0)), "with how long they have")
+	var to := {}
+	for i in line.sent.size():
+		if line.sent[i].get("kind") == CoopProtocol.Kind.SHOW and line.sent[i]["what"][0] == "sword":
+			to[line.peers[i]] = true
+	assert_true(to.keys() == [8], "and only they are (%s)" % [to.keys()])
+	hero.weapon = CoopProtocol.WEAPONS.find(&"sword_base")
+	server._tell_cards()
+	assert_true(_told_in_full(server, line, 8).size() == 4, "another sword in hand takes none of it away")
+	server.now += burns
+	assert_true(_told_in_full(server, line, 8).is_empty(), "when its time is over it is gone")
+
+	hero.weapon = CoopProtocol.WEAPONS.find(&"burn")
+	_next_second(server)
+	server._on_packet(7, fire)
+	hero.flags = CoopProtocol.HERO_AWAY
+	server._tell_cards()
+	hero.flags = 0
+	assert_true(_told_in_full(server, line, 8).is_empty(), "nothing of one who left the field lies on")
+	line.sent.clear()
+	server._on_packet(7, fire)
+	var before: int = line.shown("sword")[0][6]
+	server._on_peer_left(7)
+	server._tell_cards()
+	assert_true(_told_in_full(server, line, 8).is_empty(), "nor of one who left the run")
+	var newcomer := _join(server, 9, 0)
+	newcomer.weapon = CoopProtocol.WEAPONS.find(&"burn")
+	line.sent.clear()
+	server._on_packet(9, fire)
+	var next := line.shown("sword")
+	assert_true(not next.is_empty() and next[0][6] > before, "somebody new in their place is numbered on, so everybody sees it (%s, %d)" % [next, before])
+	for peer in [8, 9]:
+		server._peers[peer]["proxy"].free()
+	server.run.free()
+	server.free()
+	line.free()
+
+
+## The list of a player as the others get it: the row of a sword only while it is in their hand.
+func test_sword_lists() -> void:
+	print("[TEST] what the sword in hand has gathered")
+	var line := Line.new()
+	var server := _sword_server(line)
+	var hero: CoopHeroProxy = server._peers[7]["proxy"]
+	var card := [&"kill_streak", 2, [1]]
+	hero.weapon = CoopProtocol.WEAPONS.find(&"sword_base")
+	server._on_packet(7, CoopProtocol.cards([card, [&"chain_lightning", 1, [32767, -5, 1]]]))
+	server._tell_cards()
+	var lists := line.shown("cards")
+	assert_true(lists.size() == 1 and lists[0][2] == [card], "the row of a sword not in hand is not passed on (%s)" % [lists])
+	hero.weapon = CoopProtocol.WEAPONS.find(&"thunder_greatsword")
+	line.sent.clear()
+	server._tell_cards()
+	lists = line.shown("cards")
+	assert_true(lists.size() == 1 and lists[0][2] == [card, [&"chain_lightning", 1, [CoopHeroProxy.CARD_STATE_MAX, 0, 1]]],
+			"it is once the pose says they hold it, under either of its two shapes and within bounds (%s)" % [lists])
+	line.sent.clear()
+	server._tell_cards()
+	assert_true(line.sent.is_empty(), "and only once")
+	hero.free()
+	server.run.free()
+	server.free()
+	line.free()
+
+
+## Keeps what a player's run would have asked of the server.
+class Spy extends Node:
+	var told: Array = []
+
+	func tell_card(card: StringName, move: StringName, args: Array) -> void:
+		told.append([card, move, args])
+
+
+## What this player's own sword says of itself.
+func test_sword_owner() -> void:
+	print("[TEST] what a player's own sword says")
+	var commander := COMMANDER.instantiate() as CharacterBody3D
+	add_child(commander)
+	await get_tree().physics_frame
+	var guest := CoopGuestRun.new()
+	var mine := Line.new()
+	guest._slot = 0
+	guest._client = mine
+	guest.commander = commander
+	commander.call(&"_apply_weapon", &"burn")
+	guest._tell_cards(0.1)
+	assert_true(mine.sent.is_empty(), "a sword with nothing to gather says nothing")
+	commander.call(&"_apply_weapon", &"chain_lightning")
+	guest._tell_cards(0.3)
+	assert_true(mine.sent.size() == 1 and mine.sent[0]["rows"] == [[&"chain_lightning", 1, [0, 0, 0]]],
+			"the lightning sword says how far it has charged (%s)" % [mine.sent])
+	guest.show(["cards", 0, []])
+	guest._tell_cards(0.3)
+	assert_true(mine.sent.size() == 2, "a server that left it out is told again")
+	guest.show(["cards", 0, mine.sent[1]["rows"]])
+	guest._tell_cards(0.3)
+	assert_true(mine.sent.size() == 2, "and once it has it, no more")
+	var heard: Array = []
+	guest.ally_sword.connect(func(slot: int, sword: StringName, move: StringName, args: Array, age: float, number: int) -> void:
+		heard.append([slot, sword, move, args, age, number]))
+	guest.show(["sword", 1, &"burn", &"lay", [Vector3.ZERO, 0.0, 1.0], 2.0, 5])
+	guest.show(["sword", 0, &"burn", &"lay", [Vector3.ZERO, 0.0, 1.0], 0.0, 6])
+	assert_true(heard == [[1, &"burn", &"lay", [Vector3.ZERO, 0.0, 1.0], 2.0, 5]], "another's is passed on, one's own is not (%s)" % [heard])
+
+	var spy := Spy.new()
+	add_child(spy)
+	CoopMode.role = CoopMode.Role.CLIENT
+	CoopMode.link = spy
+	commander.set(&"_attack_strike_dir", Vector3.RIGHT)
+	commander.call(&"_apply_weapon", &"burn")
+	commander.call(&"_slam_ground", 10.0)
+	commander.call(&"_apply_weapon", &"swift")
+	commander.call(&"_slam_ground", 10.0)
+	CoopMode.role = CoopMode.Role.NONE
+	CoopMode.link = null
+	assert_true(spy.told.size() == 2 and spy.told[0][0] == &"burn" and spy.told[0][1] == &"lay" and spy.told[1][0] == &"swift" and spy.told[1][1] == &"call_up",
+			"the fire and the whirlwinds are told as they are laid (%s)" % [spy.told])
+	if spy.told.size() == 2:
+		assert_true(is_equal_approx(spy.told[0][2][1], PI * 0.5) and (spy.told[0][2][0] as Vector3).distance_to(commander.global_position) < 6.0
+				and spy.told[0][2][2] > 0.0, "the fire with where, which way and how fast (%s)" % [spy.told[0][2]])
+		assert_true((spy.told[1][2][0] as Vector3).is_equal_approx(commander.global_position) and is_equal_approx(spy.told[1][2][1], PI * 0.5),
+				"the whirlwinds with where and which way (%s)" % [spy.told[1][2]])
+	spy.free()
+	commander.free()
+	guest.free()
+	mine.free()
+
+
 func _check_card_counts_fit() -> void:
 	var fill := {
 		&"aftershock": func(card: PassiveEffect) -> void: card.charge = int(card.value(&"hits")),
@@ -439,7 +662,7 @@ func test_late_comer() -> void:
 		server._peers[7]["proxy"] = hero
 		for i in int(load_time):
 			server._on_packet(7, CoopProtocol.ask(CoopProtocol.Ask.LOADED, i / load_time, "", ""))
-			server._watch_peer(7, 1.0)
+			_next_second(server)
 		server._on_packet(7, CoopProtocol.ask(CoopProtocol.Ask.LOADED, 1.0, "", ""))
 		server._watch_peer(7, 0.1)
 		assert_true(server._peers.has(7), "a player who loads for %d s still comes in" % load_time)

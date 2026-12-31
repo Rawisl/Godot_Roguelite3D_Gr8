@@ -37,6 +37,8 @@ var _player: AnimationPlayer
 var _clip := &""
 var _gathered := 0.0
 var _way := 0.0
+## Who holds the sword it comes of. Over another player's fox it leaves this screen as it is.
+var holder: Node3D
 var _left := INF
 var _flash := 0.0
 var _bolt_age := INF
@@ -106,10 +108,13 @@ func gather(over: Vector3, player: AnimationPlayer, is_fierce := false) -> void:
 	_left = INF
 	_flash = 0.0
 	ShaderParams.set_param(_dusk, &"middle", over + Vector3.UP)
+	_dusk.visible = not SkillActor.is_shown_only(holder)
 	show()
 	_show_it()
-	_rumble.play()
-	EventBus.camera_pull_back_requested.emit(view_height, view_rise, view_time)
+	if SkillActor.is_heard(holder):
+		_rumble.play()
+	if not SkillActor.is_shown_only(holder):
+		EventBus.camera_pull_back_requested.emit(view_height, view_rise, view_time)
 
 
 func is_out() -> bool:
@@ -133,7 +138,8 @@ func break_out(point: Vector3) -> void:
 		var side := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / _bolts.size() + 0.7) * (0.0 if i == 0 else ring.x)
 		ShaderParams.set_param(bolt, &"way", eye() + side - point)
 		ShaderParams.set_param(bolt, &"seed", randf())
-	_crack.play()
+	if SkillActor.is_heard(holder):
+		_crack.play()
 	_show_it()
 
 
@@ -151,7 +157,8 @@ func leave() -> void:
 	if _way < 0.0:
 		return
 	_way = -1.0 / leave_time
-	EventBus.camera_pull_back_requested.emit(0.0, 0.0, view_back_time)
+	if not SkillActor.is_shown_only(holder):
+		EventBus.camera_pull_back_requested.emit(0.0, 0.0, view_back_time)
 
 
 func _exit_tree() -> void:

@@ -18,6 +18,7 @@ Server không vẽ gì. Thứ gì server không nói thì người chơi không 
 | Vùng báo, rung, tiếng qua `EventBus` | Thêm tín hiệu vào `CoopRelay.SIGNALS` | `camera_kick_requested` |
 | Chiêu boss Hỏa Ngục | Server chỉ gửi tên chiêu, máy người chơi diễn lại với `is_copy`. Rẽ nhánh theo kết quả thì `_came_to`, số ngẫu nhiên ảnh hưởng vị trí thì `_dice` | `boss_stage.gd` |
 | Lá bị động của người chơi | Thêm một mục vào `CoopCards.CARDS`; hàm nào vẽ thì dòng đầu gọi `tell(&"<hàm>", [<đủ tham số>])`; thứ đang tích thì `pack_state()`, `follow_state()`; tiếng qua `sound()`, dấu khắc chế qua `counter_foe()`, nối `EventBus` trong `listen()` | `kill_streak_passive.gd` |
+| Hiệu ứng của kiếm | Cáo đồng đội dùng đúng node của chỉ huy (`CoopAllySword`). Thứ suy được từ clip và vũ khí thì không gửi gì. Thứ đang tích thì thêm vào `CoopCards.SWORDS` (`state`), chủ đóng gói trong `Commander.shown_sword_rows`. Thứ nằm lại trên sân thì thêm `moves` và `lies`, chủ gọi `CoopMode.tell_card`. Chỗ nào đụng tới quân thì chặn bằng `SkillActor.is_shown_only`, tiếng thì qua `SkillActor.is_heard`. Số mới của kiếm (`get_param`) khai trong `SWORD_PARAMS` của runner | `dragon_swings.gd`, `burning_ground.gd` |
 | Đồ boss hang băng dựng quanh mình | Tạo bằng `CaveBoss.set_up()` | `cave_boss.gd` |
 | Tác động lên người chơi (giữ, choáng, hút, mù) | Gọi hàm cùng tên trên tướng như chơi đơn; `CoopHeroProxy` chuyển sang máy người chơi | `coop_hero_proxy.gd` |
 
@@ -38,7 +39,7 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 
 ## Khi nào tăng `VERSION`
 
-Đổi gói tin, hoặc thêm, bớt, đổi thứ tự `UNIT_SCENES`, `ECHOED`, `BY_FIELDS`, `BY_CALLS`, `BY_STATE`, `SIGNALS`, `PROPS`, `WORN`, `CoopCards.CARDS` (chúng gửi đi bằng số thứ tự). Mỗi PR tăng một lần. Server và người chơi phải cùng `VERSION`.
+Đổi gói tin, hoặc thêm, bớt, đổi thứ tự `UNIT_SCENES`, `ECHOED`, `BY_FIELDS`, `BY_CALLS`, `BY_STATE`, `SIGNALS`, `PROPS`, `WORN`, `CoopCards.CARDS`, `CoopCards.SWORDS` (chúng gửi đi bằng số thứ tự). Mỗi PR tăng một lần. Server và người chơi phải cùng `VERSION`.
 
 ## Kiểm lại
 
@@ -52,5 +53,6 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Cổng và ụ đá của quái tinh anh (`demon_gate.gd`, `stone_mound.gd`): chưa làm.
 - Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
 - Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.
-- Kiếm của đồng đội dùng đúng `SwordFx` như chỉ huy, suy từ clip và vũ khí đang cầm, nhưng những thứ gắn với đòn đánh thì chưa: rồng, sóng sét của nhát nện, mây giông, cột sét, tia sét lúc đổi dạng và sét quanh người khi đang tích (Lôi Kiếm); đất cháy sau nhát cuối (Xích Tiêu Kiếm); khối băng bọc quân bị đóng băng (Hàn Sương Trọng Kiếm); các cơn lốc (Song Đao); quân được gọi lên hay đổi phe (Ma Kiếm).
-- Tiếng chiêu chém của đồng đội vẫn theo kiếm của người đang xem (`audio/skill_sfx.gd` hỏi chỉ huy của máy này).
+- Ma Kiếm: quân được gọi lên hay đổi phe chỉ người cầm kiếm thấy.
+- Vũ Kiếm: tiếng của nó bám theo các thanh kiếm của một người, máy khác không nghe phần của đồng đội.
+- Mặt đất đóng băng sau nhát cuối của Hàn Sương Trọng Kiếm (vẽ theo clip): người vào sau không thấy phần còn lại, nhiều nhất khoảng 2,5 giây.

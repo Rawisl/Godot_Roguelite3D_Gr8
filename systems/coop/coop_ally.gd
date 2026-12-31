@@ -104,6 +104,20 @@ func show_cast_fx(skill_id: StringName, level: int, origin: Vector3, radius: flo
 	fx.show_cast_fx(skill_id, level, origin, radius)
 
 
+## The numbers the effects of a sword ask of who holds it. Nothing is hurt by them here: the attack is the one
+## DamageInfo reads of a caster that has none.
+func get_attack() -> float:
+	return DamageInfo.attack_of(null)
+
+
+func get_sword_attack(_weapon: WeaponData) -> float:
+	return get_attack()
+
+
+func get_sword_dealt_mult() -> float:
+	return 1.0
+
+
 ## A passive card colours the swing just started, as on the commander.
 func tint_swing(color: Color) -> void:
 	fx.tint_swing(color)

@@ -398,6 +398,9 @@ func _open_run(run_seed: int) -> void:
 	run.ally_card.connect(func(from: int, card: StringName, move: StringName, args: Array) -> void:
 		if allies.has(from):
 			_show_card_move(allies[from], card, move, args))
+	run.ally_sword.connect(func(from: int, sword: StringName, move: StringName, args: Array, age: float, number: int) -> void:
+		if allies.has(from):
+			allies[from].fx.sword_move(sword, move, args, age, number))
 	commander = run.commander
 
 
@@ -1071,9 +1074,14 @@ func _run_event(event: Dictionary, late: float) -> void:
 		CoopProtocol.Kind.HITS:
 			_show_hits(event["rows"])
 		CoopProtocol.Kind.SHOW:
-			# What cards a player holds is how things stand, not a moment that can pass.
-			if run != null and (late <= TOO_LATE or str(event["what"][0]) == "cards"):
-				run.show(event["what"])
+			# What cards a player holds is how things stand, not a moment that can pass. What a sword left lies on
+			# the field too, and has lain so much longer by now.
+			var what: Array = event["what"]
+			var is_lying := str(what[0]) == "sword"
+			if is_lying:
+				what[5] = float(what[5]) + maxf(late, 0.0)
+			if run != null and (late <= TOO_LATE or is_lying or str(what[0]) == "cards"):
+				run.show(what)
 		CoopProtocol.Kind.HURT:
 			if run != null and event["target"] == slot and late <= TOO_LATE:
 				run.take_hurt(event, units[event["id"]].enemy if units.has(event["id"]) else null)

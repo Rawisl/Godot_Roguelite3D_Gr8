@@ -22,6 +22,8 @@ const RINGS: Array[Vector2] = [Vector2(0.0, 1.1), Vector2(0.34, 1.0), Vector2(0.
 static var _heard_frame := -1
 static var _shape: ArrayMesh
 
+## Who froze the one in it (IceBlocks.holder).
+var holder: Node3D
 var _held: Enemy
 var _size := Vector2.ONE
 var _age := -1.0
@@ -109,7 +111,7 @@ func _burst_open() -> void:
 	_set_motion(_bits, &"ring", _size.x * 0.7)
 	_burst(_bits)
 	var frame := Engine.get_process_frames()
-	if frame == _heard_frame or break_sounds.is_empty():
+	if frame == _heard_frame or break_sounds.is_empty() or not SkillActor.is_heard(holder):
 		return
 	_heard_frame = frame
 	_sound.stream = break_sounds.pick_random()

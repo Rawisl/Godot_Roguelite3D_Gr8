@@ -143,8 +143,16 @@ func hold_cards(rows: Array) -> void:
 		return [row[0], clampi(row[1], 1, CARD_LEVEL_MAX), state])
 
 
+## A sword is held when the pose says it is in hand, whatever the list says.
 func holds_card(card: StringName) -> bool:
+	if CoopCards.SWORDS.has(card):
+		return weapon >= 0 and weapon < CoopProtocol.WEAPONS.size() and CoopCards.sword_of(CoopProtocol.WEAPONS[weapon]) == card
 	return cards.any(func(row: Array) -> bool: return row[0] == card)
+
+
+## The list the others get: the row of a sword only while its player holds that sword.
+func shown_cards() -> Array:
+	return cards.filter(func(row: Array) -> bool: return not CoopCards.SWORDS.has(row[0]) or holds_card(row[0]))
 
 
 func is_away() -> bool:

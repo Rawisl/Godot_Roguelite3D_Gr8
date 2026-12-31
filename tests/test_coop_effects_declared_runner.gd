@@ -28,6 +28,81 @@ const SCENE_OF: Dictionary[String, String] = {
 const MODES: Array[StringName] = [&"campaign", &"cave", &"inferno", &"dark_point"]
 const CARD_BASE := "res://systems/skill/passive/passive_effect.gd"
 
+## Where the swords' numbers are read, and what of each the others see: "file:function" that draws it from that number,
+## or why it is nothing to draw. A new effect of a sword comes with a new number, so one left out fails here.
+const SWORD_CODE := "res://entities/commander/"
+const SWORD_PARAMS: Dictionary[StringName, String] = {
+	&"ally_blast_mult": "the demons it calls up are not shown to the others yet",
+	&"ally_blast_radius": "the demons it calls up are not shown to the others yet",
+	&"ally_count": "the demons it calls up are not shown to the others yet",
+	&"ally_damage_mult": "the demons it calls up are not shown to the others yet",
+	&"ally_time": "the demons it calls up are not shown to the others yet",
+	&"bolt_damage_pct": "what it does to the units, which the server tells",
+	&"bolt_radius": "res://entities/commander/thunder_dragon.gd:_touch",
+	&"boss_chance": "the demons it calls up are not shown to the others yet",
+	&"boss_elite_max": "the demons it calls up are not shown to the others yet",
+	&"boss_units": "the demons it calls up are not shown to the others yet",
+	&"burn_duration": "what it does to the units, which the server tells",
+	&"burn_total_pct": "what it does to the units, which the server tells",
+	&"chain_damage_pct": "what it does to the units, which the server tells",
+	&"chain_max_targets": "what it does to the units, which the server tells",
+	&"chain_radius": "what it does to the units, which the server tells",
+	&"combo_swings": "which swings come is told by the clips",
+	&"dragon_charges": "res://entities/commander/dragon_swings.gd:show_full",
+	&"dragon_time": "res://systems/coop/coop_ally_sword.gd:_holds_dragons",
+	&"elite_max": "the demons it calls up are not shown to the others yet",
+	&"elite_min": "the demons it calls up are not shown to the others yet",
+	&"floor_duration": "res://systems/coop/coop_ally_fx.gd:_land_blow",
+	&"freeze_damage_pct": "what it does to the units, which the server tells",
+	&"freeze_duration": "res://systems/coop/coop_ally_sword.gd:freeze",
+	&"freeze_radius": "res://systems/coop/coop_ally_sword.gd:freeze",
+	&"frost_duration": "what it does to the units, which the server tells",
+	&"frost_slow_pct": "what it does to the units, which the server tells",
+	&"ground_arm_deg": "res://entities/commander/burning_ground.gd:arms_of",
+	&"ground_arms": "res://entities/commander/burning_ground.gd:arms_of",
+	&"ground_duration": "res://entities/commander/burning_ground.gd:lay",
+	&"ground_length": "res://entities/commander/burning_ground.gd:lay",
+	&"ground_total_pct": "what it does to the units, which the server tells",
+	&"ground_width": "res://entities/commander/burning_ground.gd:lay",
+	&"heaven_radius": "res://entities/commander/heaven_bolts.gd:_aim",
+	&"knockback_mult": "what it does to the units, which the server tells",
+	&"last_arc_deg": "what it does to the units, which the server tells",
+	&"last_blow_mult": "what it does to the units, which the server tells",
+	&"launch_stun": "what it does to the units, which the server tells",
+	&"leap_distance": "res://entities/commander/dragon_swings.gd:gather_storm",
+	&"lifesteal": "heals its holder, whose health is told",
+	&"magic_share": "what it does to the units, which the server tells",
+	&"move_speed_mult": "their fox moves as told",
+	&"rage_max": "the demons it calls up are not shown to the others yet",
+	&"shock_chains": "what it does to the units, which the server tells",
+	&"shock_radius": "res://entities/commander/thunder_shock.gd:send",
+	&"slam_every": "res://systems/coop/coop_ally_sword.gd:_on_cut_begun",
+	&"storm_bolt_damage_pct": "what it does to the units, which the server tells",
+	&"storm_bolt_radius": "res://entities/commander/heaven_bolts.gd:tick",
+	&"storm_bolts": "res://entities/commander/heaven_bolts.gd:rain",
+	&"storm_height": "what it does to the units, which the server tells",
+	&"storm_push": "what it does to the units, which the server tells",
+	&"storm_radius": "what it does to the units, which the server tells",
+	&"storm_time": "res://entities/commander/sword_tornadoes.gd:call_up",
+	&"swift_attack_speed_mult": "their swings keep the pace of their clips",
+	&"swing_arc_deg": "what it does to the units, which the server tells",
+	&"swing_targets": "what it does to the units, which the server tells",
+	&"tornado_angle": "res://entities/commander/sword_tornadoes.gd:_break_storm",
+	&"tornado_count": "res://entities/commander/sword_tornadoes.gd:_break_storm",
+	&"tornado_height": "what it does to the units, which the server tells",
+	&"tornado_radius": "what it does to the units, which the server tells",
+	&"tornado_speed": "res://entities/commander/sword_tornadoes.gd:_break_storm",
+	&"tornado_time": "res://entities/commander/sword_tornadoes.gd:_break_storm",
+	&"turn_chance": "the demons it calls up are not shown to the others yet",
+	&"turn_damage_pct": "what it does to the units, which the server tells",
+	&"turn_radius": "res://entities/commander/dragon_swings.gd:turn",
+	&"wear_mult": "what it does to the units, which the server tells",
+}
+## The sword effects the commander loads that the others are not shown -> why.
+const SWORD_NOT_SHOWN: Dictionary[String, String] = {}
+## What draws the swords of the other players.
+const SWORD_COPIES: Array[String] = ["res://systems/coop/coop_ally_sword.gd", "res://systems/coop/coop_ally_fx.gd"]
+
 var _passed := 0
 var _failed := 0
 ## Path -> source.
@@ -54,6 +129,11 @@ func _ready() -> void:
 	_none(_wrong_card_states(), "every card packs as many values as CoopCards says")
 	_none(_own_listening(), "no card connects in _ready, plays a sound or draws the mark past PassiveEffect")
 	test_card_rules_on_samples()
+	_none(_unlisted_params(SWORD_PARAMS), "every number of a sword says what the others see of it")
+	_none(_unshown_sword_scenes(SWORD_NOT_SHOWN), "every sword effect the commander loads is drawn by the others or says why not")
+	_none(_wrong_swords(), "every sword of CoopCards is a weapon, packs what it says and names numbers its weapon has")
+	_none(_wrong_sword_tells(), "every move of a sword is told in one place, with its arguments")
+	test_sword_rules_on_samples()
 	test_boss_scenes()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -484,6 +564,127 @@ func test_card_rules_on_samples() -> void:
 			"a move not told, one with too many, and one told from another function are caught (%s, %s, %s, %s)" % [fine, untold, extra, elsewhere])
 	assert_true(listening.size() == 4, "so are a _ready, a sound and a mark past the base (%s)" % [listening])
 	assert_true(_unlisted_cards([&"a", &"b"], {&"a": {}}, {&"a": "x", &"c": "y"}).size() == 3, "and a card left out, listed twice or gone")
+
+
+## get_param of a name -> "file:line" of one that reads it, in the sword code.
+func _params_read() -> Dictionary:
+	var read := {}
+	var pattern := RegEx.create_from_string("get_param\\(&\"(\\w+)\"")
+	for path in _code:
+		if not path.begins_with(SWORD_CODE):
+			continue
+		for found in pattern.search_all(_code[path]):
+			read[StringName(found.get_string(1))] = "%s:%d" % [path.get_file(), _code[path].count("\n", 0, found.get_start()) + 1]
+	return read
+
+
+func _unlisted_params(listed: Dictionary) -> Array[String]:
+	var read := _params_read()
+	var wrong: Array[String] = []
+	for name: StringName in read:
+		if String(listed.get(name, "")).is_empty():
+			wrong.append("%s %s" % [read[name], name])
+	for name: StringName in listed:
+		if not read.has(name):
+			wrong.append("%s is read nowhere" % name)
+			continue
+		var drawn := String(listed[name])
+		if not drawn.begins_with("res://"):
+			continue
+		var cut := drawn.rfind(":")
+		if not _functions(_code.get(drawn.left(cut), "")).has(drawn.substr(cut + 1)):
+			wrong.append("%s: no %s" % [name, drawn])
+	return wrong
+
+
+## A scene of a sword the commander's code preloads is drawn when the copies name the class that preloads it, or the
+## constant it is in.
+func _unshown_sword_scenes(not_shown: Dictionary) -> Array[String]:
+	var copies := ""
+	for path in SWORD_COPIES:
+		copies += _code.get(path, "")
+	var pattern := RegEx.create_from_string("const (\\w+) := preload\\(\"(res://art/vfx/(?:\\w+_sword|twin_blades)/[^\"]+\\.tscn)\"\\)")
+	var wrong: Array[String] = []
+	var loaded := {}
+	for path in _code:
+		if not path.begins_with(SWORD_CODE):
+			continue
+		var named := RegEx.create_from_string("(?m)^class_name (\\w+)").search(_code[path])
+		for found in pattern.search_all(_code[path]):
+			var scene := found.get_string(2)
+			loaded[scene] = true
+			var is_drawn := copies.contains("COMMANDER." + found.get_string(1)) \
+					or named != null and RegEx.create_from_string("\\b%s\\b" % named.get_string(1)).search(copies) != null
+			if is_drawn == not_shown.has(scene):
+				wrong.append("%s of %s" % [scene.get_file(), path.get_file()])
+	for scene: String in not_shown:
+		if not loaded.has(scene) or String(not_shown[scene]).is_empty():
+			wrong.append("%s is loaded by nobody or gives no reason" % scene.get_file())
+	return wrong
+
+
+func _wrong_swords() -> Array[String]:
+	var wrong: Array[String] = []
+	for sword: StringName in CoopCards.SWORDS:
+		if sword not in CoopProtocol.WEAPONS:
+			wrong.append("%s is no weapon" % sword)
+			continue
+		var weapon := load(CoopCards.WEAPON_PATH % sword) as WeaponData
+		for param: StringName in CoopCards.SWORDS[sword].get("lies", []):
+			if not weapon.params.has(param):
+				wrong.append("%s has no %s" % [sword, param])
+		if CoopCards.state_of(sword) == 0:
+			continue
+		# The dragons of the lightning sword are the only thing a sword gathers.
+		var swings := DragonSwings.new()
+		if swings.pack_state().size() != CoopCards.state_of(sword):
+			wrong.append("%s packs %d" % [sword, swings.pack_state().size()])
+		swings.free()
+	return wrong
+
+
+func _wrong_sword_tells() -> Array[String]:
+	var told := {}
+	var wrong: Array[String] = []
+	for path in _code:
+		for one in _calls(path, "CoopMode.tell_card"):
+			var args: PackedStringArray = one["args"]
+			# The cards' own goes through one place with the move in a variable.
+			if args.size() != 3 or not args[1].begins_with("&") or not args[2].begins_with("["):
+				continue
+			var move := _name_of(args[1])
+			told[move] = int(told.get(move, 0)) + 1
+			var given := _items(args[2], 0).size()
+			if not CoopCards.SWORDS.values().any(func(entry: Dictionary) -> bool:
+					return entry["moves"].has(move) and (entry["moves"][move] as Array).size() == given):
+				wrong.append(one["at"])
+	for sword: StringName in CoopCards.SWORDS:
+		for move: StringName in CoopCards.SWORDS[sword]["moves"]:
+			if int(told.get(move, 0)) != 1:
+				wrong.append("%s of %s is told %d times" % [move, sword, int(told.get(move, 0))])
+	return wrong
+
+
+## Each rule for the swords against a few lines that break it.
+func test_sword_rules_on_samples() -> void:
+	var sword := "res://entities/commander/sample_swings.gd"
+	var scene := "res://art/vfx/sample_sword/sample.tscn"
+	var kept := _code
+	_code = {sword: "class_name SampleSwings\nconst FX := preload(\"%s\")\n\n\nfunc hit(w: WeaponData) -> void:\n\tw.get_param(&\"sample_radius\")\n" % scene}
+	var unlisted := _unlisted_params({})
+	var listed := _unlisted_params({&"sample_radius": "a number only"})
+	var stale := _unlisted_params({&"sample_radius": "a number only", &"gone": "x", })
+	var unshown := _unshown_sword_scenes({})
+	var said := _unshown_sword_scenes({scene: "why"})
+	_code[SWORD_COPIES[0]] = "var one: SampleSwings\n"
+	var drawn := _unshown_sword_scenes({})
+	_code = {sword: "func a() -> void:\n\tCoopMode.tell_card(weapon.id, &\"lay\", [from, 1.0])\n"}
+	var tells := _wrong_sword_tells()
+	_code = kept
+	assert_true(unlisted.size() == 1 and listed.is_empty() and stale.size() == 1,
+			"a number left out or one nobody reads is caught (%s, %s, %s)" % [unlisted, listed, stale])
+	assert_true(unshown.size() == 1 and said.is_empty() and drawn.is_empty(), "so is an effect nobody draws (%s, %s, %s)" % [unshown, said, drawn])
+	assert_true(tells.size() == 2, "and a move told short of an argument, or not at all (%s)" % [tells])
 
 
 func test_boss_scenes() -> void:

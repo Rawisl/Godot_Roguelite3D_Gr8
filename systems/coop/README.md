@@ -98,7 +98,7 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_relay.gd` | Tín hiệu `EventBus` nào của server được chuyển sang máy người chơi |
 | `coop_scenery.gd` | Vật thể, hiệu ứng, động tác và tiếng của quái do server kể lại (bom, mưa tên, vũng độc, lời gọi trên model và giọng) |
 | `coop_things.gd` | Vật tự chạy sau khi quái thả ra (mảnh băng, vết nứt, thiên thạch, phép của Necromancer, vòng của boss): máy người chơi dựng bản sao |
-| `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
+| `coop_ally.gd`, `coop_ally_fx.gd`, `coop_ally_sword.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng, hiệu ứng riêng của kiếm |
 | `common/skill_actor.gd` | Lúc này kỹ năng đang chạy là của ai |
 | `ui/screens/coop_waiting_room.gd`, `coop_player_card.gd` | Phòng chờ: trang tạo phòng, thẻ tên trên đầu mỗi người |
 | `levels/coop/tavern/coop_tavern.gd` | Quán rượu của phòng chờ: chỗ ngồi, dáng từng con cáo |

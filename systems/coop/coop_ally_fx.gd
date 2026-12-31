@@ -39,6 +39,9 @@ var _struck: Dictionary[int, bool] = {}
 var _cards: Array = []
 ## Their copies, only while it has any and is on the field.
 var _passives: PassiveRunner
+## What its sword does beyond the swings, and the seconds into the clip of the swing being made at which it strikes.
+var _sword := CoopAllySword.new()
+var _strikes_at := INF
 
 
 func setup(p_ally: CoopAlly, player: AnimationPlayer) -> void:
@@ -49,8 +52,10 @@ func setup(p_ally: CoopAlly, player: AnimationPlayer) -> void:
 	_fx.hero = ally
 	_trail.player = player
 	_trail.fox = player.get_parent()
+	_trail.holder = ally
 	_dash.model = ally.get_node(^"CommanderModel") as Node3D
-	for node: Node in [_fx, _trail, _contact, _dash, _dust]:
+	_sword.setup(ally, player)
+	for node: Node in [_fx, _trail, _contact, _dash, _dust, _sword]:
 		add_child(node)
 	_show_flashes()
 	EventBus.settings_changed.connect(_show_flashes.unbind(3))
@@ -94,10 +99,18 @@ func cut(skill_id: StringName, is_release: bool) -> void:
 
 ## What passive cards this player holds now.
 func set_cards(rows: Array) -> void:
-	if rows == _cards:
+	_sword.follow_state(rows)
+	# A sword's row is not a card's: it is drawn with the sword.
+	var cards := rows.filter(func(row: Array) -> bool: return not CoopCards.SWORDS.has(row[0]))
+	if cards == _cards:
 		return
-	_cards = rows.duplicate(true)
+	_cards = cards.duplicate(true)
 	_show_cards()
+
+
+## Their sword left something on the field so many seconds ago.
+func sword_move(sword: StringName, move: StringName, args: Array, age: float, number: int) -> void:
+	_sword.lay(sword, move, args, age, number)
 
 
 ## One of those cards does something.
@@ -224,14 +237,17 @@ func follow(clip: StringName, is_dashing: bool, weapon_id: StringName) -> void:
 	_dust.set_moving(not ally.is_dead and not is_dashing and ally.velocity.length_squared() > 0.25)
 	if weapon_id != _weapon_id:
 		_hold(weapon_id)
+	_sword.keep_up()
 	if clip != _swing_clip:
 		_swing_clip = clip
 		_lands_at = INF
+		_strikes_at = INF
 		var step := step_of(_combo, clip, _step)
 		if step >= 0:
 			_step = step
 			_swing(step)
 	_land_blow(clip)
+	_strike_blow(clip)
 
 
 ## The hit of combo that clip is, -1 for a clip that is no swing. Looked for after the hit made last first: a weapon
@@ -260,6 +276,8 @@ func _swing(step: int) -> void:
 	# A card coloured the last one.
 	_own_colors()
 	_lands_at = _ground_time(step)
+	_strikes_at = _strike_time(step)
+	_sword.hit = step + 1
 	var swing := {"combo_step": step + 1, "direction": ally.model_facing(), "reach": SWORD_REACH, "arc_deg": 120.0,
 			"speed": 1.0, "strike_in": 0.12, "length": 0.4}
 	SkillActor.play(ally, func() -> void:
@@ -281,16 +299,40 @@ func _ground_time(step: int) -> float:
 	return animation.get_meta(&"floor_time", animation.get_meta(&"contact", SwordFx.DATA.get_meta(&"floor_time")))
 
 
+## Seconds into the clip of that hit at which its blow strikes, as the commander times it (Commander._start_attack).
+func _strike_time(step: int) -> float:
+	if step == _combo.size() - 1:
+		var lands := _ground_time(step)
+		if lands != INF:
+			return lands
+	var clip := _combo[step]
+	return _trail.player.get_animation(clip).get_meta(&"contact",
+			COMMANDER.CONTACT[maxi(COMMANDER.COMBO_ANIM_CLIPS.find(clip), 0)])
+
+
+## Whether the clip has come that far.
+func _reached(clip: StringName, seconds: float) -> bool:
+	var player := _trail.player
+	return (player.current_animation_position if player.is_playing() else player.get_animation(clip).length) >= seconds
+
+
+func _strike_blow(clip: StringName) -> void:
+	if _strikes_at == INF or ally.is_dead or ally.is_away or not _reached(clip, _strikes_at):
+		return
+	_strikes_at = INF
+	_sword.strike()
+
+
 ## The sword's own effect starts where the blade meets the ground, as on the commander (Commander._slam_ground). Only
 ## its look: what the blow does there is the server's.
 func _land_blow(clip: StringName) -> void:
 	if _lands_at == INF or ally.is_dead or ally.is_away or sword_effects() == null:
 		return
-	var player := _trail.player
-	var animation := player.get_animation(clip)
-	if (player.current_animation_position if player.is_playing() else animation.length) < _lands_at:
+	if not _reached(clip, _lands_at):
 		return
 	_lands_at = INF
+	var player := _trail.player
+	var animation := player.get_animation(clip)
 	var speed := absf(player.get_playing_speed()) / (1.0 if animation.has_meta(&"take_off") else TRAIL.FINISHER_SWING_SPEED)
 	var rate := 1.0 if is_zero_approx(speed) else clampf(speed, 0.5, 2.5)
 	var way := ally.model_facing()
@@ -298,6 +340,7 @@ func _land_blow(clip: StringName) -> void:
 	if _sword_fx is FireSwordFx:
 		(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(_weapon))
 	_sword_fx.slam(COMMANDER.slam_spot(ally.global_position, way), way, rate, shape.x, shape.y)
+	_sword.freeze(_weapon, rate)
 
 
 ## The weapon in its hands, held, carried and coloured as the commander does it (Commander._take_in_hand).
@@ -314,6 +357,7 @@ func _hold(weapon_id: StringName) -> void:
 	_band = SWORD_PALETTES.of(weapon_id).band
 	_step = -1
 	_lands_at = INF
+	_strikes_at = INF
 	var sword := _part(&"weapon_default_model")
 	var mount := _part(&"weapon_mount")
 	if sword != null and mount != null:
@@ -331,6 +375,7 @@ func _hold(weapon_id: StringName) -> void:
 	_bring_up_sword_fx(is_turned)
 	if is_turned and before.form == _weapon and _sword_fx != null:
 		_sword_fx.turn_up()
+	_sword.hold(_weapon, before, _sword_fx)
 	_combo = combo_of(_sword_fx)
 	_own_colors()
 

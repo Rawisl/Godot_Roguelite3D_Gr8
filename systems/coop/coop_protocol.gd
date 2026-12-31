@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 18
+const VERSION := 19
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -303,7 +303,7 @@ static func cards(rows: Array) -> PackedByteArray:
 		var card: StringName = row[0]
 		w.put_u8(CoopCards.place_of(card))
 		w.put_u8(clampi(row[1], 0, 255))
-		for i in int(CoopCards.CARDS[card]["state"]):
+		for i in CoopCards.state_of(card):
 			w.put_16(clampi(row[2][i], -32768, 32767))
 	return w.data_array
 
@@ -620,7 +620,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		Kind.CARDS:
 			var rows: Array = []
 			var count := r.u8()
-			if count > CoopCards.CARDS.size():
+			if count > CoopCards.CARDS.size() + CoopCards.SWORDS.size():
 				return {}
 			for i in count:
 				var card := CoopCards.card_at(r.u8())
@@ -628,7 +628,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 					return {}
 				var level := r.u8()
 				var state: Array[int] = []
-				for j in int(CoopCards.CARDS[card]["state"]):
+				for j in CoopCards.state_of(card):
 					state.append(r.s16())
 				rows.append([card, level, state])
 			out["rows"] = rows

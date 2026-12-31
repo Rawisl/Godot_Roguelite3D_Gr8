@@ -2712,7 +2712,12 @@ func is_greatsword() -> bool:
 
 ## True for a combo hit that is a swing brought down on the ground.
 func is_slam(hit_index: int) -> bool:
-	return is_greatsword() and hit_index != FINISHER and hit_index % roundi(_equipped_weapon_data.get_param(&"slam_every")) == 0
+	return slams(_equipped_weapon_data, hit_index)
+
+
+static func slams(weapon: WeaponData, hit_index: int) -> bool:
+	var every := roundi(weapon.get_param(&"slam_every")) if weapon != null else 0
+	return every > 0 and hit_index != FINISHER and hit_index % every == 0
 
 
 func _is_swing_clip(clip: StringName) -> bool:
@@ -2852,6 +2857,7 @@ func _slam_ground(attack: float) -> void:
 			_burning_ground.name = "BurningGround"
 			add_child(_burning_ground)
 		_burning_ground.lay(from, way, weapon, attack, get_sword_dealt_mult(), get_sword_damage_type(), rate)
+		CoopMode.tell_card(weapon.id, &"lay", [from, atan2(way.x, way.z), rate])
 		if _sword_fx is FireSwordFx:
 			(_sword_fx as FireSwordFx).set_turns(BurningGround.arms_of(weapon))
 	elif weapon != null and weapon.get_param(&"freeze_duration") > 0.0:
@@ -2865,6 +2871,7 @@ func _slam_ground(attack: float) -> void:
 			_sword_tornadoes = SWORD_TORNADOES.instantiate() as SwordTornadoes
 			add_child(_sword_tornadoes)
 		_sword_tornadoes.call_up(global_position, way, weapon, self)
+		CoopMode.tell_card(weapon.id, &"call_up", [global_position, atan2(way.x, way.z)])
 	elif weapon != null and weapon.get_param(&"ally_count") > 0.0:
 		# With nobody beaten yet nobody comes, and the rage waits.
 		if _host_of_demons().call_up(global_position, way, weapon, self):
@@ -3672,7 +3679,12 @@ func _bring_up_sword_fx(turns := false) -> void:
 
 ## True for a sword whose last blow brings dragons to its swings (DragonSwings).
 func _has_dragons() -> bool:
-	return _equipped_weapon_data != null and (_equipped_weapon_data.get_param(&"dragon_time") > 0.0 or is_greatsword())
+	return has_dragons(_equipped_weapon_data)
+
+
+## Whether the swings of a sword may bring dragons (DragonSwings).
+static func has_dragons(weapon: WeaponData) -> bool:
+	return weapon != null and (weapon.get_param(&"dragon_time") > 0.0 or weapon.get_param(&"slam_every") > 0.0)
 
 
 func _bring_up_dragons() -> void:
@@ -3690,6 +3702,18 @@ func _bring_up_dragons() -> void:
 func _on_dragon_cut(path: Dictionary, is_last: bool) -> void:
 	if _equipped_weapon_data != null:
 		_dragon_swings.begin_cut(path, _sword_fx.blade, is_last, _equipped_weapon_data, is_slam(current_combo_hit))
+
+
+## What the sword in hand has gathered, as the other players of a co-op run are told it (rows of CoopCards).
+func shown_sword_rows() -> Array:
+	var sword := CoopCards.sword_of(_held_weapon.id) if _held_weapon != null else &""
+	if sword == &"" or CoopCards.state_of(sword) == 0:
+		return []
+	var state: Array[int] = []
+	state.resize(CoopCards.state_of(sword))
+	if _dragon_swings != null:
+		state = _dragon_swings.pack_state()
+	return [[sword, 1, state]]
 
 
 ## What the sword in hand shows and sounds like when it has an element of its own, for the skills that cut with it; null

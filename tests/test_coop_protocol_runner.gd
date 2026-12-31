@@ -142,6 +142,7 @@ func test_cards() -> void:
 							or typeof(read["args"][i]) == TYPE_VECTOR3 and (read["args"][i] as Vector3).is_equal_approx(args[i])):
 				lost.append([card, move, read])
 	assert_true(lost.is_empty(), "every move of every card reads back with its arguments (%s)" % [lost])
+	test_sword_packets()
 	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 1, 99, 1])).is_empty()
 			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 99])).is_empty(), "a card nobody knows is refused")
 	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, 99, 0])).is_empty()
@@ -169,6 +170,31 @@ func test_bad_packets() -> void:
 			junk.append(rng.randi_range(0, 255))
 		CoopProtocol.decode(junk)
 	assert_true(true, "3000 random packets are read without an error")
+
+
+## What a sword gathers goes in the list of cards and what it leaves goes as a move, both by places after the cards'.
+func test_sword_packets() -> void:
+	var rows := [[&"kill_streak", 2, [1]], [&"chain_lightning", 1, [2, 3, 1]]]
+	assert_true(CoopProtocol.decode(CoopProtocol.cards(rows)).get("rows") == rows, "a sword's row reads back in the same list")
+	var every: Array = []
+	for card: StringName in CoopCards.CARDS.keys() + CoopCards.SWORDS.keys():
+		var state: Array[int] = []
+		state.resize(CoopCards.state_of(card))
+		every.append([card, 1, state])
+	assert_true(CoopProtocol.decode(CoopProtocol.cards(every)).get("rows") == every, "so does every card and sword at once")
+	var lost: Array = []
+	for sword: StringName in CoopCards.SWORDS:
+		for move: StringName in CoopCards.moves_of(sword):
+			var args: Array = CoopCards.types_of(sword, move).map(func(type: int) -> Variant: return Vector3(1.0, 2.0, -3.0) if type == TYPE_VECTOR3 else 0.5)
+			var read := CoopProtocol.decode(CoopProtocol.card_move(sword, move, args))
+			if read.get("card") != sword or read.get("move") != move or read["args"].size() != args.size():
+				lost.append([sword, move, read])
+	assert_true(not CoopCards.SWORDS.is_empty() and lost.is_empty(), "every move of every sword reads back (%s)" % [lost])
+	var past := CoopCards.CARDS.size() + CoopCards.SWORDS.size()
+	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, past, 0])).is_empty()
+			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 1, past, 1])).is_empty(), "a place past the last is refused")
+	assert_true(CoopProtocol.decode(CoopProtocol.card_move(&"burn", &"lay", [Vector3.ZERO, NAN, 1.0])).is_empty(), "and a way that makes no sense")
+	assert_true(CoopProtocol.VERSION == 19, "the two ends have to agree on all of it")
 
 
 func test_snapshot_size() -> void:

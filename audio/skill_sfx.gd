@@ -286,7 +286,7 @@ var _streams: Dictionary = {}  # file name -> AudioStream, null when missing
 var _players: Array[AudioStreamPlayer] = []
 ## Player -> skill id it plays for a cue that stops on a cut.
 var _cut_on: Dictionary = {}
-## Cast number per skill: a cue still waiting for its time is dropped when the cast was cut.
+## Cast number per skill and caster (_key): a cue still waiting for its time is dropped when the cast was cut.
 var _cast_serial: Dictionary = {}
 ## Distinguish the rain loop from a later sound reusing its player.
 var _play_count := 0
@@ -363,11 +363,16 @@ static func _numbered(base: String, count: int) -> Array:
 	return names
 
 
+## In a co-op run the other players' skills tell their sounds as well, under SkillActor: theirs are kept apart from this
+## player's and cut with their own sword.
 func _on_skill_cast(skill_id: StringName, _slot: int, level: int, _origin: Vector3, _radius: float) -> void:
 	if not cues.has(skill_id):
 		return
-	var serial := int(_cast_serial.get(skill_id, 0)) + 1
-	_cast_serial[skill_id] = serial
+	# Kept weakly: they may have left by the time of a later cue.
+	var by: WeakRef = weakref(SkillActor.current) if SkillActor.current != null else null
+	var key := _key(skill_id)
+	var serial := int(_cast_serial.get(key, 0)) + 1
+	_cast_serial[key] = serial
 	var high := _is_high_tier(skill_id)
 	if skill_id == &"blade_rain":
 		_start_rain(high)
@@ -378,30 +383,36 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, _origin: Vecto
 		var fit := _fit_of(cue, skill_id, level, high)
 		var at := float(cue.get("at", 0.0))
 		if at <= 0.0:
-			_play_cue(cue, skill_id, fit)
+			_play_cue(cue, key, fit, by)
 		else:
 			var pending := create_tween()
 			_pending.append(pending)
 			pending.tween_interval(at)
 			pending.tween_callback(func() -> void:
 				_pending.erase(pending)
-				if _cast_serial.get(skill_id, 0) == serial:
-					_play_cue(cue, skill_id, fit))
+				if _cast_serial.get(key, 0) == serial:
+					_play_cue(cue, key, fit, by))
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, _point: Vector3) -> void:
 	var cue: Variant = moment_cues.get(skill_id, {}).get(moment)
-	if cue == null:
+	if cue == null or SkillActor.current != null and not SkillActor.is_heard(SkillActor.current):
 		return
-	var key := StringName("%s:%s" % [skill_id, moment])
+	var by: WeakRef = weakref(SkillActor.current) if SkillActor.current != null else null
+	var key := StringName("%s:%s" % [_key(skill_id), moment])
 	var now := TimeManager.real_time
 	if now - float(_moment_times.get(key, -INF)) < MOMENT_GAP:
 		return
 	_moment_times[key] = now
 	if cue.get("stops", false):
-		_stop_cut_sounds(skill_id)
+		_stop_cut_sounds(_key(skill_id))
 		return
-	_play_cue(cue, skill_id, float(cue.get("fit", 0.0)))
+	_play_cue(cue, _key(skill_id), float(cue.get("fit", 0.0)), by)
+
+
+## What the sounds of a skill of whoever acts now are kept under: the skill alone for this player's own.
+func _key(skill_id: StringName) -> StringName:
+	return skill_id if SkillActor.current == null else StringName("%s@%d" % [skill_id, SkillActor.current.get_instance_id()])
 
 
 ## Fades out the sounds of skill_id that stop on a cut, as when its cast is cut, but leaves its later cues alone.
@@ -418,9 +429,10 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 			_fade_out(player)
 
 
-func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStreamPlayer:
+## by is the other player who casts, null for this player.
+func _play_cue(cue: Dictionary, skill_id: StringName, fit: float, by: WeakRef = null) -> AudioStreamPlayer:
 	var under := 0.0
-	var sword := _sword_effects() if cue.get("blade", false) else null
+	var sword := _sword_effects(by) if cue.get("blade", false) else null
 	var swing := sword.swing_sound() if sword != null else null
 	if swing != null:
 		var own := _play(cue, skill_id, 0.0, swing, 0.0, float(cue.get("blade_pitch", 1.0)), sword.swing_volume())
@@ -436,10 +448,11 @@ func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStream
 			float(cue.get("volume_db", VOLUME_DB)) + under)
 
 
-## The effects of the sword in the commander's hand when it has an element, else null.
-func _sword_effects() -> SwordFx:
-	var commander := get_tree().get_first_node_in_group(&"commander")
-	return commander.call(&"sword_effects") as SwordFx if commander != null and commander.has_method(&"sword_effects") else null
+## The effects of the sword in the hand of who casts, when it has an element, else null. One who has left has none,
+## never this player's.
+func _sword_effects(by: WeakRef = null) -> SwordFx:
+	var holder: Object = by.get_ref() if by != null else get_tree().get_first_node_in_group(&"commander")
+	return holder.call(&"sword_effects") as SwordFx if holder != null and holder.has_method(&"sword_effects") else null
 
 
 func _play(cue: Dictionary, skill_id: StringName, fit: float, stream: AudioStream, offset: float, pitch: float,

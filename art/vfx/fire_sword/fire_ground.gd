@@ -42,8 +42,9 @@ func is_playing() -> bool:
 
 
 ## Burns from now on for life seconds. at is where it starts, its z along the middle strip; turns are the ways of all of
-## them, in radians round that one.
-func burn(at: Transform3D, turns: PackedFloat32Array, length: float, width: float, life: float, spread_time: float) -> void:
+## them, in radians round that one. It has burnt for age seconds already.
+func burn(at: Transform3D, turns: PackedFloat32Array, length: float, width: float, life: float, spread_time: float,
+		age := 0.0) -> void:
 	global_transform = at
 	if not is_equal_approx(length, _length) or not is_equal_approx(width, _width):
 		_length = length
@@ -52,7 +53,7 @@ func burn(at: Transform3D, turns: PackedFloat32Array, length: float, width: floa
 		_flames.multimesh = SwordFxPart.many(_flame_mesh())
 	_life = life
 	_spread_time = spread_time
-	_age = 0.0
+	_age = age
 	for part: MultiMeshInstance3D in [_ground, _flames]:
 		part.multimesh.instance_count = turns.size()
 		for i in turns.size():
@@ -68,6 +69,14 @@ func burn(at: Transform3D, turns: PackedFloat32Array, length: float, width: floa
 	_thin_out()
 	_bits.restart()
 	_bits.emitting = ParticleBudget.has_room(get_tree(), roundi(_bits.amount * _bits.amount_ratio), true)
+	_show_age()
+
+
+## Goes out from now, as at the end of its time.
+func put_out() -> void:
+	if _age < 0.0:
+		return
+	_age = maxf(_age, _life)
 	_show_age()
 
 

@@ -31,6 +31,8 @@ signal ally_cut(slot: int, skill_id: StringName, is_release: bool)
 ## The passive cards another player holds (rows of CoopCards), and one move of such a card.
 signal ally_cards(slot: int, rows: Array)
 signal ally_card(slot: int, card: StringName, move: StringName, args: Array)
+## What another player's sword left on the field (CoopCards.SWORDS), so many seconds ago, by the server's number.
+signal ally_sword(slot: int, sword: StringName, move: StringName, args: Array, age: float, number: int)
 
 var commander: CharacterBody3D
 var _hold: Hold
@@ -147,13 +149,13 @@ func _physics_process(delta: float) -> void:
 			_zones.remove_at(i)
 
 
-## Tells the server which passive cards this player holds, whenever that or what they have gathered changes.
+## Tells the server which passive cards this player holds and what their sword has gathered, whenever that changes.
 func _tell_cards(delta: float) -> void:
 	_cards_wait -= delta
 	var runner := commander.get(&"passive_runner") as PassiveRunner if commander != null else null
 	if runner == null or _cards_wait > 0.0:
 		return
-	var rows := runner.shown_rows()
+	var rows: Array = runner.shown_rows() + (commander.call(&"shown_sword_rows") as Array)
 	if rows == _cards_sent and not _cards_unheard:
 		return
 	_cards_sent = rows
@@ -255,6 +257,9 @@ func show(what: Array) -> void:
 		"card":
 			if what[1] != _slot:
 				ally_card.emit(what[1], StringName(what[2]), StringName(what[3]), what[4])
+		"sword":
+			if what[1] != _slot:
+				ally_sword.emit(what[1], StringName(what[2]), StringName(what[3]), what[4], what[5], what[6])
 		"repair":
 			var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
 			if what[1] != _slot and repair != null:

@@ -51,6 +51,11 @@ const ASKS_PER_SECOND := 30
 ## The looks of the passive cards have their own measure: past it a look is lost, never a thing paid for.
 const CARD_LISTS_PER_SECOND := 30
 const CARD_MOVES_PER_SECOND := 60
+## A sword leaves things where its blow lands: farther from its player than this is no blow of theirs. Each player keeps
+## this many on the field at most, and the pace told of one stays within these.
+const LAID_REACH := 6.0
+const LAID_MOST := 4
+const LAID_RATE := Vector2(0.5, 2.5)
 const FLOOD_SECONDS := 5
 const FULL_EVERY := 1.0
 ## Snapshots a client may be behind on top of what its trip explains, and the queue that ends it.
@@ -132,6 +137,10 @@ var _landing := false
 var _last_state := ""
 ## Slot -> the passive cards of that player as everybody was last told.
 var _cards_told: Dictionary[int, Array] = {}
+## What a sword has left on the field, for as long as it stays: somebody who comes in sees the rest of it. Rows of
+## "slot", "sword", "move", "args", "at" (when), "lies" (seconds) and "n", its number, which never starts over.
+var _lying: Array[Dictionary] = []
+var _laid := 0
 var seconds_max := 0.0
 var players_wanted := 1
 var unit_hp := 1.0
@@ -406,6 +415,7 @@ func _on_peer_left(peer: int) -> void:
 			proxy.queue_free()
 	_peers.erase(peer)
 	_seq.erase(peer)
+	_forget_lying()
 	_send_full_to_all()
 	if run != null:
 		run.set_players(_heroes().size())
@@ -737,6 +747,9 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 func _show_card_move(hero: CoopHeroProxy, packet: Dictionary) -> void:
 	if hero.is_dead or hero.is_away() or not hero.holds_card(packet["card"]):
 		return
+	if CoopCards.SWORDS.has(packet["card"]):
+		_lay(hero, packet["card"], packet["move"], packet["args"])
+		return
 	# The list goes first: a card just taken would otherwise move before the others have it.
 	_tell_cards()
 	_send_event(CoopProtocol.show.bind(["card", hero.slot, packet["card"], packet["move"], packet["args"]]))
@@ -744,10 +757,40 @@ func _show_card_move(hero: CoopHeroProxy, packet: Dictionary) -> void:
 
 ## The passive cards of each player, whenever they change; everybody builds them on that fox.
 func _tell_cards() -> void:
+	_forget_lying()
 	for hero in _heroes():
-		if not _cards_told.has(hero.slot) or _cards_told[hero.slot] != hero.cards:
-			_cards_told[hero.slot] = hero.cards
-			_send_event(CoopProtocol.show.bind(["cards", hero.slot, hero.cards]))
+		var rows := hero.shown_cards()
+		if not _cards_told.has(hero.slot) or _cards_told[hero.slot] != rows:
+			_cards_told[hero.slot] = rows
+			_send_event(CoopProtocol.show.bind(["cards", hero.slot, rows]))
+
+
+## What the sword in a player's hand leaves on the field: kept while it stays, and shown to everybody.
+func _lay(hero: CoopHeroProxy, sword: StringName, move: StringName, args: Array) -> void:
+	var at: Vector3 = args[0]
+	if at.distance_to(hero.global_position) > LAID_REACH:
+		_refuse(&"laid")
+		return
+	args[1] = wrapf(args[1], -PI, PI)
+	if args.size() > 2:
+		args[2] = clampf(args[2], LAID_RATE.x, LAID_RATE.y)
+	_laid += 1
+	_lying.append({"slot": hero.slot, "sword": sword, "move": move, "args": args, "at": now, "lies": CoopCards.lies_for(sword), "n": _laid})
+	var theirs := _lying.filter(func(row: Dictionary) -> bool: return row["slot"] == hero.slot)
+	if theirs.size() > LAID_MOST:
+		_lying.erase(theirs[0])
+	_send_event(CoopProtocol.show.bind(["sword", hero.slot, sword, move, args, 0.0, _laid]))
+
+
+## What has had its time, and what was left by one who is down, off the field or gone, is gone too.
+func _forget_lying() -> void:
+	if _lying.is_empty():
+		return
+	var up := {}
+	for hero in _heroes():
+		if not hero.is_dead and not hero.is_away():
+			up[hero.slot] = true
+	_lying = _lying.filter(func(row: Dictionary) -> bool: return up.has(row["slot"]) and now - row["at"] < row["lies"])
 
 
 func _take_ack(client: Dictionary, ack: float) -> void:
@@ -1272,6 +1315,11 @@ func _send_full(peer: int) -> void:
 	transport.send(peer, CoopProtocol.full(_seq[peer], now, names, rows))
 	if run != null and run.is_open:
 		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
+	_forget_lying()
+	for row in _lying:
+		_seq[peer] = (_seq[peer] + 1) & 0xFFFF
+		transport.send(peer, CoopProtocol.show(_seq[peer], now,
+				["sword", row["slot"], row["sword"], row["move"], row["args"], now - row["at"], row["n"]]))
 
 
 ## The pose, the move and the stage of each demon boss, and what a unit with a state of its own says (pack()), whenever
