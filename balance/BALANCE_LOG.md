@@ -1658,7 +1658,7 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 
 - Hồ Linh Săn Mồi đã lên rank A, run thường chỉ ra từ cấp chỉ huy 20. Dư Chấn là thẻ bị động rank C, đúng với thứ người chơi gặp ở đầu run.
 
-## 2026-12-31: hạ sát thương đám đông của Lôi Trọng Kiếm (Khang)
+## 2026-12-31: hạ sát thương đám đông của Lôi Trọng Kiếm, Ma Kiếm không tích nộ bằng kỹ năng (Khang)
 
 - Đo cả sáu kiếm trong cảnh thử: Lôi Kiếm đánh mười quân dồn trước mặt gấp khoảng 2.4 lần kiếm đứng thứ hai. Mục tiêu là 4500 đến 4800% Tấn công mỗi giây.
 
@@ -1671,6 +1671,7 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 | Sóng của đòn cuối, một rồng | như trên, `heaven_damage_pct` | 900% | 600% |
 | Sóng của đòn cuối, hai rồng (mỗi con) | như trên, `twin_damage_pct` | 1000% | 600% |
 | Mỗi tia sét lớn của đòn hai rồng | như trên, `storm_bolt_damage_pct` | 250% | 100% |
+| Nộ của Ma Kiếm | `entities/commander/commander.gd` | 1 cho mỗi quân trúng đòn đánh thường hoặc kỹ năng chủ động | 1 cho mỗi quân trúng đòn đánh thường, thêm 1 nếu đòn đó hạ nó; kỹ năng không cho nộ |
 
 - Kiếm dài, thời gian 22 giây, cách sạc và sát thương từng nhát chém không đổi.
 

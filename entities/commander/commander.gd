@@ -169,7 +169,8 @@ var _held_weapon: WeaponData
 var _sword_tornadoes: SwordTornadoes
 ## The units Ma Kiếm calls up or turns; made with the first of them.
 var _demon_host: DemonHost
-## Enemies cut by Ma Kiếm, or hit by an active skill with it in hand, since it last called its units up (see rage_max).
+## Rage of Ma Kiếm since it last called its units up (see rage_max): a point for each enemy a plain swing cuts, one more
+## for each it kills. Skills and passive cards give none.
 var _sword_rage := 0
 var _turn_rng := RandomNumberGenerator.new()
 var _turn_seeded := false
@@ -2826,7 +2827,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 	EventBus.commander_swing_struck.emit(combo_step, _attack_strike_dir)
 	_feed_on_hits(dealt, enemies_hit)
 	if rage_max() > 0 and combo_step != FINISHER and not enemies_hit.is_empty():
-		_set_sword_rage(_sword_rage + enemies_hit.size())
+		var killed := enemies_hit.filter(func(node: Node) -> bool: return is_instance_valid(node) and (node as Enemy).is_dead)
+		_set_sword_rage(_sword_rage + enemies_hit.size() + killed.size())
 	# Last, since it may break the sword.
 	_wear_weapon(dragon_wear)
 
@@ -2920,11 +2922,9 @@ func get_weapon_dealt_bonus() -> float:
 
 
 ## A hit of the commander took HP off target. Only the blows of the sword itself carry its effect; those of a skill
-## or a passive card do not. The rage of Ma Kiếm is the one thing the active skills do feed, a point for each hit.
+## or a passive card do not.
 func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	EventBus.commander_hit_landed.emit(target, info)
-	if info.is_skill and not info.is_passive and rage_max() > 0:
-		_set_sword_rage(_sword_rage + 1)
 	var weapon := _equipped_weapon_data
 	if weapon == null or info.is_skill:
 		return
@@ -2987,7 +2987,7 @@ func _weapon_target_id(target: Node) -> int:
 
 
 #region Ma Kiếm
-## Hits it takes to fill the rage of the sword in hand; 0 for a sword without one.
+## Points it takes to fill the rage of the sword in hand; 0 for a sword without one.
 func rage_max() -> int:
 	return roundi(_equipped_weapon_data.get_param(&"rage_max")) if _equipped_weapon_data != null else 0
 

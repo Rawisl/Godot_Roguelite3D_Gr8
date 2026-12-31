@@ -71,7 +71,7 @@ var hazard_session: Dictionary = {}
 # --- Weapons ---
 var owned_weapons: Array[StringName] = [BASE_WEAPON]
 var equipped_weapon: StringName = BASE_WEAPON
-## Rage of Ma Kiếm since it last called its units up: enemies it cut or an active skill hit (Commander writes it).
+## Rage of Ma Kiếm since it last called its units up, from its plain swings (Commander writes it).
 var sword_rage: int = 0
 ## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
 var weapon_durability: Dictionary[StringName, int] = {}

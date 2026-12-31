@@ -55,7 +55,7 @@ signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
-signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: enemies cut by the sword in hand or hit by an active skill toward what its rage needs; max_value 0 for a sword without a rage
+signal sword_rage_changed(value: int, max_value: int)  # Commander -> HUD: rage gathered by the plain swings of the sword in hand toward what it needs; max_value 0 for a sword without a rage
 signal sword_charge_changed(charges: int, needed: int, seconds: float, total: float)  # Commander -> HUD: last blows of the sword in hand gathered toward its other form, how many that needs (0 for a sword without one), and the game seconds of that form left out of all it lasts (0 while the sword has its own)
 signal sword_combo_changed(swings: int, last_blow: int, hold: float)  # Commander -> HUD: swings made toward the last blow, which swing that is (0 for a sword whose rage calls it) and how many game seconds the chain waits for the next swing (0 while one is being made)
 signal sword_call_changed(call: StringName, phase: StringName, seconds: float, total: float, count: int)  # Commander -> HUD: what the last blow of a sword called up. call: ALLIES; phase: OUT (seconds until it leaves), REST (seconds until it can be called again), GONE; count: how many are out
