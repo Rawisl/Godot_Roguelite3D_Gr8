@@ -113,6 +113,11 @@ static func holds_alerts(tree: SceneTree) -> bool:
 	return false
 
 
+## True while a reminder is up, also one an urgent alert hides for a moment: no cards rise over it (RewardTray).
+func holds_cards() -> bool:
+	return showing() != &"" and not _aside
+
+
 ## The queue of this run, null where no reminder is wanted.
 func reminders() -> PlayReminders:
 	return _reminders
@@ -174,7 +179,7 @@ func _process(_delta: float) -> void:
 		_reminders.end_showing()
 	elif in_break and _is_teaching():
 		_reminders.give_way()
-	_reminders.update(shown, used, runs and _is_free())
+	_reminders.update(shown, used, runs and _is_free(), RewardTray.shows_cards(get_tree()))
 	var is_call := _reminders.showing() == PlayReminders.CALL
 	if before == &"" and _reminders.showing() != &"" and not (is_call and _raised_for_call):
 		_raised_for_call = _raised_for_call or is_call

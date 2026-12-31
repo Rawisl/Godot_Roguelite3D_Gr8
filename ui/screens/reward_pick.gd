@@ -10,7 +10,8 @@ extends "res://ui/screens/reward_drawer.gd"
 ## pauses for any of it; while it is paused the cards are read-only. The drawer opens by itself when the first set of a
 ## run comes in. A red mark next to the tab arrow beats while the gold covers every card, and the tab glows while it
 ## covers at least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
-## for a quick buy (RisenCards), once for each set; they never cut into a fight, where the mark on the tab is all.
+## for a quick buy (RisenCards), once in a break and in a few breaks (rises_per_set) while the set stays; they never cut
+## into a fight, where the mark on the tab is all, nor into a lesson or a reminder.
 ## Talks to RewardService through EventBus only.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
@@ -45,6 +46,8 @@ const CARD_SIZE := Vector2(340, 440)
 ## Seconds of play, by the real clock, from the moment risen cards leave until others may rise. A set the gold covers
 ## in that time waits for its end, and stays down if the gold is spent before.
 @export var rise_gap := 5.0
+## Breaks in which the cards of one set rise by themselves, as long as none of them is taken.
+@export var rises_per_set := 3
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -78,9 +81,11 @@ var _landing: Control
 var _risen: RisenCards
 ## Whether the gold covered the whole set the last time it changed, to see it come to cover it.
 var _covered := false
-## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
+## The cards of this set are to rise as soon as nothing is in the way, or have risen or been seen in this break already.
 var _want_rise := false
 var _rose := false
+## Times this set has risen by itself.
+var _rises := 0
 ## The break between two waves runs.
 var _in_break := false
 ## What is left of rise_gap.
@@ -241,7 +246,7 @@ func _on_gold_changed(gold: int) -> void:
 	_refresh_prices()
 	_refresh_enabled()
 	var covered := _covers_set()
-	if covered and not _covered and not _rose:
+	if covered and not _covered and not _rose and _rises < rises_per_set:
 		# The open drawer shows them already.
 		_want_rise = not opened
 		_rose = opened
@@ -250,12 +255,14 @@ func _on_gold_changed(gold: int) -> void:
 	_covered = covered
 
 
-## A set that is covered as the break starts has its turn now, also one that was when it came in. Cards only come up in a
-## break, but a wave that starts leaves the ones that are up: they go when their time is over or at a press beside them.
+## A set that is covered as the break starts has its turn now, also one that was when it came in or that rose in an
+## earlier break and was left. Cards only come up in a break, but a wave that starts leaves the ones that are up: they
+## go when their time is over or at a press beside them.
 func _on_wave_state_changed(new_state: StringName) -> void:
 	_in_break = new_state == &"PREP"
 	if _in_break:
-		_want_rise = _want_rise or (_covers_set() and not _rose and not opened)
+		_rose = false
+		_want_rise = _want_rise or (_covers_set() and _rises < rises_per_set and not opened)
 
 
 ## The gold covers each card of the set, so any of them can be taken.
@@ -315,6 +322,7 @@ func _show_set(cards: Array) -> void:
 	_covered = _covers_set()
 	_want_rise = false
 	_rose = false
+	_rises = 0
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
@@ -335,14 +343,20 @@ func _tend_risen() -> void:
 		_risen.clear()
 	_risen.held = _swap_index >= 0
 	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
-			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) \
-			or BeginnerRun.holds_panels(get_tree()) or _is_boss_loot_due() or _is_win_showing():
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_explaining(get_tree()) \
+			or _is_reminding() or _is_boss_loot_due() or _is_win_showing():
 		return
 	_want_rise = false
 	_rose = true
+	_rises += 1
 	var all: Array[int] = []
 	all.assign(range(mini(CARDS, _offer.size())))
 	_rise(all, false)
+
+
+## A reminder is up. Asked by its group: its script needs this one.
+func _is_reminding() -> bool:
+	return get_tree().get_nodes_in_group(&"reminder_arrows").any(func(node: Node) -> bool: return node.call(&"holds_cards"))
 
 
 func _is_win_showing() -> bool:
@@ -403,6 +417,12 @@ func is_over_screen() -> bool:
 static func covers_screen(tree: SceneTree) -> bool:
 	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
 	return drawer != null and drawer.is_over_screen()
+
+
+## True while cards stand risen out of the shut drawer of this tree, or a held skill is asked for: a reminder waits.
+static func shows_cards(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer.is_over_screen() and not drawer.opened
 
 
 ## The risen cards can be bought from, or are about to, or a held skill is asked for: the cursor must be free, and

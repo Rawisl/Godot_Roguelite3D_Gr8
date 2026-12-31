@@ -155,7 +155,7 @@ func test_when_they_rise() -> void:
 	_set_gold(0)
 	_set_gold(PLENTY)
 	await _frames(2)
-	assert_true(not _risen.is_out(), "only once for the same set")
+	assert_true(not _risen.is_out(), "only once in a break for the same set")
 	_put_on_table(&"star_shower")
 	await _frames(2)
 	assert_true(not _risen.is_out(), "a new set the gold covers already is not news")
@@ -180,7 +180,7 @@ func test_when_they_rise() -> void:
 	_set_gold(PLENTY)
 	_tray.collapse()
 	await _frames(3)
-	assert_true(not _risen.is_out(), "seen in the open drawer, they do not rise again")
+	assert_true(not _risen.is_out(), "seen in the open drawer, they do not rise again in this break")
 	_service.refresh_offer()
 	_tray.expand()
 	_tray.collapse()
@@ -215,7 +215,17 @@ func test_only_in_breaks() -> void:
 	await _clear_and_rest()
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
 	await _frames(3)
-	assert_true(not _risen.is_out(), "They had their turn: the next break does not bring them again")
+	assert_true(_risen.is_out(), "left alone, they rise again in the next break")
+	await _clear_and_rest()
+	assert_true(_tray.rises_per_set == 3, "three times in all")
+	await _next_break()
+	assert_true(_risen.is_out(), "the third time")
+	await _clear_and_rest()
+	await _next_break()
+	_set_gold(0)
+	_set_gold(PLENTY)
+	await _frames(3)
+	assert_true(not _risen.is_out(), "then the same set stays down, whatever the gold does")
 	EventBus.state_changed.emit(&"COMBAT", &"PREP")
 	_service.refresh_offer()
 	await _frames(1)
@@ -235,7 +245,47 @@ func test_only_in_breaks() -> void:
 	wheel._wave = 0
 	await _frames(2)
 	assert_true(_risen.is_out(), "then the cards")
+	await _clear_and_rest()
+	var arrows := ReminderArrows.new()
+	_world.add_child(arrows)
+	arrows._reminders = PlayReminders.new(RunLoader.beginner_data())
+	arrows._reminders._showing = PlayReminders.CALL
+	arrows.set_process(false)
+	await _next_break()
+	assert_true(not _risen.is_out(), "a reminder that shows comes first")
+	arrows._reminders._showing = &""
+	await _frames(2)
+	assert_true(_risen.is_out() and RewardTray.shows_cards(get_tree()), "then the cards")
+	var reminders := arrows._reminders
+	reminders.new_break()
+	reminders._call_waited = INF
+	reminders.update({PlayReminders.CALL: true}, {}, true, RewardTray.shows_cards(get_tree()))
+	assert_true(reminders.showing() == &"", "no reminder starts over them")
+	await _clear_and_rest()
+	reminders.update({PlayReminders.CALL: true}, {}, true, RewardTray.shows_cards(get_tree()))
+	assert_true(reminders.showing() == PlayReminders.CALL, "it comes once they are gone")
+	reminders._showing = &""
+	var run := BeginnerRun.new()
+	run.stage = BeginnerStage.new()
+	run.add_child(run.stage)
+	run.run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
+	run.add_to_group(BeginnerRun.GROUP)
+	run.step = BeginnerSteps.WHEEL_SWAP
+	_world.add_child(run)
+	run.set_process(false)
+	await _next_break()
+	assert_true(not _risen.is_out(), "nor do they rise in a lesson")
+	run.step = BeginnerSteps.FREE
+	await _frames(2)
+	assert_true(_risen.is_out(), "they do once it is over, and the wait cost them none of their three times")
 	await _close()
+
+
+func _next_break() -> void:
+	EventBus.state_changed.emit(&"COMBAT", &"PREP")
+	await _frames(1)
+	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+	await _frames(3)
 
 
 func test_gap() -> void:
