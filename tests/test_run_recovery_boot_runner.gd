@@ -3,12 +3,14 @@ extends Node
 ## Automated test runner verifying the interrupted run recovery through the real Boot screen:
 ## - the notice is still on screen once the main menu has faded in, not closed by the fade
 ## - no notice appears when no run was left in progress
-## - Boot cuts to the main menu: no fade and no loading spinner in between, and the cut is used up
+## - The menu fades in from black on rendered builds without a loading spinner.
 ## - the boot bar shows at start_percent, then fills over fill_seconds, and the menu waits for it
 ## - a new player sees the intro film between the bar and the menu, once, and wakes up in the menu
 ## Writes only under user://test_save_recovery/, the real save is put back afterwards.
 
 const TEST_DIR := "user://test_save_recovery"
+## Real time, not frames: a fast display draws thousands of frames before the preload is done.
+const BOOT_WAIT_MSEC := 120000
 const TEST_PATH := "user://test_save_recovery/endlesswar_save.json"
 const TITLE_KEY := &"dialog.run_recovered.title"
 
@@ -139,7 +141,7 @@ func test_boot_without_flag_no_notice() -> void:
 	assert_true(reached, "main menu reached")
 	assert_true(_notices_in_holder().is_empty() and _pending_notices().is_empty(), "no notice")
 	assert_true(_recovered == 0, "run_recovered not sent")
-	assert_true(not _fade_seen, "no fade between boot and the main menu")
+	assert_true(_fade_seen == (DisplayServer.get_name() != "headless"), "rendered menu fades in")
 	assert_true(not _spinner_seen, "no loading spinner before the main menu")
 	assert_true(not ScreenManager._cut_next_change, "the cut is used up, the next change fades")
 
@@ -160,7 +162,8 @@ func _wait_main_menu() -> bool:
 	var menu_path: String = GameState.SCENES[GameState.AppState.MAIN_MENU]
 	_fade_seen = false
 	_spinner_seen = false
-	for i in 600:
+	var deadline := Time.get_ticks_msec() + BOOT_WAIT_MSEC
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		_fade_seen = _fade_seen or ScreenManager._fade.visible
 		_spinner_seen = _spinner_seen or ScreenManager.is_loading_shown()
@@ -237,7 +240,7 @@ func test_boot_bar_fills_before_menu() -> void:
 	assert_true(visible_at_start, "boot bar shown from the start")
 	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 0.0), "boot bar starts at 0 outside the web build")
 	assert_true(boot_time >= fill - 0.05, "menu waits for fill_seconds")
-	assert_true(not fade_during_boot and not _fade_seen, "no fade after the bar")
+	assert_true(not fade_during_boot, "menu fade waits for boot to finish")
 
 
 func test_new_player_wakes_in_the_menu() -> void:
@@ -251,7 +254,8 @@ func test_new_player_wakes_in_the_menu() -> void:
 	SaveManager.load_save()
 	var boot := _start_boot()
 	var film: IntroFilm = null
-	for i in 600:
+	var deadline := Time.get_ticks_msec() + BOOT_WAIT_MSEC
+	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 		var found := boot.find_children("*", "IntroFilm", true, false)
 		if not found.is_empty() and (found[0] as IntroFilm).playing:
