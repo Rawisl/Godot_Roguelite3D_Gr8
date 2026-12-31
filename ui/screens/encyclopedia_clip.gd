@@ -31,7 +31,9 @@ var _reduced_motion := false
 ## On the web the clips come in a pack of their own, fetched the first time a page asks for one; until then there is none.
 static func has_clip(clip: String) -> bool:
 	if not ScreenManager.level_packs.is_here(LevelPacks.CLIPS):
-		ScreenManager.level_packs.want([LevelPacks.CLIPS])
+		# Typed by itself: ScreenManager is a scene, so a list written into the call would arrive untyped and be refused.
+		var clips: Array[StringName] = [LevelPacks.CLIPS]
+		ScreenManager.level_packs.want(clips)
 		return false
 	return _info(clip).size() > 0 and ResourceLoader.exists(FOLDER + clip + ".webp")
 

@@ -92,6 +92,8 @@ const WORLD := {
 }
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
 const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
+## Set on the placeholder of a clip whose pack is still on its way: [clip, smallest size].
+const WANTED_CLIP := &"wanted_clip"
 ## The skill clips are upright (4:5), so a page gives them more height than a sword clip.
 const SKILL_CLIP_HEIGHT := 440.0
 const REWARD_CONFIG := preload("res://data/config/reward_config.tres")
@@ -111,6 +113,9 @@ static var _pattern_locale := ""
 static var _marked_font: FontVariation
 ## Numbers a world page quotes, read once per page from its resources.
 static var _world_cache: Dictionary = {}
+
+func _ready() -> void:
+	ScreenManager.level_packs.arrived.connect(_on_pack_arrived)
 
 func populate(group: String, page: String) -> void:
 	category = group
@@ -888,6 +893,8 @@ func _picture(parent: Control, texture: Texture2D, min_size: Vector2) -> void:
 func _clip(parent: Control, clip: String, min_size: Vector2) -> void:
 	if not CLIP.has_clip(clip):
 		_picture(parent,null,min_size)
+		if not ScreenManager.level_packs.is_here(LevelPacks.CLIPS):
+			parent.get_child(-1).set_meta(WANTED_CLIP, [clip, min_size])
 		return
 	var frame := PanelContainer.new()
 	var box := StyleBoxFlat.new()
@@ -902,6 +909,22 @@ func _clip(parent: Control, clip: String, min_size: Vector2) -> void:
 	var player: TextureRect = CLIP.new()
 	frame.add_child(player)
 	player.call(&"play", clip)
+
+## The clips came in while this page waited for them: each takes the place of its placeholder. The page is not built
+## again, so the reader keeps their place on it.
+func _on_pack_arrived(pack: StringName) -> void:
+	if pack != LevelPacks.CLIPS:
+		return
+	for held: Node in find_children("*", "Control", true, false):
+		if not held.has_meta(WANTED_CLIP):
+			continue
+		var wanted: Array = held.get_meta(WANTED_CLIP)
+		var parent := held.get_parent() as Control
+		var place := held.get_index()
+		parent.remove_child(held)
+		held.queue_free()
+		_clip(parent, wanted[0], wanted[1])
+		parent.move_child(parent.get_child(-1), place)
 
 ## Picture beside a text block: the lore by default.
 func _lore_block(texture: Texture2D, heading := "encyclopedia.lore", body := "") -> void:

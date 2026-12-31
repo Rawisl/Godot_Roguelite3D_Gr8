@@ -15,6 +15,8 @@ const FOLDERS_OF_MAPS: Array[String] = [
 	"res://contents/assets/characters/demons/",
 ]
 const PACK := "user://test_web_packs.pck"
+const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
+const BOOK_PAGE := preload("res://ui/screens/encyclopedia_content.gd")
 
 var passes := 0
 var fails := 0
@@ -47,6 +49,7 @@ func _ready() -> void:
 	await _test_opening()
 	await _test_run_scene()
 	await _test_retry()
+	await _test_clips()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK))
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -311,4 +314,66 @@ func _test_retry() -> void:
 		_check(result == [false] and not ScreenManager.has_dialog(), "going back gives up")
 	ScreenManager.level_packs = kept
 	packs.queue_free()
+#endregion
+
+
+#region The clips of the encyclopedia
+func _players(root: Node) -> Array:
+	var players := []
+	for node in root.find_children("*", "TextureRect", true, false):
+		if node.get_script() == CLIP and not node.is_queued_for_deletion():
+			players.append(node)
+	return players
+
+
+## The skills whose clips the players under root play, in order.
+func _clips_of(root: Node) -> Array:
+	var clips := []
+	for player: TextureRect in _players(root):
+		var sheet: String = player._pending
+		if sheet.is_empty():
+			sheet = player._atlas.atlas.resource_path.get_file().get_basename()
+		clips.append(sheet.trim_suffix("_low").trim_suffix("_high"))
+	return clips
+
+
+## The first page to ask for a clip has none: the pack is fetched, and what is still open shows the clip once it is in.
+func _test_clips() -> void:
+	var kept := ScreenManager.level_packs
+	var packs := _packs([LevelPacks.CLIPS])
+	var net := packs.source as FakeSource
+	ScreenManager.level_packs = packs
+	var data := load("res://data/skills/blade_rain.tres") as SkillData
+	_check(not CLIP.has_clip("blade_rain_low") and not CLIP.has_clip("blade_rain_low") and net.started == [LevelPacks.CLIPS],
+			"a clip asked for before its pack is not there yet, and the pack is fetched, once")
+	var scroll := ScrollContainer.new()
+	scroll.size = Vector2(900, 600)
+	add_child(scroll)
+	var page: VBoxContainer = BOOK_PAGE.new()
+	page.preview_all_pages = true
+	scroll.add_child(page)
+	page.populate("encyclopedia.ky_nang", "skill.blade_rain.name")
+	var left: VBoxContainer = BOOK_PAGE.new()
+	left.preview_all_pages = true
+	add_child(left)
+	left.populate("encyclopedia.ky_nang", "skill.blade_rain.name")
+	left.populate("encyclopedia.ky_nang", "skill.sword_wave.name")
+	var panel := SkillDetailPanel.new()
+	add_child(panel)
+	panel.show_card(SkillCard.make_id(data.id, SkillRunner.REWARD_CONFIG.tier_of(data.id)), {}, data)
+	await get_tree().process_frame
+	_check(_players(page).is_empty() and _players(panel).is_empty(), "until then both show no clip")
+	net.told[LevelPacks.CLIPS] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 4:
+		await get_tree().process_frame
+	_check(CLIP.has_clip("blade_rain_low") and net.started.size() == 1, "once the pack is in the clip is there, with nothing more to fetch")
+	_check(_players(panel).size() == 1, "the open card of the skill shows it when the pack is in (%d)" % _players(panel).size())
+	_check(_players(page).size() == 2, "so does the open page, both of its tiers (%d)" % _players(page).size())
+	_check(_clips_of(left) == ["sword_wave", "sword_wave"], "a page turned since shows only the clips of what it is on now %s" % [_clips_of(left)])
+	panel.queue_free()
+	scroll.queue_free()
+	left.queue_free()
+	ScreenManager.level_packs = kept
+	packs.queue_free()
+	await get_tree().process_frame
 #endregion
