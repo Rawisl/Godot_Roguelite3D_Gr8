@@ -26,6 +26,7 @@ func _ready() -> void:
 	await test_when_they_rise()
 	await test_only_in_breaks()
 	await test_gap()
+	await test_tab_shake()
 	await test_times()
 	await test_buying()
 	await test_swap()
@@ -327,6 +328,38 @@ func test_gap() -> void:
 	_tray._rest_left = 0.0
 	await _frames(3)
 	assert_true(not _risen.is_out(), "gold spent before its end: it stays down")
+	await _close()
+
+
+func test_tab_shake() -> void:
+	print("\n[GROUP 2c] The tab shakes")
+	await _open()
+	assert_true(_tray.nag_after == 8.0 and _tray.hop_period == 4.0, "after eight seconds, then every four")
+	_tray.rises_per_set = 0
+	_put_on_table(&"spirit_line")
+	await _frames(1)
+	_set_gold(_dearest() - 1)
+	await _frames(1)
+	_tray._shut_since -= 60.0
+	await _frames(2)
+	assert_true(_tray.available and _tray._nag_from == INF, "not while the gold covers only some of the cards")
+	_set_gold(PLENTY)
+	await _frames(2)
+	assert_true(_tray._nag_from == INF, "the wait starts when it covers all of them")
+	_tray._shut_since -= _tray.nag_after - 0.3
+	await _frames(1)
+	assert_true(_tray._nag_from == INF, "not before its end")
+	_tray._shut_since -= 0.3
+	await _frames(1)
+	assert_true(_tray._nag_from != INF, "then it shakes")
+	_tray.expand()
+	_tray.collapse()
+	await _frames(2)
+	assert_true(_tray._nag_from == INF, "a look into the drawer starts the wait anew")
+	_set_gold(_dearest() - 1)
+	_tray.nag_now()
+	await _frames(2)
+	assert_true(_tray._nag_from != INF, "a lesson has it shake at once, for one card too")
 	await _close()
 
 

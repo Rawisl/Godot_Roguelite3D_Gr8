@@ -27,9 +27,11 @@ extends Control
 @export var tab_shadow_color := Color(0, 0, 0, 0.5)
 @export var tab_shadow_width := 14.0
 @export var tab_shadow_layers := 3
-## While the drawer is shut and a card can be paid, the tab shakes hard once every hop_period seconds.
+## While the drawer is shut and the gold covers every card on the table, the tab shakes hard once this has lasted
+## nag_after seconds, and every hop_period seconds from then on.
 ## How long a shake lasts, how high it hops and how far it sways (tray pixels). Reduced motion keeps
 ## it still.
+@export var nag_after := 8.0
 @export var hop_period := 4.0
 @export var hop_time := 0.9
 @export var hop_height := 22.0
@@ -75,6 +77,8 @@ var reduced_motion := false
 ## the tab has been shaking; INF while it is still.
 var _shut_since := 0.0
 var _nag_from := INF
+## A lesson asked for the shake (nag_now): one card that can be paid is enough until the drawer opens.
+var _nag_asked := false
 var _tab_rest := Vector2.ZERO
 var _grain_points := PackedVector2Array()
 var _grain_colors := PackedColorArray()
@@ -348,7 +352,9 @@ func _draw_tab() -> void:
 func beat_alert() -> void:
 	if available and not reduced_motion and is_visible_in_tree():
 		tab.queue_redraw()
-	if not available or opened:
+	if opened:
+		_nag_asked = false
+	if opened or not _is_worth_a_shake():
 		_shut_since = TimeManager.pausable_real_time
 	var due := _nag_due()
 	if due and _nag_from == INF:
@@ -359,15 +365,19 @@ func beat_alert() -> void:
 
 ## Shakes the tab now and every hop_period after, as if the drawer had been left shut too long.
 func nag_now() -> void:
-	_shut_since = TimeManager.pausable_real_time - hop_period
+	_nag_asked = true
+	_shut_since = TimeManager.pausable_real_time - nag_after
 	_nag_from = TimeManager.pausable_real_time
 
+func _is_worth_a_shake() -> bool:
+	return all_available or (_nag_asked and available)
+
 func _nag_due() -> bool:
-	if not available or opened or reduced_motion or not is_visible_in_tree():
+	if not _is_worth_a_shake() or opened or reduced_motion or not is_visible_in_tree():
 		return false
 	if TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree()):
 		return false
-	return TimeManager.pausable_real_time - _shut_since >= hop_period
+	return TimeManager.pausable_real_time - _shut_since >= nag_after
 
 ## How far the tab sits from its place now: a hop with a sway that dies out, once per hop_period.
 func _hop_offset() -> Vector2:
