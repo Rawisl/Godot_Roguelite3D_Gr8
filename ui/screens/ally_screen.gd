@@ -17,6 +17,8 @@ const RULES: AllyRules = preload("res://data/config/ally_rules.tres")
 
 ## The purse when it has too little.
 @export var short_color := Color("ff6a57")
+## How much the purse swells when a sheet cannot be paid.
+@export var purse_swell := 1.12
 ## Seconds the camera takes between the heroes and the board, of the blink between the board and the door, until the
 ## heroes appear on the way to them, and that the hero who came stands there.
 @export var board_time := 1.0
@@ -42,7 +44,12 @@ var _rolling := false
 var _hurry := false
 
 @onready var _recruiter: HeroRecruiter = %Recruiter
-@onready var _balance: Label = %Balance
+## What is in the purse and what a roll costs, side by side.
+@onready var _balance: Control = %Balance
+@onready var _purse: Label = %Purse
+@onready var _price: Label = %Price
+@onready var _short: Label = %Short
+@onready var _board_tag: Control = %BoardTag
 @onready var _back: Button = %Back
 @onready var _tag: Control = %Tag
 @onready var _tag_name: Label = %TagName
@@ -91,6 +98,7 @@ func close() -> void:
 		_moving = true
 		_point_at(&"")
 		_side.hide()
+		stage.light_board(0.0)
 		stage.vanish()
 		closed.emit()
 
@@ -126,8 +134,14 @@ func refresh() -> void:
 	_info.visible = _open != &""
 	if _open != &"":
 		_info.show_hero(AllyRoster.find(_open), HeroCollection.lives(meta, _open), draft.has(_open), draft.size() >= RULES.max_per_run)
-	_balance.text = UiFormat.tr_fmt(&"shop.balance", {"value": int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"])})
-	_balance.self_modulate = short_color if _at_board and not _recruiter.can_roll() else Color.WHITE
+	var purse := int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"])
+	var missing := RULES.roll_price - purse
+	_purse.text = str(purse)
+	_purse.self_modulate = short_color if missing > 0 else Color.WHITE
+	_price.text = str(RULES.roll_price)
+	_short.visible = missing > 0
+	_short.text = UiFormat.tr_fmt(&"allies.short", {"count": missing})
+	_balance.reset_size()
 
 
 ## True while the list has another party than the save, in whichever order.
@@ -179,6 +193,7 @@ func go_to_board() -> void:
 	_at_board = true
 	_side.hide()
 	refresh()
+	stage.light_board(0.0)
 	stage.vanish()
 	await _travel(stage.board_camera)
 
@@ -188,6 +203,7 @@ func leave_board() -> void:
 	_point_at_sheet(-1)
 	_at_board = false
 	refresh()
+	stage.light_board(stage.glow_waiting)
 	stage.summon(_party(), appear_after)
 	await _travel(stage.lineup_camera)
 	_side.show()
@@ -210,6 +226,7 @@ func roll(sheet: int) -> void:
 	if hero == null:
 		AudioManager.play(&"plank_impact")
 		stage.posters()[sheet].refuse()
+		_flash_purse()
 		return
 	_rolling = true
 	_hurry = false
@@ -249,6 +266,14 @@ func roll(sheet: int) -> void:
 			room.shut_door()
 		_view(stage.board_camera))
 	_rolling = false
+
+
+## Points out what is missing: the purse next to the price swells for a moment.
+func _flash_purse() -> void:
+	_balance.pivot_offset = Vector2(_balance.size.x, 0.0)
+	var swell := create_tween().set_trans(Tween.TRANS_SINE)
+	swell.tween_property(_balance, ^"scale", Vector2.ONE * purse_swell, 0.1)
+	swell.tween_property(_balance, ^"scale", Vector2.ONE, 0.2)
 
 
 func _view(camera: Camera3D) -> void:
@@ -295,12 +320,18 @@ func _process(_delta: float) -> void:
 		_point_at(&"")
 	var figure := stage.figure(_on)
 	_tag.visible = figure != null and not _at_board
-	if not _tag.visible:
-		return
+	# The open card lies over the board.
+	_board_tag.visible = not _at_board and not _moving and _open == &""
+	if _tag.visible:
+		_put_over(_tag, figure.head())
+	if _board_tag.visible:
+		_put_over(_board_tag, stage.board_top())
+
+
+func _put_over(tag: Control, spot: Vector3) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
-		var at := camera.unproject_position(figure.head())
-		_tag.position = (at - Vector2(_tag.size.x * 0.5, _tag.size.y)).round()
+		tag.position = (camera.unproject_position(spot) - Vector2(tag.size.x * 0.5, tag.size.y)).round()
 
 
 func _press() -> void:
@@ -325,7 +356,8 @@ func _look_under(at: Vector2) -> void:
 		_point_at_sheet(stage.poster_on(from, to))
 		return
 	var hero := stage.hero_on(from, to)
-	_point_at(hero if hero != &"" else BOARD if stage.board_on(from, to) else &"")
+	var on_board := stage.board_on(from, to) or (_board_tag.visible and _board_tag.get_rect().has_point(at))
+	_point_at(hero if hero != &"" else BOARD if on_board else &"")
 
 
 func _point_at_sheet(sheet: int) -> void:
@@ -352,6 +384,8 @@ func _point_at(what: StringName) -> void:
 	if what == BOARD or _on == BOARD:
 		for sheet in stage.posters():
 			sheet.point(what == BOARD)
+		if not _at_board:
+			stage.light_board(stage.glow_pointed if what == BOARD else stage.glow_waiting)
 	_on = what
 	_show_hand(what != &"")
 	var hero := AllyRoster.find(what)

@@ -41,6 +41,38 @@ corner_radius_top_right = 9
 corner_radius_bottom_right = 9
 corner_radius_bottom_left = 9
 
+[sub_resource type="StyleBoxFlat" id="board_tag"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 0.784, 0.239, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.953, 0.769, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="purse"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 14.0
+bg_color = Color(0.247, 0.204, 0.173, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
 [node name="AllyScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -143,23 +175,91 @@ theme_override_constants/outline_size = 6
 theme_override_fonts/font = ExtResource("text_font")
 theme_override_font_sizes/font_size = 28
 
-[node name="Balance" type="Label" parent="." groups=["keep_case"]]
+[node name="BoardTag" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("board_tag")
+
+[node name="BoardName" type="Label" parent="BoardTag" groups=["keep_case"]]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.114, 0.063, 0.039, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 28
+text = "allies.recruit"
+
+[node name="Balance" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -440.0
+offset_left = -424.0
 offset_top = 34.0
 offset_right = -44.0
-offset_bottom = 82.0
+offset_bottom = 34.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
-theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
-theme_override_constants/outline_size = 6
+theme_override_styles/panel = SubResource("purse")
+
+[node name="Lines" type="VBoxContainer" parent="Balance"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Grid" type="GridContainer" parent="Balance/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="PurseName" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
 theme_override_fonts/font = ExtResource("text_font")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 26
+text = "allies.purse"
+
+[node name="Purse" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 2
+
+[node name="PriceName" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 26
+text = "allies.price"
+
+[node name="Price" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 2
+
+[node name="Short" type="Label" parent="Balance/Lines" groups=["keep_case"]]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.416, 0.341, 1)
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 2
 
 [node name="Back" parent="." instance=ExtResource("back_button")]

@@ -784,13 +784,24 @@ func test_screen() -> void:
 	await get_tree().process_frame
 	screen._look_under(stage.lineup_camera.unproject_position(Vector3(-3.3, 2.4, -15.55)))
 	assert_true(screen._on == AllyScreen.BOARD, "the quest board can be pointed at, past the heroes")
+	await _wait(0.3)
+	assert_true(is_equal_approx(_board_light(stage), stage.glow_pointed), "which lights it up more")
+	var name_tag := screen.get_node("%BoardTag") as Control
+	assert_true(name_tag.is_visible_in_tree(), "its name stands over it")
+	screen._look_under(name_tag.get_rect().get_center())
+	assert_true(screen._on == AllyScreen.BOARD, "and can be pressed as well")
+	assert_true((screen.get_node("%Purse") as Label).text == "300" and (screen.get_node("%Price") as Label).text == str(AllyScreen.RULES.roll_price), "the purse stands next to the price of a roll")
+	assert_true(not (screen.get_node("%Short") as Control).visible, "nothing is missing with just enough")
 	screen._look_under(stage.lineup_camera.unproject_position(stage.figure(ARCHER).to_global(Vector3.UP * 0.6)))
 	assert_true(screen._on == ARCHER, "and each hero")
+	await _wait(0.3)
+	assert_true(is_equal_approx(_board_light(stage), stage.glow_waiting), "the board goes on glowing by itself")
 	screen.roll(0)
 	assert_true(not screen.is_rolling(), "nothing is rolled away from the board")
 	await screen.go_to_board()
 	await _wait(0.6)
 	assert_true(screen.is_at_board() and not stage.figure(ARCHER).visible and not (screen.get_node("%Side") as Control).visible, "on the way to the board the heroes vanish")
+	assert_true(is_zero_approx(_board_light(stage)) and not name_tag.visible, "and its light and name with them")
 	var counts := {}
 	var clear := true
 	var crooked := true
@@ -838,6 +849,8 @@ func test_screen() -> void:
 	assert_true(_all_lives() == lives + 3 and int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"]) == 0, "the roll was paid and its lives are on the card")
 	screen.roll(0)
 	assert_true(not screen.is_rolling(), "without prestige no sheet is taken")
+	var short := screen.get_node("%Short") as Label
+	assert_true(short.visible and short.text.contains("300") and (screen.get_node("%Purse") as Label).self_modulate == screen.short_color, "and the screen tells how much is missing")
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 300
 	screen.roll(0)
 	screen._hurry = true
@@ -855,6 +868,10 @@ func test_screen() -> void:
 	await _wait(0.6)
 	assert_true(not stage.figure(ARCHER).visible, "where they vanish")
 	screen.queue_free()
+
+
+func _board_light(stage: AllyStage) -> float:
+	return stage._glow.get_shader_parameter(&"strength")
 
 
 func _all_lives() -> int:

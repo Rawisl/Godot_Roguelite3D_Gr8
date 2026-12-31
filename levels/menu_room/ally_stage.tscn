@@ -1,9 +1,14 @@
 [gd_scene format=3 uid="uid://pqprqvi3akwl"]
 
 [ext_resource type="Script" uid="uid://btd8tl8cyyqt7" path="res://levels/menu_room/ally_stage.gd" id="1_stage"]
+[ext_resource type="Material" uid="uid://b1motgtbcag4v" path="res://art/materials/recruit_board_glow.tres" id="2_glow"]
 
 [sub_resource type="BoxShape3D" id="Board"]
 size = Vector3(2.25, 1.6, 0.4)
+
+[sub_resource type="QuadMesh" id="Glow"]
+material = ExtResource("2_glow")
+size = Vector2(3.4, 2.8)
 
 [node name="AllyStage" type="Node3D"]
 script = ExtResource("1_stage")
@@ -61,6 +66,16 @@ disabled = true
 [node name="BoardMiddle" type="Marker3D" parent="."]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.07, 2.15, -15.5)
+
+[node name="BoardGlow" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.06, 2.16, -15.36)
+cast_shadow = 0
+mesh = SubResource("Glow")
+
+[node name="BoardTop" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.06, 3.12, -15.36)
 
 [node name="BoardLamp" type="OmniLight3D" parent="."]
 unique_name_in_owner = true

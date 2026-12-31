@@ -108,6 +108,10 @@ ally.mage.desc,"Bắn đạn phép từ xa, đòn chậm nhưng nặng. Máu ít
 ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, nhịp bắn nhanh. Tự lùi lại khi địch áp sát."
 ally.healer.desc,"Đứng phía sau bắn đạn phép, sát thương thấp. Tự lùi lại khi địch áp sát."
 ally.tanker.desc,"Máu nhiều nhất trong các đồng minh, đứng phía trước chịu đòn và đẩy lùi kẻ địch. Di chuyển chậm nhất."
+allies.recruit,Chiêu mộ
+allies.purse,Danh vọng đang có
+allies.price,Một lượt chiêu mộ
+allies.short,Còn thiếu {count} danh vọng
 allies.party,Đội hình {count}/{max}
 allies.in_party,Trong đội
 allies.none,Chưa có

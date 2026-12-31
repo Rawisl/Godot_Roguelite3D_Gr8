@@ -17,6 +17,10 @@ const POSTER := preload("res://levels/menu_room/hero_poster.tscn")
 @export var poster_turn_degrees := 9.0
 ## The part of the board the sheets keep to, in metres.
 @export var board_size := Vector2(1.76, 1.08)
+## Light around the board while it waits to be pressed, while it is pointed at, and seconds from one to the other.
+@export var glow_waiting := 1.0
+@export var glow_pointed := 2.2
+@export var glow_time := 0.2
 @export_group("Taking a sheet")
 ## Metres the eyes are from the sheet as the paw takes it, and how far they draw back to look at it.
 @export var take_from := 0.8
@@ -49,6 +53,8 @@ var _arm: TavernFox
 ## The sheet that was taken.
 var _taken: HeroPoster
 var _taking: Tween
+var _glow: ShaderMaterial
+var _glowing: Tween
 var _time := 0.0
 
 @onready var _lineup: Node3D = %Lineup
@@ -58,6 +64,8 @@ var _time := 0.0
 @onready var _guest_to: Marker3D = %GuestTo
 @onready var _guest_lamp: Light3D = %GuestLamp
 @onready var _board: Marker3D = %BoardMiddle
+@onready var _board_glow: MeshInstance3D = %BoardGlow
+@onready var _board_top: Marker3D = %BoardTop
 @onready var _fox_spot: Marker3D = %FoxSpot
 @onready var board_camera: Camera3D = %BoardCamera
 ## What the fox sees while it takes a sheet.
@@ -69,6 +77,9 @@ var _time := 0.0
 
 func _ready() -> void:
 	_guest_lamp.hide()
+	_glow = _board_glow.mesh.surface_get_material(0).duplicate() as ShaderMaterial
+	_board_glow.material_override = _glow
+	_glow.set_shader_parameter(&"strength", glow_waiting)
 	_fox = TavernFox.create()
 	_fox.scale = Vector3.ONE * figure_scale
 	add_child(_fox)
@@ -154,6 +165,19 @@ func board_on(from: Vector3, to: Vector3) -> bool:
 	var board := %Board as CollisionShape3D
 	var size := (board.shape as BoxShape3D).size
 	return AABB(-size * 0.5, size).intersects_segment(board.to_local(from), board.to_local(to)) != null
+
+
+## Over the board, for its name.
+func board_top() -> Vector3:
+	return _board_top.global_position
+
+
+## The light around the board: one of glow_waiting and glow_pointed, or 0 for none, as when the sheets are looked at.
+func light_board(strength: float) -> void:
+	if _glowing != null:
+		_glowing.kill()
+	_glowing = create_tween()
+	_glowing.tween_property(_glow, ^"shader_parameter/strength", strength, glow_time)
 
 
 ## Pins up fresh sheets, a few of them, here and there on the board.
