@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://levels/cave/enemies/fx/growth.gdshader" id="1_growth"]
+
+[sub_resource type="ShaderMaterial" id="Body"]
+shader = ExtResource("1_growth")
+
+[sub_resource type="StandardMaterial3D" id="Light"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="Stone"]
+albedo_color = Color(0.372549, 0.470588, 0.533333, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+cull_mode = 2
+metallic = 0.7
+roughness = 0.4
+emission_enabled = true
+
+[sub_resource type="BoxMesh" id="Box"]
+
+[sub_resource type="MultiMesh" id="Many"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("Box")
+buffer = PackedFloat32Array(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)
+
+[node name="CaveBossFx" type="Node3D"]
+editor_description = "One of each kind of material boss_fx.gd draws many copies of at once, for the shader warm-up of the cave (map_files in art/warmup/web_shader_warmup.tres takes it by its name). Nothing in the game shows it."
+
+[node name="Body" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Body")
+multimesh = SubResource("Many")
+
+[node name="Light" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Light")
+multimesh = SubResource("Many")
+
+[node name="Stone" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Stone")
+multimesh = SubResource("Many")
+
+[node name="Iron" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Iron")
+multimesh = SubResource("Many")
