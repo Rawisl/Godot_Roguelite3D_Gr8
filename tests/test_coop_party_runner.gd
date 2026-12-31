@@ -11,6 +11,7 @@ extends Node3D
 ## - the full repair is sold once a wave to all of them together
 ## - who comes in late may load for long
 
+const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 
 var passes: int = 0
@@ -24,6 +25,7 @@ var _calls := 0
 func _ready() -> void:
 	await test_shared_run()
 	test_clashes()
+	await test_cards()
 	test_every_boss_pays()
 	test_places()
 	test_late_comer()
@@ -239,6 +241,154 @@ func test_clashes() -> void:
 	third.free()
 	server.run.free()
 	server.free()
+
+
+## Keeps what the server or a player would have put on the line.
+class Line extends CoopTransport:
+	var sent: Array[Dictionary] = []
+
+	func send(_peer: int, bytes: PackedByteArray) -> void:
+		sent.append(CoopProtocol.decode(bytes))
+
+	func send_cards(rows: Array) -> void:
+		sent.append(CoopProtocol.decode(CoopProtocol.cards(rows)))
+
+	## What was shown to everybody under this name.
+	func shown(name_of: String) -> Array:
+		return sent.filter(func(packet: Dictionary) -> bool: return packet.get("kind") == CoopProtocol.Kind.SHOW and packet["what"][0] == name_of) \
+				.map(func(packet: Dictionary) -> Array: return packet["what"])
+
+
+## The passive cards of one player on their way to the others, through the server.
+func test_cards() -> void:
+	print("[TEST] passive cards between players")
+	var server := CoopServer.new()
+	var line := Line.new()
+	server.transport.free()
+	server.transport = line
+	server.run = CoopHostRun.new()
+	server._has_begun = true
+	server._on_peer_joined(7)
+	var hero := _hero(0)
+	server._peers[7]["proxy"] = hero
+	var client: Dictionary = server._peers[7]
+	var move := CoopProtocol.card_move(&"kill_streak", &"hunt", [3])
+	var held := CoopProtocol.cards([[&"kill_streak", 99, [1]]])
+	server._on_packet(7, move)
+	assert_true(line.sent.is_empty(), "a move of a card its player does not hold is dropped")
+	server._on_packet(7, held)
+	assert_true(hero.cards == [[&"kill_streak", CoopHeroProxy.CARD_LEVEL_MAX, [1]]], "the server keeps the list, levels within bounds (%s)" % [hero.cards])
+	server._on_packet(7, move)
+	var names := line.sent.map(func(packet: Dictionary) -> String: return packet["what"][0])
+	assert_true(names == ["cards", "card"], "a list and a move in one tick reach the others in that order (%s)" % [names])
+	assert_true(line.shown("card") == [["card", 0, &"kill_streak", &"hunt", [3]]], "with whose card it is and what it does")
+	line.sent.clear()
+	server._tell_cards()
+	assert_true(line.sent.is_empty(), "an unchanged list is not told again")
+	server._send_full(7)
+	server._tell_cards()
+	assert_true(line.shown("cards").size() == 1, "somebody who comes in is told every list again")
+	line.sent.clear()
+	hero.flags = CoopProtocol.HERO_DEAD
+	server._on_packet(7, move)
+	hero.flags = CoopProtocol.HERO_AWAY
+	server._on_packet(7, move)
+	assert_true(line.shown("card").is_empty(), "nothing moves for a fox that is down or off the field")
+	hero.flags = 0
+	var told: Array = []
+	server.run.shown.connect(func(what: Array) -> void: told.append(what))
+	client["card_moves"] = 0
+	for i in 200:
+		server._on_packet(7, move)
+	assert_true(line.shown("card").size() == CoopServer.CARD_MOVES_PER_SECOND, "200 moves in a second: %d are shown" % line.shown("card").size())
+	server._on_packet(7, CoopProtocol.ask(CoopProtocol.Ask.CAST, 1.0, "whirlwind", "0"))
+	assert_true(told.size() == 1, "and what the player asks right after is still heard")
+	line.sent.clear()
+	client["card_lists"] = 0
+	for i in 200:
+		server._on_packet(7, CoopProtocol.cards([[&"kill_streak", 1 + i % 2, [0]]]))
+		server._tell_cards()
+	assert_true(line.shown("cards").size() == CoopServer.CARD_LISTS_PER_SECOND, "lists have their own measure too (%d)" % line.shown("cards").size())
+	server._watch_peer(7, 1.0)
+	assert_true(client["card_moves"] == 0 and client["card_lists"] == 0, "both start over each second")
+	line.sent.clear()
+	server._on_packet(7, CoopProtocol.cards([[&"frost_edge", 1, [32767]], [&"soul_harvest", 1, [-5]]]))
+	server._tell_cards()
+	var bounded := [[&"frost_edge", 1, [CoopHeroProxy.CARD_STATE_MAX]], [&"soul_harvest", 1, [0]]]
+	assert_true(hero.cards == bounded, "a made-up count is held within bounds (%s)" % [hero.cards])
+	assert_true(line.shown("cards").size() == 1 and line.shown("cards")[0][2] == bounded, "and so the others get it (%s)" % [line.shown("cards")])
+	_check_card_counts_fit()
+	server.run.free()
+	server.free()
+	line.free()
+
+	var commander := COMMANDER.instantiate() as CharacterBody3D
+	add_child(commander)
+	var guest := CoopGuestRun.new()
+	var mine := Line.new()
+	guest._slot = 0
+	guest._client = mine
+	guest.commander = commander
+	guest._tell_cards(0.1)
+	assert_true(mine.sent.is_empty(), "a player without a card says nothing")
+	(commander.get(&"passive_runner") as PassiveRunner).set_card_level(&"kill_streak", 2)
+	guest._tell_cards(0.1)
+	guest._tell_cards(0.1)
+	assert_true(mine.sent.size() == 1 and mine.sent[0]["rows"] == [[&"kill_streak", 2, [0]]], "a new card is told once (%s)" % [mine.sent])
+	guest.show(["cards", 0, []])
+	guest._tell_cards(0.01)
+	guest._tell_cards(0.1)
+	assert_true(mine.sent.size() == 2, "a server that holds nothing, as after a lost line, is told again")
+	guest.show(["cards", 0, mine.sent[1]["rows"]])
+	guest._tell_cards(0.1)
+	assert_true(mine.sent.size() == 2, "until it holds the same")
+	var heard: Array = []
+	guest.ally_cards.connect(func(slot: int, rows: Array) -> void: heard.append([slot, rows]))
+	guest.ally_card.connect(func(slot: int, card: StringName, what: StringName, args: Array) -> void: heard.append([slot, card, what, args]))
+	guest.show(["cards", 1, []])
+	guest.show(["card", 1, &"kill_streak", &"hunt", [3]])
+	guest.show(["card", 0, &"kill_streak", &"hunt", [3]])
+	assert_true(heard == [[1, []], [1, &"kill_streak", &"hunt", [3]]], "the others' cards are passed on, one's own are not (%s)" % [heard])
+	guest.free()
+	mine.free()
+	commander.queue_free()
+	await get_tree().process_frame
+
+
+## The bound on a card's counts must leave room for every card as full as its own data lets it get.
+func _check_card_counts_fit() -> void:
+	var fill := {
+		&"aftershock": func(card: PassiveEffect) -> void: card.charge = int(card.value(&"hits")),
+		&"elemental_resonance": func(card: PassiveEffect) -> void:
+			card.hits = int(card.value(&"charge_hits"))
+			card.magic_ready = true
+			card.left = 1.0
+			card._rest = 1.0,
+		&"fourth_edge": func(card: PassiveEffect) -> void:
+			card.count = int(card.value(&"swings"))
+			card.primed = true,
+		&"frost_edge": func(card: PassiveEffect) -> void: card.shards = int(card.value(&"shards")),
+		&"kill_streak": func(card: PassiveEffect) -> void: card.roused = 1.0,
+		&"soul_harvest": func(card: PassiveEffect) -> void: card.souls = int(card.value(&"souls")),
+		&"spell_echo": func(card: PassiveEffect) -> void:
+			for i in card.blades.size():
+				card.blades[i] = i < int(card.value(&"bolts")),
+	}
+	for card_id: StringName in CoopCards.CARDS:
+		var slots := int(CoopCards.CARDS[card_id]["state"])
+		if slots == 0:
+			continue
+		var data := load("res://data/skills/%s.tres" % card_id) as SkillData
+		var card := data.passive_effect.new() as PassiveEffect
+		card.data = data
+		card.level = CoopHeroProxy.CARD_LEVEL_MAX
+		var counts: Array = []
+		if fill.has(card_id):
+			fill[card_id].call(card)
+			counts = card.pack_state()
+		assert_true(counts.size() == slots and counts.all(func(count: int) -> bool: return count > 0 and count <= CoopHeroProxy.CARD_STATE_MAX),
+				"%s at its fullest is within the bound (%s)" % [card_id, counts])
+		card.free()
 
 
 ## A player's machine follows the waves of the server: the reward of each boss is settled there anew.

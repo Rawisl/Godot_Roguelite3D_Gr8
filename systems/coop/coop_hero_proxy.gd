@@ -16,6 +16,9 @@ const CARRY_MAX := 0.1
 const PACE_MAX := 16.0
 const STRIDE_MAX := 24.0
 const HP_MAX := 5000
+const CARD_LEVEL_MAX := 20
+## The most a card can have gathered. A copy draws one piece for each, so a made-up number must not reach it.
+const CARD_STATE_MAX := 20
 ## Reports in which its player does not show as held before the grip is lost: the first word takes a trip there and back.
 const GRIP_PATIENCE := 20
 const GRIP_SLIPS := 3
@@ -36,6 +39,8 @@ var silent := 0.0
 var _weighed_until := 0.0
 ## Its player has voted for the next wave.
 var is_ready := false
+## The passive cards its player holds, rows of [card, level, state] as last told (CoopCards).
+var cards: Array = []
 ## The dead of this player's blows cannot be used again; read by Enemy as it dies.
 var cleanses_dead := false
 ## Reports that went further than a commander can.
@@ -130,6 +135,16 @@ func pose() -> Dictionary:
 	return {"slot": slot, "pos": global_position + velocity * minf(silent, CARRY_MAX), "velocity": velocity, "yaw": yaw, "clip": clip, "phase": phase,
 		"hp": health.hp, "max_hp": health.max_hp, "flags": flags & ~CoopProtocol.HERO_HELD | (CoopProtocol.HERO_AWAY if is_away() else 0) | (CoopProtocol.HERO_HELD if _is_held else 0),
 		"aim": aim, "lift": lift, "weapon": weapon}
+
+
+func hold_cards(rows: Array) -> void:
+	cards = rows.map(func(row: Array) -> Array:
+		var state: Array = row[2].map(func(value: int) -> int: return clampi(value, 0, CARD_STATE_MAX))
+		return [row[0], clampi(row[1], 1, CARD_LEVEL_MAX), state])
+
+
+func holds_card(card: StringName) -> bool:
+	return cards.any(func(row: Array) -> bool: return row[0] == card)
 
 
 func is_away() -> bool:

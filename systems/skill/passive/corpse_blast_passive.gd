@@ -37,13 +37,19 @@ func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
 		return
 	var health := target.get("health") as HealthComponent
 	var tricky := target.has_method(&"has_death_trick") and bool(target.call(&"has_death_trick"))
-	_gathering.append({"at": target.global_position, "max_hp": float(health.max_hp) if health != null else 0.0,
-			"mult": value(&"trick_mult") if tricky else 1.0, "dir": info.hit_direction, "left": GATHER_TIME})
+	gather(target.global_position, float(health.max_hp) if health != null else 0.0, value(&"trick_mult") if tricky else 1.0)
+	_gathering[-1].dir = info.hit_direction
+	if tricky:
+		counter_foe(target)
+
+
+## A body of max_hp at point draws its energy in; its blast follows, mult times as strong.
+func gather(at: Vector3, max_hp: float, mult: float) -> void:
+	tell(&"gather", [at, max_hp, mult])
+	_gathering.append({"at": at, "max_hp": max_hp, "mult": mult, "dir": Vector3.ZERO, "left": GATHER_TIME})
 	var look := fx()
 	if look != null:
-		look.corpse_gather(target.global_position, GATHER_TIME)
-		if tricky:
-			look.counter(target)
+		look.corpse_gather(at, GATHER_TIME)
 
 
 func on_commander_died() -> void:
@@ -79,5 +85,5 @@ func detonate(centre: Vector3, max_hp: float, direction: Vector3, mult := 1.0) -
 	var look := fx()
 	if look != null:
 		look.corpse_blast(centre, radius, hit)
-	EventBus.sfx_requested.emit(&"fire_burst", centre, -1)
+	sound(&"fire_burst", centre)
 	return hit

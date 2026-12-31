@@ -23,6 +23,8 @@ var hp := 1
 var max_hp := 1
 var is_away := false
 var is_dead := false
+## Their dodge is over and recharging.
+var is_recovering := false
 ## What skills and their effects ask of a caster.
 var velocity := Vector3.ZERO
 var aim_point := Vector3.ZERO
@@ -97,6 +99,11 @@ func show_cast_fx(skill_id: StringName, level: int, origin: Vector3, radius: flo
 	fx.show_cast_fx(skill_id, level, origin, radius)
 
 
+## A passive card colours the swing just started, as on the commander.
+func tint_swing(color: Color) -> void:
+	fx.tint_swing(color)
+
+
 func model_facing() -> Vector3:
 	return Vector3(sin(yaw), 0.0, cos(yaw))
 
@@ -115,6 +122,7 @@ func show_pose(pos: Vector3, p_yaw: float, pose: Dictionary) -> void:
 	max_hp = pose["max_hp"]
 	is_away = int(pose["flags"]) & CoopProtocol.HERO_AWAY != 0
 	is_dead = int(pose["flags"]) & CoopProtocol.HERO_DEAD != 0
+	is_recovering = int(pose["flags"]) & CoopProtocol.HERO_RECOVERING != 0
 	visible = not is_away
 	_ring.visible = not is_dead
 	CoopPuppet.show_clip(_player, _clips, pose["clip"], pose["phase"])

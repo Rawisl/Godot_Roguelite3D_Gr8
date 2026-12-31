@@ -105,6 +105,8 @@ var _ring_look: ShaderMaterial
 var _ring_reach := 0.0
 var _skip_button: BaseButton
 var _hidden: Array[Node] = []
+## Card runners stopped for the scene -> how they ran before.
+var _stopped: Dictionary[Node, int] = {}
 ## The floating words of the field and the layers each of them was drawn on.
 var _words: Dictionary[Label3D, int] = {}
 var _occlusion: Array[Node] = []
@@ -183,6 +185,9 @@ func _exit_tree() -> void:
 	for node in _hidden:
 		if is_instance_valid(node):
 			node.set(&"visible", true)
+	for runner: Variant in _stopped:
+		if is_instance_valid(runner):
+			(runner as Node).process_mode = _stopped[runner] as Node.ProcessMode
 	for label: Variant in _words:
 		if is_instance_valid(label):
 			(label as Label3D).layers = _words[label]
@@ -240,6 +245,13 @@ func _hide_battle() -> void:
 		for label: Label3D in run.find_children("*", "Label3D", true, false):
 			_words[label] = label.layers
 			label.layers = 0
+	# What passive cards keep in the world hangs under plain nodes, which hide nothing below them.
+	for runner in client.find_children("*", "PassiveRunner", true, false):
+		_stopped[runner] = runner.process_mode
+		runner.process_mode = Node.PROCESS_MODE_DISABLED
+		for part in runner.find_children("*", "Node3D", true, false):
+			if not part.get_parent() is Node3D:
+				_hide(part)
 	# The spots under the units stop where they were last put while the game stands.
 	for spots in client.find_children("UnitShadows", "", true, false):
 		_hide(spots)

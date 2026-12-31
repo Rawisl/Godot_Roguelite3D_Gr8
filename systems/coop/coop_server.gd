@@ -48,6 +48,9 @@ const TAKE_OVER_AFTER := 5.0
 ## so only a client that keeps it up is dropped.
 const PACKETS_PER_SECOND := 1200
 const ASKS_PER_SECOND := 30
+## The looks of the passive cards have their own measure: past it a look is lost, never a thing paid for.
+const CARD_LISTS_PER_SECOND := 30
+const CARD_MOVES_PER_SECOND := 60
 const FLOOD_SECONDS := 5
 const FULL_EVERY := 1.0
 ## Snapshots a client may be behind on top of what its trip explains, and the queue that ends it.
@@ -127,6 +130,8 @@ var _lost: Array[Dictionary] = []
 ## True while a hit is taken off that a player's own machine has shown already.
 var _landing := false
 var _last_state := ""
+## Slot -> the passive cards of that player as everybody was last told.
+var _cards_told: Dictionary[int, Array] = {}
 var seconds_max := 0.0
 var players_wanted := 1
 var unit_hp := 1.0
@@ -377,7 +382,7 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "asks": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
+		"floods": 0, "hits": 0, "asks": 0, "card_lists": 0, "card_moves": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
 		"loaded": 0.0, "trip": 0}
 	_seq[peer] = 0
 
@@ -418,6 +423,8 @@ func _watch_peer(peer: int, delta: float) -> void:
 		client["packets"] = 0
 		client["hits"] = 0
 		client["asks"] = 0
+		client["card_lists"] = 0
+		client["card_moves"] = 0
 		client["dealt"].clear()
 		if client["floods"] >= FLOOD_SECONDS:
 			_drop(peer, "too many packets")
@@ -707,6 +714,14 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			if run != null and client["asks"] <= ASKS_PER_SECOND and not _take_loaded(client, packet) \
 					and not _take_owners_ask(client["proxy"], packet["what"]) and _has_begun:
 				run.take_ask(client["proxy"], packet, _heroes())
+		CoopProtocol.Kind.CARDS:
+			client["card_lists"] += 1
+			if client["card_lists"] <= CARD_LISTS_PER_SECOND:
+				(client["proxy"] as CoopHeroProxy).hold_cards(packet["rows"])
+		CoopProtocol.Kind.CARD_MOVE:
+			client["card_moves"] += 1
+			if client["card_moves"] <= CARD_MOVES_PER_SECOND:
+				_show_card_move(client["proxy"], packet)
 		CoopProtocol.Kind.LEAVE:
 			client["quits"] = true
 			transport.kick(peer)
@@ -716,6 +731,23 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 		_:
 			stats["bad_packets"] += 1
 			_drop(peer, "sent a packet only a server sends")
+
+
+## Everybody sees the move of a passive card, of one its player holds and only while its fox is up and on the field.
+func _show_card_move(hero: CoopHeroProxy, packet: Dictionary) -> void:
+	if hero.is_dead or hero.is_away() or not hero.holds_card(packet["card"]):
+		return
+	# The list goes first: a card just taken would otherwise move before the others have it.
+	_tell_cards()
+	_send_event(CoopProtocol.show.bind(["card", hero.slot, packet["card"], packet["move"], packet["args"]]))
+
+
+## The passive cards of each player, whenever they change; everybody builds them on that fox.
+func _tell_cards() -> void:
+	for hero in _heroes():
+		if not _cards_told.has(hero.slot) or _cards_told[hero.slot] != hero.cards:
+			_cards_told[hero.slot] = hero.cards
+			_send_event(CoopProtocol.show.bind(["cards", hero.slot, hero.cards]))
 
 
 func _take_ack(client: Dictionary, ack: float) -> void:
@@ -1225,6 +1257,7 @@ func _send_full(peer: int) -> void:
 	_acts.clear()
 	_bodies.clear()
 	_pieces.clear()
+	_cards_told.clear()
 	if run != null:
 		run.scenery.tell_anew()
 	_peers[peer]["full_at"] = now
@@ -1298,6 +1331,7 @@ func _send_snapshots() -> void:
 	_send_losses()
 	_tell_acts()
 	_tell_bodies()
+	_tell_cards()
 	var heroes: Array[Dictionary] = []
 	for hero in _heroes():
 		heroes.append(hero.pose())

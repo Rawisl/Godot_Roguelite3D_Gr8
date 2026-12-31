@@ -17,6 +17,7 @@ Server không vẽ gì. Thứ gì server không nói thì người chơi không 
 | Trạng thái riêng của quái | `pack()`, `follow()`, `roll_along()` | `skeletal_centipede.gd`, `dragon_egg.gd` |
 | Vùng báo, rung, tiếng qua `EventBus` | Thêm tín hiệu vào `CoopRelay.SIGNALS` | `camera_kick_requested` |
 | Chiêu boss Hỏa Ngục | Server chỉ gửi tên chiêu, máy người chơi diễn lại với `is_copy`. Rẽ nhánh theo kết quả thì `_came_to`, số ngẫu nhiên ảnh hưởng vị trí thì `_dice` | `boss_stage.gd` |
+| Lá bị động của người chơi | Thêm một mục vào `CoopCards.CARDS`; hàm nào vẽ thì dòng đầu gọi `tell(&"<hàm>", [<đủ tham số>])`; thứ đang tích thì `pack_state()`, `follow_state()`; tiếng qua `sound()`, dấu khắc chế qua `counter_foe()`, nối `EventBus` trong `listen()` | `kill_streak_passive.gd` |
 | Đồ boss hang băng dựng quanh mình | Tạo bằng `CaveBoss.set_up()` | `cave_boss.gd` |
 | Tác động lên người chơi (giữ, choáng, hút, mù) | Gọi hàm cùng tên trên tướng như chơi đơn; `CoopHeroProxy` chuyển sang máy người chơi | `coop_hero_proxy.gd` |
 
@@ -37,7 +38,7 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 
 ## Khi nào tăng `VERSION`
 
-Đổi gói tin, hoặc thêm, bớt, đổi thứ tự `UNIT_SCENES`, `ECHOED`, `BY_FIELDS`, `BY_CALLS`, `BY_STATE`, `SIGNALS`, `PROPS`, `WORN` (chúng gửi đi bằng số thứ tự). Mỗi PR tăng một lần. Server và người chơi phải cùng `VERSION`.
+Đổi gói tin, hoặc thêm, bớt, đổi thứ tự `UNIT_SCENES`, `ECHOED`, `BY_FIELDS`, `BY_CALLS`, `BY_STATE`, `SIGNALS`, `PROPS`, `WORN`, `CoopCards.CARDS` (chúng gửi đi bằng số thứ tự). Mỗi PR tăng một lần. Server và người chơi phải cùng `VERSION`.
 
 ## Kiểm lại
 
@@ -50,3 +51,4 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Xoay ngực của boss hang lúc đứng nghỉ: chỉ vài độ, không thuộc chiêu nào.
 - Cổng và ụ đá của quái tinh anh (`demon_gate.gd`, `stone_mound.gd`): chưa làm.
 - Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
+- Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.

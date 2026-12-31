@@ -4,6 +4,7 @@ extends Node3D
 ##   passes for a cast of the local commander
 ## - damage dealt elsewhere shows on a unit as a number, on its bar and as a flash, and damage of one's own only once
 ## - the other fox holds that player's weapon, trails its sword and leaves the ground in a leap
+## - the other player's passive cards run beside that fox as that player's would, and do nothing but look
 ## - in the room the owner starts the run, and only the owner gives it up
 ## About half a minute.
 
@@ -30,6 +31,12 @@ class Wire extends Node:
 	func send_taunt(_id: int, _seconds: float) -> void:
 		sent += 1
 
+	## [card, move, args] of each move a card of this player told.
+	var moves: Array = []
+
+	func tell_card(card: StringName, move: StringName, args: Array) -> void:
+		moves.append([card, move, args])
+
 
 func _ready() -> void:
 	var floor_body := StaticBody3D.new()
@@ -45,6 +52,13 @@ func _ready() -> void:
 	EventBus.screen_shake_requested.connect(func(_i: float, _s: StringName) -> void: _shakes += 1)
 	await test_skills()
 	await test_hits()
+	await test_passives()
+	await test_card_looks()
+	await test_card_moves()
+	await test_weapon_swings()
+	await test_spell_snatching()
+	await test_spirit_foxes()
+	await test_dash_trail()
 	await test_room()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -181,6 +195,739 @@ func test_hits() -> void:
 	await get_tree().process_frame
 
 
+## A fox of the other player with this card list, and this player's commander.
+func _pair(me_at: Vector3) -> Array:
+	var me := COMMANDER.instantiate() as CharacterBody3D
+	me.position = me_at
+	add_child(me)
+	var ally := CoopAlly.new()
+	add_child(ally)
+	ally.setup(1, "Ban")
+	ally.show_pose(Vector3.ZERO, PI * 0.5, _pose())
+	return [me, ally]
+
+
+func _arguments(card: StringName, move: StringName, unit: Enemy) -> Array:
+	var args: Array = []
+	for type: int in CoopCards.types_of(card, move):
+		match type:
+			TYPE_OBJECT:
+				args.append(unit)
+			TYPE_VECTOR3:
+				args.append(Vector3(2.0, 0.0, 0.0))
+			TYPE_FLOAT:
+				args.append(1.0)
+			TYPE_INT:
+				args.append(1)
+			TYPE_BOOL:
+				args.append(true)
+	return args
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
+
+
+func test_passives() -> void:
+	print("[TEST] the other player's passive cards")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	var wire := Wire.new()
+	add_child(wire)
+	CoopMode.start(CoopMode.Role.CLIENT, wire)
+	var puppets: Array[CoopPuppet] = [_copy_of_unit(Vector3(2.0, 0.0, 0.0), wire), _copy_of_unit(Vector3(4.0, 0.0, 0.5), wire)]
+	await _frames(2)
+	var steps := [0]
+	var count_step := func(_c: StringName, _l: int, _m: int, _t: float, _k: Color) -> void: steps[0] += 1
+	EventBus.card_steps_changed.connect(count_step)
+	var shakes := _shakes
+	var health: int = me.get(&"health").hp
+	for card: StringName in CoopCards.CARDS:
+		var state: Array[int] = []
+		state.resize(int(CoopCards.CARDS[card]["state"]))
+		ally.fx.set_cards([[card, 1, state]])
+		await _frames(2)
+		for move in CoopCards.moves_of(card):
+			ally.fx.card_move(card, move, _arguments(card, move, puppets[0].enemy))
+		await get_tree().create_timer(2.0).timeout
+		var copy := ally.fx._passives.get_effect(card)
+		assert_true(copy != null and copy.is_copy() and not copy.is_physics_processing(), "%s is built on the other fox as a copy" % card)
+		assert_true(ally.fx._passives.fx._felt["weight"] == -1, "%s: no hit stop on this screen" % card)
+	assert_true(wire.sent == 0 and wire.moves.is_empty(), "no card of the other player sends anything (%d, %d)" % [wire.sent, wire.moves.size()])
+	assert_true(puppets.all(func(p: CoopPuppet) -> bool: return p.enemy.health.hp == p.enemy.health.max_hp) and me.get(&"health").hp == health,
+			"nor takes HP off anybody")
+	assert_true(_shakes == shakes and steps[0] == 0, "nor shakes this camera or writes on this HUD (%d, %d)" % [_shakes - shakes, steps[0]])
+	assert_true(SkillActor.current == null, "afterwards the local commander acts again")
+
+	ally.fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(2)
+	var card := ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	card.hit_circle(Vector3(2.0, 0.0, 0.0), 3.0, card.sword_hit_info(100.0, Vector3.FORWARD))
+	assert_true(wire.sent == 0, "a circle a copy strikes reaches nobody (%d)" % wire.sent)
+	var bolt := PassiveBolt.send(ally, card.sword_hit_info(100.0, Vector3.RIGHT), ally.global_position, Vector3.RIGHT, null, null)
+	bolt.hits = 2
+	await _frames(40)
+	assert_true(wire.sent == 0, "nor does its shot (%d)" % wire.sent)
+	var own := PassiveBolt.send(me, DamageInfo.new(5, Enums.DamageType.PHYSICAL, me), me.global_position, Vector3.RIGHT, null, null)
+	own.distance = 14.0
+	await _frames(60)
+	assert_true(wire.sent > 0, "while the same shot of this player's commander does (%d)" % wire.sent)
+
+	card._rests[0] = 1.4
+	var rests: float = card._rests[0]
+	await _frames(20)
+	assert_true(absf((rests - card._rests[0]) - 20.0 / 60.0) < 1.5 / 60.0, "a copy ticks once a tick (%.3f s in 20)" % (rests - card._rests[0]))
+
+	var flying := PassiveBolt.send(ally, card.sword_hit_info(100.0, Vector3.BACK), ally.global_position, Vector3.BACK, null, null)
+	EventBus.commander_swing_started.emit({"combo_step": 1, "direction": Vector3.FORWARD, "reach": 2.2, "arc_deg": 120.0, "speed": 1.0, "strike_in": 0.1, "length": 0.4})
+	EventBus.skill_granted.emit(&"fourth_edge", &"passive", 1, 0)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
+	EventBus.telegraph_started.emit(&"test", ally.global_position, 3.0, 1.0)
+	EventBus.commander_died.emit()
+	await _frames(2)
+	assert_true(ally.fx._passives.get_effect(&"fourth_edge") == null and card.fox_count() > 0 and is_instance_valid(flying),
+			"what this player swings, takes, kills or falls to changes nothing of the other's")
+	assert_true((me.get(&"passive_runner") as PassiveRunner).has_card(&"fourth_edge"), "and this player's own cards still hear it")
+	EventBus.telegraph_cancelled.emit(&"test", ally.global_position)
+
+	var client := CoopClient.new()
+	client.units[7] = puppets[1]
+	client.slot = 0
+	client.allies[1] = ally
+	card._hunts.clear()
+	client._show_card_move(ally, &"kill_streak", &"hunt", [999])
+	client._show_card_move(ally, &"kill_streak", &"hunt", [0])
+	var gone := GRUNT.instantiate() as Enemy
+	client._fallen[8] = [gone, 1.0]
+	gone.free()
+	client._show_card_move(ally, &"kill_streak", &"hunt", [8])
+	assert_true(card._hunts.is_empty(), "a move at a unit this machine does not have, or at nobody, is dropped")
+	client._show_card_move(ally, &"kill_streak", &"hunt", [7])
+	assert_true(card._hunts.size() == 1 and card._hunts[0]["prey"] == puppets[1].enemy, "one at a unit it has goes for that unit")
+	card._rests[1] = 1.4
+	client._kill_unit({"id": 7, "killer": 1, "how": CoopProtocol.DEATHS.find(&"HERO"), "by_hero": true, "by_sword": true})
+	assert_true(is_equal_approx(card._rests[1], 1.4 - card.value(&"kill_cut")), "the other player's kill brings its foxes on (%.2f from 1.40)" % card._rests[1])
+	card._hunts.clear()
+	client._show_card_move(ally, &"kill_streak", &"hunt", [7])
+	assert_true(card._hunts.size() == 1, "a unit that has just died is still found")
+	client.free()
+
+	var sender := CoopClient.new()
+	var line := PartyLine.new()
+	sender.transport.free()
+	sender.transport = line
+	var told := _copy_of_unit(Vector3(6.0, 0.0, 0.0), wire)
+	sender.tell_card(&"kill_streak", &"hunt", [told.enemy])
+	var lone := GRUNT.instantiate() as Enemy
+	sender.tell_card(&"kill_streak", &"hunt", [lone])
+	sender.tell_card(&"kill_streak", &"counter", [Vector3(1.0, 0.0, 1.0)])
+	assert_true(line.sent.size() == 2 and line.sent[0]["args"] == [7] and line.sent[1]["move"] == &"counter",
+			"a move goes out with the number of its unit, one at a unit the others lack does not (%s)" % [line.sent])
+	lone.free()
+	sender.free()
+	line.free()
+
+	(me.get(&"passive_runner") as PassiveRunner).set_card_level(&"kill_streak", 1)
+	var mine := (me.get(&"passive_runner") as PassiveRunner).get_effect(&"kill_streak") as KillStreakPassive
+	mine.hunt(puppets[0].enemy)
+	assert_true(wire.moves == [[&"kill_streak", &"hunt", [puppets[0].enemy]]], "one pounce of this player's fox is told once (%s)" % [wire.moves])
+	CoopMode.stop()
+	mine.hunt(puppets[0].enemy)
+	assert_true(wire.moves.size() == 1, "and alone nothing is told")
+
+	# Through the client's own way out: a card the others are not told of yet still marks what it answers here.
+	var out := CoopClient.new()
+	var pipe := PartyLine.new()
+	out.transport.free()
+	out.transport = pipe
+	CoopMode.start(CoopMode.Role.CLIENT, out)
+	var runner := me.get(&"passive_runner") as PassiveRunner
+	var marked := 0
+	for data in PassiveRunner.PASSIVES:
+		runner.set_card_level(data.id, 1)
+		runner.fx._counter_at = -INF
+		runner.get_effect(data.id).counter_foe(puppets[0].enemy)
+		marked += int(runner.fx._counter_at > -INF)
+	CoopMode.stop()
+	assert_true(marked == PassiveRunner.PASSIVES.size(), "every card still marks what it answers (%d of %d)" % [marked, PassiveRunner.PASSIVES.size()])
+	assert_true(pipe.sent.size() == CoopCards.CARDS.size() and pipe.sent.all(func(packet: Dictionary) -> bool: return CoopCards.CARDS.has(packet.get("card", &""))),
+			"only a card the others are shown says so, in a packet the server can read (%d sent)" % pipe.sent.size())
+	pipe.sent.clear()
+	out.tell_card(&"no_such_card", &"counter", [Vector3.ZERO])
+	out.tell_card(&"frost_edge", &"no_such_move", [])
+	assert_true(pipe.sent.is_empty(), "and nothing is sent for a card or a move with no place on the wire")
+	out.free()
+	pipe.free()
+	EventBus.card_steps_changed.disconnect(count_step)
+	me.queue_free()
+	ally.queue_free()
+	for puppet in puppets:
+		puppet.enemy.queue_free()
+	told.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## A fresh copy of card on the other fox holding state, and no other card. The runner and its looks stay.
+func _held(ally: CoopAlly, card: StringName, state: Array = []) -> PassiveEffect:
+	if ally.fx._passives != null:
+		ally.fx._passives.reset()
+		ally.fx._cards = []
+	ally.fx.set_cards([[card, 1, state]])
+	return ally.fx._passives.get_effect(card)
+
+
+## The shock rings that show from now for that many ticks, each counted once.
+func _rings(looks: PassiveCardFx, ticks: int) -> int:
+	var seen := {}
+	for i in ticks + 1:
+		for piece: Dictionary in looks.bursts._thrown.get(&"shock", {"pieces": []})["pieces"]:
+			seen[piece["seed"]] = true
+		if i < ticks:
+			await get_tree().physics_frame
+	return seen.size()
+
+
+func _shots(ally: CoopAlly) -> Array:
+	return ally.get_parent().get_children().filter(func(node: Node) -> bool: return node is PassiveBolt and node.caster == ally)
+
+
+func test_card_looks() -> void:
+	print("[TEST] what the other player's cards show")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	var wire := Wire.new()
+	add_child(wire)
+	CoopMode.start(CoopMode.Role.CLIENT, wire)
+	var unit := _copy_of_unit(Vector3(3.0, 0.0, 0.0), wire)
+	var other := _copy_of_unit(Vector3(4.0, 0.0, 1.0), wire)
+	await _frames(2)
+
+	# What it has gathered, shown at once to somebody who joins in the middle, and kept until the owner says otherwise.
+	var card := _held(ally, &"aftershock", [2])
+	var looks := ally.fx._passives.fx
+	assert_true(is_equal_approx(looks._feet_target, 2.0 / card.value(&"hits")), "Aftershock: the cracks reach as far as its swings (%.2f)" % looks._feet_target)
+	card = _held(ally, &"fourth_edge", [0, 1])
+	assert_true(is_equal_approx(looks._growth_goal, 0.35 * (card.value(&"swings") - 1.0)) and looks._ready_to_go,
+			"Guard Breaker: a primed blade is at its longest and ready (%.2f)" % looks._growth_goal)
+	card = _held(ally, &"frost_edge", [2])
+	await _frames(2)
+	assert_true(looks.props.shards._pieces.size() == 2, "Frost Circle: two shards turn (%d)" % looks.props.shards._pieces.size())
+	card = _held(ally, &"soul_harvest", [3])
+	await _frames(2)
+	assert_true(looks.props.souls._pieces.size() == 3, "Soul Snatcher: three souls turn (%d)" % looks.props.souls._pieces.size())
+	card = _held(ally, &"spell_echo", [5])
+	var hung := looks.props.blades._pieces.map(func(piece: Dictionary) -> bool: return float(piece["age"]) >= 0.0)
+	assert_true(hung == [true, false, true], "Spell Snatcher: the small and the big blade hang (%s)" % [hung])
+	card = _held(ally, &"elemental_resonance", [int(_held(ally, &"elemental_resonance", [0, 0, 0, 0]).value(&"charge_hits")), 1, 0, 0])
+	var orbs: Dictionary = looks.props.orbs._state
+	assert_true(orbs["filled"] == [1.0, 1.0] and not orbs["joined"], "Elemental Resonance: both orbs are full (%s)" % [orbs])
+	var drifted: Array = []
+	for one: Array in [[&"aftershock", [2]], [&"fourth_edge", [1, 0]], [&"frost_edge", [1]], [&"soul_harvest", [3]], [&"spell_echo", [0]],
+			[&"elemental_resonance", [0, 0, 1, 0]], [&"elemental_resonance", [0, 0, 0, 1]], [&"kill_streak", [1]], [&"kill_streak", [0]]]:
+		card = _held(ally, one[0], one[1])
+		# Nor does a kill or a hit of the owner change it.
+		ally.fx.on_kill()
+		ally.fx._swing(0)
+		ally.fx.strike(unit.enemy)
+		for i in 100:
+			ally.fx._passives._physics_process(0.1)
+		if card.pack_state() != one[1]:
+			drifted.append([one[0], card.pack_state()])
+	assert_true(drifted.is_empty(), "a copy left alone for 10 s holds what it was told (%s)" % [drifted])
+
+	# A sword that strikes with two damage types is told of twice.
+	ally.fx.set_cards([[&"frost_edge", 1, [3]], [&"spirit_charge", 1, []]])
+	var frost := ally.fx._passives.get_effect(&"frost_edge") as FrostEdgePassive
+	var spirit := ally.fx._passives.get_effect(&"spirit_charge") as SpiritChargePassive
+	ally.fx._swing(0)
+	ally.fx.strike(unit.enemy)
+	ally.fx.strike(unit.enemy)
+	assert_true(frost.layers_of(unit.enemy) == 1 and spirit.swords_in(unit.enemy) == 1,
+			"one swing that hits twice leaves one layer and one sword (%d, %d)" % [frost.layers_of(unit.enemy), spirit.swords_in(unit.enemy)])
+	for i in 4:
+		ally.fx._swing(i + 1)
+		ally.fx.strike(unit.enemy)
+	var stacks := int(frost.value(&"stacks"))
+	assert_true(frost.layers_of(unit.enemy) == stacks - 1, "a copy stops short of freezing (%d of %d)" % [frost.layers_of(unit.enemy), stacks])
+	assert_true(spirit.swords_in(unit.enemy) >= int(spirit.value(&"swords")), "and its swords wait for the word to burst")
+	ally.fx.card_move(&"frost_edge", &"freeze", [unit.enemy, true])
+	var ice: Dictionary = looks.props.shards._cold[unit.enemy.get_instance_id()]
+	assert_true(frost.layers_of(unit.enemy) == 0 and ice["slam"] >= 0.0 and is_equal_approx(ice["stay"], frost.value(&"freeze")),
+			"then the ice closes and stands as long as the freeze")
+	ally.fx.card_move(&"frost_edge", &"freeze", [other.enemy, false])
+	assert_true(looks.props.shards._cold[other.enemy.get_instance_id()]["stay"] == 0.0, "on a unit the freeze does not hold, no ice stands")
+	ally.fx.card_move(&"spirit_charge", &"burst", [unit.enemy, int(spirit.value(&"swords"))])
+	ally.fx._swing(0)
+	ally.fx.strike(unit.enemy)
+	assert_true(spirit.swords_in(unit.enemy) == 0, "the hit that burst them, told after the burst, sticks nothing")
+	await get_tree().create_timer(0.3).timeout
+	ally.fx._swing(1)
+	ally.fx.strike(unit.enemy)
+	assert_true(spirit.swords_in(unit.enemy) == 1, "the next one does")
+
+	_held(ally, &"frost_edge", [3])
+	ally.fx.card_move(&"frost_edge", &"strike_lunge", [unit.enemy])
+	assert_true(looks.props.shards._pieces.size() == 2, "a shard that flies at a lunge leaves two (%d)" % looks.props.shards._pieces.size())
+
+	_held(ally, &"aftershock", [0])
+	ally.fx.card_move(&"aftershock", &"blast", [Vector3(3.0, 0.0, 0.0)])
+	assert_true(looks._cracks.size() == 1, "Aftershock: the ground breaks where the owner's did")
+	_held(ally, &"corpse_blast")
+	looks.bursts.clear()
+	ally.fx.card_move(&"corpse_blast", &"gather", [Vector3(3.0, 0.0, 0.0), 100.0, 1.0])
+	assert_true(await _rings(looks, 6) == 0, "Cleansing Fire: the body draws in first")
+	assert_true(await _rings(looks, 30) == 1, "and then opens in fire")
+	_held(ally, &"fourth_edge", [0, 0])
+	ally.fx.card_move(&"fourth_edge", &"fire", [Vector3.RIGHT])
+	assert_true(_shots(ally).size() == 1, "Guard Breaker: its wave flies from the other fox")
+	assert_true(ally.fx._passives.fx.skill_effects() == ally.fx._fx, "in the colours of that fox's sword")
+	await get_tree().create_timer(1.0).timeout
+
+	_held(ally, &"soul_harvest", [0])
+	looks.bursts.clear()
+	for i in 3:
+		ally.fx.card_move(&"soul_harvest", &"send_soul", [i, 3, unit.enemy])
+	var places := _shots(ally).map(func(bolt: PassiveBolt) -> Vector2:
+		return Vector2(bolt.global_position.x - ally.global_position.x, bolt.global_position.z - ally.global_position.z))
+	assert_true(places.size() == 3 and places.all(func(at: Vector2) -> bool: return absf(at.length() - 0.8) < 0.01) \
+			and absf((places[0] as Vector2).distance_to(places[1]) - (places[1] as Vector2).distance_to(places[2])) < 0.01,
+			"Soul Snatcher: the souls leave evenly round the fox, whatever it holds by then (%s)" % [places])
+	await get_tree().create_timer(1.0).timeout
+	# By itself: a soul that strikes throws a ring of its own.
+	looks.bursts.clear()
+	ally.fx.card_move(&"soul_harvest", &"open_out", [])
+	var rings: int = await _rings(looks, 20)
+	assert_true(rings == 2, "one burst of light opens, a ring and its echo (%d)" % rings)
+
+	# A cast broken before the copy's blade arrives.
+	_held(ally, &"spell_echo", [7])
+	looks.bursts.clear()
+	ally.fx.card_move(&"spell_echo", &"fire", [0, Vector3.RIGHT, unit.enemy, true])
+	ally.fx.card_move(&"spell_echo", &"shatter", [unit.enemy])
+	rings = await _rings(looks, 60)
+	assert_true(rings == 1, "Spell Snatcher: the broken cast shows once (%d)" % rings)
+	unit._status |= CoopProtocol.UNIT_CHANNELING
+	looks.bursts.clear()
+	ally.fx.card_move(&"spell_echo", &"fire", [0, Vector3.RIGHT, unit.enemy, true])
+	rings = await _rings(looks, 60)
+	assert_true(rings == 0, "and the copy's blade does not say so by itself (%d)" % rings)
+	unit._status = 0
+
+	ally.fx.set_cards([[&"perfect_rhythm", 1, []]])
+	ally.fx._swing(0)
+	var band := ally.fx._trail.support_color
+	looks.bursts.clear()
+	ally.fx.card_move(&"perfect_rhythm", &"shine", [0.12])
+	ally.fx._swing(1)
+	assert_true(ally.fx._trail.support_color == looks.rhythm_color and looks._swing["color"] == looks.rhythm_color, "Riposte: the swing turns gold")
+	ally.fx.strike(unit.enemy)
+	ally.fx.strike(other.enemy)
+	rings = await _rings(looks, 30)
+	assert_true(rings == 1, "and its hit flashes once (%d)" % rings)
+	ally.fx._swing(2)
+	assert_true(ally.fx._trail.support_color == band, "the next swing has the sword's own colour")
+	ally.fx.card_move(&"perfect_rhythm", &"riposte", [unit.enemy, 100.0])
+	await _frames(2)
+	assert_true(looks.bursts._live.any(func(entry: Dictionary) -> bool: return entry["key"] == &"parry_cut"), "a parry cuts across the attacker")
+
+	_held(ally, &"elemental_resonance", [0, 0, 0, 0])
+	ally.fx.card_move(&"elemental_resonance", &"start", [])
+	looks.bursts.clear()
+	ally.fx.card_move(&"elemental_resonance", &"burst_at", [Vector3(3.0, 0.0, 0.0), Vector3.RIGHT])
+	rings = await _rings(looks, 60)
+	var resonance := ally.fx._passives.get_effect(&"elemental_resonance") as ElementalResonancePassive
+	assert_true(looks.props.orbs._state["joined"] and resonance.is_active() and rings >= 2,
+			"Elemental Resonance: it joins its orbs and bursts, the bursts spreading by themselves (%d)" % rings)
+	assert_true(wire.sent == 0 and wire.moves.is_empty(), "and none of it reaches the server (%d, %d)" % [wire.sent, wire.moves.size()])
+
+	CoopMode.stop()
+	me.queue_free()
+	ally.queue_free()
+	unit.enemy.queue_free()
+	other.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## Each card of this player does its thing, and the other machine gets it as it went over the line.
+func test_card_moves() -> void:
+	print("[TEST] what this player's cards tell of")
+	var pair := _pair(Vector3(1.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	var sender := CoopClient.new()
+	var line := PartyLine.new()
+	sender.transport.free()
+	sender.transport = line
+	var receiver := CoopClient.new()
+	var unit := _copy_of_unit(Vector3(3.0, 0.0, 0.0), wire)
+	receiver.units[7] = unit
+	await _frames(2)
+	CoopMode.start(CoopMode.Role.CLIENT, sender)
+	var runner := me.get(&"passive_runner") as PassiveRunner
+	runner.reset()
+	var swing := {"combo_step": 2, "direction": Vector3.FORWARD, "reach": 2.2, "arc_deg": 120.0, "speed": 1.0, "strike_in": 0.1,
+			"length": 0.4, "rhythm_gap": 0.0, "rushed": false}
+	var does := {
+		&"aftershock": func(card: AftershockPassive) -> void:
+			card.charge = int(card.value(&"hits")) - 1
+			card.on_sword_hit(1, Vector3.FORWARD, [unit.enemy]),
+		&"corpse_blast": func(card: CorpseBlastPassive) -> void:
+			unit.enemy.is_dead = true
+			card.on_hit_landed(unit.enemy, card.sword_hit_info(100.0, Vector3.FORWARD))
+			unit.enemy.is_dead = false,
+		&"elemental_resonance": func(card: ElementalResonancePassive) -> void:
+			card.hits = int(card.value(&"charge_hits"))
+			card.on_skill_cast(&"test", Vector3.ZERO)
+			card.on_swing_struck(1, Vector3.FORWARD),
+		&"fourth_edge": func(card: FourthEdgePassive) -> void:
+			card.primed = true
+			card.on_swing_started(swing)
+			card.on_swing_struck(1, Vector3.RIGHT),
+		&"frost_edge": func(card: FrostEdgePassive) -> void:
+			for i in int(card.value(&"stacks")):
+				card.chill(unit.enemy)
+			unit._status |= CoopProtocol.UNIT_LUNGING
+			card.guard()
+			unit._status = 0,
+		&"perfect_rhythm": func(card: PerfectRhythmPassive) -> void:
+			card.on_swing_started(swing)
+			card.riposte(unit.enemy, 100.0),
+		&"soul_harvest": func(card: SoulHarvestPassive) -> void:
+			card.on_enemy_killed(Vector3(2.0, 0.0, 0.0))
+			card.release(),
+		&"spell_echo": func(card: SpellEchoPassive) -> void:
+			card.on_skill_cast(&"test", Vector3.ZERO)
+			card.on_sword_hit(1, Vector3.RIGHT, [unit.enemy])
+			card.shatter(unit.enemy),
+		&"spirit_charge": func(card: SpiritChargePassive) -> void:
+			for i in int(card.value(&"swords")):
+				card.on_sword_hit(1, Vector3.RIGHT, [unit.enemy]),
+	}
+	var expected := {
+		&"aftershock": [&"blast"],
+		&"corpse_blast": [&"gather"],
+		&"elemental_resonance": [&"charge_magic", &"start", &"burst_at"],
+		&"fourth_edge": [&"fire"],
+		&"frost_edge": [&"freeze", &"strike_lunge", &"counter"],
+		&"perfect_rhythm": [&"shine", &"riposte"],
+		&"soul_harvest": [&"gain", &"send_soul", &"open_out"],
+		&"spell_echo": [&"charged", &"fire", &"shatter"],
+		&"spirit_charge": [&"burst"],
+	}
+	for card: StringName in does:
+		unit.enemy.health.hp = unit.enemy.health.max_hp
+		runner.set_card_level(card, 1)
+		line.sent.clear()
+		does[card].call(runner.get_effect(card))
+		var told := line.sent.map(func(packet: Dictionary) -> StringName: return packet["move"])
+		# A counter may come with what answers it.
+		var wanted: Array = expected[card]
+		var kept := told.filter(func(move: StringName) -> bool: return move != &"counter" or wanted.has(&"counter"))
+		assert_true(kept == wanted, "%s tells what it does, once each (%s)" % [card, told])
+		var packets := line.sent.duplicate()
+		runner.remove_card(card)
+		var copy := _held(ally, card, _zeros(card))
+		for packet in packets:
+			receiver._show_card_move(ally, card, packet["move"], packet["args"])
+		assert_true(copy.is_copy() and SkillActor.current == null, "%s: the copy does the same" % card)
+		await _frames(2)
+	assert_true(does.size() == CoopCards.CARDS.size() - 1, "every card but the foxes is tried (%d)" % does.size())
+
+	runner.set_card_level(&"corpse_blast", 1)
+	line.sent.clear()
+	unit.enemy.is_dead = true
+	var fire := runner.get_effect(&"corpse_blast") as CorpseBlastPassive
+	for i in 30:
+		fire.on_hit_landed(unit.enemy, fire.sword_hit_info(100.0, Vector3.FORWARD))
+	unit.enemy.is_dead = false
+	assert_true(line.sent.size() <= CoopServer.CARD_MOVES_PER_SECOND, "thirty bodies at once stay within what the server passes on (%d)" % line.sent.size())
+
+	CoopMode.stop()
+	sender.free()
+	receiver.free()
+	line.free()
+	me.queue_free()
+	ally.queue_free()
+	unit.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+func _zeros(card: StringName) -> Array[int]:
+	var state: Array[int] = []
+	state.resize(int(CoopCards.CARDS[card]["state"]))
+	return state
+
+
+## The clips of a whole combo with that weapon, as this player's own commander plays them.
+func _combo_of(commander: CharacterBody3D, weapon_id: StringName) -> Array[StringName]:
+	var path: String = CoopAllyFx.COMMANDER.WEAPON_DATA_PATH % weapon_id
+	commander.call(&"_swap_weapon_model", load(path) if ResourceLoader.exists(path) else null)
+	commander.call(&"_bring_up_sword_fx")
+	var clips: Array[StringName] = []
+	for hit in 7:
+		clips.append(commander.call(&"_swing_clip", hit + 1))
+	return clips
+
+
+func test_weapon_swings() -> void:
+	print("[TEST] swings of a weapon that moves its own way")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	CoopMode.start(CoopMode.Role.CLIENT, wire)
+	var unit := _copy_of_unit(Vector3(3.0, 0.0, 0.0), wire)
+	await _frames(2)
+
+	var lost: Array = []
+	var twin: Array[StringName] = []
+	var twin_id := &""
+	for weapon_id: StringName in CoopProtocol.WEAPONS:
+		var clips := _combo_of(me, weapon_id)
+		if String(clips[0]).begins_with("combo/Twin"):
+			twin = clips
+			twin_id = weapon_id
+		ally.fx.follow(&"idle", false, weapon_id)
+		for hit in clips.size():
+			ally.fx._struck[0] = true
+			ally.fx.follow(clips[hit], false, weapon_id)
+			var swung := ally.fx._struck.is_empty()
+			# The same clip in the next frame is the same swing.
+			ally.fx._struck[0] = true
+			ally.fx.follow(clips[hit], false, weapon_id)
+			if not swung or ally.fx._struck.is_empty() or ally.fx._step != hit:
+				lost.append([weapon_id, hit, clips[hit], ally.fx._step])
+	assert_true(lost.is_empty(), "with every weapon each hit of the combo is one swing, the right one (%s)" % [lost])
+	var doubled: Array[StringName] = [&"a", &"b", &"c", &"b", &"d"]
+	assert_true(CoopAllyFx.step_of(doubled, &"b", 2) == 3 and CoopAllyFx.step_of(doubled, &"b", 0) == 1
+			and CoopAllyFx.step_of(doubled, &"b", 4) == 1 and CoopAllyFx.step_of(doubled, &"x", 0) == -1,
+			"a clip that stands at two hits is taken for the one that comes next")
+
+	assert_true(not twin.is_empty(), "a weapon swings two swords")
+	# Swords, not ice: a copy of Frost Circle holds one layer until it is told of the freeze.
+	ally.fx.set_cards([[&"spirit_charge", 1, []]])
+	var spirit := ally.fx._passives.get_effect(&"spirit_charge") as SpiritChargePassive
+	ally.fx.follow(&"idle", false, twin_id)
+	for hit in 2:
+		ally.fx.follow(twin[hit], false, twin_id)
+		ally.fx.strike(unit.enemy)
+	assert_true(spirit.swords_in(unit.enemy) == 2, "two swings of the two swords stick two swords (%d)" % spirit.swords_in(unit.enemy))
+
+	var ice := _combo_of(me, &"frost")
+	ally.fx.follow(&"idle", false, &"frost")
+	for hit in 7:
+		ally.fx.follow(ice[hit], false, &"frost")
+	ally.fx._contact.visible = true
+	var cuts: Array = []
+	var spark := CutSpy.new()
+	spark.cuts = cuts
+	ally.fx._contact.free()
+	ally.fx._contact = spark
+	ally.fx.add_child(spark)
+	ally.fx.strike(unit.enemy)
+	var expected: Vector3 = Basis(Vector3.UP, ally.yaw) * CoopAllyFx.COMMANDER.CUT_AXIS[6]
+	assert_true(cuts.size() == 1 and (cuts[0] as Vector3).is_equal_approx(expected), "the sparks of the ice sword's last blow lie along its cut (%s)" % [cuts])
+
+	CoopMode.stop()
+	me.queue_free()
+	ally.queue_free()
+	unit.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## The sparks of a hit, keeping which way each cut lay.
+class CutSpy extends "res://art/vfx/fox_commander/combo7_hit_fx.gd":
+	var cuts: Array
+
+	func spawn_hit(_at: Vector3, dir: Vector3) -> void:
+		cuts.append(dir)
+
+
+func test_spell_snatching() -> void:
+	print("[TEST] Spell Snatcher on a caster of the server")
+	var me := COMMANDER.instantiate() as CharacterBody3D
+	add_child(me)
+	me.set_physics_process(false)
+	var wire := Wire.new()
+	add_child(wire)
+	CoopMode.start(CoopMode.Role.CLIENT, wire)
+	var archer := (load("res://entities/enemy/archer.tscn") as PackedScene).instantiate() as Enemy
+	add_child(archer)
+	archer.global_position = Vector3(4.0, 0.0, 0.0)
+	var puppet := CoopPuppet.new()
+	puppet.setup(archer, 9, wire)
+	archer.spawn_grace = false
+	await _frames(2)
+	var runner := me.get(&"passive_runner") as PassiveRunner
+	runner.reset()
+	runner.set_card_level(&"spell_echo", 1)
+	var card := runner.get_effect(&"spell_echo") as SpellEchoPassive
+	card.on_skill_cast(&"test", Vector3.ZERO)
+	wire.moves.clear()
+	var full := card.blade_count()
+	card.snatch()
+	assert_true(full == 3 and card.blade_count() == full and wire.moves.is_empty(), "at an archer that draws nothing the blades wait (%d)" % card.blade_count())
+	puppet._status |= CoopProtocol.UNIT_CHANNELING
+	card.snatch()
+	var aimed := wire.moves.filter(func(move: Array) -> bool: return move[1] == &"fire" and move[2][2] == archer)
+	assert_true(card.blade_count() == 0 and aimed.size() == full, "all fly at one the server says is drawing its shot (%d left, %d at it)" % [card.blade_count(), aimed.size()])
+
+	runner.reset()
+	CoopMode.stop()
+	me.queue_free()
+	archer.queue_free()
+	wire.queue_free()
+	await get_tree().create_timer(0.5).timeout
+
+
+## Keeps what a client would have put on the line.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		count += int(error_type == ERROR_TYPE_SCRIPT)
+
+
+class PartyLine extends CoopTransport:
+	var sent: Array[Dictionary] = []
+
+	func send(_peer: int, bytes: PackedByteArray) -> void:
+		sent.append(CoopProtocol.decode(bytes))
+
+
+func test_spirit_foxes() -> void:
+	print("[TEST] the other player's spirit foxes")
+	var pair := _pair(Vector3(-9.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	var wire := Wire.new()
+	add_child(wire)
+	var near := _copy_of_unit(Vector3(5.0, 0.0, 0.0), wire)
+	var far := _copy_of_unit(Vector3(-4.0, 0.0, 6.0), wire)
+	var sounds: Array = []
+	var hear := func(id: StringName, _at: Vector3, _v: int) -> void: sounds.append(id)
+	EventBus.sfx_requested.connect(hear)
+	var foxes := func() -> Array: return ally.find_children("*", "SpiritFox", true, false)
+	ally.fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(4)
+	var card := ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	var pack := int(card.value(&"foxes"))
+	assert_true(pack == 2 and foxes.call().size() == pack and card.fox_count() == pack, "its foxes run beside the other fox (%d)" % foxes.call().size())
+	await _frames(30)
+	assert_true(foxes.call().all(func(fox: SpiritFox) -> bool: return fox.charge == 0.0), "dim while the owner's do not fight along")
+	ally.fx.set_cards([[&"kill_streak", 1, [1]]])
+	await _frames(30)
+	assert_true(foxes.call().all(func(fox: SpiritFox) -> bool: return fox.charge > 0.0), "and brighter once they do")
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	ally.fx.card_move(&"kill_streak", &"hunt", [far.enemy])
+	var out: Array = foxes.call().filter(func(fox: SpiritFox) -> bool: return fox.is_pouncing())
+	assert_true(out.size() == 2 and card._hunts[0]["prey"] == near.enemy and card._hunts[1]["prey"] == far.enemy,
+			"two pounces close together take two foxes, each at its unit (%d)" % out.size())
+	assert_true(sounds.has(&"assassin_dash"), "from near they are heard")
+	await get_tree().create_timer(1.5).timeout
+	assert_true(card._hunts.is_empty() and foxes.call().all(func(fox: SpiritFox) -> bool: return not fox.is_pouncing()), "and they come home")
+	assert_true(sounds.has(&"sword_hit_bone"), "after the bite")
+
+	me.global_position = Vector3(-60.0, 0.0, 0.0)
+	sounds.clear()
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	await get_tree().create_timer(1.0).timeout
+	assert_true(sounds.is_empty(), "from far nothing is heard (%s)" % [sounds])
+
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	ally.fx.card_move(&"kill_streak", &"hunt", [far.enemy])
+	near.enemy.is_dead = true
+	far.enemy.queue_free()
+	await get_tree().create_timer(1.5).timeout
+	assert_true(card._hunts.is_empty(), "a unit that dies or goes while a fox is on its way breaks nothing")
+
+	ally.show_pose(Vector3.ZERO, 0.0, _pose({"flags": CoopProtocol.HERO_AWAY}))
+	await _frames(2)
+	assert_true(foxes.call().is_empty(), "a fox in the quarter takes its spirit foxes with it")
+	ally.show_pose(Vector3.ZERO, 0.0, _pose())
+	await _frames(2)
+	assert_true(foxes.call().size() == pack, "and has them again when it is back")
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	ally.show_pose(Vector3.ZERO, 0.0, _pose({"flags": CoopProtocol.HERO_DEAD}))
+	await _frames(2)
+	card = ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	assert_true(foxes.call().size() == pack and card._hunts.is_empty(), "beside a fallen fox they stay, and hunt no more")
+	ally.show_pose(Vector3.ZERO, 0.0, _pose({"flags": CoopProtocol.HERO_AWAY}))
+	await _frames(2)
+	assert_true(foxes.call().is_empty(), "a fallen fox that goes to the quarter leaves none behind")
+	ally.show_pose(Vector3.ZERO, 0.0, _pose())
+	await _frames(2)
+	ally.fx.set_cards([[&"kill_streak", 3, [0]]])
+	await _frames(2)
+	card = ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	assert_true(foxes.call().size() == int(card.value(&"foxes")) and ally.fx._passives.get_effect(&"kill_streak").level == 3, "a higher level keeps them")
+	ally.fx.set_cards([])
+	await _frames(2)
+	assert_true(foxes.call().is_empty(), "and dropping the card takes them away")
+
+	# A fox that has bitten is gone in fire for a while: one still burning out stays, one that is out comes back for the hunt.
+	ally.fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(2)
+	card = ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	var first := card._foxes[card._next]
+	var second := card._foxes[(card._next + 1) % card._foxes.size()]
+	first._presence = SpiritFox.Presence.VANISHING
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	assert_true(card._hunts.size() == 1 and card._hunts[0]["fox"] == second, "a fox burning out is not sent")
+	ally.fx.set_cards([])
+	await _frames(2)
+	ally.fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(2)
+	card = ally.fx._passives.get_effect(&"kill_streak") as KillStreakPassive
+	first = card._foxes[card._next]
+	first._presence = SpiritFox.Presence.GONE
+	ally.fx.card_move(&"kill_streak", &"hunt", [near.enemy])
+	assert_true(card._hunts.size() == 1 and card._hunts[0]["fox"] == first and first.is_pouncing() and first._presence != SpiritFox.Presence.GONE,
+			"one that is gone is back for its pounce")
+	await get_tree().create_timer(1.5).timeout
+
+	var others: Array[CoopAlly] = []
+	for i in 4:
+		var one := CoopAlly.new()
+		add_child(one)
+		one.setup(2 + i % 3, "B%d" % i)
+		one.show_pose(Vector3(i * 2.0, 0.0, 3.0), 0.0, _pose())
+		others.append(one)
+	var spent := func() -> float:
+		var started := Time.get_ticks_usec()
+		for i in 120:
+			await get_tree().process_frame
+		return (Time.get_ticks_usec() - started) / 120000.0
+	var without: float = await spent.call()
+	for one in others:
+		one.fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(4)
+	var with_cards: float = await spent.call()
+	print("  FRAME 4 allies: %.2f ms without spirit foxes, %.2f ms with 8" % [without, with_cards])
+
+	EventBus.sfx_requested.disconnect(hear)
+	for one in others:
+		one.queue_free()
+	me.queue_free()
+	ally.queue_free()
+	near.enemy.queue_free()
+	wire.queue_free()
+	await get_tree().process_frame
+
+
 func _until(what: Callable, limit := 6.0) -> bool:
 	while limit > 0.0 and not what.call():
 		await get_tree().create_timer(0.1).timeout
@@ -211,6 +958,75 @@ class Guest extends CoopTransport:
 
 	func wish(what: CoopProtocol.Ask, number := 0.0) -> void:
 		send(SERVER, CoopProtocol.ask(what, number, "", ""))
+
+
+func test_dash_trail() -> void:
+	print("[TEST] the trail after a dodge")
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
+	var pair := _pair(Vector3(1.0, 0.0, 0.0))
+	var me: CharacterBody3D = pair[0]
+	var ally: CoopAlly = pair[1]
+	me.set_physics_process(false)
+	await _frames(2)
+	var lines := func() -> Array: return ally.find_children("DodgeSpeedLines", "", true, false)
+	var shown := func() -> bool: return lines.call().size() == 1 and (lines.call()[0] as Node3D).visible
+	var hold := func(flags: int, frames: int) -> void:
+		for i in frames:
+			ally.show_pose(Vector3.ZERO, PI * 0.5, _pose({"flags": flags}))
+			await get_tree().process_frame
+	await hold.call(CoopProtocol.HERO_DODGING, 30)
+	assert_true(not shown.call(), "in the other player's dodge there is no trail yet")
+	await hold.call(CoopProtocol.HERO_RECOVERING, 30)
+	assert_true(shown.call(), "it follows them while the dodge recharges")
+	await get_tree().create_timer(0.3).timeout
+	await hold.call(0, 30)
+	assert_true(not shown.call(), "and fades out once the dodge is ready")
+	for gone: int in [CoopProtocol.HERO_AWAY, CoopProtocol.HERO_DEAD]:
+		await hold.call(CoopProtocol.HERO_RECOVERING, 30)
+		await hold.call(CoopProtocol.HERO_RECOVERING | gone, 30)
+		await get_tree().create_timer(0.3).timeout
+		assert_true(lines.call().size() == 1 and not (lines.call()[0] as Node3D).visible,
+				"none for a fox that is %s" % ["off the field" if gone == CoopProtocol.HERO_AWAY else "down"])
+
+	var mine := me.find_child("Model", true, false).find_child("DodgeSpeedLines", false, false) as Node3D
+	assert_true(mine != null, "this player's own trail still hangs behind its model")
+
+	var client := CoopClient.new()
+	var line := PartyLine.new()
+	client.transport.free()
+	client.transport = line
+	client.commander = me
+	var told: Array = []
+	for state: Array in [[1.0, false], [0.0, false], [1.0, true]]:
+		me.set(&"_dodge_cooldown_timer", state[0])
+		me.set(&"is_dodging", state[1])
+		line.sent.clear()
+		client._send_pose()
+		told.append(int(line.sent[0]["pose"]["flags"]) & CoopProtocol.HERO_RECOVERING != 0)
+	me.set(&"_dodge_cooldown_timer", 0.0)
+	me.set(&"is_dodging", false)
+	assert_true(told == [true, false, false], "a player's pose says so only while their dodge recharges (%s)" % [told])
+	client.free()
+
+	var bare := Node.new()
+	add_child(bare)
+	var trail := DodgeTrail.new()
+	bare.add_child(trail)
+	trail.set_active(true)
+	for i in 5:
+		await get_tree().process_frame
+	trail.set_active(false)
+	for i in 5:
+		await get_tree().process_frame
+	assert_true(not trail.is_processing(), "a trail with no model to hang behind does nothing")
+
+	bare.queue_free()
+	me.queue_free()
+	ally.queue_free()
+	await get_tree().process_frame
+	OS.remove_logger(errors)
+	assert_true(errors.count == 0, "and no script error in any of it (%d)" % errors.count)
 
 
 func test_room() -> void:

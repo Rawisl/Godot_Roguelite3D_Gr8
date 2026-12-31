@@ -53,11 +53,13 @@ static func send(p_caster: Node3D, p_info: DamageInfo, point: Vector3, p_dir: Ve
 
 
 func _ready() -> void:
-	EventBus.commander_died.connect(queue_free)
+	# A shot of another player's card does not go out with this player's fox.
+	if not SkillActor.is_shown_only(caster):
+		EventBus.commander_died.connect(queue_free)
 
 
 func _physics_process(delta: float) -> void:
-	tick(delta)
+	SkillActor.play(caster, tick.bind(delta))
 
 
 ## delta is game time.

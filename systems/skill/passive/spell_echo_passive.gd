@@ -32,9 +32,26 @@ func on_level_changed() -> void:
 
 
 func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
+	charged()
+
+
+## A cast brings every blade back.
+func charged() -> void:
+	tell(&"charged", [])
 	_fill()
 	if fx() != null:
 		fx().spell_charged()
+
+
+## A bit for each blade that is there: small, middle, big.
+func pack_state() -> Array[int]:
+	return [int(blades[0]) | int(blades[1]) << 1 | int(blades[2]) << 2]
+
+
+func follow_state(state: Array) -> void:
+	for i in blades.size():
+		blades[i] = state[0] & (1 << i) != 0
+	_show()
 
 
 func on_sword_hit(_combo_step: int, direction: Vector3, _targets: Array) -> void:
@@ -68,7 +85,8 @@ func _fill() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if caster() == null or data == null:
+	# A copy has the blades the owner says, and picks no caster.
+	if caster() == null or data == null or is_copy():
 		return
 	if blade_count() < int(value(&"bolts")):
 		_grow_left -= delta
@@ -86,7 +104,7 @@ func _physics_process(delta: float) -> void:
 func snatch() -> void:
 	if blade_count() == 0:
 		return
-	var casters := seen_foes(value(&"range"), func(enemy: Enemy) -> bool: return enemy.is_channeling())
+	var casters := seen_foes(value(&"range"), func(enemy: Enemy) -> bool: return enemy.seems_channeling())
 	if casters.is_empty():
 		return
 	var next := 0
@@ -99,8 +117,9 @@ func snatch() -> void:
 ## Sends the blade of that size after target, or straight along dir without one. only_target: it flies past everybody
 ## else. Null when the commander is gone.
 func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> PassiveBolt:
+	tell(&"fire", [size, dir, target, only_target])
 	var who := caster()
-	if who == null:
+	if who == null or size < 0 or size >= blades.size():
 		return null
 	if blade_count() >= int(value(&"bolts")):
 		_grow_left = value(&"regrow")
@@ -116,7 +135,7 @@ func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> Pass
 			who.global_position, dir, null, null)
 	if bolt == null:
 		return null
-	EventBus.sfx_requested.emit(&"scythe_throw", who.global_position, -1)
+	sound(&"scythe_throw", who.global_position)
 	bolt.target = target
 	bolt.only_target = only_target
 	bolt.speed = SPEEDS[size]
@@ -133,16 +152,22 @@ func fire(size: int, dir: Vector3, target: Node3D, only_target := false) -> Pass
 
 
 func _on_struck(node: Node3D, point: Vector3, bolt: PassiveBolt, size: int) -> void:
-	var look := fx()
-	if look != null:
-		look.spell_hit(point, bolt.dir, size)
+	if fx() != null:
+		fx().spell_hit(point, bolt.dir, size)
 	var enemy := node as Enemy
-	if enemy == null or enemy.is_dead or not enemy.seems_channeling():
+	# A copy is told of a broken cast: the word comes before its blade does, with the cast already over.
+	if is_copy() or enemy == null or enemy.is_dead or not enemy.seems_channeling():
 		return
 	enemy.break_channel()
-	if look != null:
-		look.cast_shatter(enemy)
-		look.counter(enemy)
+	shatter(enemy)
+	counter_foe(enemy)
+
+
+## The cast of enemy breaks apart.
+func shatter(enemy: Enemy) -> void:
+	tell(&"shatter", [enemy])
+	if fx() != null and enemy != null:
+		fx().cast_shatter(enemy)
 
 
 func _show() -> void:

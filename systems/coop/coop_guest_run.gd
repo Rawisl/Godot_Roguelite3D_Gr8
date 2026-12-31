@@ -20,12 +20,17 @@ const FREE_AFTER := 1.0
 const NEAR_WARNING := 1.0
 ## Looks at the state of the run for which a refused tower card is not drawn again.
 const REFUSED_FOR := 3
+## Seconds at least between two lists of this player's passive cards.
+const CARDS_GAP := 0.05
 
 signal over(end_type: StringName, summary: Dictionary)
 ## Another player, by slot, calls (CoopProtocol.Ask.CALL) or casts a skill.
 signal ally_called(slot: int, which: int)
 signal ally_cast(slot: int, skill_id: StringName, level: int, high: bool)
 signal ally_cut(slot: int, skill_id: StringName, is_release: bool)
+## The passive cards another player holds (rows of CoopCards), and one move of such a card.
+signal ally_cards(slot: int, rows: Array)
+signal ally_card(slot: int, card: StringName, move: StringName, args: Array)
 
 var commander: CharacterBody3D
 var _hold: Hold
@@ -57,6 +62,11 @@ var _places: Array[Array] = []
 ## The moment of the server's last blow of a demon that drew no blood here.
 var _spared_at := -INF
 var _clock := 0.0
+## The list of passive cards the server was last told, the seconds before another may go, and whether the server has
+## shown that it holds a different one.
+var _cards_sent: Array = []
+var _cards_wait := 0.0
+var _cards_unheard := false
 
 
 func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
@@ -126,6 +136,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	_tell_cards(delta)
 	if commander != null:
 		_places.append([_clock, commander.global_position])
 	while not _places.is_empty() and _places[0][0] < _clock - SEEN_AGO:
@@ -134,6 +145,21 @@ func _physics_process(delta: float) -> void:
 		_zones[i]["left"] -= delta
 		if _zones[i]["left"] < -ZONE_SLACK:
 			_zones.remove_at(i)
+
+
+## Tells the server which passive cards this player holds, whenever that or what they have gathered changes.
+func _tell_cards(delta: float) -> void:
+	_cards_wait -= delta
+	var runner := commander.get(&"passive_runner") as PassiveRunner if commander != null else null
+	if runner == null or _cards_wait > 0.0:
+		return
+	var rows := runner.shown_rows()
+	if rows == _cards_sent and not _cards_unheard:
+		return
+	_cards_sent = rows
+	_cards_unheard = false
+	_cards_wait = CARDS_GAP
+	_client.call(&"send_cards", rows)
 
 
 #region Following the server
@@ -220,6 +246,15 @@ func show(what: Array) -> void:
 		"cut":
 			if what[1] != _slot:
 				ally_cut.emit(what[1], StringName(what[2]), what[3])
+		"cards":
+			if what[1] != _slot:
+				ally_cards.emit(what[1], what[2])
+			elif what[2] != _cards_sent:
+				# As after a lost line: the server's new place for this player holds nothing.
+				_cards_unheard = true
+		"card":
+			if what[1] != _slot:
+				ally_card.emit(what[1], StringName(what[2]), StringName(what[3]), what[4])
 		"repair":
 			var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
 			if what[1] != _slot and repair != null:

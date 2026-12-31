@@ -18,6 +18,7 @@ func _ready() -> void:
 	test_round_trips()
 	test_weapons_are_known()
 	test_bad_packets()
+	test_cards()
 	test_snapshot_size()
 	test_clock()
 	test_server_stall()
@@ -72,6 +73,8 @@ func _samples() -> Array[PackedByteArray]:
 		CoopProtocol.world(3.0, {"fort": [900, 1000], "towers": [["W1", "arrow", 2, 80]]}),
 		CoopProtocol.relayed(17, 3.0, 4, [&"main", 3, Vector3.ONE]), CoopProtocol.show(18, 3.0, ["call", 1, 2]),
 		CoopProtocol.hurt(19, 3.0, 5, 1, _hit()), CoopProtocol.control(20, 3.0, 0, CoopProtocol.Grip.PULL, 0.5, Vector3(3.0, 0.0, 1.0), 9.0),
+		CoopProtocol.cards([[&"kill_streak", 2, [1]]]), CoopProtocol.card_move(&"kill_streak", &"hunt", [40000]),
+		CoopProtocol.card_move(&"kill_streak", &"counter", [Vector3(3.0, 1.0, -2.0)]),
 	]
 
 
@@ -87,6 +90,10 @@ func test_round_trips() -> void:
 	var pose: Dictionary = CoopProtocol.decode(CoopProtocol.hero(_pose(), 4.5))["pose"]
 	assert_true((pose["pos"] as Vector3).distance_to(_pose()["pos"]) < 0.01 and absf(pose["yaw"] - 1.5) < 0.02
 			and pose["hp"] == 83 and pose["flags"] == CoopProtocol.HERO_DODGING, "a hero's pose keeps its place, facing, HP and flags")
+	var all := CoopProtocol.HERO_DODGING | CoopProtocol.HERO_DEAD | CoopProtocol.HERO_AWAY | CoopProtocol.HERO_UNTOUCHABLE \
+			| CoopProtocol.HERO_SWINGING | CoopProtocol.HERO_HELD | CoopProtocol.HERO_RECOVERING
+	var told: Dictionary = CoopProtocol.decode(CoopProtocol.hero(pose.merged({"flags": all}, true), 1.0))["pose"]
+	assert_true(told["flags"] == all, "every flag of a hero reads back beside the others (%d)" % told["flags"])
 	var hit := CoopProtocol.decode(CoopProtocol.hit(65000, 12.5, 12.8, Vector3(1.0, 0.0, 2.0), _hit()))
 	assert_true(hit["id"] == 65000 and absf(hit["struck_at"] - 12.8) < 0.001 and hit["raw"] == 30.0 and hit["poise"] == 2 and absf(hit["push"] - 1.6) < 0.001
 			and absf(hit["yaw"] - PI / 2.0) < 0.02, "a hit keeps its target, damage, poise, push and direction")
@@ -106,6 +113,39 @@ func test_weapons_are_known() -> void:
 		var weapon := load("res://data/weapons/" + file) as WeaponData if file.ends_with(".tres") else null
 		if weapon != null:
 			assert_true(CoopProtocol.WEAPONS.has(weapon.id), "%s can be told to the others" % weapon.id)
+
+
+func test_cards() -> void:
+	var all: Array = []
+	for card: StringName in CoopCards.CARDS:
+		var state: Array[int] = []
+		state.resize(int(CoopCards.CARDS[card]["state"]))
+		state.fill(-7)
+		all.append([card, 3, state])
+	var bytes := CoopProtocol.cards(all)
+	assert_true(CoopProtocol.decode(bytes)["rows"] == all, "the cards a player holds read back with what they have gathered")
+	# Ten cards with four values each, the most the two parts together need.
+	assert_true(bytes.size() <= CoopProtocol.MAX_CLIENT_PACKET and 2 + 10 * (2 + 4 * 2) <= CoopProtocol.MAX_CLIENT_PACKET,
+			"and ten of them fit a client's packet")
+	var hunt := CoopProtocol.decode(CoopProtocol.card_move(&"kill_streak", &"hunt", [40000]))
+	assert_true(hunt["card"] == &"kill_streak" and hunt["move"] == &"hunt" and hunt["args"] == [40000], "a move reads back with its unit (%s)" % [hunt])
+	var sign := CoopProtocol.decode(CoopProtocol.card_move(&"kill_streak", &"counter", [Vector3(3.0, 1.0, -2.0)]))
+	assert_true(sign["move"] == &"counter" and (sign["args"][0] as Vector3).is_equal_approx(Vector3(3.0, 1.0, -2.0)), "and with its point")
+	var samples := {TYPE_OBJECT: 7, TYPE_VECTOR3: Vector3(1.0, 2.0, -3.0), TYPE_FLOAT: 0.5, TYPE_INT: 3, TYPE_BOOL: true}
+	var lost: Array = []
+	for card: StringName in CoopCards.CARDS:
+		for move in CoopCards.moves_of(card):
+			var args: Array = CoopCards.types_of(card, move).map(func(type: int) -> Variant: return samples[type])
+			var read := CoopProtocol.decode(CoopProtocol.card_move(card, move, args))
+			if read.get("card") != card or read.get("move") != move or read["args"].size() != args.size() \
+					or not range(args.size()).all(func(i: int) -> bool: return typeof(read["args"][i]) != TYPE_VECTOR3 and read["args"][i] == args[i] \
+							or typeof(read["args"][i]) == TYPE_VECTOR3 and (read["args"][i] as Vector3).is_equal_approx(args[i])):
+				lost.append([card, move, read])
+	assert_true(lost.is_empty(), "every move of every card reads back with its arguments (%s)" % [lost])
+	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 1, 99, 1])).is_empty()
+			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 99])).is_empty(), "a card nobody knows is refused")
+	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, 99, 0])).is_empty()
+			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, 0, 9])).is_empty(), "and a move nobody knows")
 
 
 func test_bad_packets() -> void:

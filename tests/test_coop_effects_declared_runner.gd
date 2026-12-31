@@ -1,7 +1,7 @@
 extends Node
 ## Run headless: godot --headless res://tests/test_coop_effects_declared_runner.tscn
-## Reads the sources and fails, with file and line, when an effect, a call or a boss was added that the players of a
-## co-op run would not get (systems/coop/EFFECTS.md). Builds no scene.
+## Reads the sources and fails, with file and line, when an effect, a call, a passive card or a boss was added that the
+## players of a co-op run would not get (systems/coop/EFFECTS.md). Builds no scene.
 
 const SOURCES: Array[String] = ["res://art", "res://audio", "res://entities", "res://levels", "res://systems"]
 ## Where bosses ask for their effects.
@@ -26,6 +26,7 @@ const SCENE_OF: Dictionary[String, String] = {
 	"viem_long": "dragon_boss",
 }
 const MODES: Array[StringName] = [&"campaign", &"cave", &"inferno", &"dark_point"]
+const CARD_BASE := "res://systems/skill/passive/passive_effect.gd"
 
 var _passed := 0
 var _failed := 0
@@ -48,6 +49,11 @@ func _ready() -> void:
 	_none(_wrong_refines(), "every refine is in a file whose things the players know, with its arguments")
 	_none(_unrefined_chains(), "every function that adds to a tracked effect tells of it")
 	_none(_untold_effects(), "every effect a boss asks for is told to the players")
+	_none(_unlisted_cards(_card_ids(), CoopCards.CARDS, CoopCards.NOT_SHOWN), "every passive card is shown to the others or says why not")
+	_none(_wrong_card_tells(), "every tell of a card is a move of CoopCards in the function of that name, and every move is told")
+	_none(_wrong_card_states(), "every card packs as many values as CoopCards says")
+	_none(_own_listening(), "no card connects in _ready, plays a sound or draws the mark past PassiveEffect")
+	test_card_rules_on_samples()
 	test_boss_scenes()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -388,6 +394,96 @@ func _untold_effects() -> Array[String]:
 			if makers.has(key) and not makers[key] and not SHOWN_OTHERWISE.has(key):
 				wrong.append("%s:%d %s" % [path.get_file(), _code[path].count("\n", 0, found.get_start()) + 1, key])
 	return wrong
+
+
+static func _card_ids() -> Array:
+	return PassiveRunner.PASSIVES.map(func(data: SkillData) -> StringName: return data.id)
+
+
+static func _unlisted_cards(ids: Array, shown: Dictionary, not_shown: Dictionary) -> Array[String]:
+	var wrong: Array[String] = []
+	for id: StringName in ids:
+		if int(shown.has(id)) + int(not_shown.has(id) and not String(not_shown[id]).is_empty()) != 1:
+			wrong.append(String(id))
+	for id: StringName in shown.keys() + not_shown.keys():
+		if id not in ids:
+			wrong.append("%s is no card" % id)
+	return wrong
+
+
+## The tells of one file against the moves it may tell.
+func _wrong_tells(path: String, moves: Dictionary) -> Array[String]:
+	var wrong: Array[String] = []
+	var known := _functions(_code[path])
+	var told := {}
+	for one in _calls(path, "tell"):
+		var args: PackedStringArray = one["args"]
+		# Its own declaration reads like a call.
+		if args.size() != 2 or not args[1].begins_with("["):
+			continue
+		var move := _name_of(args[0])
+		var given := _items(args[1], 0).size()
+		told[move] = true
+		if not moves.has(move) or given != (moves[move] as Array).size() or one["in"] != String(move) or known[String(move)]["count"] != given:
+			wrong.append(one["at"])
+	for move: StringName in moves:
+		if not told.has(move):
+			wrong.append("%s never tells %s" % [path.get_file(), move])
+	return wrong
+
+
+func _wrong_card_tells() -> Array[String]:
+	var wrong := _wrong_tells(CARD_BASE, CoopCards.EVERY_CARD)
+	for data in PassiveRunner.PASSIVES:
+		if CoopCards.CARDS.has(data.id):
+			wrong.append_array(_wrong_tells(data.passive_effect.resource_path, CoopCards.CARDS[data.id]["moves"]))
+		else:
+			wrong.append_array(_wrong_tells(data.passive_effect.resource_path, {}))
+	return wrong
+
+
+func _wrong_card_states() -> Array[String]:
+	var wrong: Array[String] = []
+	for data in PassiveRunner.PASSIVES:
+		if not CoopCards.CARDS.has(data.id):
+			continue
+		var card := data.passive_effect.new() as PassiveEffect
+		if card.pack_state().size() != int(CoopCards.CARDS[data.id]["state"]):
+			wrong.append(String(data.id))
+		card.free()
+	return wrong
+
+
+func _own_listening(paths: Array = []) -> Array[String]:
+	if paths.is_empty():
+		paths = PassiveRunner.PASSIVES.map(func(data: SkillData) -> String: return data.passive_effect.resource_path)
+	var banned := RegEx.create_from_string("func _ready\\(|EventBus\\.sfx_requested|(look|fx\\(\\))\\.counter\\(")
+	var wrong: Array[String] = []
+	for path: String in paths:
+		for found in banned.search_all(_code[path]):
+			wrong.append("%s:%d %s" % [path.get_file(), _code[path].count("\n", 0, found.get_start()) + 1, found.get_string()])
+	return wrong
+
+
+## Each rule for the cards against a few lines that break it.
+func test_card_rules_on_samples() -> void:
+	var card := "res://systems/skill/passive/sample_passive.gd"
+	var moves := {&"hunt": [TYPE_OBJECT]}
+	var kept := _code
+	_code = {card: "func hunt(prey: Enemy) -> void:\n\ttell(&\"hunt\", [prey])\n"}
+	var fine := _wrong_tells(card, moves)
+	var untold := _wrong_tells(card, {&"hunt": [TYPE_OBJECT], &"bite": []})
+	_code = {card: "func hunt(prey: Enemy) -> void:\n\ttell(&\"hunt\", [prey, 1])\n"}
+	var extra := _wrong_tells(card, moves)
+	_code = {card: "func leap(prey: Enemy) -> void:\n\ttell(&\"hunt\", [prey])\n"}
+	var elsewhere := _wrong_tells(card, moves)
+	_code = {card: "func _ready() -> void:\n\tEventBus.sfx_requested.emit(&\"x\", Vector3.ZERO, -1)\n\tlook.counter(null)\n\tfx().counter(null)\n"}
+	var listening := _own_listening([card])
+	_code = kept
+	assert_true(fine.is_empty() and untold.size() == 1 and extra.size() == 1 and not elsewhere.is_empty(),
+			"a move not told, one with too many, and one told from another function are caught (%s, %s, %s, %s)" % [fine, untold, extra, elsewhere])
+	assert_true(listening.size() == 4, "so are a _ready, a sound and a mark past the base (%s)" % [listening])
+	assert_true(_unlisted_cards([&"a", &"b"], {&"a": {}}, {&"a": "x", &"c": "y"}).size() == 3, "and a card left out, listed twice or gone")
 
 
 func test_boss_scenes() -> void:

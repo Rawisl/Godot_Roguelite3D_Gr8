@@ -35,6 +35,7 @@ func _ready() -> void:
 	await _test_from_the_win_to_the_results()
 	await _test_skip()
 	await _test_freed_in_the_middle()
+	await _test_a_card_in_the_world()
 	await _test_a_lost_run()
 	DirAccess.remove_absolute(SAVE_PATH)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -442,6 +443,26 @@ func _test_freed_in_the_middle() -> void:
 	_check(client.allies[1].visible and client.commander.visible, "the foxes are back")
 	_check(words.layers == drawn_on and drawn_on != 0, "and the floating words")
 	_check(not get_tree().paused and ScreenManager.dialogs_held == was_held, "nothing stays stopped")
+	await _drop(client)
+
+
+## Spirit foxes run under a plain node, which hides nothing below it.
+func _test_a_card_in_the_world() -> void:
+	print("\n[CASE] what a passive card keeps on the field")
+	var client := _client_on(CoopMaps.ALL[0])
+	(client.commander.get(&"passive_runner") as PassiveRunner).set_card_level(&"kill_streak", 1)
+	client.allies[1].fx.set_cards([[&"kill_streak", 1, [0]]])
+	await _frames(5)
+	var foxes := func() -> Array: return client.find_children("*", "SpiritFox", true, false)
+	var drawn := func() -> int: return foxes.call().filter(func(fox: SpiritFox) -> bool: return fox.is_visible_in_tree()).size()
+	var had: int = drawn.call()
+	var each := int((client.commander.get(&"passive_runner") as PassiveRunner).get_effect(&"kill_streak").value(&"foxes"))
+	var gather := _open(client, client.party_at_end())
+	gather.show_at(2.0)
+	_check(each > 0 and had == 2 * each and drawn.call() == 0, "no spirit fox is left standing in the scene (%d of %d)" % [drawn.call(), had])
+	gather.free()
+	await get_tree().process_frame
+	_check(drawn.call() == had, "and freed half way they are back")
 	await _drop(client)
 
 

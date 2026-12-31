@@ -92,6 +92,12 @@ static func act_out(limb: Node, method: StringName, args: Array) -> void:
 		link.call(&"act_out", limb, method, args)
 
 
+## Client: a passive card of this player does move; the other players' copies of it do the same (CoopCards).
+static func tell_card(card: StringName, move: StringName, args: Array) -> void:
+	if is_client() and is_instance_valid(link):
+		link.call(&"tell_card", card, move, args)
+
+
 ## Server: a unit or a player as plain values, for what a unit tells of itself in pack().
 static func word_of(node: Node) -> Variant:
 	return link.call(&"pack", node) if role == Role.SERVER and is_instance_valid(link) and is_instance_valid(node) else null

@@ -32,6 +32,8 @@ const PING_FAST := 0.2
 const PING_SLOW := 1.0
 ## A swing or shot due longer ago than this, as after a hidden tab, is not judged any more.
 const TOO_LATE := 0.3
+## Seconds a unit that has died is still known by its number, for a move of a passive card that was on its way to it.
+const FALLEN_KEPT := 1.0
 const SNAPSHOTS_KEPT := 40
 const HEAVY_SWING := 0.6
 const AIM_AHEAD := 5.0
@@ -108,6 +110,8 @@ var names := {}
 var _names_at_end := {}
 var kills := {}
 var units: Dictionary[int, CoopPuppet] = {}
+## Number -> [unit that has just died, seconds it is still known].
+var _fallen: Dictionary[int, Array] = {}
 var out_path := ""
 var is_bot := false
 var bot_party := 2
@@ -388,6 +392,12 @@ func _open_run(run_seed: int) -> void:
 	run.ally_cut.connect(func(from: int, skill_id: StringName, is_release: bool) -> void:
 		if allies.has(from):
 			allies[from].fx.cut(skill_id, is_release))
+	run.ally_cards.connect(func(from: int, rows: Array) -> void:
+		if allies.has(from):
+			allies[from].fx.set_cards(rows))
+	run.ally_card.connect(func(from: int, card: StringName, move: StringName, args: Array) -> void:
+		if allies.has(from):
+			_show_card_move(allies[from], card, move, args))
 	commander = run.commander
 
 
@@ -558,6 +568,7 @@ func _forget_fight() -> void:
 	for puppet: CoopPuppet in units.values():
 		puppet.enemy.queue_free()
 	units.clear()
+	_fallen.clear()
 	_snapshots.clear()
 	_events.clear()
 	_swings.clear()
@@ -729,6 +740,28 @@ func send_effect(packet: PackedByteArray) -> void:
 	transport.send(CoopTransport.SERVER, packet)
 
 
+func send_cards(rows: Array) -> void:
+	transport.send(CoopTransport.SERVER, CoopProtocol.cards(rows))
+
+
+## A passive card of this player does move (PassiveEffect.tell).
+func tell_card(card: StringName, move: StringName, args: Array) -> void:
+	# The server would take a packet for a card it has no place for as a broken one.
+	if not CoopCards.is_told(card, move):
+		return
+	var types := CoopCards.types_of(card, move)
+	var wire := args.duplicate()
+	for i in types.size():
+		if types[i] != TYPE_OBJECT:
+			continue
+		var puppet: CoopPuppet = (wire[i] as Enemy).net_link if is_instance_valid(wire[i]) else null
+		# A unit the others do not have: there is nothing they could aim it at.
+		if puppet == null and wire[i] != null:
+			return
+		wire[i] = puppet.id if puppet != null else 0
+	transport.send(CoopTransport.SERVER, CoopProtocol.card_move(card, move, wire))
+
+
 func send_taunt(id: int, seconds: float, lure: Variant) -> void:
 	transport.send(CoopTransport.SERVER, CoopProtocol.taunt(id, seconds, lure))
 
@@ -741,6 +774,8 @@ func _send_pose(is_away := false) -> void:
 	var flags := 0
 	if commander.get(&"is_dodging"):
 		flags |= CoopProtocol.HERO_DODGING
+	if commander.call(&"_dodge_recovering"):
+		flags |= CoopProtocol.HERO_RECOVERING
 	if commander.get(&"is_dead"):
 		flags |= CoopProtocol.HERO_DEAD
 	if is_away or commander.call(&"is_in_town"):
@@ -853,6 +888,10 @@ func _physics_process(delta: float) -> void:
 	if _snapshots.is_empty():
 		return
 	_played += delta
+	for id: int in _fallen.keys():
+		_fallen[id][1] -= delta
+		if _fallen[id][1] <= 0.0:
+			_fallen.erase(id)
 	if _cut_at >= 0.0 and _played > _cut_at:
 		_cut_at = -1.0
 		stats["breaks"] += 1
@@ -939,6 +978,7 @@ func _pose_of(snapshot: Dictionary, of_slot: int) -> Dictionary:
 func _add_unit(row: Dictionary) -> void:
 	if units.has(row["id"]):
 		return
+	_fallen.erase(row["id"])
 	var unit := (load(CoopProtocol.UNIT_SCENES[row["type"]]) as PackedScene).instantiate() as Enemy
 	unit.position = row["pos"]
 	unit.rotation.y = row["yaw"]
@@ -976,7 +1016,11 @@ func _kill_unit(event: Dictionary) -> void:
 	kills[killer] = int(kills.get(killer, 0)) + 1
 	var how := CoopProtocol.DEATHS[event["how"]]
 	var puppet := _remove_unit(event["id"])
+	_fallen[event["id"]] = [puppet.enemy, FALLEN_KEPT]
 	puppet.die(how, how == &"HERO" and killer != slot, event["by_hero"])
+	var ally: CoopAlly = allies.get(killer)
+	if ally != null and how == &"HERO":
+		ally.fx.on_kill()
 	if killer == slot:
 		EventBus.commander_enemy_killed.emit(commander, event["by_sword"])
 #endregion
@@ -1020,7 +1064,8 @@ func _run_event(event: Dictionary, late: float) -> void:
 		CoopProtocol.Kind.HITS:
 			_show_hits(event["rows"])
 		CoopProtocol.Kind.SHOW:
-			if run != null and late <= TOO_LATE:
+			# What cards a player holds is how things stand, not a moment that can pass.
+			if run != null and (late <= TOO_LATE or str(event["what"][0]) == "cards"):
 				run.show(event["what"])
 		CoopProtocol.Kind.HURT:
 			if run != null and event["target"] == slot and late <= TOO_LATE:
@@ -1032,6 +1077,31 @@ func _run_event(event: Dictionary, late: float) -> void:
 			_final_hp = event["hp"]
 			_settle_left = SETTLE
 			commander.process_mode = PROCESS_MODE_DISABLED
+
+
+## A move of another player's passive card, with its units looked up here. One aimed at a unit this machine does not have
+## is dropped.
+func _show_card_move(ally: CoopAlly, card: StringName, move: StringName, args: Array) -> void:
+	var types := CoopCards.types_of(card, move)
+	var got := args.duplicate()
+	for i in types.size():
+		if types[i] != TYPE_OBJECT:
+			continue
+		if got[i] == 0:
+			got[i] = null
+			continue
+		var unit := _unit_or_fallen(got[i])
+		if unit == null:
+			return
+		got[i] = unit
+	ally.fx.card_move(card, move, got)
+
+
+func _unit_or_fallen(id: int) -> Enemy:
+	if units.has(id):
+		return units[id].enemy
+	var kept: Array = _fallen.get(id, [])
+	return kept[0] if not kept.is_empty() and is_instance_valid(kept[0]) else null
 
 
 ## Damage that did not start on this machine: another player's, a tower's, a fire's.

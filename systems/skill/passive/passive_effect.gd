@@ -3,10 +3,73 @@ extends Node
 ## Base of a passive card's behaviour. PassiveRunner keeps one child of this kind for each passive card in
 ## a passive slot, sets its level, and calls the hooks below for what the commander does. A card overrides
 ## only the hooks it needs. Child of the runner, so it ticks on game time and holds while paused.
+## In a co-op run the same card also runs as a copy on the other players' machines (CoopCards): a function that shows
+## something begins with tell(), and no card connects to EventBus outside listen() or plays a sound but through sound().
 
 var runner: PassiveRunner
 var data: SkillData
 var level: int = 1
+
+
+func _ready() -> void:
+	if not is_copy():
+		listen()
+
+
+## Where a card connects to EventBus. A copy must not hear this player's game.
+func listen() -> void:
+	pass
+
+
+## Whether this card only shows what another player's does.
+func is_copy() -> bool:
+	return SkillActor.is_shown_only(caster())
+
+
+## Has the other players' copies of this card do the same: move is the function this line stands in, args all it takes.
+func tell(move: StringName, args: Array) -> void:
+	if not is_copy() and data != null:
+		CoopMode.tell_card(data.id, move, args)
+
+
+## What the card has gathered, as CoopCards says it goes to the copies.
+func pack_state() -> Array[int]:
+	return []
+
+
+## A copy: what the owner's card holds now.
+func follow_state(_state: Array) -> void:
+	pass
+
+
+## A copy: the owner has killed an enemy.
+func on_copy_kill() -> void:
+	pass
+
+
+## A copy: a plain swing of the owner has hit unit. Once for each unit of a swing.
+func on_copy_hit(_unit: Node3D) -> void:
+	pass
+
+
+## A sound of the card at a point. Another player's is heard only from near.
+func sound(id: StringName, at: Vector3) -> void:
+	if SkillActor.is_heard(caster()):
+		EventBus.sfx_requested.emit(id, at, -1)
+
+
+## The card answered what target was about to do or had up. A copy cannot know: it is told where (counter).
+func counter_foe(target: Node3D) -> void:
+	if not is_copy() and is_instance_valid(target) and target.is_inside_tree():
+		counter(target.global_position)
+
+
+## The sign of that answer, over the point (PassiveCardFx.counter_at).
+func counter(point: Vector3) -> void:
+	tell(&"counter", [point])
+	var look := fx()
+	if look != null:
+		look.counter_at(point)
 
 
 ## The card's balance value at its level.
@@ -111,7 +174,8 @@ func cleanses() -> bool:
 ## with which (Enemy -> bool) only those it is true for. None while the commander cannot act.
 func foes_near(radius: float, which := Callable()) -> Array[Enemy]:
 	var found: Array[Enemy] = []
-	if not can_act() or not is_inside_tree():
+	# A copy picks nobody by itself.
+	if is_copy() or not can_act() or not is_inside_tree():
 		return found
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy := node as Enemy

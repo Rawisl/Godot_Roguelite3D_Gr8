@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 17
+const VERSION := 18
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -17,7 +17,7 @@ const WORLD_LIMIT := 320.0
 
 enum Kind {
 	# Client to server.
-	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE,
+	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE, CARDS, CARD_MOVE,
 	# Server to client.
 	WELCOME = 32, REJECT, SNAPSHOT, PONG, FULL, WORLD, ROOM,
 	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW, HITS,
@@ -38,6 +38,8 @@ const HERO_UNTOUCHABLE := 8
 const HERO_SWINGING := 16
 ## A unit has hold of it.
 const HERO_HELD := 32
+## Its dodge is over and recharging.
+const HERO_RECOVERING := 64
 
 ## Units on the wire: index into this list. Whatever is missing here fights on the server unseen.
 const UNIT_SCENES: Array[String] = [
@@ -290,6 +292,40 @@ static func ask(what: Ask, number: float, text: String, other: String) -> Packed
 	w.put_float(number)
 	w.put_utf8_string(text.left(ID_MAX))
 	w.put_utf8_string(other.left(ID_MAX))
+	return w.data_array
+
+
+## The passive cards this player holds: rows of [card, level, state] (CoopCards).
+static func cards(rows: Array) -> PackedByteArray:
+	var w := _start(Kind.CARDS)
+	w.put_u8(rows.size())
+	for row: Array in rows:
+		var card: StringName = row[0]
+		w.put_u8(CoopCards.place_of(card))
+		w.put_u8(clampi(row[1], 0, 255))
+		for i in int(CoopCards.CARDS[card]["state"]):
+			w.put_16(clampi(row[2][i], -32768, 32767))
+	return w.data_array
+
+
+## One move of a held card. args as CoopCards types them, a unit by its number, 0 for nobody.
+static func card_move(card: StringName, move: StringName, args: Array) -> PackedByteArray:
+	var w := _start(Kind.CARD_MOVE)
+	w.put_u8(CoopCards.place_of(card))
+	w.put_u8(CoopCards.moves_of(card).find(move))
+	var types := CoopCards.types_of(card, move)
+	for i in types.size():
+		match types[i]:
+			TYPE_OBJECT:
+				w.put_u16(args[i])
+			TYPE_VECTOR3:
+				_put_vector(w, args[i])
+			TYPE_FLOAT:
+				w.put_float(args[i])
+			TYPE_INT:
+				w.put_16(clampi(args[i], -32768, 32767))
+			TYPE_BOOL:
+				w.put_u8(int(args[i]))
 	return w.data_array
 
 
@@ -581,6 +617,45 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 				return {}
 		Kind.RESYNC, Kind.LEAVE:
 			pass
+		Kind.CARDS:
+			var rows: Array = []
+			var count := r.u8()
+			if count > CoopCards.CARDS.size():
+				return {}
+			for i in count:
+				var card := CoopCards.card_at(r.u8())
+				if card == &"":
+					return {}
+				var level := r.u8()
+				var state: Array[int] = []
+				for j in int(CoopCards.CARDS[card]["state"]):
+					state.append(r.s16())
+				rows.append([card, level, state])
+			out["rows"] = rows
+		Kind.CARD_MOVE:
+			var card := CoopCards.card_at(r.u8())
+			if card == &"":
+				return {}
+			var moves := CoopCards.moves_of(card)
+			var place := r.u8()
+			if place >= moves.size():
+				return {}
+			var args: Array = []
+			for type: int in CoopCards.types_of(card, moves[place]):
+				match type:
+					TYPE_OBJECT:
+						args.append(r.u16())
+					TYPE_VECTOR3:
+						args.append(r.vector())
+					TYPE_FLOAT:
+						args.append(r.number())
+					TYPE_INT:
+						args.append(r.s16())
+					TYPE_BOOL:
+						args.append(r.u8() == 1)
+			out["card"] = card
+			out["move"] = moves[place]
+			out["args"] = args
 		Kind.WELCOME:
 			out["slot"] = r.u8()
 			out["seed"] = r.u32()
@@ -842,6 +917,10 @@ class Reader:
 	func u16() -> int:
 		var at := _take(2)
 		return _bytes.decode_u16(at) if at >= 0 else 0
+
+	func s16() -> int:
+		var at := _take(2)
+		return _bytes.decode_s16(at) if at >= 0 else 0
 
 	func u32() -> int:
 		var at := _take(4)
