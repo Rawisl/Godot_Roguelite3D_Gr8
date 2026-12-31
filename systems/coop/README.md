@@ -116,7 +116,8 @@ Thêm hay sửa quái, chiêu, hiệu ứng thì đọc [EFFECTS.md](EFFECTS.md)
 
 - Boss ẩn sau wave 30 và phòng Hazard Trial.
 - Hiệu ứng của thẻ bị động bên đồng đội.
-- Ma Kiếm không đổi phe được quái của server. Quân nó gọi lên chỉ người cầm kiếm thấy, và quái không đánh lại chúng.
+- Ma Kiếm không đổi phe được quái của server. Quái không đánh lại quân nó gọi lên.
+- Quân gọi lên chạy trên máy người cầm kiếm; máy khác chỉ thấy bản chiếu (`CoopHostCopies`): không ai đánh được, không gây sát thương. Chủ gục hay vào thành thì chúng tan. Chủ mất mạng quá 1 giây cũng tính là vắng, nên máy khác cho quân tan còn máy của chủ thì không.
 - Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Lượt mặc cả ở Bàn Thờ Sống.
@@ -130,6 +131,7 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
 - `test_coop_boss_runner`: đòn của boss Hỏa Ngục, Điểm Tối, hang băng và Rết hiện trên máy người chơi, bản diễn lại không hại ai. Khoảng 45 giây.
+- `test_coop_host_runner`: quân Ma Kiếm gọi lên, từ máy người cầm kiếm qua server tới bản chiếu trên máy khác.
 - `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
 - `test_coop_effects_declared_runner`: đọc mã nguồn, bắt hiệu ứng, lời gọi hay boss mới chưa khai báo cho co-op. Vài giây.
 - `test_coop_field_runner`: hiệu ứng và vật tự chạy được gửi và hiện lại, máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.

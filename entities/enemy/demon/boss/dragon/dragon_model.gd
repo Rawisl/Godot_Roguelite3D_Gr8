@@ -112,6 +112,11 @@ func _follows_boss() -> bool:
 	return true
 
 
+## A dragon plays motions of its own on top of the poses every boss has.
+func _pose_keys() -> Array:
+	return super() + _keys.motions.keys()
+
+
 ## Override for a motion whose blow is not told from outside.
 func _strike_by_itself() -> void:
 	pass

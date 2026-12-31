@@ -19,6 +19,7 @@ Server không vẽ gì. Thứ gì server không nói thì người chơi không 
 | Chiêu boss Hỏa Ngục | Server chỉ gửi tên chiêu, máy người chơi diễn lại với `is_copy`. Rẽ nhánh theo kết quả thì `_came_to`, số ngẫu nhiên ảnh hưởng vị trí thì `_dice` | `boss_stage.gd` |
 | Lá bị động của người chơi | Thêm một mục vào `CoopCards.CARDS`; hàm nào vẽ thì dòng đầu gọi `tell(&"<hàm>", [<đủ tham số>])`; thứ đang tích thì `pack_state()`, `follow_state()`; tiếng qua `sound()`, dấu khắc chế qua `counter_foe()`, nối `EventBus` trong `listen()` | `kill_streak_passive.gd` |
 | Hiệu ứng của kiếm | Cáo đồng đội dùng đúng node của chỉ huy (`CoopAllySword`). Thứ suy được từ clip và vũ khí thì không gửi gì. Thứ đang tích thì thêm vào `CoopCards.SWORDS` (`state`), chủ đóng gói trong `Commander.shown_sword_rows`. Thứ nằm lại trên sân thì thêm `moves` và `lies`, chủ gọi `CoopMode.tell_card`. Chỗ nào đụng tới quân thì chặn bằng `SkillActor.is_shown_only`, tiếng thì qua `SkillActor.is_heard`. Số mới của kiếm (`get_param`) khai trong `SWORD_PARAMS` của runner | `dragon_swings.gd`, `burning_ground.gd` |
+| Quân Ma Kiếm gọi lên | Chủ kể ai lên (`come` trong `CoopCards.SWORDS`) rồi vị trí 10 lần một giây (`CoopHostShare`, gói `HOST`); máy khác dựng bản chiếu `CoopHostCopies` với `HeroAlly` chỉ vẽ. Loại quân mới phải có trong `UNIT_SCENES` | `coop_host_copies.gd` |
 | Đồ boss hang băng dựng quanh mình | Tạo bằng `CaveBoss.set_up()` | `cave_boss.gd` |
 | Tác động lên người chơi (giữ, choáng, hút, mù) | Gọi hàm cùng tên trên tướng như chơi đơn; `CoopHeroProxy` chuyển sang máy người chơi | `coop_hero_proxy.gd` |
 
@@ -53,6 +54,7 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Cổng và ụ đá của quái tinh anh (`demon_gate.gd`, `stone_mound.gd`): chưa làm.
 - Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
 - Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.
-- Ma Kiếm: quân được gọi lên hay đổi phe chỉ người cầm kiếm thấy.
+- Ma Kiếm: mũi tên, đạn và hiệu ứng chiêu của quân gọi lên (kể cả boss) chỉ người cầm kiếm thấy; máy khác chỉ thấy động tác.
+- Boss hang băng được gọi lại (Vực Thẳm, Cai Ngục, Tư Tế) xoay cả model khi ra đòn: máy khác không thấy phần xoay.
 - Vũ Kiếm: tiếng của nó bám theo các thanh kiếm của một người, máy khác không nghe phần của đồng đội.
 - Mặt đất đóng băng sau nhát cuối của Hàn Sương Trọng Kiếm (vẽ theo clip): người vào sau không thấy phần còn lại, nhiều nhất khoảng 2,5 giây.

@@ -70,6 +70,12 @@ const HIT_GAP := 0.1
 const HITS_PER_SECOND := 700
 ## Farthest from the player a skill reaches, and the most one hit of it does, in swings of the bare sword.
 const SKILL_REACH := 40.0
+const HOSTS_PER_SECOND := 15
+## The sizes a unit called up can really be.
+const UNIT_SIZE := Vector2(0.5, 3.0)
+## Seconds after the demon sword left a player's hand that units of its last call are still taken: they come up one
+## after another, and the blow that calls them may wear the sword out.
+const SWORD_GRACE := 1.0
 const SKILL_SWINGS_MAX := 240.0
 const EFFECT_TIME_MAX := 12.0
 ## Seconds a unit in a whirlwind hangs on after the last word of it: a little more than between two of them.
@@ -391,7 +397,7 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "asks": 0, "card_lists": 0, "card_moves": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
+		"floods": 0, "hits": 0, "asks": 0, "card_lists": 0, "card_moves": 0, "hosts": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
 		"loaded": 0.0, "trip": 0}
 	_seq[peer] = 0
 
@@ -435,6 +441,7 @@ func _watch_peer(peer: int, delta: float) -> void:
 		client["asks"] = 0
 		client["card_lists"] = 0
 		client["card_moves"] = 0
+		client["hosts"] = 0
 		client["dealt"].clear()
 		if client["floods"] >= FLOOD_SECONDS:
 			_drop(peer, "too many packets")
@@ -444,6 +451,8 @@ func _watch_peer(peer: int, delta: float) -> void:
 	var proxy := client["proxy"] as CoopHeroProxy
 	if proxy != null:
 		proxy.silent += delta
+		if proxy.holds_card(&"rampage"):
+			proxy.demon_held_at = now
 		if proxy.silent > (GIVE_UP_AFTER if run == null or client["loaded"] >= 1.0 else LOAD_WITHIN):
 			_drop(peer, "fell silent")
 			return
@@ -732,6 +741,10 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			client["card_moves"] += 1
 			if client["card_moves"] <= CARD_MOVES_PER_SECOND:
 				_show_card_move(client["proxy"], packet)
+		CoopProtocol.Kind.HOST:
+			client["hosts"] += 1
+			if client["hosts"] <= HOSTS_PER_SECOND:
+				_pass_host(client["proxy"], packet["rows"])
 		CoopProtocol.Kind.LEAVE:
 			client["quits"] = true
 			transport.kick(peer)
@@ -745,7 +758,8 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 
 ## Everybody sees the move of a passive card, of one its player holds and only while its fox is up and on the field.
 func _show_card_move(hero: CoopHeroProxy, packet: Dictionary) -> void:
-	if hero.is_dead or hero.is_away() or not hero.holds_card(packet["card"]):
+	var is_held: bool = hero.holds_card(packet["card"]) or (packet["move"] == &"come" and now - hero.demon_held_at <= SWORD_GRACE)
+	if hero.is_dead or hero.is_away() or not is_held:
 		return
 	if CoopCards.SWORDS.has(packet["card"]):
 		_lay(hero, packet["card"], packet["move"], packet["args"])
@@ -768,18 +782,57 @@ func _tell_cards() -> void:
 ## What the sword in a player's hand leaves on the field: kept while it stays, and shown to everybody.
 func _lay(hero: CoopHeroProxy, sword: StringName, move: StringName, args: Array) -> void:
 	var at: Vector3 = args[0]
-	if at.distance_to(hero.global_position) > LAID_REACH:
+	# A unit comes up where there is ground for it, which may be well off the fox.
+	var is_unit := move == &"come"
+	if at.distance_to(hero.global_position) > (SKILL_REACH if is_unit else LAID_REACH) \
+			or (is_unit and (not _bound_unit(args) or _units_up(hero.slot) >= CoopProtocol.HOST_MOST)):
 		_refuse(&"laid")
 		return
 	args[1] = wrapf(args[1], -PI, PI)
-	if args.size() > 2:
+	if not is_unit and args.size() > 2:
 		args[2] = clampf(args[2], LAID_RATE.x, LAID_RATE.y)
 	_laid += 1
 	_lying.append({"slot": hero.slot, "sword": sword, "move": move, "args": args, "at": now, "lies": CoopCards.lies_for(sword), "n": _laid})
-	var theirs := _lying.filter(func(row: Dictionary) -> bool: return row["slot"] == hero.slot)
-	if theirs.size() > LAID_MOST:
-		_lying.erase(theirs[0])
+	if not is_unit:
+		var theirs := _lying.filter(func(row: Dictionary) -> bool: return row["slot"] == hero.slot and row["move"] != &"come")
+		if theirs.size() > LAID_MOST:
+			_lying.erase(theirs[0])
 	_send_event(CoopProtocol.show.bind(["sword", hero.slot, sword, move, args, 0.0, _laid]))
+
+
+## Holds what is said of a unit that came up to what there can be; false when there is no such unit at all.
+func _bound_unit(args: Array) -> bool:
+	if args[2] < 1 or args[2] > 255 or args[3] < 0 or args[3] >= CoopProtocol.UNIT_SCENES.size():
+		return false
+	args[5] = clampf(args[5], UNIT_SIZE.x, UNIT_SIZE.y)
+	var waves := run.waves if run != null else null
+	args[6] = clampi(args[6], 1, maxi(1, waves.current_wave) if waves != null else 1)
+	return true
+
+
+## The units of a player that came up and whose time still runs.
+func _units_up(slot: int) -> int:
+	_forget_lying()
+	return _lying.filter(func(row: Dictionary) -> bool: return row["slot"] == slot and row["move"] == &"come").size()
+
+
+## Where the units a player called up are goes on to the others: of those that came up and whose time still runs, and
+## near that player's fox. The sword in hand does not count, they fight on after another is taken.
+func _pass_host(hero: CoopHeroProxy, rows: Array) -> void:
+	_forget_lying()
+	var up := {}
+	for row in _lying:
+		if row["slot"] == hero.slot and row["move"] == &"come":
+			up[row["args"][2]] = true
+	var near := rows.filter(func(row: Dictionary) -> bool:
+		return up.has(row["number"]) and (row["pos"] as Vector3).distance_to(hero.global_position) <= SKILL_REACH)
+	if near.is_empty():
+		return
+	var bytes := CoopProtocol.hosted(now, hero.slot, near)
+	for peer: int in _peers:
+		var other := _peers[peer]["proxy"] as CoopHeroProxy
+		if other != null and other != hero:
+			transport.send(peer, bytes)
 
 
 ## What has had its time, and what was left by one who is down, off the field or gone, is gone too.
@@ -1407,16 +1460,21 @@ func _send_snapshots() -> void:
 
 func _pose_row(id: int) -> Dictionary:
 	var unit := _units[id]
-	var row := {"id": id, "pos": unit.global_position, "yaw": unit.rotation.y, "clip": 255, "phase": 1.0, "speed": 1.0,
-		"hp": unit.health.get_health_ratio(), "status": CoopPuppet.status_of(unit)}
+	var row := body_row(unit, _clip_ids.get_or_add(Vector2i(_types[id], unit.model_number()), _index_clips(unit.anim_player)))
+	row.merge({"id": id, "hp": unit.health.get_health_ratio(), "status": CoopPuppet.status_of(unit)})
+	return row
+
+
+## Where a unit is and what its body does, as CoopPuppet.show takes it; ids numbers its clips (_index_clips).
+static func body_row(unit: Enemy, ids: Dictionary) -> Dictionary:
+	var row := {"pos": unit.global_position, "yaw": unit.rotation.y, "clip": 255, "phase": 1.0, "speed": 1.0}
 	if unit is DemonBoss:
 		var boss := unit as DemonBoss
 		row.merge({"pos": boss.global_position + Vector3.UP * boss.lift, "phase": boss.pose_wind, "speed": boss.pose_blow}, true)
-		return row
-	if unit is DemonEnemy:
+	elif unit is DemonEnemy:
 		row.merge(_act_of(unit as DemonEnemy), true)
-		return row
-	row.merge(clip_state(unit.anim_player, _clip_ids.get_or_add(Vector2i(_types[id], unit.model_number()), _index_clips(unit.anim_player))), true)
+	else:
+		row.merge(clip_state(unit.anim_player, ids), true)
 	return row
 
 

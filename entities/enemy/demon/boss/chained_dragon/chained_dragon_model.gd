@@ -218,6 +218,11 @@ func act(motion: StringName, seconds: float, _sustained: float = 0.0) -> void:
 	_exhausted = motion == &"spent"
 
 
+## It plays motions of its own (ChainedDragonMotions), not a dragon's keys.
+func _pose_keys() -> Array:
+	return POSES.keys() + own_poses().keys() + ChainedDragonMotions.MOTIONS.keys() + ChainedDragonMotions.MIRRORED.keys()
+
+
 ## The blow falls.
 func strike() -> void:
 	CoopMode.act_out(self, &"strike", [])

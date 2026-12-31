@@ -41,6 +41,8 @@ var _weighed_until := 0.0
 var is_ready := false
 ## The passive cards its player holds, rows of [card, level, state] as last told (CoopCards).
 var cards: Array = []
+## The server's time when this player last held the demon sword.
+var demon_held_at := -INF
 ## The dead of this player's blows cannot be used again; read by Enemy as it dies.
 var cleanses_dead := false
 ## Reports that went further than a commander can.

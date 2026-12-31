@@ -12,15 +12,16 @@ const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
 const ID_MAX := 24
 const MAX_ENEMIES := 200
+const HOST_MOST := 22
 ## Metres from the origin a position may lie, well past the edge of any map.
 const WORLD_LIMIT := 320.0
 
 enum Kind {
 	# Client to server.
-	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE, CARDS, CARD_MOVE,
+	HELLO = 1, HERO, HIT, TAUNT, PING, SWING_RESULT, RESYNC, EFFECT, ASK, LEAVE, CARDS, CARD_MOVE, HOST,
 	# Server to client.
 	WELCOME = 32, REJECT, SNAPSHOT, PONG, FULL, WORLD, ROOM,
-	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW, HITS,
+	SPAWN, DEATH, SWING, SWING_LAND, SWING_CUT, SHOT, END, SIGNAL, HURT, CONTROL, SHOW, HITS, HOSTED,
 }
 ## Sent once and in order: each carries the sequence number that shows a lost one.
 const EVENTS: Array[Kind] = [Kind.SPAWN, Kind.DEATH, Kind.SWING, Kind.SWING_LAND, Kind.SWING_CUT, Kind.SHOT, Kind.END,
@@ -329,6 +330,14 @@ static func card_move(card: StringName, move: StringName, args: Array) -> Packed
 	return w.data_array
 
 
+## Where the units this player's sword called up are and what they do: rows of "number", "pos", "yaw", and "clip",
+## "phase" and "speed" as for a unit of a snapshot. HOST_MOST of them at most.
+static func host(rows: Array) -> PackedByteArray:
+	var w := _start(Kind.HOST)
+	_put_host(w, rows)
+	return w.data_array
+
+
 static func resync() -> PackedByteArray:
 	return _start(Kind.RESYNC).data_array
 
@@ -354,6 +363,15 @@ static func welcome(slot: int, now: float, unix_zero: float, run_seed := 0, map 
 static func reject(reason: Reject) -> PackedByteArray:
 	var w := _start(Kind.REJECT)
 	w.put_u8(reason)
+	return w.data_array
+
+
+## A host of another player, passed on: whose it is and the moment the server had it.
+static func hosted(now: float, slot: int, rows: Array) -> PackedByteArray:
+	var w := _start(Kind.HOSTED)
+	w.put_float(now)
+	w.put_u8(slot)
+	_put_host(w, rows)
 	return w.data_array
 
 
@@ -656,6 +674,12 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 			out["card"] = card
 			out["move"] = moves[place]
 			out["args"] = args
+		Kind.HOST:
+			out["rows"] = _get_host(r)
+		Kind.HOSTED:
+			out["at"] = r.number()
+			out["slot"] = r.u8()
+			out["rows"] = _get_host(r)
 		Kind.WELCOME:
 			out["slot"] = r.u8()
 			out["seed"] = r.u32()
@@ -840,6 +864,35 @@ static func _pack_yaw(yaw: float) -> int:
 
 static func _pack_share(share: float) -> int:
 	return clampi(roundi(share * 255.0), 0, 255)
+
+
+static func _put_host(w: StreamPeerBuffer, rows: Array) -> void:
+	w.put_u8(rows.size())
+	for row: Dictionary in rows:
+		w.put_u8(row["number"])
+		_put_flat(w, row["pos"])
+		w.put_16(_centimetres((row["pos"] as Vector3).y))
+		w.put_u8(_pack_yaw(row["yaw"]))
+		w.put_u8(int(row["clip"]))
+		w.put_u8(_pack_share(row["phase"]))
+		w.put_u8(clampi(roundi(float(row["speed"]) * 32.0), 0, 255))
+
+
+static func _get_host(r: Reader) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var count := r.u8()
+	if count > HOST_MOST:
+		r.failed = true
+		return rows
+	for i in count:
+		var row := {"number": r.u8(), "pos": r.flat()}
+		row["pos"].y = r._metres()
+		row["yaw"] = r.yaw()
+		row["clip"] = r.u8()
+		row["phase"] = r.share()
+		row["speed"] = r.u8() / 32.0
+		rows.append(row)
+	return rows
 
 
 static func _put_hero(w: StreamPeerBuffer, pose: Dictionary) -> void:

@@ -38,6 +38,10 @@ const SWORDS: Dictionary[StringName, Dictionary] = {
 	&"burn": {"state": 0, "moves": {&"lay": [TYPE_VECTOR3, TYPE_FLOAT, TYPE_FLOAT]}, "lies": [&"ground_duration"]},
 	&"swift": {"state": 0, "moves": {&"call_up": [TYPE_VECTOR3, TYPE_FLOAT]}, "lies": [&"storm_time", &"tornado_time"],
 			"after": TwinTornado.GONE_AT},
+	## Each unit it calls up, as it comes up: where, which way round, its number, its place in
+	## CoopProtocol.UNIT_SCENES, whether it is an elite, its size and the wave its look is of (CoopHostShare).
+	&"rampage": {"state": 0, "moves": {&"come": [TYPE_VECTOR3, TYPE_FLOAT, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_FLOAT, TYPE_INT]},
+			"lies": [&"ally_time"]},
 }
 const WEAPON_PATH := "res://data/weapons/%s.tres"
 ## Weapon -> which of SWORDS it is, and sword -> seconds what it leaves lies. Read from the files once: the server asks

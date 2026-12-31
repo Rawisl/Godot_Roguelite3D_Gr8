@@ -105,6 +105,8 @@ var _is_leaving := false
 var commander: CharacterBody3D
 ## The other players who are in, by slot.
 var allies: Dictionary[int, CoopAlly] = {}
+## The units the other players' swords called up.
+var _hosts := CoopHostCopies.new()
 var names := {}
 ## Who was in when the word came that the run is over. It is shown a little later, and by then the first may have left.
 var _names_at_end := {}
@@ -147,6 +149,7 @@ func _ready() -> void:
 	(func() -> void:
 		if run == null:
 			GameState.current = GameState.AppState.MAIN_MENU).call_deferred()
+	add_child(_hosts)
 	add_child(_relay)
 	_relay.unit_of = func(id: int) -> Node: return units[id].enemy if units.has(id) else null
 	transport.opened.connect(func() -> void: transport.send(CoopTransport.SERVER, CoopProtocol.hello(player_name, room_code, _ticket)))
@@ -399,7 +402,12 @@ func _open_run(run_seed: int) -> void:
 		if allies.has(from):
 			_show_card_move(allies[from], card, move, args))
 	run.ally_sword.connect(func(from: int, sword: StringName, move: StringName, args: Array, age: float, number: int) -> void:
-		if allies.has(from):
+		if not allies.has(from):
+			return
+		# A unit that came up stands on the field by itself, and outlives the fox.
+		if move == &"come":
+			_hosts.come(from, allies[from], args, age)
+		else:
 			allies[from].fx.sword_move(sword, move, args, age, number))
 	commander = run.commander
 
@@ -583,6 +591,7 @@ func _forget_fight() -> void:
 	for ally: CoopAlly in allies.values():
 		ally.queue_free()
 	allies.clear()
+	_hosts.clear()
 
 
 func _clear() -> void:
@@ -662,6 +671,8 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			_spawn_commander()
 			_quiet = 0.0
 			_set_state(State.PLAYING)
+		CoopProtocol.Kind.HOSTED:
+			_hosts.hear(packet["slot"], packet["at"], packet["rows"])
 		CoopProtocol.Kind.ROOM:
 			owner_slot = packet["owner"]
 			server_load = packet["server_load"] / 100.0
@@ -745,6 +756,11 @@ func send_effect(packet: PackedByteArray) -> void:
 
 func send_cards(rows: Array) -> void:
 	transport.send(CoopTransport.SERVER, CoopProtocol.cards(rows))
+
+
+## Where the units this player's sword called up are (CoopHostShare).
+func send_host(rows: Array) -> void:
+	transport.send(CoopTransport.SERVER, CoopProtocol.host(rows))
 
 
 ## A passive card of this player does move (PassiveEffect.tell).
@@ -903,6 +919,7 @@ func _physics_process(delta: float) -> void:
 	_advance_shown(delta)
 	_run_events(_shown)
 	_show(_shown)
+	_hosts.tick(_shown, delta, allies)
 	_follow_swings(_shown)
 	if _settle_left > 0.0:
 		_settle_left -= delta

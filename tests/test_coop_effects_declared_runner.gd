@@ -32,16 +32,16 @@ const CARD_BASE := "res://systems/skill/passive/passive_effect.gd"
 ## or why it is nothing to draw. A new effect of a sword comes with a new number, so one left out fails here.
 const SWORD_CODE := "res://entities/commander/"
 const SWORD_PARAMS: Dictionary[StringName, String] = {
-	&"ally_blast_mult": "the demons it calls up are not shown to the others yet",
-	&"ally_blast_radius": "the demons it calls up are not shown to the others yet",
-	&"ally_count": "the demons it calls up are not shown to the others yet",
-	&"ally_damage_mult": "the demons it calls up are not shown to the others yet",
-	&"ally_time": "the demons it calls up are not shown to the others yet",
+	&"ally_blast_mult": "what it does to the units, which the server tells",
+	&"ally_blast_radius": "res://systems/coop/coop_host_copies.gd:come",
+	&"ally_count": "who comes up is told one unit at a time",
+	&"ally_damage_mult": "what it does to the units, which the server tells",
+	&"ally_time": "res://systems/coop/coop_host_copies.gd:come",
 	&"bolt_damage_pct": "what it does to the units, which the server tells",
 	&"bolt_radius": "res://entities/commander/thunder_dragon.gd:_touch",
-	&"boss_chance": "the demons it calls up are not shown to the others yet",
-	&"boss_elite_max": "the demons it calls up are not shown to the others yet",
-	&"boss_units": "the demons it calls up are not shown to the others yet",
+	&"boss_chance": "who comes up is told one unit at a time",
+	&"boss_elite_max": "who comes up is told one unit at a time",
+	&"boss_units": "who comes up is told one unit at a time",
 	&"burn_duration": "what it does to the units, which the server tells",
 	&"burn_total_pct": "what it does to the units, which the server tells",
 	&"chain_damage_pct": "what it does to the units, which the server tells",
@@ -50,8 +50,8 @@ const SWORD_PARAMS: Dictionary[StringName, String] = {
 	&"combo_swings": "which swings come is told by the clips",
 	&"dragon_charges": "res://entities/commander/dragon_swings.gd:show_full",
 	&"dragon_time": "res://systems/coop/coop_ally_sword.gd:_holds_dragons",
-	&"elite_max": "the demons it calls up are not shown to the others yet",
-	&"elite_min": "the demons it calls up are not shown to the others yet",
+	&"elite_max": "who comes up is told one unit at a time",
+	&"elite_min": "who comes up is told one unit at a time",
 	&"floor_duration": "res://systems/coop/coop_ally_fx.gd:_land_blow",
 	&"freeze_damage_pct": "what it does to the units, which the server tells",
 	&"freeze_duration": "res://systems/coop/coop_ally_sword.gd:freeze",
@@ -73,7 +73,7 @@ const SWORD_PARAMS: Dictionary[StringName, String] = {
 	&"lifesteal": "heals its holder, whose health is told",
 	&"magic_share": "what it does to the units, which the server tells",
 	&"move_speed_mult": "their fox moves as told",
-	&"rage_max": "the demons it calls up are not shown to the others yet",
+	&"rage_max": "a meter on the owner's screen alone",
 	&"shock_chains": "what it does to the units, which the server tells",
 	&"shock_radius": "res://entities/commander/thunder_shock.gd:send",
 	&"slam_every": "res://systems/coop/coop_ally_sword.gd:_on_cut_begun",
@@ -93,7 +93,7 @@ const SWORD_PARAMS: Dictionary[StringName, String] = {
 	&"tornado_radius": "what it does to the units, which the server tells",
 	&"tornado_speed": "res://entities/commander/sword_tornadoes.gd:_break_storm",
 	&"tornado_time": "res://entities/commander/sword_tornadoes.gd:_break_storm",
-	&"turn_chance": "the demons it calls up are not shown to the others yet",
+	&"turn_chance": "none of the server's units can be turned",
 	&"turn_damage_pct": "what it does to the units, which the server tells",
 	&"turn_radius": "res://entities/commander/dragon_swings.gd:turn",
 	&"wear_mult": "what it does to the units, which the server tells",
@@ -101,7 +101,8 @@ const SWORD_PARAMS: Dictionary[StringName, String] = {
 ## The sword effects the commander loads that the others are not shown -> why.
 const SWORD_NOT_SHOWN: Dictionary[String, String] = {}
 ## What draws the swords of the other players.
-const SWORD_COPIES: Array[String] = ["res://systems/coop/coop_ally_sword.gd", "res://systems/coop/coop_ally_fx.gd"]
+const SWORD_COPIES: Array[String] = ["res://systems/coop/coop_ally_sword.gd", "res://systems/coop/coop_ally_fx.gd",
+		"res://systems/coop/coop_host_copies.gd"]
 
 var _passed := 0
 var _failed := 0
@@ -684,7 +685,7 @@ func test_sword_rules_on_samples() -> void:
 	assert_true(unlisted.size() == 1 and listed.is_empty() and stale.size() == 1,
 			"a number left out or one nobody reads is caught (%s, %s, %s)" % [unlisted, listed, stale])
 	assert_true(unshown.size() == 1 and said.is_empty() and drawn.is_empty(), "so is an effect nobody draws (%s, %s, %s)" % [unshown, said, drawn])
-	assert_true(tells.size() == 2, "and a move told short of an argument, or not at all (%s)" % [tells])
+	assert_true(tells.size() == 3, "and a move told short of an argument, or not at all (%s)" % [tells])
 
 
 func test_boss_scenes() -> void:

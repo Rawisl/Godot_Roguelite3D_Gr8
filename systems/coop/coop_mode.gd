@@ -98,6 +98,12 @@ static func tell_card(card: StringName, move: StringName, args: Array) -> void:
 		link.call(&"tell_card", card, move, args)
 
 
+## Client: where the units this player's sword called up are (CoopHostShare).
+static func tell_host(rows: Array) -> void:
+	if is_client() and is_instance_valid(link):
+		link.call(&"send_host", rows)
+
+
 ## Server: a unit or a player as plain values, for what a unit tells of itself in pack().
 static func word_of(node: Node) -> Variant:
 	return link.call(&"pack", node) if role == Role.SERVER and is_instance_valid(link) and is_instance_valid(node) else null

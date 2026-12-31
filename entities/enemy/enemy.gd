@@ -314,6 +314,9 @@ var chase_commander_only: bool = false
 ## True while this unit fights for the commander (HeroAlly): its foes are the wild units, it pays nothing, no wave
 ## counts it and no tower minds it. Set before the unit enters the tree, or by HeroAlly on one that is already there.
 var is_ally: bool = false
+## Set by HeroAlly on an ally before it falls when its commander is gone: no death of its own plays, HeroAlly takes it
+## down into the ground and away.
+var melts_away: bool = false
 ## The units that fight for the commander now; a wild unit goes for the nearest of them or the commander.
 static var allies: Array[Enemy] = []
 ## The foe this unit took last (get_valid_commander) and the time until which it keeps it.
@@ -1698,7 +1701,8 @@ func change_state(new_state: Enums.EnemyState) -> void:
 			_end_aloft()
 			_hide_stun_halo()
 			_thaw()
-			_play_death_anim()
+			if not melts_away:
+				_play_death_anim()
  
 func _physics_process(delta: float) -> void:
 	if is_dead:
