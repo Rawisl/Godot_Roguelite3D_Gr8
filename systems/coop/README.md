@@ -96,7 +96,7 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `coop_puppet.gd` | Quái bản sao: chỉ hiển thị, gửi mọi tác động về server |
 | `coop_field.gd` | Thứ trên map cho người chơi dùng: máy bắn đá, đèn hồn, trụ đổ |
 | `coop_relay.gd` | Tín hiệu `EventBus` nào của server được chuyển sang máy người chơi |
-| `coop_scenery.gd` | Vật thể và hiệu ứng do quái tạo ra (bom, mưa tên, vũng độc) |
+| `coop_scenery.gd` | Vật thể, hiệu ứng, động tác và tiếng của quái do server kể lại (bom, mưa tên, vũng độc, lời gọi trên model và giọng) |
 | `coop_things.gd` | Vật tự chạy sau khi quái thả ra (mảnh băng, vết nứt, thiên thạch, phép của Necromancer, vòng của boss): máy người chơi dựng bản sao |
 | `coop_ally.gd`, `coop_ally_fx.gd` | Đồng đội: hình, vũ khí, vệt kiếm, kỹ năng |
 | `common/skill_actor.gd` | Lúc này kỹ năng đang chạy là của ai |
@@ -104,29 +104,13 @@ Game: `--service=http://...` (dịch vụ phòng khác với `coop_service_url`)
 | `levels/coop/tavern/coop_tavern.gd` | Quán rượu của phòng chờ: chỗ ngồi, dáng từng con cáo |
 | `levels/coop/tavern/tavern_exit.gd`, `tavern_body.gd` | Cảnh rời quán theo một đồng hồ chung, và phần đặt xương bằng tay |
 | `coop_hud.gd`, `coop_bot.gd` | Giao diện trong trận, người chơi giả để test |
+| `EFFECTS.md` | Cách cho máy người chơi thấy một hiệu ứng, động tác hay tiếng mới |
 
 Mình có trúng đòn không: máy của người bị đánh quyết định. Đòn có báo vùng trên đất thì chỉ trúng khi đang đứng trong vùng đó trên màn hình của mình. Gói tin không nói đòn thuộc vùng nào, nên chỉ vùng mà mình vừa bước ra trong 0,6 giây trước đó mới gạt được đòn. Sát thương theo giây luôn trúng.
 
 Kỹ năng của đồng đội được chạy lại trên máy mình với con cáo đồng đội là người tung chiêu (`SkillRunner.show_cast`). Trong lúc đó `SkillActor.current` khác null và quái không nhận tác động nào; sát thương thật do server báo về (`CoopProtocol.hits`). Kỹ năng mới dùng `TimedSkill` thì tự chạy được. Nếu nó nghe tín hiệu của tướng, kiểm `SkillActor.is_shown_only(caster)` trước khi nối.
 
-Thêm quái mới vào map: thêm scene vào `CoopProtocol.UNIT_SCENES`. Cảnh vật và hiệu ứng mới của quái, server phải nói thì máy người chơi mới thấy:
-
-- Hàm `static` vẽ một hiệu ứng ngắn: dòng đầu gọi `CoopMode.echo(&"<tên>", &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopScenery.ECHOED`. Hiệu ứng do hiệu ứng khác gọi thì không gửi lần hai. Hiệu ứng kéo dài mãi (giây là `INF`) không gửi được.
-- Vật tự dựng từ các biến của nó trong `_ready`: thêm file vào `CoopThings.BY_FIELDS`.
-- Vật dựng bằng một hàm (`setup`, `open`, `fall`): dòng đầu hàm đó gọi `CoopMode.repeat(self, &"<hàm>", [<đủ tham số>])`, thêm file vào `CoopThings.BY_CALLS`.
-- Vật đổi hình liên tục theo tính toán của server (xích, mỏ neo của Rồng Xích): khai báo `pack()` và `follow()`, thêm file vào `CoopThings.BY_STATE`.
-- Động tác mà boss Điểm Tối ra lệnh thẳng cho model, xích hay giọng của nó: dòng đầu hàm nhận lệnh gọi `CoopMode.act_out(self, &"<hàm>", [<đủ tham số>])`, thêm tên hàm vào `CoopScenery.LIMB_CALLS`.
-- Thứ boss hang băng dựng quanh mình (dấu, tảng rơi, khiên): tạo bằng `CaveBoss.set_up()`.
-
-Vật chém được (đống xương, đầu đóng băng, cầu tuyết, lưới nhện): máy người chơi gửi hướng vung kiếm (`Ask.SWING`), server xét có trúng không rồi báo mọi máy cùng cắt bản sao. Vật mới cần có `take_swing()` và `cut()`.
-
-Boss xoay, nghiêng, nhảy hay lặn bằng nút `Model` thì server tự gửi (`CoopServer._tell_bodies`), xích `chain_fx.gd` cũng vậy. Thứ khác boss cầm hay ném: khai báo `pack()`, `follow()` và `roll_along()`, như `BulwarkShow`. Boss tạo clip trong lúc đánh thì khai báo `make_all_clips()`, vì clip gửi đi bằng số thứ tự.
-
-Chiêu của boss Hỏa Ngục (`boss_stage.gd` và các file dùng nó) thì khác: server chỉ gửi tên chiêu, máy người chơi tự diễn lại chiêu đó với `is_copy` bật. Bản diễn lại không gây sát thương, không báo vùng, không dời ai. Chỗ nào chiêu rẽ nhánh theo kết quả (tóm trúng hay hụt, tia chạm ở đâu) thì hỏi `_came_to("<tên>", <giá trị>)`; chỗ nào cần số ngẫu nhiên ảnh hưởng vị trí thì dùng `_dice`.
-
-Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` trên tướng như chơi đơn. Server giữ vị trí của người bị giữ, máy của họ đi theo và gửi mỗi lần bấm chém (`Ask.STRUGGLE`). Máy của họ không xác nhận bị giữ trong khoảng một giây thì coi như đã thoát.
-
-Bản sao không làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
+Thêm hay sửa quái, chiêu, hiệu ứng thì đọc [EFFECTS.md](EFFECTS.md).
 
 ## Chưa có
 
@@ -145,8 +129,9 @@ Server kiểm tra tầm, nhịp, sát thương, quãng đường di chuyển và
 
 - `test_coop_protocol_runner`: gói tin, đồng hồ, chọn mục tiêu.
 - `test_coop_units_runner`: tác động lên quái, trả thưởng.
-- `test_coop_boss_runner`: đòn của boss Hỏa Ngục, Điểm Tối, hang băng và cú tóm của Rết hiện trên máy người chơi, bản diễn lại không hại ai. Khoảng 45 giây.
+- `test_coop_boss_runner`: đòn của boss Hỏa Ngục, Điểm Tối, hang băng và Rết hiện trên máy người chơi, bản diễn lại không hại ai. Khoảng 45 giây.
 - `test_coop_party_runner`: trụ và thẻ trụ dùng chung, phiếu gọi wave, hai người cùng tác động một quái, thưởng boss, bảng tổng kết.
+- `test_coop_effects_declared_runner`: đọc mã nguồn, bắt hiệu ứng, lời gọi hay boss mới chưa khai báo cho co-op. Vài giây.
 - `test_coop_field_runner`: hiệu ứng và vật tự chạy được gửi và hiện lại, máy bắn đá, rồng, xe chở quân, đèn hồn, trụ dựng lại, và mọi quái của Hỏa Ngục trên máy người chơi. Chạy với `--fixed-fps 60`, khoảng 30 giây.
 - `test_coop_maps_runner`: màn 2 và 3, mỗi màn một server và hai bot. Khoảng 1 phút.
 - `test_coop_mode_runner`: thời gian, tài khoản, luật, vùng báo đòn.
