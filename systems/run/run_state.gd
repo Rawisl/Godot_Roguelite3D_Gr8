@@ -71,7 +71,7 @@ var hazard_session: Dictionary = {}
 # --- Weapons ---
 var owned_weapons: Array[StringName] = [BASE_WEAPON]
 var equipped_weapon: StringName = BASE_WEAPON
-## Rage of Ma Kiếm since it last called its units up: enemies it cut or an active skill hit (Commander writes it).
+## Rage of Ma Kiếm since it last called its units up, from its plain swings (Commander writes it).
 var sword_rage: int = 0
 ## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
 var weapon_durability: Dictionary[StringName, int] = {}
@@ -412,6 +412,12 @@ func reset_weapon_change() -> void:
 		_set_equipped(BASE_WEAPON)
 
 
+## Puts the weapon reset_weapon_change took away back in hand, whatever the wave is at.
+func give_weapon_back(id: StringName) -> void:
+	if equipped_weapon == BASE_WEAPON and owned_weapons.has(id) and not is_weapon_broken(id):
+		_set_equipped(id)
+
+
 ## The next weapon after the equipped one, in the order they were gained, broken ones skipped.
 ## &"" when no other weapon can be used.
 func next_usable_weapon() -> StringName:
@@ -423,7 +429,7 @@ func next_usable_weapon() -> StringName:
 	return &""
 
 
-## Wears the equipped weapon by points: one for a kill by the commander, more for a last blow that costs the weapon.
+## Wears the equipped weapon by points: one for a kill by its blade or its effect, more with a wear_mult.
 ## At 0 the commander takes the base sword back at once, without the change cooldown. Nothing wears in the Hazard
 ## Trial or training room.
 func wear_equipped_weapon(points := 1) -> void:

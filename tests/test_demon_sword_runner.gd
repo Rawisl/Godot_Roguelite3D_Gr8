@@ -345,14 +345,23 @@ func test_rage_and_call() -> void:
 	commander._execute_sword_strike(1)
 	assert_true(told == [[1, 50]] and _run_state.sword_rage == 1, "an enemy cut is one more rage: %s" % [told])
 	foe.take_damage(DamageInfo.skill_hit(50.0, 1.0, Enums.DamageType.MAGIC, commander, Vector3.FORWARD))
-	assert_true(_run_state.sword_rage == 2, "and so is one an active skill hits")
+	assert_true(_run_state.sword_rage == 1, "one an active skill hits is not")
 	var card := DamageInfo.skill_hit(50.0, 1.0, Enums.DamageType.MAGIC, commander, Vector3.FORWARD)
 	card.is_passive = true
 	foe.take_damage(card)
 	foe.apply_burn(100.0, 5.0, Enums.DamageType.MAGIC, commander, 1.0, true)
 	foe._tick_status(1.0)
 	foe.burn_timer = 0.0
-	assert_true(_run_state.sword_rage == 2, "but not one a passive card hits, nor one that goes on burning")
+	assert_true(_run_state.sword_rage == 1, "nor one a passive card hits, nor one that goes on burning")
+	foe.health.hp = 1
+	foe.take_damage(DamageInfo.skill_hit(50.0, 1.0, Enums.DamageType.MAGIC, commander, Vector3.FORWARD))
+	assert_true(foe.is_dead and _run_state.sword_rage == 1, "nor one a skill kills")
+	var weak := _dummy(Vector3(0, 0, -1.4))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	weak.health.hp = 1
+	commander._execute_sword_strike(1)
+	assert_true(weak.is_dead and _run_state.sword_rage == 3, "one the sword kills is two (%d)" % _run_state.sword_rage)
 	var hits: Array = []
 	for i in 8:
 		hits.append(commander.current_combo_hit)
@@ -377,7 +386,6 @@ func test_rage_and_call() -> void:
 	await _wait(RAMPAGE.get_param(&"ally_time") + 1.2)
 	assert_true(Enemy.allies.is_empty(), "all of them are gone after their time")
 	commander.queue_free()
-	foe.queue_free()
 	await _wait(0.1)
 
 
@@ -424,7 +432,7 @@ func test_who_comes() -> void:
 			assert_true(bosses.size() == 1 and Enemy.allies.size() == 6 and elites.size() <= 1, "a boss beaten long ago comes with five units, at most one of them an elite")
 			var boss := bosses[0] as BossEnemy
 			assert_true(boss.max_armor_hp == 0 and not boss.is_in_group(&"boss"), "it has no armour and is not the wave's boss")
-			assert_true(is_equal_approx(boss.wave_dmg_mult, waves.get_wave_mults(12).x * waves._mode().enemy_hp_mult * 2.0), "its blows grow with the wave's HP")
+			assert_true(is_equal_approx(boss.wave_dmg_mult, waves.get_wave_mults(12).x * waves._mode().enemy_hp_mult * RAMPAGE.get_param(&"ally_damage_mult")), "its blows grow with the wave's HP")
 		else:
 			assert_true(bosses.is_empty() and Enemy.allies.size() == 10, "with no boss beaten yet ten units come")
 			assert_true(elites.size() >= 3 and elites.size() <= 5, "then three to five elites are among them (%d)" % elites.size())

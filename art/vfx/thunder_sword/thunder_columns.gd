@@ -10,6 +10,8 @@ extends SwordFxPart
 const MOST := 10
 ## Seconds one takes down to the ground (see thunder_sword_column.gdshader): its foot opens then.
 const FALL_TIME := 0.03
+## `life` of its shader, where the material says nothing else.
+const BEAM_LIFE := 0.42
 
 @export var height := 10.0
 @export var half_width := 0.95
@@ -19,8 +21,12 @@ const FALL_TIME := 0.03
 @export var mark_quad := 1.4
 ## How bright it is with "Reduce flashing" on.
 @export var calm_brightness := 0.5
+## How many strikes throw sparks at once: each costs a draw call.
+@export_range(1, 4) var spark_sets := 4
 
 var _built_for := -1.0
+## Seconds a beam shows, of its material: far shorter than the mark on the ground, and none is drawn once all are gone.
+var _beam_life := 0.0
 var _there: Array[Column] = []
 
 @onready var _beam := $Beam as MultiMeshInstance3D
@@ -39,6 +45,7 @@ func _ready() -> void:
 	super()
 	top_level = true
 	global_transform = Transform3D.IDENTITY
+	_bits.resize(spark_sets)
 	var row := MeshRows.new()
 	row.quad([Vector3(-half_width, 0, 0), Vector3(half_width, 0, 0), Vector3(-half_width, height, 0), Vector3(half_width, height, 0)],
 			[Vector2(-1, 0), Vector2(1, 0), Vector2(-1, height), Vector2(1, height)], Vector2.ZERO)
@@ -48,6 +55,8 @@ func _ready() -> void:
 	ShaderParams.set_param(_beam, &"height", height)
 	ShaderParams.set_param(_ground, &"mark_size", mark_quad * 0.77)
 	ShaderParams.set_param(_ground, &"scorch_time", life - FALL_TIME)
+	var shown: Variant = (_beam.material_override as ShaderMaterial).get_shader_parameter(&"life")
+	_beam_life = float(shown) if shown != null else BEAM_LIFE
 	hide()
 
 
@@ -110,3 +119,4 @@ func _show_them() -> void:
 			part.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, column.at))
 			part.multimesh.set_instance_custom_data(i, Color(column.age, column.own, 0.0, 0.0))
 		part.multimesh.visible_instance_count = _there.size()
+	_beam.visible = not _there.is_empty() and _there.back().age < _beam_life

@@ -1,7 +1,8 @@
 class_name VictoryScreen
 extends Control
 ## Shown once a run, when the boss of the victory wave dies: with a hidden boss to come it is the fake victory
-## before it, and the fall of that one brings no second panel. The game keeps running behind it: the panel
+## before it, and the fall of that one brings no second panel. The game keeps running behind it, but the commander
+## stands and no sword is pulled out (EventBus.victory_hold_changed). The panel
 ## closes by itself after victory_panel_time (real seconds, held while the game is paused) or on
 ## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 ## It opens like the run end screen: the panel and its boxes drop in, then the words fall into place
@@ -91,6 +92,7 @@ func _on_run_started() -> void:
 func _release_cursor() -> void:
 	if is_in_group(CURSOR_FREE_GROUP):
 		remove_from_group(CURSOR_FREE_GROUP)
+		EventBus.victory_hold_changed.emit(false)
 
 
 func _notification(what: int) -> void:
@@ -144,6 +146,7 @@ func show_stats(stats: Dictionary) -> void:
 	modulate.a = 1.0
 	visible = true
 	add_to_group(CURSOR_FREE_GROUP)
+	EventBus.victory_hold_changed.emit(true)
 	if not is_visible_in_tree():
 		_open_pending = true
 		return

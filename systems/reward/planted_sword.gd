@@ -1,8 +1,8 @@
 class_name PlantedSword
 extends Node3D
 ## A sword on its way to the commander: it is flung out of a falling boss or drops from the sky, tumbles end over
-## end and bites into the ground point first, and stands there under a beam in its colour until it is pulled out
-## (SwordDrawScene). It is the sword's own model, standing the way the fox takes hold of it in the clip that pulls it
+## end and bites into the ground point first, and stands there until it is pulled out (SwordDrawScene). All the while a
+## column of light in its colour stands on the spot, from the sky down. It is the sword's own model, standing the way the fox takes hold of it in the clip that pulls it
 ## out, so it goes from the ground into the hands without a jump. A pair of blades comes down crosswise.
 
 signal landed
@@ -22,23 +22,32 @@ const PALETTE := "res://art/materials/palettes/skill_palette_%s.tres"
 @export var throw_turns := 3
 ## The same for a fall from the sky, which starts so high up and so far to the side.
 @export var sky_time := 1.5
-@export var sky_height := 13.0
-@export var sky_side := 2.5
+@export var sky_height := 17.0
+@export var sky_side := 0.3
 @export var sky_turns := 4
+## How many times its size it is at the start of its way, so the eye finds it; it comes down to its own size on the way.
+@export var far_scale := 2.2
 ## Degrees the grip leans back to where it came from.
 @export var lean_degrees := 9.0
 ## The quiver after it bites: degrees, how fast it swings and how fast it settles.
 @export var quiver_degrees := 9.0
 @export var quiver_pace := 42.0
 @export var quiver_drag := 5.5
-## The beam it stands under, and how strongly it breathes with the blade.
-@export var beam_strength := 0.42
+## The column of light: how strong and how wide it is while the sword comes, and once it stands in the ground, where the
+## commander has to see the sword and what goes on round it.
+@export var beam_strength := 1.0
+@export var beam_rest_strength := 0.7
+@export var beam_rest_width := 0.6
+## Real seconds the light takes to come down from the sky, and to draw in after the landing.
+@export var beam_drop_time := 0.3
+@export var beam_settle_time := 0.8
+## How hard the landing shakes the picture.
 @export var shake := 0.4
 ## Seconds between two flares of a blade that waits.
 @export var flare_gap := 1.3
 ## How long the cracks and the beam take to go once the sword is out.
 @export var fade_time := 0.7
-## Seconds the beam stands on the spot before a sword falls down it.
+## Real seconds the light stands on the spot before a sword falls down it.
 @export var sky_warning := 0.5
 
 var weapon: WeaponData
@@ -58,6 +67,8 @@ var _time := 1.0
 var _turns := 0
 var _falls := false
 var _clock := 0.0
+## Real seconds since the light came on.
+var _beam_clock := 0.0
 var _stood := 0.0
 var _middle := Vector3.ZERO
 ## The place in the fox's own space where the blade goes into the ground.
@@ -105,8 +116,9 @@ func setup(data: WeaponData, fox_size: float) -> void:
 	var palette := load(PALETTE % data.id) as SkillPalette
 	color = palette.band if palette != null else color
 	ShaderParams.set_param(_beam, &"beam_color", color)
-	ShaderParams.set_param(_beam, &"height", (_beam.mesh as CylinderMesh).height)
-	ShaderParams.set_param(_beam, &"strength", 0.0)
+	ShaderParams.set_param(_beam, &"reach", 0.0)
+	if GameState.get_setting(&"reduced_motion", false) == true:
+		ShaderParams.set_param(_beam, &"thread_speed", 0.0)
 	ShaderParams.set_param(_cracks, &"crack_color", color)
 	ShaderParams.set_param(_cracks, &"fade", 0.0)
 	_sparks.color = color.lerp(Color.WHITE, 0.15)
@@ -159,7 +171,7 @@ func walk_speed() -> float:
 
 ## Straightens it and turns it to the fox that takes hold of it, share of the way there. The beam gives way to the view.
 func turn_to(way: Vector3, share: float) -> void:
-	ShaderParams.set_param(_beam, &"strength", beam_strength * (1.0 - share))
+	ShaderParams.set_param(_beam, &"strength", beam_rest_strength * (1.0 - share))
 	_pivot.basis = (_leaning.get_rotation_quaternion().slerp(Quaternion.IDENTITY, share) \
 			* Quaternion(Vector3.UP, atan2(way.x, way.z) * share)).normalized()
 	_pivot.position = _pivot.basis * _middle
@@ -226,7 +238,8 @@ func _start(from: Vector3, to: Vector3, time: float, height: float, turns: int, 
 	_to = to + _leaning * _middle
 	for blade in _blades:
 		blade.floor_y = to.y
-	_beam.visible = falls
+	_beam_clock = 0.0
+	_beam.show()
 	_cracks.hide()
 	_place(0.0)
 	if falls:
@@ -240,8 +253,9 @@ func _fly(real_delta: float) -> void:
 	_clock += real_delta
 	if waited and _clock >= 0.0:
 		_fly_sound.play()
-	if _falls:
-		ShaderParams.set_param(_beam, &"strength", beam_strength * 1.6 * clampf(1.0 + _clock / sky_warning, 0.0, 1.0))
+	_beam_clock += real_delta
+	ShaderParams.set_param(_beam, &"reach", ease(clampf(_beam_clock / beam_drop_time, 0.0, 1.0), 0.6) * 1.1)
+	ShaderParams.set_param(_beam, &"strength", beam_strength)
 	var done := clampf(_clock / _time, 0.0, 1.0)
 	_place(done)
 	if done >= 1.0:
@@ -251,14 +265,16 @@ func _fly(real_delta: float) -> void:
 func _place(done: float) -> void:
 	var along := pow(done, 1.2) if _falls else done
 	var at := _from.lerp(_to, along) + Vector3.UP * _height * 4.0 * done * (1.0 - done)
-	_pivot.global_transform = Transform3D(Basis(_spin_axis, (1.0 - done) * _turns * TAU) * _leaning, at)
+	var bigger := lerpf(far_scale, 1.0, done * done)
+	_pivot.global_transform = Transform3D((Basis(_spin_axis, (1.0 - done) * _turns * TAU) * _leaning).scaled(Vector3.ONE * bigger), at)
+	if _falls:
+		ShaderParams.set_param(_beam, &"sword_at", 1.0 - (at.y - global_position.y) / (_beam.mesh as QuadMesh).size.y if done < 1.0 else 2.0)
 
 
 func _land() -> void:
 	phase = Phase.PLANTED
 	_clock = 0.0
 	_next_flare = flare_gap
-	_beam.show()
 	_cracks.show()
 	_dust.restart()
 	_sparks.restart()
@@ -276,7 +292,10 @@ func _stand(delta: float) -> void:
 	_pivot.basis = Basis(_spin_axis, quiver) * _leaning
 	_pivot.position = _pivot.basis * _middle
 	var rise := clampf(_clock / 0.35, 0.0, 1.0)
-	ShaderParams.set_param(_beam, &"strength", beam_strength * (1.0 + 0.6 * (1.0 - rise) if _falls else rise))
+	var settled := smoothstep(0.0, 1.0, _stood / beam_settle_time)
+	ShaderParams.set_param(_beam, &"reach", 1.1)
+	ShaderParams.set_param(_beam, &"strength", lerpf(beam_strength, beam_rest_strength, settled))
+	ShaderParams.set_param(_beam, &"width", lerpf(1.0, beam_rest_width, settled))
 	ShaderParams.set_param(_cracks, &"reveal", rise)
 	ShaderParams.set_param(_cracks, &"fade", 0.55 + 1.6 * exp(-_clock * 4.0))
 	if _clock >= _next_flare:

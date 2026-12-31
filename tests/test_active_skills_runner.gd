@@ -732,9 +732,9 @@ func test_pushes() -> void:
 	await get_tree().process_frame
 
 
-## On a phone the swords pick an enemy by themselves, except while a finger on the field steers them.
+## On a phone the swords pick an enemy by themselves, except while a finger on the field points at another one.
 func test_blade_rain_aims_itself() -> void:
-	print("\n[GROUP] Blade Rain on a phone goes for an enemy by itself while no finger steers it")
+	print("\n[GROUP] Blade Rain on a phone goes for an enemy by itself unless a finger points at one")
 	var was_phone := PhoneInput.enabled
 	PhoneInput.enabled = true
 	var commander := _new_commander()
@@ -749,17 +749,21 @@ func test_blade_rain_aims_itself() -> void:
 	assert_true(fx._rain_aim(0.0) == near.global_position, "From the cast on they go for the nearest enemy")
 	near.global_position = Vector3(9.0, 0, 0)
 	assert_true(fx._rain_aim(0.0) == near.global_position, "They keep it while it is in range, a nearer one or not")
-	commander.tap_point = Vector3(0, 0, -5.0)
 	commander.field_held = true
-	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "A finger on the field takes them over")
+	assert_true(fx._rain_aim(0.0) == near.global_position, "A finger that lay on the field before the cast changes nothing")
+	commander.tap_point = Vector3(0, 0, -5.0)
+	assert_true(fx._rain_aim(0.0) == near.global_position, "Nor does one that rests where no enemy is")
+	commander.tap_point = Vector3(-7.0, 0, 1.0)
+	assert_true(fx._rain_aim(0.0) == commander.tap_point, "One beside another enemy leads them there")
 	commander.field_held = false
 	assert_true(fx._rain_aim(0.0) == near.global_position, "The moment it lifts they aim by themselves again")
 	near.free()
 	assert_true(fx._rain_aim(0.0) == far.global_position, "With their enemy gone they pick the next one")
 	far.free()
-	assert_true(fx._rain_aim(0.0) == Vector3(0, 0, -5.0), "With none in range they stay where the finger was")
-	commander.tap_point = Vector3.INF
-	assert_true(fx._rain_aim(0.0) == null, "Or round the spot of the cast before any finger")
+	assert_true(fx._rain_aim(0.0) == commander.global_position * Vector3(1, 0, 1), "With none in range they stay with the commander")
+	commander.field_held = true
+	assert_true(fx._rain_aim(0.0) == Vector3(-7.0, 0, 1.0), "Or go where the finger is")
+	commander.field_held = false
 	PhoneInput.enabled = false
 	assert_true(fx._rain_aim(0.0) == fx._cursor_on_floor(0.0), "On a PC they follow the cursor as before")
 	PhoneInput.enabled = was_phone

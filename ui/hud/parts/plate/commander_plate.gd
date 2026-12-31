@@ -2,7 +2,7 @@ class_name CommanderPlate
 extends Control
 ## What stands over the commander's head while the camera looks from above: the name, the swings toward the sword's last
 ## blow, the HP with the level in a gold diamond at its left end, and the steps of the passive cards that gather some;
-## over the name a ring for the dragon and one for Ma Kiếm's units. The panel at the top left of the screen stays as it
+## over the name a ring for Ma Kiếm's units. The panel at the top left of the screen stays as it
 ## is. Everything comes from EventBus; of the commander it only reads where it stands. The third-person view has no room
 ## for it and hides it. The shapes of all its pieces (PlatePart) are drawn here, as one draw call.
 

@@ -23,7 +23,7 @@ var _rows: Array[TEXT_BUTTON] = []
 var _mode_rows: Array[TEXT_BUTTON] = []
 ## Rows of the campaign's maps, which take the place of the mode rows after Campaign.
 var _map_rows: Array[TEXT_BUTTON] = []
-## Rows of the cards page, which takes the place of the menu rows after Cards: the deck and the upgrades.
+## Rows of the cards page, which takes the place of the menu rows after Cards: the chests and the upgrades.
 var _card_rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
@@ -69,10 +69,10 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
 @onready var _meta_shop: Button = %MetaShop
+@onready var _collection_row: Button = %Collection
 @onready var _chests_row: Button = %Chests
 @onready var _cards_row: Button = %Cards
 @onready var _card_page: Control = %CardPage
-@onready var _collection_row: Button = %Collection
 @onready var _upgrade_row: Button = %Upgrades
 @onready var _card_back: Button = %CardBack
 @onready var _settings: Button = %Settings
@@ -94,15 +94,15 @@ func _ready() -> void:
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
-	_refresh_chests_row()
+	_collection_row.text = tr(&"menu.collection")
 	_cards_row.text = tr(&"menu.cards")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_name_corner_button(_leaderboard, &"menu.leaderboard")
 	_name_corner_button(_credits, &"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _settings, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _chests_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _settings, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_modes()
@@ -112,9 +112,8 @@ func _ready() -> void:
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
-	_chests_row.pressed.connect(_open_chests)
+	_collection_row.pressed.connect(_open_collection)
 	_cards_row.pressed.connect(_open_card_page)
-	SaveManager.save_loaded.connect(_refresh_chests_row)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
@@ -414,16 +413,6 @@ func _close_shop() -> void:
 	_leaving_menu = false
 	_meta_shop.grab_focus()
 
-## The Chests row shows a red dot while a chest waits to be opened.
-func _refresh_chests_row() -> void:
-	var meta := SaveManager.get_section(SaveManager.META)
-	var held := 0
-	for chest_id in ChestScreen.CHEST_IDS:
-		held += SkillCollection.chest_count(meta, chest_id)
-	_chests_row.text = tr(&"menu.chests")
-	_chests_row.badge = held > 0
-
-
 ## The menu fades out and the room camera glides to the chest spot, then the chest screen opens over the
 ## room; its chest falls out of a portal there.
 func _open_chests() -> void:
@@ -452,8 +441,7 @@ func _open_chests() -> void:
 func _close_chests(layer: CanvasLayer) -> void:
 	_chest_screen = null
 	layer.queue_free()
-	_refresh_chests_row()
-	_refresh_upgrade_dots()
+	_refresh_card_dots()
 	await _room.return_from_chests()
 	_layout.show()
 	var fade := create_tween()
@@ -467,18 +455,18 @@ func _close_chests(layer: CanvasLayer) -> void:
 
 #region Cards page
 func _set_up_card_page() -> void:
-	_collection_row.text = tr(&"menu.collection")
+	_chests_row.text = tr(&"menu.chests")
 	_upgrade_row.text = tr(&"menu.upgrades")
 	_card_back.text = tr(&"menu.back")
-	_card_rows.assign([_collection_row, _upgrade_row, _card_back])
+	_card_rows.assign([_chests_row, _upgrade_row, _card_back])
 	for button: Button in _card_rows:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_card_rows)
-	_collection_row.pressed.connect(_open_collection)
+	_chests_row.pressed.connect(_open_chests)
 	_upgrade_row.pressed.connect(_open_upgrades)
 	_card_back.pressed.connect(_close_card_page)
-	_refresh_upgrade_dots()
-	SaveManager.save_loaded.connect(_refresh_upgrade_dots)
+	_refresh_card_dots()
+	SaveManager.save_loaded.connect(_refresh_card_dots)
 
 
 func _open_card_page() -> void:
@@ -487,7 +475,7 @@ func _open_card_page() -> void:
 	_menu_page.hide()
 	_card_page.show()
 	_title.text = tr(&"menu.cards").to_upper()
-	_collection_row.grab_focus()
+	_chests_row.grab_focus()
 
 
 func _close_card_page() -> void:
@@ -497,9 +485,9 @@ func _close_card_page() -> void:
 	_cards_row.grab_focus()
 
 
-## The skill collection screen over the menu room, on the same layer as the chest screen.
+## The deck, over the menu room on the same layer as the chest screen.
 func _open_collection() -> void:
-	if _collection_screen != null or _upgrade_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
+	if ScreenManager.is_fading() or _collection_screen != null or _upgrade_screen != null or _chest_screen != null or _leaving_menu or ScreenManager.has_dialog():
 		return
 	var layer := CanvasLayer.new()
 	layer.layer = BOARD_LAYER
@@ -509,14 +497,20 @@ func _open_collection() -> void:
 	_collection_screen.closed.connect(func() -> void:
 		_collection_screen = null
 		layer.queue_free()
-		_refresh_upgrade_dots()
+		_refresh_card_dots()
 		_collection_row.grab_focus())
 
 
-## The Upgrade row, and the Cards row that leads to it, show a red dot while a card has the shards for its next level.
-func _refresh_upgrade_dots() -> void:
-	_upgrade_row.badge = SkillUpgradeScreen.has_upgrade(SaveManager.get_section(SaveManager.META))
-	_cards_row.badge = _upgrade_row.badge
+## Red dots: on Chests while one waits to be opened, on Upgrade while a card has the shards for its next level, and on
+## the Cards row that leads to both.
+func _refresh_card_dots() -> void:
+	var meta := SaveManager.get_section(SaveManager.META)
+	var held := 0
+	for chest_id in ChestScreen.CHEST_IDS:
+		held += SkillCollection.chest_count(meta, chest_id)
+	_chests_row.badge = held > 0
+	_upgrade_row.badge = SkillUpgradeScreen.has_upgrade(meta)
+	_cards_row.badge = _chests_row.badge or _upgrade_row.badge
 
 
 ## The upgrade screen over the menu room, on the same layer as the deck.
@@ -531,7 +525,7 @@ func _open_upgrades() -> void:
 	_upgrade_screen.closed.connect(func() -> void:
 		_upgrade_screen = null
 		layer.queue_free()
-		_refresh_upgrade_dots()
+		_refresh_card_dots()
 		_upgrade_row.grab_focus())
 #endregion
 
@@ -551,7 +545,7 @@ func go_back() -> bool:
 		_close_campaign()
 	elif _mode_page.visible and not _leaving_menu:
 		_close_modes()
-	elif _card_page.visible and _collection_screen == null and _upgrade_screen == null and not _leaving_menu:
+	elif _card_page.visible and _collection_screen == null and _upgrade_screen == null and _chest_screen == null and not _leaving_menu:
 		_close_card_page()
 	else:
 		return false

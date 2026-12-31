@@ -38,6 +38,12 @@ func play(at: Vector3, rate := 1.0, blade: SwordBlade = null) -> void:
 	show()
 
 
+## The blow is broken off.
+func stop() -> void:
+	_age = -1.0
+	hide()
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	if _age < 0.0:

@@ -45,7 +45,42 @@ func _release_all() -> void:
 	for action in [&"move_up", &"move_down", &"move_left", &"move_right"]:
 		Input.action_release(action)
 
+## A great blow steps the view back (EventBus.camera_pull_back_requested) and lets it go again.
+func _test_pull_back() -> void:
+	_new_rig()
+	_rig.reduced_motion = false
+	_step(0.1)
+	var plain := _camera.size
+	EventBus.camera_pull_back_requested.emit(plain * 1.5, 3.0, 0.4)
+	_step_game(0.5)
+	_check("the view steps back to the height asked for", is_equal_approx(_camera.size, plain * 1.5) and _camera.v_offset > 1.0)
+	_rig._glide_size()
+	_step_game(1.0)
+	_check("a glide of the plain view meanwhile does not grow with it", is_equal_approx(_camera.size, plain * 1.5))
+	EventBus.camera_pull_back_requested.emit(0.0, 0.0, 0.3)
+	_step_game(0.4)
+	_check("and comes back to where it was", is_equal_approx(_camera.size, plain) and is_zero_approx(_camera.v_offset))
+	EventBus.camera_pull_back_requested.emit(plain * 0.5, 0.0, 0.1)
+	_step_game(0.2)
+	_check("a view that shows more already stays as it is", is_equal_approx(_camera.size, plain))
+	EventBus.camera_pull_back_requested.emit(0.0, 0.0, 0.1)
+	_step_game(0.2)
+	_rig.reduced_motion = true
+	EventBus.camera_pull_back_requested.emit(plain * 1.5, 3.0, 0.1)
+	_step_game(0.2)
+	_check("reduced motion leaves it out", is_equal_approx(_camera.size, plain))
+
+
+func _step_game(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0:
+		TimeManager.game_time += 0.016
+		_step(0.016)
+		left -= 0.016
+
+
 func _run() -> void:
+	_test_pull_back()
 	_new_rig()
 	Input.action_press(&"move_right")
 	_step(1.0)

@@ -6,7 +6,7 @@ extends Node3D
 ## one behind the other. Everything runs in game time, so it holds on Pause and in a hit stop, and speeds up at x2 and x3.
 ## At most MOST at once; past that, and on the low particle setting, the extra ones (`extra`) are left out first.
 
-const MOST := 28
+const MOST := 40
 const LOW_LIMIT := 500
 
 var _live: Array[Dictionary] = []
@@ -54,7 +54,8 @@ func play(key: StringName, mesh: Mesh, material: Material, place: Transform3D, l
 
 
 ## Throws a piece of mesh in material at place, as play() does, but drawn together with all the others of that key. step, when
-## given, is called with the piece's place and how far through its life it is, and returns [its place now, its heat].
+## given, is called with the piece's place and how far through its life it is, and returns [its place now, its heat], with a third
+## number when its shader is to run otherwise than its life does.
 func throw(key: StringName, mesh: Mesh, material: ShaderMaterial, place: Transform3D, life: float, from: float, to: float,
 		tint := Color.WHITE, step := Callable(), extra := false) -> void:
 	if _thrown_count >= MOST or (extra and not has_room()):
@@ -101,12 +102,15 @@ func _draw_thrown(delta: float) -> void:
 			var share := float(piece.age) / float(piece.life)
 			var place: Transform3D = piece.place
 			var heat := 0.0
+			var shown := share
 			if (piece.step as Callable).is_valid():
 				var now: Array = (piece.step as Callable).call(place, share)
 				place = now[0]
 				heat = now[1]
+				if now.size() > 2:
+					shown = now[2]
 			var size := lerpf(piece.from, piece.to, 1.0 - pow(1.0 - share, 3.0))
-			batch.add(Transform3D(place.basis.scaled_local(Vector3.ONE * size), place.origin), Color(maxf(share, 0.002), piece.seed, heat, 0.0),
+			batch.add(Transform3D(place.basis.scaled_local(Vector3.ONE * size), place.origin), Color(maxf(shown, 0.002), piece.seed, heat, 0.0),
 					piece.tint)
 		batch.finish()
 

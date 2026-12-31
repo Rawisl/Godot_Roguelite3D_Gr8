@@ -49,6 +49,11 @@ func turn(share: float) -> void:
 	_icon.scale.x = share
 
 
+## Middle of the icon on the screen.
+func icon_centre() -> Vector2:
+	return _body.get_global_transform() * (_body.size * 0.5)
+
+
 ## How far the border is there, and where the icon is on its way up and down: at is in seconds, and stands still
 ## (0) with reduced motion.
 func show_waiting(share: float, at: float) -> void:

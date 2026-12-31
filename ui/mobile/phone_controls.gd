@@ -44,6 +44,8 @@ var _weapon_tween: Tween
 var _outside_fingers: Dictionary = {}
 ## The finger that landed on the open field, -1 while none is down (_unhandled_input).
 var _field_finger := -1
+## The win has the screen (EventBus.victory_hold_changed).
+var _is_won := false
 var _scroll_finger := -1
 var _scroll_start := Vector2.ZERO
 var _scroll_initial := 0
@@ -82,6 +84,7 @@ var _tray_taps: Dictionary[int, Vector2] = {}
 ## The finger the engine turns into the mouse: the first one down while no other is (-1 for none).
 var _mouse_finger := -1
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
+@onready var _passive: Control = $"../SkillBar/PassiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
 @onready var _battle_cry: Control = $"../BattleCryCell"
 @onready var _deck: WaveDeck = $"../WaveDeckSlot"
@@ -141,6 +144,7 @@ func _ready() -> void:
 	visibility_changed.connect(_reset)
 	EventBus.pause_changed.connect(_reset.unbind(1))
 	EventBus.state_changed.connect(_reset.unbind(2))
+	EventBus.victory_hold_changed.connect(_on_victory_hold_changed)
 	EventBus.skill_cooldown_changed.connect(_cooldown_changed)
 	ScreenManager.dialog_context_changed.connect(_reset)
 	_layout()
@@ -188,6 +192,8 @@ func _layout() -> void:
 	var swap_center := cry_center - Vector2(unit, 0)
 
 	_place(_weapon, swap_center, 0.89 * unit)
+	# Smaller than the buttons beside it: it is not one.
+	_place(_passive, swap_center - Vector2(0.86 * unit, 0), 0.6 * unit)
 	_weapon_scale = _weapon.scale
 	_weapon_position = _weapon.position
 	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
@@ -205,10 +211,10 @@ func _layout() -> void:
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
 	var counter: Control = $"../WaveCounter"
 	_place(counter, wave_center, area.size.x * (0.30 if portrait else 0.15))
-	# The sword's rage hangs under the clock, which is under the counter.
-	var rage: Control = $"../RageBar"
+	# The bar of the sword's rage or charge hangs under the clock, which is under the counter.
 	var clock_end := (counter.get_node(^"Clock") as Control).get_rect().end.y - counter.size.y * 0.5
-	_place(rage, wave_center + Vector2(0.0, (clock_end + 8.0 + rage.size.y * 0.5) * counter.scale.y), rage.size.x * counter.scale.x)
+	for bar: Control in [$"../RageBar", $"../ThunderBar"]:
+		_place(bar, wave_center + Vector2(0.0, (clock_end + 8.0 + bar.size.y * 0.5) * counter.scale.y), bar.size.x * counter.scale.x)
 	# On a campaign map the button sits in the wave plate and goes with it.
 	var next_wave := get_node_or_null("../StartWaveButton") as Control
 	if next_wave != null:
@@ -429,6 +435,8 @@ func _gui_input(event: InputEvent) -> void:
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
+	if _is_won and action != &"pause":
+		return
 	if action in SKILLS and (_aim_slot >= 0 or BeginnerRun.holds(get_tree(), action)):
 		return
 	_fingers[event.index] = action
@@ -483,7 +491,7 @@ func _press_action(action: StringName) -> void:
 		event.pressed = pressed
 		Input.parse_input_event(event)
 
-## A finger that lands on the open field (no button took it) steers Blade Rain's swords: where it
+## A finger that lands on the open field (no button took it) leads Blade Rain's swords: where it
 ## lands and where it drags meet the ground at the commander's feet (Commander.tap_point).
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -571,9 +579,9 @@ func _let_stick_go() -> void:
 	queue_redraw()
 
 
-## True while the stick may walk: not under a pause, a dialog or a hidden HUD.
+## True while the stick may walk: not under a pause, a dialog, a hidden HUD or the win.
 func _can_walk() -> bool:
-	return is_visible_in_tree() and not TimeManager.is_paused and not ScreenManager.has_dialog()
+	return is_visible_in_tree() and not _is_won and not TimeManager.is_paused and not ScreenManager.has_dialog()
 
 
 ## The stick was let go under a finger that never lifted: it walks on as soon as it may. The commander took the
@@ -718,6 +726,11 @@ func _set_axis(axis: Vector2) -> void:
 			Input.action_release(WALK[i])
 	queue_redraw()
 
+## The win has the screen: the stick is let go and only the pause button answers.
+func _on_victory_hold_changed(is_held: bool) -> void:
+	_is_won = is_held
+	_reset()
+
 ## Lets go of every button. The stick keeps walking under its finger where it may (a wave change, a drawer), as a
 ## held move key does on PC (CommanderInput._on_wave_state_changed).
 func _reset() -> void:
@@ -744,7 +757,7 @@ func _process(_delta: float) -> void:
 	if _aim_slot >= 0:
 		_show_aim()
 	if _commander() != null:
-		# A finger that rests where it is still steers.
+		# A finger that rests on an enemy still leads the swords to it.
 		_commander().field_held = _field_finger >= 0
 	var label := _interact_now()
 	if label != _interact_label:
