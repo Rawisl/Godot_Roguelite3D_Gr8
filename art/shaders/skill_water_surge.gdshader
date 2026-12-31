@@ -3,7 +3,7 @@ shader_type spatial;
 // half size is the edge it reaches. A thick sheet runs out with a swollen, foamy front; behind it the
 // middle thins out as the water drains outward. progress is the radius of the front as a share of that
 // edge.
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 core_color : source_color = vec4(0.88, 0.96, 1.0, 1.0);
 uniform vec4 glow_color : source_color = vec4(0.3, 0.62, 1.0, 1.0);
@@ -26,9 +26,9 @@ void fragment() {
 	// The sheet gets thicker toward the front, and the middle drains away as it runs out.
 	float depth = clamp(r / max(front, 0.001), 0.0, 1.0);
 	float hole = smoothstep(front * drain - soft, front * drain + soft, r);
-	float sheet = (0.18 + 0.5 * pow(depth, 2.0)) * hole * inside;
+	float sheet = (0.25 + 0.55 * pow(depth, 2.0)) * hole * inside;
 	float foam = exp(-pow((r - front + 0.03) / 0.05, 2.0));
-	float a = (sheet + foam * 0.9) * fade;
+	float a = clamp(sheet + foam * 0.9, 0.0, 1.0) * fade;
 	ALBEDO = mix(glow_color.rgb, core_color.rgb, clamp(foam + depth * 0.3, 0.0, 1.0)) * a;
 	ALPHA = clamp(a, 0.0, 1.0);
 }

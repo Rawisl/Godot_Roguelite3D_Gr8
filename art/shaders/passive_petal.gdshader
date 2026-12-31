@@ -15,12 +15,14 @@ varying vec2 v_own;
 
 void vertex() {
 	v_own = vec2(clamp(progress + INSTANCE_CUSTOM.x, 0.0, 1.0), seed + INSTANCE_CUSTOM.y);
-	float quick = 1.0 - pow(1.0 - v_own.x, 3.0);
+	// The outer ring falls open first, one petal a little after the other, and the whole flower unwinds as it does.
+	float late = UV2.y * 0.09 + 0.05 * (0.5 + 0.5 * sin(UV2.x * TAU * 3.0));
+	float quick = 1.0 - pow(1.0 - clamp((v_own.x - late) / (1.0 - late), 0.0, 1.0), 3.0);
 	float open = mix(1.5, mix(0.18, 0.75, UV2.y), quick);
 	float reach = VERTEX.y * mix(0.35, 1.0, quick) * mix(1.0, 0.72, UV2.y);
 	// It curls over: the further out, the flatter, and the tip turns up again.
 	float lean = open - UV.y * 0.55 * quick + UV.y * UV.y * 0.7 * quick;
-	float turn = (UV2.x + UV2.y * 0.0625) * TAU + v_own.y;
+	float turn = (UV2.x + UV2.y * 0.0625) * TAU + v_own.y - (1.0 - quick) * 1.5;
 	vec3 out_way = vec3(sin(turn), 0.0, cos(turn));
 	vec3 side = vec3(cos(turn), 0.0, -sin(turn));
 	float cup = VERTEX.x * VERTEX.x * 1.2;

@@ -305,7 +305,13 @@ Màu nằm ở `art/shaders/thunder_sword.gdshaderinc`. Lõi luôn mảnh và g�
 | thunder_dragon_light | `#A166FF` | Mặt hướng sáng, viền quanh thân, ngọn bờm và vây | `light_color` |
 | thunder_dragon_belly | `#B88FFF` | Vảy bụng | `art/shaders/thunder_sword_dragon_body.gdshader` (`belly_color`) |
 | thunder_dragon_haze | `#4C14B8` | Quầng tối quanh các dây điện quấn thân rồng | `art/shaders/thunder_sword_wake.gdshader` (`haze_color`) |
+| thunder_storm_cloud | bụng `#13111D`, đỉnh `#66627D` | Mây giông tụ lại ở đòn cuối của Lôi Trọng Kiếm, chớp trong mây lấy `bolt_color` | `art/shaders/thunder_storm_cloud.gdshader` (`belly_color`, `top_color`) |
+| thunder_storm_dusk | ngoài `#6B66A8`, quanh Chỉ huy `#D6D1FF` | Trời sẫm xuống khi có mây giông, nhân lên màu của cảnh; tia sét, vòng báo và giao diện không bị tối | `art/shaders/thunder_storm_dusk.gdshader` (`dusk_color`, `lit_color`) |
+| thunder_sword_hole | vách `#33212B`, mép `#6B6185` | Hố rồng chui xuống đất ở đòn cuối của Lôi Trọng Kiếm; vết nứt sáng `bolt_color` rồi đen lại | `art/shaders/thunder_sword_hole.gdshader` (`wall_color`, `lip_color`) |
+| thunder_body_aura | viền `#541CC2`, lửa `#A166FF`, lúc bùng `#E6CCFF` | Hào quang bùng lên quanh Chỉ huy lúc Lôi Kiếm hóa trọng kiếm và lúc tuột về | `art/shaders/thunder_body_aura.gdshader` (`edge_color`, `aura_color`, `hot_color`) |
+| thunder_body_arc | như `thunder_sword_core`, `thunder_sword_bolt`, `thunder_sword_rim` | Tia sét nhảy trên người khi đã sạc một nấc, quấn quanh người khi là trọng kiếm | `art/materials/thunder_body_arc.tres` |
 | wpn_chain_blade | `#5738C7`, phát sáng `#331F85` | Lưỡi thép dưới các tia sét, tối hơn tia để thấy tia chạy quanh lưỡi | `contents/assets/weapons/materials/wpn_chain_blade.tres` |
+| wpn_thunder (thép, chuôi, lưỡi, vân sét) | `#21184A`; `#61554B`; `#5738C7`; `#D6CFFF`, phát sáng `#8A85FF` | Trọng kiếm mà Lôi Kiếm hóa thành sau đòn cuối: thân thép tối, mép lưỡi tím, vân sét sáng ở giữa | `contents/assets/weapons/materials/wpn_thunder.tres` (dải màu) |
 
 ### Ma Kiếm (`art/materials/palettes/skill_palette_rampage.tres`)
 
@@ -425,7 +431,7 @@ Lấy bộ màu của skill (`skill_palette.tres`), hoặc của kiếm nguyên 
 
 ## Thẻ bị động (VFX)
 
-Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy (mảnh băng, hồn, lưỡi phép, hai cầu nguyên tố, linh kiếm cắm trên quân) ở `art/vfx/passive_props.gd`, hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm là hai sóng Sword Wave của skill chủ động nối nhau (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
+Hiệu ứng ngắn của các thẻ bị động (`systems/skill/passive/`): vật thể quanh Chỉ huy do `art/vfx/passive_props.gd` giữ, mỗi loại một file: mảnh băng `passive_shards.gd`, hồn `passive_souls.gd`, kiếm phép `passive_blades.gd`, hai cầu nguyên tố và hào quang `passive_orbs.gd`, linh kiếm cắm trên quân `passive_stuck_swords.gd`, đá bay quanh người `passive_stones.gd` (đều ở `art/vfx/`); hồ linh ở `art/vfx/spirit_fox.gd`. Kiếm khí của Phá Giáp Trảm là hai sóng Sword Wave của skill chủ động nối nhau (`play_sword_wave` trong `art/vfx/skill_fx_manager.gd`), không có màu riêng. Material `StandardMaterial3D` không đổ bóng, cộng sáng; chỉnh màu ở `albedo_color` của từng file.
 
 Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passive_card_fx.gd` (`PassiveCardFx`). Màu là `@export` trong nhóm Colours của script đó; hạt dùng chung pool `SkillSprites`.
 
@@ -451,16 +457,16 @@ Lớp buff, kích hoạt và trúng của cả 10 thẻ nằm ở `art/vfx/passi
 | resonance_core_color | `#FFE0F5` | Lõi vụ nổ và ánh kiếm khi đang Cộng Hưởng | `passive_card_fx.gd` |
 | cut_flash_color | `#8CFFE6` (sáng quá 1) | Ô skill trên HUD lóe khi Đoạt Hồn giảm hồi chiêu | `ui/hud/parts/skill_cell.gd` |
 
-Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (ánh sáng trên lưỡi kiếm), `passive_crack.tres` (vết nứt đất), `passive_cue_ring.tres` (vòng báo nhịp), `passive_frost_crystal.tres` (tinh thể đếm lớp lạnh trên quân). Hit-stop và rung theo ba cấp ở `hit_stops`, `shakes`, `impact_gap` của `PassiveCardFx`.
+Shader dùng chung, chỉnh tham số trong material: `art/materials/passive_blade_glow.tres` (ánh sáng trên lưỡi kiếm), `passive_crack.tres` (vết nứt đất), `passive_cue_ring.tres` (vòng báo nhịp). Hit-stop và rung theo ba cấp ở `hit_stops`, `shakes`, `impact_gap` của `PassiveCardFx`.
 
 Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture chất liệu là `art/textures/passive_matter.png` (lửa, băng, tơ) và `passive_marks.png` (đá nứt, bụi sao, rune), sinh bằng `tools/vfx/make_passive_textures.py`:
 
 | Material | Màu | Dùng cho | Shader |
 |---|---|---|---|
-| `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng của Vòng Sương | `passive_gem.gdshader` |
+| `passive_ice_shard` | `#1B5FA8` / `#7CCBF5` / `#F2FCFF` | Mảnh băng quanh người, tinh thể đếm lớp lạnh quanh quân và băng dựng dưới chân quân bị đóng băng của Vòng Sương | `passive_gem.gdshader` |
 | `passive_magic_sword` | `#32108F` / `#9A55FF` / `#F1E2FF` | Ba kiếm phép của Đoạt Chú, cả lúc bay | `passive_gem.gdshader` |
 | `passive_spirit_sword` | `#11408F` / `#5AA8FF` / `#EAF6FF` | Linh kiếm cắm trên quân của Linh Kiếm Ấn | `passive_gem.gdshader` |
-| `passive_spirit_fox` | `#0C2C82` / `#2E8CFF` / `#D8F4FF` | Thân lửa của hồ linh | `passive_spirit.gdshader` |
+| `passive_spirit_fox` | lông tối (phần khuất sáng, gốc đuôi) `#0C2C82`, lông `#2E8CFF`, lông sáng (hàm, má, ngực, bụng, trong tai, chóp đuôi) `#D8F4FF`, lông sẫm (chân, chóp tai, mí mắt, mũi) `#0A1955`, mắt `#FFDB6B`, viền `#9EE6FF` | Hồ linh một đuôi lớn, thân đặc, sáng dần khi sắp vồ, vồ xong cháy tan với mép màu lông sáng | `spirit_fox.gdshader` |
 | `passive_soul_body` | `#04584A` / `#22D9AE` / `#E2FFF6` | Hồn của Đoạt Hồn | `passive_spirit.gdshader` |
 | `passive_orb_physical` | `#5E1C04` / `#FF8A1F` / `#FFEDC2` | Cầu vật lý của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
 | `passive_orb_magic` | `#3A0C6B` / `#C44DFF` / `#FBE4FF` | Cầu phép của Nguyên Tố Cộng Hưởng | `passive_orb.gdshader` |
@@ -474,7 +480,7 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | `passive_fox_cut` | `#F2FCFF` / `#4FAEFF` / `#1238A8` | Vết cắn của hồ linh | `passive_cut.gdshader` |
 | `passive_parry_spark` | `#FFF7D1` / `#FFB833` / `#FF4208` | Tia lửa kim loại khi đỡ đòn của Phản Nhịp | `passive_parry_spark.gdshader` |
 | `passive_spirit_cut` | `#EAF6FF` / `#5AA8FF` / `#11408F` | Vết chém chéo khi linh kiếm nổ của Linh Kiếm Ấn | `passive_cut.gdshader` |
-| `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham của Dư Chấn | `passive_rock.gdshader` |
+| `passive_rock` | `#45362D` / `#77604B` / `#FF6312` / `#FFDB78` | Phiến đá nứt dung nham, đá vụn và đá bay quanh người của Dư Chấn | `passive_rock.gdshader` |
 | `passive_trail_*` | Theo thẻ | Vệt sau hồ linh và hồn | `passive_trail.gdshader` |
 
 ## Số nổi (FBK-01)
@@ -506,13 +512,19 @@ Vật thể và lúc bung, mỗi material một shader cùng nhóm; texture ch�
 | wood_controls | công tắc và thanh trượt đang bật `#D9973A`, rãnh `#0E0906`, núm sắt `#8E857B` | Công tắc và thanh trượt màn Cài đặt (`art/ui/chest/switch_*.svg`, `knob*.svg`, `rough_wood_theme.tres`) |
 | wood_line | `#8A6540` 70% | Đường kẻ giữa các dòng Cài đặt |
 | wheel_dim | `#090604` 80% | Nền tối sau vòng quay kỹ năng (`ui/hud/parts/boss_wheel.tscn`) |
+| swap_dim | `#090604` 90% | Nền tối khi mua kỹ năng lúc đã đầy ô (`ui/hud/parts/skill_swap_screen.tscn`) |
 | wheel_tongue | `#D9A441`, đinh `#A39A90` | Kim đồng chỉ thẻ của vòng quay (`boss_wheel_pointer.gd`) |
 | wheel_line | giữa `#FFEDAD`, mép `#FFCC5C` mờ về 0 | Vạch sáng giữa dải thẻ của vòng quay (`boss_wheel.tscn`) |
 | wheel_card_wood | `#6B6159` | Màu phủ lên gỗ của thẻ trên dải; viền là ảnh xám `art/ui/chest/wheel_rim.png` nhân màu bậc (`TierRing.color`), thanh dưới cùng màu (`boss_wheel_card.gd`) |
-| wheel_swap_title | `#FFE196`, viền `#0E0906`; tên kỹ năng `#E8D8B7` | Câu hỏi thay kỹ năng và tên dưới ba icon sau vòng quay (`boss_wheel_swap.tscn`, `boss_wheel_swap.gd`) |
+| wheel_swap_title | `#FFE196`, viền `#0E0906`; tên kỹ năng `#E8D8B7` | Câu hỏi thay kỹ năng, dòng hướng dẫn và tên dưới các icon, sau vòng quay và khi mua thẻ (`boss_wheel_swap.tscn`, `boss_wheel_swap.gd`) |
 | gold_choice_ring | vàng `#D9941F`, vệt sáng `#FFF6C8`, viền sậm `#241205` | Viền vàng chạy quanh icon kỹ năng đang chờ bấm (`art/materials/gold_choice_ring.tres`) |
 | wheel_words | `#FFE196`, dòng phụ `#E8D8B7`, viền `#0E0906` | Chữ dưới thẻ trúng (`boss_wheel.tscn`) |
 | risen_shine | `#FFF5D1` 60% | Vệt sáng quét qua thẻ khi vừa xoay xong (`ui/screens/risen_cards.gd`) |
+| card_tag_damage | `#9C3B22`, chữ trắng | Nhãn tag nhóm sát thương trên thẻ thưởng (`RewardTagDamage` trong `main_theme.tres`) |
+| card_tag_control | `#2B5A8C`, chữ trắng | Nhãn tag nhóm khống chế (`RewardTagControl`) |
+| card_tag_defence | `#2F6B45`, chữ trắng | Nhãn tag nhóm phòng thủ và Cường hóa (`RewardTagDefence`) |
+| card_tag_support | `#6A4590`, chữ trắng | Nhãn tag nhóm hỗ trợ (`RewardTagSupport`) |
+| card_damage_kind | Vật lý `#8A4A12`, Phép `#2F4F9E` | Chữ và icon loại sát thương dưới tên skill trên thẻ thưởng (`RewardDamagePhysical`, `RewardDamageMagic`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.
@@ -567,7 +579,6 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | Neon tab ngăn kéo thưởng (đủ vàng mua một lá) | `@export` `neon_*` (`ui/screens/reward_drawer.gd`) | viền tab `#C99450` và mũi tên `#FFDB8A` phát sáng bằng chính màu của chúng: quầng 16 px, đậm 35% đến 80% theo nhịp 1.6 s, nét luôn pha trắng 25% và lên tới 75% ở đỉnh nhịp; Reduced motion thì đứng ở giữa nhịp |
 | Bóng tối quanh viền tab ngăn kéo thưởng | `@export` `tab_shadow_*` (`ui/screens/reward_drawer.gd`) | đen 50% chia 3 lớp, rộng 14 px thu dần về 5.6 px, dưới viền và mũi tên tab, luôn có để tab tách khỏi nền đất |
 | Chấm than đỏ cạnh mũi tên tab ngăn kéo thưởng (đủ vàng mua cả ba lá) | `@export` `alert_color`, `alert_mark_color`, `alert_center`, `alert_radius`, `alert_beat_*`, `alert_wave_*` (`ui/screens/reward_drawer.gd`) | nền `#D8262B`, dấu `#FFFFFF`, tâm (182, 24), bán kính 12; đập nhịp 1.2 s phồng tới x1.25 kèm vòng sóng cùng màu loang tới x2.3 rồi mờ; Reduced motion thì đứng yên |
-| Ô chọn skill để swap (ngăn kéo thưởng) | `@export` `swap_icon_tint`, `swap_back_color`, `swap_border_color`, `swap_hover_border_color`, `swap_name_color`, `swap_name_outline_color` của `RewardTray` | icon làm tối `#8C8C8C`, nền `#1F140F` 90%, viền `#C99450`, rê chuột `#FFDE91`, tên trắng viền đen |
 | round_icon.tres (`art/materials/`) | ShaderMaterial | icon gợi ý công thức trên thẻ cắt tròn có viền: `ring_color` = `ui_text`, `ring_width` 0.08 (tỉ lệ bán kính); chỉnh ở material |
 | skill_ring_progress.tres (`art/materials/`) | ShaderMaterial | ba cung tiến trình phủ lên icon skill ở thẻ ghép: nền trắng, viền đen, viền ngoài trắng; `fill_color` `#E8501A` (đỏ cam, hợp viền lửa của icon Bão Kiếm: #3A0814, #8E161E, #D2371A, #F06E14, #FAA822, #FCE67A) là màu duy nhất cho đốm và cung đã đầy; `glow_strength` 0.35 và `glow_width` 0.05 là quầng nhẹ quanh cung đã đầy; `ring_center` 0.881, `ring_width` 0.168, `gap_deg` 10, `outline_width` 0.02 (khớp viền icon 256 px) |
 | RewardCard `@export` (gợi ý) | RewardCard | `hint_icon_size` 48x48 (icon tròn), `tip_icon_size` 48x48, `tip_dot_radius` 4, `tip_dot_gap` 6, `tip_dot_color` trắng (chấm trong tooltip), `merge_result_size` 104x104 (icon kết quả trên thẻ ghép), `merge_ingredient_size` 36x36 (giới hạn trên, tự thu nhỏ để hai nguyên liệu và dấu + vừa chiều cao icon lớn) |
@@ -838,7 +849,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
 | skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
 | thunder_sword_chain | Tia sét Chain Lightning nhảy từ quái này sang quái kia (màu `thunder_sword_*`) | `art/materials/thunder_sword_chain.tres` |
-| thunder_sword_shock | Sóng xung kích rồng sét phóng ra mỗi giây (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
+| thunder_sword_shock | Sóng xung kích rồng sét phóng ra ở mỗi nhát chém (màu `thunder_sword_*`) | `art/materials/thunder_sword_shock.tres` |
 | weapon_frost_tint | Lớp băng trong phủ trên đơn vị bị Frost làm chậm (shader `weapon_frost_cover`, màu `frost_cover_*`) | `art/materials/weapon_frost_tint.tres` |
 | weapon_heat_tint | `#FF330F` 40% alpha, lớp phủ đỏ trên đơn vị bị hố lửa của Pháo Laser làm chậm | `art/materials/weapon_heat_tint.tres` |
 | weapon_particle_alpha | Sương Frost (hạt billboard tròn mép mềm, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
@@ -953,8 +964,9 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | Hàng Chuỗi Hạ Gục trên đầu chỉ huy (HUD) | `loud_colors` của `ui/hud/parts/plate/commander_plate.gd`; ô và viền ở `plate_steps.gd` | ô đầy hồng `#FF1F8F` để nổi trên đất vàng, chớp trắng `#FFFFFF` khi hạ một con |
 | Hình thoi cấp độ ở đầu thanh máu trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_level.gd` | kinh nghiệm `#FFC83D`, chưa có `#6E4A14`, viền `#E2B56A` và ruột `#12111A` như viên thoi ở bảng kết quả (`run_board.gd`), chớp `#FFF3C4`, mép `#140B0D` |
 | Nền icon kiếm | `SHOTS` của `tools/weapons/icon_studio.gd` | giữa sáng, rìa tối: Kiếm thường `#7B8496`/`#2B2F3A`, Xích Tiêu Kiếm `#7A2F1C`/`#25100F`, Hàn Sương Trọng Kiếm `#3767A8`/`#12213F`, Lôi Kiếm `#5A3F9C`/`#1C1438`, Ma Kiếm `#E8543F`/`#5A0F1C`, Song Đao Phong Ba `#2F8F7F`/`#0F2F30`; khung vàng `#B58328`, `#EFCE4A`, `#7D5316` |
-| Vòng rồng và quân Ma Kiếm trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_call.gd`, chỉnh từng vòng trong `commander_plate.tscn` | rồng `#B98CFF`, quân Ma Kiếm `#59ECAE`, sắp hết giờ `#FF5A4D`, đang hồi `#8D93A3`, nền `#12131A`, rãnh `#F4F1EA` 28% |
+| Vòng quân Ma Kiếm trên đầu chỉ huy (HUD) | `@export` của `ui/hud/parts/plate/plate_call.gd`, chỉnh từng vòng trong `commander_plate.tscn` | quân Ma Kiếm `#59ECAE`, sắp hết giờ `#FF5A4D`, đang hồi `#8D93A3`, nền `#12131A`, rãnh `#F4F1EA` 28% |
 | Thanh nộ của Ma Kiếm (HUD) | `@export` `count_colour`, `full_colour` của `ui/hud/parts/rage_bar.gd`; ảnh ở `art/ui/hud/rage_bar/`, vẽ bằng `tools/ui/make_rage_bar.py` | số `#F3F0E8`, đầy thì `#83F7C0`; khung đá `#21212A` tới `#6A6A76`, gai và sọ xương `#F3F0E8`, rãnh `#92929E`, ánh ngọc `#14805F`, `#2BD39A`, `#83F7C0`, `#E8FFF4` |
+| Thanh sạc của Lôi Kiếm (HUD) | `@export` `cold_tint` của `ui/hud/parts/thunder_bar.gd`; ảnh ở `art/ui/hud/thunder_bar/`, vẽ bằng `tools/ui/make_thunder_bar.py` | rồng lúc chưa sạc `#6B6088`; sét khi còn 25% `#C41A1E`, `#FF5446`, `#FFAA8C`, `#FFF4EC`; khung thép `#1A1430` tới `#7666B2`, sừng `#ECE4FF`, rãnh `#3A3062`, sét `#552EF4`, `#8A6CFF`, `#C4B0FF`, `#F6F6FF` |
 
 ## Màn kết thúc run, bảng quầy và chọn buff hồi sinh
 
@@ -1058,7 +1070,7 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | skill_fire_orb, skill_fire_tail | lõi `#FFE68C`, rìa `#FF661A` | Quả cầu lửa Hồ Hỏa và vệt lửa phía sau | `art/materials/skill_fire_orb.tres`, `skill_fire_tail.tres` (`core_color`, `rim_color`) |
 | skill_wind_trail, skill_wind_spin | lõi `#EBFFF2`, quầng `#80E6BF` | Vệt tăng tốc sau lưng và vòng cánh gió xoay ở rìa tầm của Phong Bộ | `art/materials/skill_wind_trail.tres`, `skill_wind_spin.tres` (`core_color`, `glow_color`) |
 | skill_feel_water | `#80BFFF` | Chớp xanh tại điểm cột nước của Thác Thiên rơi xuống | `data/config/skill_feel.tres` (`flash_colors`) |
-| skill_water_column, skill_water_surge, skill_water_ripple, skill_water_pool | lõi `#E0F5FF`, quầng `#4D9EFF` | Cột nước (phình ra khi rơi), nước tràn ra mặt đất khi chạm, gợn sóng và vũng nước của Thác Thiên | `art/materials/skill_water_{column,surge,ripple,pool}.tres` (`core_color`, `glow_color`) |
+| skill_water_column, skill_water_surge, skill_water_ripple, skill_water_pool | nước sâu `#0D45A8`, nước `#4D9EFF`, bọt trắng `#E0F5FF` | Cột nước đặc đổ từ trời xuống, chân tóe bọt rồi cạn dần từ ngọn; nước tràn ra mặt đất khi chạm, gợn sóng và vũng nước có vân sáng của Thác Thiên | `art/materials/skill_water_{column,surge,ripple,pool}.tres` (`core_color`, `glow_color`) |
 | skill_feel_mirror | `#BFA6FF` | Chớp sáng khi ảnh ảo của Linh Hồ Phân Thân nổ | `data/config/skill_feel.tres` (`flash_colors`) |
 | skill_mirror_decoy | lõi `#F7F0FF`, quầng `#9E80FF` | Thân kính của ảnh ảo Linh Hồ Phân Thân, và màu vòng cánh gió quay quanh nó mỗi nhịp | `art/materials/skill_mirror_decoy.tres` (`core_color`, `glow_color`) |
 | skill_mirror_zone | `#9E80FF` | Vòng tầm đứng yên quanh ảnh ảo của Linh Hồ Phân Thân (như vòng Battle Cry) | `art/materials/skill_mirror_zone.tres` (`ring_color`) |
@@ -1204,6 +1216,7 @@ Màn Rương dựng bằng node trong scene, màn Bộ sưu tập vẽ bằng co
 | Tên | Màu | Dùng ở | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | chest_pickup_beam | màu của rương (`chest_ash`, `chest_cave`, `chest_inferno`, `chest_dark_point`) | Cột sáng neon cao 2 m trên mỗi rương nằm trên đất (dùng shader của `slot_beam`) | `data/config/chests/*.tres` (`color`), `systems/reward/chest_pickup.gd` (`beam_height`, `beam_radius`, `beam_strength`) |
+| sword_drop_beam | lõi `#FFFAEB`, quầng là màu của kiếm (`skill_palette_<kiếm>`, `band`) | Cột sáng từ trời xuống chỗ kiếm của boss rơi: bật ngay khi kiếm bay ra, mảnh lại khi kiếm đã cắm, tắt khi rút kiếm | `art/materials/sword_drop_beam.tres`, `systems/reward/planted_sword.gd` (`beam_strength`, `beam_rest_strength`, `beam_rest_width`) |
 | chest_pickup_wood | thân `#6B421F`, viền `#D9A83F` | Thân và viền hòm rương dựng bằng code | `systems/reward/chest_pickup.gd` (`wood_color`, `trim_color`) |
 | chest_counter | thân `#6B421F`, nắp `#85572B`, viền `#E8C25A` | Icon rương phía trên thanh máu, góc phải khung nhân vật trên HUD | `ui/hud/parts/chest_counter.gd` (`wood_color`, `lid_color`, `trim_color`) |
 | run_end_chests | `#FFD166` | Dòng rương trên màn kết thúc run | `ui/screens/run_end.gd` (`chests_color`) |

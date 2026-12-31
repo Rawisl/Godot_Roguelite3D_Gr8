@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxqb5snxogs6h"
-path="res://.godot/imported/dragon.png-fdcb541d853ef991630e4efac4ace252.ctex"
+uid="uid://8flpnxmt2po"
+path="res://.godot/imported/damage_magic.svg-7b0e99c1887aa5865fb2b5fe14dc2d2a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/hud/plate/dragon.png"
-dest_files=["res://.godot/imported/dragon.png-fdcb541d853ef991630e4efac4ace252.ctex"]
+source_file="res://art/icons/ui/damage_magic.svg"
+dest_files=["res://.godot/imported/damage_magic.svg-7b0e99c1887aa5865fb2b5fe14dc2d2a.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=0
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

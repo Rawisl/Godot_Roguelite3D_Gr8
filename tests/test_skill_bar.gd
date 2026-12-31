@@ -113,7 +113,7 @@ func _run_checks() -> void:
 	_new_run()
 	var active := _cells("ActiveRow")
 	var passive := _cells("PassiveRow")
-	_check(active.size() == 3 and passive.size() == 3, "three active and three passive slots")
+	_check(active.size() == 3 and passive.size() == GameConfig.skill_slots_passive, "three active slots and the one for a passive skill")
 	var first := active[0] as SkillCell
 	_check(first.skill == null and not (first.get_node("%Frame") as Control).visible, "new run: slots are empty (dashed frame)")
 	_check((first.get_node("%KeyLabel") as Label).text == "1", "first active slot shows key 1 from the InputMap")
@@ -195,7 +195,7 @@ func _run_checks() -> void:
 	_check(not aura.visible, "Aura icon hides")
 
 	var sheet := get_tree().root.find_child("CharacterPanel", true, false) as Control
-	_check(first.is_visible_in_tree() and not (passive[0] as SkillCell).is_visible_in_tree(), "only active skills appear during play")
+	_check(first.is_visible_in_tree() and (passive[0] as SkillCell).is_visible_in_tree(), "the active skills and the passive one appear during play")
 	_press_key(KEY_V)
 	var mirrored := sheet.find_child("ActiveRow", true, false)
 	_check(mirrored.get_child_count() == 3 and (mirrored.get_child(0) as SkillCell).skill == first.skill, "sheet mirrors the three active slots")
@@ -454,10 +454,16 @@ func _check_phone_touch() -> void:
 		await get_tree().process_frame
 	_new_run()
 	_fill_slots()
+	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+	drawer.expand()
+	for i in 20:
+		await get_tree().process_frame
+	var was_open := drawer.opened
 	_press_key(KEY_V)
 	for i in 20:
 		await get_tree().process_frame
 	var sheet := hud.find_child("CharacterPanel", true, false) as Control
+	_check(was_open and sheet.visible and not drawer.opened, "phone: the commander's sheet shuts the drawer of the cards, which lay over its skills")
 	var cell := sheet.find_child("SheetSkills", true, false).find_child("ActiveRow", true, false).get_child(0) as SkillCell
 	var at := cell.get_global_transform_with_canvas() * (cell.size * 0.5)
 	at = get_viewport().get_final_transform() * at

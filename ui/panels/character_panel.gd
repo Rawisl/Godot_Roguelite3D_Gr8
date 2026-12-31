@@ -42,6 +42,7 @@ func _ready() -> void:
 				cell.enable_details()
 				cell.details_requested.connect(_show_details)
 	visibility_changed.connect(_close_details_when_hidden)
+	visibility_changed.connect(_shut_card_drawer)
 	tree_exiting.connect(_close_details)
 
 ## The details of the skill in cell, as the run holds it. The run stands still meanwhile: the dialog takes the
@@ -49,6 +50,9 @@ func _ready() -> void:
 func _show_details(cell: SkillCell) -> void:
 	# Another pause (a boss walking in) would be drawn out by this one.
 	if cell.skill == null or is_instance_valid(_detail) or TimeManager.is_paused:
+		return
+	# A dialog that is refused after it was made leaves its parts behind.
+	if ScreenManager.has_dialog() or ScreenManager.dialogs_held:
 		return
 	_detail = SkillDetailPanel.new()
 	_detail.theme = DETAIL_THEME
@@ -63,6 +67,14 @@ func _show_details(cell: SkillCell) -> void:
 func _meta_level(cell: SkillCell) -> int:
 	var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
 	return runner.meta_level(cell.skill.id) if runner != null else 0
+
+## On a phone the open drawer of the cards lies over the first skill cell.
+func _shut_card_drawer() -> void:
+	if not PhoneInput.enabled or not is_visible_in_tree():
+		return
+	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+	if drawer != null:
+		drawer.collapse()
 
 func _close_details_when_hidden() -> void:
 	if not is_visible_in_tree():

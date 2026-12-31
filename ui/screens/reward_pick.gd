@@ -4,19 +4,20 @@ extends "res://ui/screens/reward_drawer.gd"
 ## passive) always wait in it. The tab opens and closes the drawer; a click outside it closes it. The
 ## wallet shows the gold, the reroll button pays the reroll price shown under it and spins. Each card
 ## shows its rarity on its icon and its price, and greys out while the gold cannot pay it. A click
-## takes the card: an active card flies into its skill slot, a passive or stat card into the avatar,
-## and the new set takes its place. A card whose slot group is full shows the held skills of that group
-## above the drawer: a click on one swaps it out, a click anywhere else cancels; a skill can be swapped
-## out while it casts or its effect runs. The run never pauses for the drawer; while it is paused
-## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
+## takes the card: a skill turns into its round icon and flies into its slot, a stat card into the avatar,
+## and the new set takes its place. A card whose slot group is full freezes the game and brings the held skills of that
+## group to the middle of the screen, to give one up (SkillSwapScreen, as after the boss wheel); a skill can be swapped
+## out while its effect runs. The run never pauses for the drawer itself; while it is paused the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
 ## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
-## least one. When the gold comes to cover the whole set while the drawer is shut, the cards rise out of it
-## for a quick buy in slow time (RisenCards), but not again right after the last ones left. Talks to RewardService
-## through EventBus only.
+## least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
+## for a quick buy (RisenCards), once for each set; they never cut into a fight, where the mark on the tab is all.
+## Talks to RewardService through EventBus only.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const RISEN_SCENE := preload("res://ui/screens/risen_cards.tscn")
+const SWAP_SCENE := preload("res://ui/hud/parts/skill_swap_screen.tscn")
 const ACTIVE := &"ACTIVE"
+const PASSIVE := &"PASSIVE"
 const CARDS := 3
 ## Held with Ctrl: card 1, 2, 3, or the held skill 1, 2, 3 while the swap choice is up.
 const SHORTCUT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
@@ -25,32 +26,18 @@ const CARD_SIZE := Vector2(340, 440)
 
 ## Same pool as RewardService, to find the icons of the held skills for the swap choice.
 @export var pool: RewardPool
-## The HUD's active skill row (its children are the slots, in order) and the avatar the passive
-## and stat cards fly into. Set on the HUD instance; without them the card just fades out.
+## The HUD's skill rows (their children are the slots, in order) and the avatar the stat cards fly into. Set on the HUD
+## instance; without them the card just fades out.
 @export var active_slots: Control
+@export var passive_slots: Control
 @export var avatar: Control
 @export var fly_time := 0.38
 @export var flash_time := 0.35
 ## Seconds of the reroll button's spin.
 @export var spin_time := 0.48
-@export_group("Swap choice")
-## Size of a held skill's icon, the gap between two and the height over the top of the drawer.
-@export var swap_icon_size := Vector2(96, 96)
-@export var swap_icon_gap := 24.0
-@export var swap_lift := 70.0
-## The icon is darkened so the skill name written over it reads, also for a skill without its own icon.
-@export var swap_icon_tint := Color(0.55, 0.55, 0.55)
-@export var swap_back_color := Color(0.12, 0.08, 0.06, 0.9)
-@export var swap_border_color := Color(0.79, 0.58, 0.31)
-@export var swap_hover_border_color := Color(1.0, 0.87, 0.57)
-@export var swap_name_size := 18
-@export var swap_name_color := Color.WHITE
-@export var swap_name_outline_color := Color.BLACK
-## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
-@export var swap_canvas_layer := 20
 @export_group("Quick buy")
-## Once the gold covers every card of the set, the cards rise together out of the shut drawer for a quick buy
-## (RisenCards, which has their times); once for each set. How high their bottom edge stands over the screen's
+## In a break in which the gold covers every card of the set, the cards rise together out of the shut drawer for a
+## quick buy (RisenCards, which has their times); once for each set. How high their bottom edge stands over the screen's
 ## bottom, in tray pixels.
 @export var show_lift := 60.0
 ## How far right (screen pixels) a risen card sits from its place in the drawer.
@@ -81,17 +68,21 @@ var _picking := -1
 var _flying := false
 var _paused := false
 var _tweens: Dictionary = {}
-var _swap_canvas: CanvasLayer
-var _swap_layer: Control
-var _swap_row: HBoxContainer
+var _swap: SkillSwapScreen
 ## Index of the card waiting for the slot the player swaps out, -1 when none.
 var _swap_index := -1
+## The card being taken went into its slot on the swap screen: it does not fly there again.
+var _swapped := false
+## The cell the bought skill flies to, empty until it is there.
+var _landing: Control
 var _risen: RisenCards
 ## Whether the gold covered the whole set the last time it changed, to see it come to cover it.
 var _covered := false
 ## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
 var _want_rise := false
 var _rose := false
+## The break between two waves runs.
+var _in_break := false
 ## What is left of rise_gap.
 var _rest_left := 0.0
 
@@ -102,11 +93,17 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in CARDS:
 		_build_holder(i)
-	_build_swap_layer()
+	_swap = SWAP_SCENE.instantiate()
+	_swap.name = "SwapChoice"
+	add_child(_swap)
+	_swap.closed.connect(_on_swap_closed)
+	_swap.landed.connect(_on_landed)
 	_risen = RISEN_SCENE.instantiate()
 	add_child(_risen)
 	_risen.chosen.connect(_on_chosen)
 	roll.pressed.connect(_on_reroll_pressed)
+	_in_break = GameState.wave_state == &"PREP"
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.run_started.connect(_reset)
 	EventBus.run_ended.connect(_reset.unbind(2))
@@ -128,7 +125,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	beat_alert()
-	var paused := TimeManager.is_paused or get_tree().paused
+	var paused := _is_held() or (get_tree().paused and not _swap.is_asking())
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
@@ -167,28 +164,13 @@ func _build_holder(i: int) -> void:
 	_cards.append(card)
 
 
-## A full screen catcher under the swap icons, on its own canvas layer above the HUD: a click on it
-## cancels the swap.
-func _build_swap_layer() -> void:
-	_swap_canvas = CanvasLayer.new()
-	_swap_canvas.name = "SwapChoice"
-	_swap_canvas.layer = swap_canvas_layer
-	add_child(_swap_canvas)
-	_swap_layer = Control.new()
-	_swap_layer.name = "Catcher"
-	_swap_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_swap_layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	_swap_layer.visible = false
-	_swap_layer.gui_input.connect(_on_swap_layer_input)
-	_swap_canvas.add_child(_swap_layer)
-	_swap_row = HBoxContainer.new()
-	_swap_row.add_theme_constant_override(&"separation", int(swap_icon_gap))
-	_swap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_swap_layer.add_child(_swap_row)
+## The game is paused by something else than the swap screen of this drawer.
+func _is_held() -> bool:
+	return TimeManager.is_paused_besides(TimeManager.REASON_SKILL_SWAP)
 
 
-## A click outside the open drawer closes it, and one beside the risen cards sends them back; while the swap choice
-## is up its own catcher decides.
+## A click outside the open drawer closes it, and one beside the risen cards sends them back; while the swap screen
+## is up it takes the clicks.
 ## The keys of the drawer are read here first, so Ctrl with a number does not also cast that skill.
 func _input(event: InputEvent) -> void:
 	if _use_shortcut(event):
@@ -227,13 +209,13 @@ func _use_shortcut(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.alt_pressed:
 		return false
-	if TimeManager.is_paused or ScreenManager.has_dialog() or not tray.is_visible_in_tree():
+	if _is_held() or ScreenManager.has_dialog() or not tray.is_visible_in_tree():
 		return false
 	if BeginnerRun.is_leading(get_tree()):
 		return false
 	if key.physical_keycode == KEY_TAB and not key.ctrl_pressed:
 		if _swap_index >= 0:
-			_cancel_swap()
+			_swap.choose(-1)
 		else:
 			_toggle(not opened)
 		return true
@@ -241,9 +223,8 @@ func _use_shortcut(event: InputEvent) -> bool:
 	if index < 0 or not key.ctrl_pressed:
 		return false
 	if _swap_index >= 0:
-		var choices := get_swap_choices()
-		if index < choices.size():
-			_on_swap_slot(index)
+		if index < get_swap_choices().size():
+			_swap.choose(index)
 	elif (opened or _risen.is_out()) and index < mini(CARDS, _offer.size()) and not _cards[index].disabled:
 		if opened or _risen.can_choose():
 			_on_chosen(_offer[index], index)
@@ -269,6 +250,14 @@ func _on_gold_changed(gold: int) -> void:
 	elif not covered:
 		_want_rise = false
 	_covered = covered
+
+
+## A set that is covered as the break starts has its turn now, also one that was when it came in. Cards only come up in a
+## break, but a wave that starts leaves the ones that are up: they go when their time is over or at a press beside them.
+func _on_wave_state_changed(new_state: StringName) -> void:
+	_in_break = new_state == &"PREP"
+	if _in_break:
+		_want_rise = _want_rise or (_covers_set() and not _rose and not opened)
 
 
 ## The gold covers each card of the set, so any of them can be taken.
@@ -341,14 +330,27 @@ func _tend_risen() -> void:
 	if _risen.is_out() and not is_visible_in_tree():
 		_risen.clear()
 	_risen.held = _swap_index >= 0
-	if not _want_rise or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
-			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()):
+	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) \
+			or BeginnerRun.holds_panels(get_tree()) or _is_boss_loot_due() or _is_win_showing():
 		return
 	_want_rise = false
 	_rose = true
 	var all: Array[int] = []
 	all.assign(range(mini(CARDS, _offer.size())))
 	_rise(all, false)
+
+
+func _is_win_showing() -> bool:
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	return waves != null and waves.is_showing_victory()
+
+
+## The sword and the skill wheel a boss left come first.
+func _is_boss_loot_due() -> bool:
+	var swords := get_tree().get_first_node_in_group(&"sword_drops") as SwordDropManager
+	var wheel := get_tree().get_first_node_in_group(&"boss_wheel_service") as BossWheelService
+	return (swords != null and swords.is_busy()) or (wheel != null and (wheel.is_waiting() or wheel.is_open()))
 
 
 ## The cards at indices rise out of the shut drawer over their places. Copies are shown, so the cards in the
@@ -383,14 +385,19 @@ func risen_rects() -> Array[Rect2]:
 	return _risen.rects()
 
 
+## Cards for a quick buy are up or on their way.
+func is_quick_buy_out() -> bool:
+	return _risen.is_out() and not _risen.is_guided()
+
+
 ## The risen cards can be bought from, or are about to: the cursor must be free, and nothing may cut in.
 func is_quick_buying() -> bool:
 	return _risen.is_standing() and not _risen.is_guided()
 
 
 ## The held skills to choose from while a card needs the place of one.
-func get_swap_choices() -> Array[Node]:
-	return _swap_row.get_children().filter(func(choice: Node) -> bool: return not choice.is_queued_for_deletion())
+func get_swap_choices() -> Array[BossWheelChoice]:
+	return _swap.choices()
 
 
 ## Reads again what can be pressed, for the beginner run.
@@ -435,16 +442,6 @@ func _refresh_enabled() -> void:
 	roll.queue_redraw()
 
 
-## Slot the card lands in, from 0, for an active card; -1 otherwise or while it needs a swap.
-func _slot_of(card: Dictionary) -> int:
-	if card.get("kind", &"") != ACTIVE:
-		return -1
-	var owned := _active_ids.find(card.get("id", &""))
-	if owned >= 0:
-		return owned
-	return _active_ids.find(&"")
-
-
 func _on_chosen(card: Dictionary, i: int) -> void:
 	if not _showing or _picking >= 0 or _paused:
 		_refresh_enabled()
@@ -460,6 +457,7 @@ func _on_chosen(card: Dictionary, i: int) -> void:
 func _send_pick(i: int) -> void:
 	_picking = i
 	_flying = false
+	_swapped = false
 	_refresh_enabled()
 	_check_answered.call_deferred(i)
 
@@ -479,99 +477,50 @@ func _check_answered(i: int) -> void:
 	_refresh_enabled()
 
 
-## The held skills of the card's group in a row above the drawer.
+## Every slot of the card's group is taken: the held skills come up to give one of them up. The first time the account
+## does this it is told what to do; a passive card always says that there is one slot for them.
 func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
-	BeginnerRun.notice_swap_open(get_tree(), card)
-	for child in _swap_row.get_children():
-		child.queue_free()
-	var active: bool = card.get("kind", &"") == ACTIVE
-	var ids: Array = _active_ids if active else _passive_ids
-	for slot in ids.size():
-		var data := pool.find_skill(ids[slot]) if pool != null else null
-		var button := _swap_choice(data)
-		button.pressed.connect(_on_swap_slot.bind(slot))
-		_swap_row.add_child(button)
-	var width := ids.size() * swap_icon_size.x + maxi(0, ids.size() - 1) * swap_icon_gap
-	_swap_row.size = Vector2(width, swap_icon_size.y)
-	# The catcher fills the viewport, so the drawer's place on screen is read in viewport pixels.
-	var view := get_viewport_rect().size
-	var top := tray.get_global_rect().position.y
-	for rect in risen_rects():
-		top = rect.position.y
-	_swap_row.position = Vector2(view.x * 0.5 - width * 0.5, top - swap_lift - swap_icon_size.y)
-	_swap_layer.visible = true
-	_swap_layer.move_to_front()
+	BeginnerRun.notice_swap_open(get_tree())
+	var is_active: bool = card.get("kind", &"") == ACTIVE
+	var data := card.get("data") as SkillData
+	var skills: Dictionary[StringName, SkillData] = {data.id: data}
+	var held: Array[StringName] = []
+	for id: StringName in (_active_ids if is_active else _passive_ids):
+		held.append(SkillCard.make_id(id, int(_held_tiers.get(id, 0))))
+		skills[id] = pool.find_skill(id) if pool != null else null
+	var teaches := is_active and BeginnerRun.teaches_swap(get_tree())
+	var note := ""
+	if teaches or not is_active:
+		note = UiFormat.tr_fmt(&"swap.lesson" if is_active else &"swap.passive", {"skill": tr(data.name_key)})
+	_swap.ask(held, SkillCard.make_id(data.id, int(card.get("tier", 0))), skills, active_slots if is_active else passive_slots,
+			reduced_motion, note, teaches)
 
 
-## One held skill to swap out: a framed button with the darkened icon and the skill name over it.
-func _swap_choice(data: SkillData) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = swap_icon_size
-	button.focus_mode = Control.FOCUS_NONE
-	button.tooltip_text = tr(data.name_key) if data != null else ""
-	for state in ["normal", "hover", "pressed"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = swap_back_color
-		box.border_color = swap_hover_border_color if state == "hover" else swap_border_color
-		box.set_border_width_all(3)
-		box.set_corner_radius_all(int(swap_icon_size.x * 0.5))
-		button.add_theme_stylebox_override(state, box)
-	var icon := TextureRect.new()
-	TierRing.apply(icon, data, int(_held_tiers.get(data.id, 0)) if data != null else 0)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.self_modulate = swap_icon_tint
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.add_child(icon)
-	var label := Label.new()
-	label.text = tr(data.name_key) if data != null else ""
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", swap_name_size)
-	label.add_theme_color_override("font_color", swap_name_color)
-	label.add_theme_color_override("font_outline_color", swap_name_outline_color)
-	label.add_theme_constant_override("outline_size", 4)
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.add_child(label)
-	return button
-
-
-func _on_swap_slot(slot: int) -> void:
+## The swap screen is gone and the game runs again. With no slot nothing is paid and the set stays.
+func _on_swap_closed(slot: int) -> void:
 	var i := _swap_index
 	_close_swap()
-	if i < 0 or i >= _offer.size() or _paused:
+	if i < 0 or i >= _offer.size():
+		return
+	if slot < 0:
+		_unpick(i)
+		_refresh_prices()
+		_refresh_enabled()
 		return
 	_send_pick(i)
+	_swapped = true
+	if _offer[i].get("kind", &"") == ACTIVE:
+		BeginnerRun.mark_learned(BeginnerSteps.LESSON_SWAP)
 	EventBus.reward_swap_requested.emit(_offer[i].get("id", &""), slot)
 
 
-## A click outside the icons cancels: nothing is paid and the set stays.
-func _on_swap_layer_input(event: InputEvent) -> void:
-	var press := event as InputEventMouseButton
-	if press == null or not press.pressed:
-		return
-	_cancel_swap()
-	accept_event()
-
-
-## Shuts the swap choice with nothing paid; the set stays.
-func _cancel_swap() -> void:
-	var i := _swap_index
-	_close_swap()
-	_unpick(i)
-	_refresh_prices()
-	_refresh_enabled()
-
-
+## Shuts the swap choice with nothing paid.
 func _close_swap() -> void:
 	_swap_index = -1
-	if _swap_layer != null:
-		_swap_layer.visible = false
+	_swap.shut()
+	_show_landing()
 	BeginnerRun.notice_swap_shut(get_tree())
 
 
@@ -597,7 +546,8 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 	_fly_away(i, card)
 
 
-## The picked card shrinks into its target and the target flashes.
+## The picked card goes to its target and the target flashes. A skill turns into its round icon on the way; one that
+## took the place of another is there already, so its card only fades.
 func _fly_away(i: int, card: Dictionary) -> void:
 	_flying = true
 	# A risen card flies from where it stands, one of the drawer from its place in it.
@@ -605,12 +555,22 @@ func _fly_away(i: int, card: Dictionary) -> void:
 	var holder := risen if risen != null else _holders[i]
 	var target := _target_of(card)
 	holder.z_index = 2
-	var middle := CARD_SIZE * 0.5
-	holder.position -= (middle - holder.pivot_offset) * (1.0 - holder.scale.x)
-	holder.pivot_offset = middle
 	var tween := _tween_for(holder, &"move")
 	tween.set_parallel()
-	if target != null and target.is_visible_in_tree():
+	var data := card.get("data") as SkillData
+	if not _swapped and not reduced_motion and target is SkillCell and target.is_visible_in_tree() and data != null:
+		var shown := holder.get_child(0) as RewardCard
+		_landing = target
+		_landing.modulate.a = 0.0
+		_swap.fly(shown.get_global_rect(), shown.icon_rect(), SkillCard.make_id(data.id, int(card.get("tier", 0))), data, target)
+		tween.tween_property(holder, "modulate:a", 0.0, _swap.round_time * 0.7)
+		if risen != null:
+			tween.chain().tween_callback(risen.queue_free)
+		return
+	if not _swapped and target != null and target.is_visible_in_tree():
+		var middle := CARD_SIZE * 0.5
+		holder.position -= (middle - holder.pivot_offset) * (1.0 - holder.scale.x)
+		holder.pivot_offset = middle
 		var centre := target.get_global_rect().get_center()
 		var to := (holder.get_parent() as Control).get_global_transform().affine_inverse() * centre - holder.pivot_offset
 		tween.tween_property(holder, "position", to, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -625,13 +585,32 @@ func _fly_away(i: int, card: Dictionary) -> void:
 	tween.chain().tween_callback(_finish_pick)
 
 
-## The slot cell for an active card, the avatar for the rest.
+## The bought skill is in its slot.
+func _on_landed() -> void:
+	var cell := _landing
+	_show_landing()
+	_flash(cell)
+	_finish_pick()
+
+
+func _show_landing() -> void:
+	if is_instance_valid(_landing):
+		_landing.modulate.a = 1.0
+	_landing = null
+
+
+## The slot cell for a skill, the avatar for the rest.
 func _target_of(card: Dictionary) -> Control:
-	var slot := _slot_of(card)
-	if slot < 0 and card.get("kind", &"") == ACTIVE:
-		slot = _active_ids.find(card.get("id", &""))
-	if slot >= 0 and active_slots != null and slot < active_slots.get_child_count():
-		return active_slots.get_child(slot) as Control
+	var is_active: bool = card.get("kind", &"") == ACTIVE
+	if not is_active and card.get("kind", &"") != PASSIVE:
+		return avatar
+	var ids := _active_ids if is_active else _passive_ids
+	var row := active_slots if is_active else passive_slots
+	var slot := ids.find(card.get("id", &""))
+	if slot < 0:
+		slot = ids.find(&"")
+	if slot >= 0 and row != null and slot < row.get_child_count():
+		return row.get_child(slot) as Control
 	return avatar
 
 

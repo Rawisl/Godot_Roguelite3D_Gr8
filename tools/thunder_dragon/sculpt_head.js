@@ -1,6 +1,6 @@
 // Sculpts the lightning dragon's head: distance fields for skull and jaw, lofts for horns, mane, teeth, whiskers.
 // Writes a .glb with nodes Skull, Jaw, Eyes, Mane, Whiskers.
-// Run from the project folder: node tools/thunder_dragon/sculpt_head.js art/vfx/thunder_sword/thunder_dragon.glb [cell size]
+// Run from the project folder: node tools/thunder_dragon/sculpt_head.js tools/thunder_dragon/thunder_dragon.glb [cell size]
 const { V, clamp, mix, smin, smax, mesh, nets, loft, curve, taper, write } = require('./shapes.js');
 const ell = (p, c, r) => { const q = [(p[0] - c[0]) / r[0], (p[1] - c[1]) / r[1], (p[2] - c[2]) / r[2]]; const l = V.len(q); const g = V.len([q[0] / r[0], q[1] / r[1], q[2] / r[2]]); return g < 1e-9 ? -Math.min(...r) : l * (l - 1) / g; };
 const cone = (p, a, b, ra, rb) => { const ba = V.sub(b, a), pa = V.sub(p, a); const h = clamp(V.dot(pa, ba) / V.dot(ba, ba), 0, 1); return V.len(V.sub(pa, V.mul(ba, h))) - mix(ra, rb, h); };

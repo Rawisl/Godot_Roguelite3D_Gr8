@@ -219,6 +219,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 			WarmupView.allow_background(cover)
 			if sound_warmup != null:
 				sound_warmup.covered = true
+				sound_warmup.open_map(RunLoader.map_of(scene_path))
 		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
 				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
@@ -353,8 +354,7 @@ func _warm_shaders(scene_path: String) -> void:
 		var rest := ShaderWarmupList.new()
 		for part: ShaderWarmupList in ([shader_warmup_list.card_list()] if _card_warm_left else []) \
 				+ ([shader_warmup_list.menu_list()] if _menu_warm_left else []):
-			rest.scenes.append_array(part.scenes)
-			rest.shader_files.append_array(part.shader_files)
+			rest.add(part)
 		var held := ShaderWarmup.new()
 		held.list = rest
 		held.items_per_frame = _covered_batch()
@@ -583,13 +583,11 @@ func _warm_in_menu() -> void:
 	if not skills.is_empty():
 		skills = _skills_to_warm(skills)
 	stage.list = shader_warmup_list.menu_list()
-	stage.list.shader_files.append_array(shader_warmup_list.skill_list(skills).shader_files)
+	stage.list.add(shader_warmup_list.skill_list(skills))
 	# The slow ones too, where they compile without stopping the menu.
 	var with_card := _card_warm_left and WarmupView.compiles_hidden_views()
 	if with_card:
-		var card := shader_warmup_list.card_list()
-		stage.list.scenes.append_array(card.scenes)
-		stage.list.shader_files.append_array(card.shader_files)
+		stage.list.add(shader_warmup_list.card_list())
 	stage.items_per_frame = MENU_ITEMS_PER_FRAME
 	# The menu is on screen and in use while this draws. A view of this size lets the patched Web
 	# template compile these in the background rather than stop the menu at each.

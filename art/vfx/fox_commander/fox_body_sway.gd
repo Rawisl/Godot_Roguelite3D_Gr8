@@ -173,9 +173,9 @@ func _physics_process(delta: float) -> void:
 	_look.step(_look_angle(yaw), delta)
 
 
-## Sets the body rocking to a side, as it lands from a leap: degrees a second, above 0 to its right.
-func rock(speed: float) -> void:
-	_lean.speed += speed
+## Rocks the body back on its heels, as it lands from a leap facing the way it went: degrees a second.
+func brake(speed: float) -> void:
+	_pitch.speed -= speed
 
 
 ## Degrees from the way the body faces to look_dir, within what the neck can do.

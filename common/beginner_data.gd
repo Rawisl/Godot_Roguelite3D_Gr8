@@ -24,8 +24,6 @@ extends Resource
 @export var hero_hit_cap: int
 ## Share of max HP the commander is put at before a potion lesson of the practice.
 @export var drink_hp: float
-## Seconds the commander walks around, from the first press of a movement key, before the tower lesson.
-@export var move_time: float
 ## The fight freezes for the dodge this long before the first swing at the commander lands.
 @export var freeze_before_hit: float
 ## Metres from the commander the first enemy of wave 1 is at when the attack is shown, and the first of
@@ -83,12 +81,19 @@ extends Resource
 @export var remind_after: float
 @export var remind_time: float
 @export var remind_gap: float
+## The early call is reminded this many real seconds into a break (sooner in a short one), until the account has called
+## this many waves early. After each time it leaves this many breaks free.
+@export var remind_call_after: float
+@export var remind_calls: int
+@export var remind_call_rest: int
 ## Game seconds the break is raised to when a reminder comes in it.
 @export var remind_break: float
 
 @export_group("Places")
 ## Metres behind the entry point, deeper in the quarter, the commander starts the walking lesson from.
 @export var move_from: float
+## Metres from the gate at which that lesson is done and the tower lesson comes.
+@export var move_near: float
 ## Metres from the smithy the arrow that leads there goes.
 @export var smithy_near: float
 ## Radius of the circle the commander must stand in for the emergency repair.
@@ -115,6 +120,8 @@ extends Resource
 ## Seconds the new weapon stays in hand after each lesson about changing it, before the base sword
 ## comes back.
 @export var swap_back_time: float
+## Real seconds the lesson about changing weapons stays, in a real run. Unused by then, it is over for good.
+@export var weapon_hint: float
 
 @export_group("Camera")
 ## Seconds the view takes to come back to the commander from the spawn point and from the siege, and
