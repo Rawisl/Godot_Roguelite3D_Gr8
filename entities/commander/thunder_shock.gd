@@ -45,7 +45,7 @@ func send(at: Vector3, weapon: WeaponData, caster: Node3D) -> void:
 	_run_to(INF)
 	_age = 0.0
 	_radius = weapon.get_param(&"shock_radius")
-	_raw = caster.get_attack() * weapon.get_param(&"shock_damage_pct")
+	_raw = caster.get_sword_attack(weapon) * weapon.get_param(&"shock_damage_pct")
 	_weapon = weapon
 	_caster = caster
 	_find(at)

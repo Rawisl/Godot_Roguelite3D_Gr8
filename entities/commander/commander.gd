@@ -498,6 +498,19 @@ func get_attack() -> float:
 	return (stat_block.get_base(&"attack") + stat_block.get_add_total(&"attack")) * get_level_damage_scale()
 
 
+## Factor of all the damage of weapon in this run: a boss's sword can be softer (RunState.get_boss_sword_power).
+func get_sword_power(weapon: WeaponData) -> float:
+	if weapon == null or weapon.id == RunState.BASE_WEAPON:
+		return 1.0
+	var run_state := _run_state()
+	return run_state.get_boss_sword_power() if run_state != null else 1.0
+
+
+## The Attack that the blows and the effects of weapon are shares of.
+func get_sword_attack(weapon: WeaponData) -> float:
+	return get_attack() * get_sword_power(weapon)
+
+
 ## Damage of a combo hit in percent of the Attack.
 func _attack_pct(combo_step: int) -> float:
 	if combo_step == FINISHER:
@@ -2649,7 +2662,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var arc_deg := _hit_arc(combo_step)
 
 	var max_targets := _hit_targets()
-	var sword_raw := get_attack() * _attack_pct(combo_step) / 100.0
+	var sword_raw := get_sword_attack(_equipped_weapon_data) * _attack_pct(combo_step) / 100.0
 	if _equipped_weapon_data != null:
 		sword_raw *= _equipped_weapon_data.get_param(&"last_blow_mult" if combo_step == FINISHER else &"swing_mult", 1.0)
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
@@ -2659,7 +2672,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index] * _knockback_mult()
 
 	var dragon_wear := 0
-	if combo_step == FINISHER and _slam_ground(get_attack()):
+	if combo_step == FINISHER and _slam_ground(get_sword_attack(_equipped_weapon_data)):
 		dragon_wear = roundi(_equipped_weapon_data.get_param(&"dragon_wear"))
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == FINISHER else 0)
@@ -2849,7 +2862,7 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var weapon := _equipped_weapon_data
 	if weapon == null or info.is_skill:
 		return
-	var attack := get_attack()
+	var attack := get_sword_attack(weapon)
 	match weapon.effect_id:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
@@ -2865,7 +2878,7 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 
 ## Lightning that strikes target and leaps from there from one enemy to the next beside it, each of them once.
 func open_chain(target: Enemy, damage_type: Enums.DamageType, weapon: WeaponData) -> void:
-	var raw := get_attack() * weapon.get_param(&"chain_damage_pct")
+	var raw := get_sword_attack(weapon) * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
 	var radius: float = weapon.get_param(&"chain_radius")
@@ -2954,7 +2967,7 @@ func _feed_on_hits(dealt: int, hit_nodes: Array[Node]) -> void:
 	for node in hit_nodes:
 		var enemy := node as Enemy if is_instance_valid(node) else null
 		if HeroAlly.can_turn(enemy) and _turn_rng.randf() < chance:
-			_host_of_demons().turn(enemy, weapon)
+			_host_of_demons().turn(enemy, weapon, get_sword_power(weapon))
 
 
 func _host_of_demons() -> DemonHost:

@@ -74,6 +74,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var last_boss_sword: bool = false
 ## Swords last for ever: they do not wear, so nothing has to be mended.
 @export var swords_never_wear: bool = false
+## Damage of the swords the bosses leave, their blows and all their effects, next to their usual one, wherever they last
+## for ever (RunState.swords_last). The plain sword keeps its own.
+@export var boss_sword_damage_mult: float = 1.0
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0

@@ -396,6 +396,6 @@ func _is_touched(enemy: Enemy, at: Vector3, part: int) -> bool:
 func _strike(enemy: Enemy, touched_at: Vector3) -> void:
 	var at := enemy.get_flat_hit_point(touched_at) if enemy.is_boss() else enemy.global_position
 	at.y = enemy.global_position.y
-	var raw: float = _caster.get_attack() * _bolt_share
+	var raw: float = _caster.get_sword_attack(_weapon) * _bolt_share
 	_bolts.call_down(at, _bolt_radius, raw, _caster.get_sword_dealt_mult(), _damage_type, _caster)
 #endregion
