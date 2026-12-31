@@ -159,8 +159,63 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
     async def test_ticket_leads_to_its_room_under_the_right_name(self):
         _, mine = await self.open("An & Bé")
         line = await self.play(mine["ticket"])
-        self.assertEqual(line[2], "GET /play?seat=1&name=An%20%26%20B%C3%A9 HTTP/1.1")
+        self.assertEqual(line[2], "GET /play?seat=1&place=0&name=An%20%26%20B%C3%A9 HTTP/1.1")
         self.assertEqual(await self.order(line, "hello"), b"hello\n")
+        line[1].close()
+
+    async def test_the_player_cannot_name_their_own_place(self):
+        _, mine = await self.open("An")
+        line = await self.play(mine["ticket"] + "?place=4&seat=9")
+        self.assertEqual(line[2], "GET /play?seat=1&place=0&name=An HTTP/1.1")
+        line[1].close()
+
+    async def test_each_place_is_held_until_it_is_given_up(self):
+        _, mine = await self.open("An")
+        _, binh = await self.join("Binh", code=mine["code"])
+        _, chi = await self.join("Chi", code=mine["code"])
+        self.assertEqual([mine["place"], binh["place"], chi["place"]], [0, 1, 2])
+        await self.call("POST", "/v1/leave", {"ticket": binh["ticket"]})
+        _, dung = await self.join("Dung", code=mine["code"])
+        self.assertEqual(dung["place"], 1, "the free colour goes to who comes next")
+        self.assertEqual([(each["place"], each["name"]) for each in dung["party"]], [(0, "An"), (2, "Chi"), (1, "Dung")],
+                "the others keep theirs, told in the order they came")
+        _, again = await self.join("Chi", code=mine["code"])
+        self.assertEqual(again["place"], 2)
+
+    async def test_a_kept_place_is_not_given_away(self):
+        _, mine = await self.open("An")
+        _, binh = await self.join("Binh", code=mine["code"])
+        line = await self.play(mine["ticket"])
+        await self.state(line, here=[1], kept=[2])
+        _, chi = await self.join("Chi", code=mine["code"])
+        self.assertEqual(chi["place"], 2)
+        self.assertEqual([each["name"] for each in chi["party"]], ["An", "Chi"], "who has lost the line is not in the room")
+        _, again = await self.join("Binh", code=mine["code"])
+        self.assertEqual((again["ticket"], again["place"]), (binh["ticket"], 1))
+        line[1].close()
+
+    async def test_who_has_a_place_is_told_before_they_are_in(self):
+        started = asyncio.Event()
+        real = self.service._start
+
+        async def late(room):
+            await started.wait()
+            await real(room)
+
+        with mock.patch.object(self.service, "_start", late):
+            _, mine = await self.open("An", waits=False)
+            self.assertEqual(mine["party"], [{"place": 0, "name": "An", "in": False}])
+            _, theirs = await self.join("Binh", code=mine["code"])
+            _, told = await self.call("POST", "/v1/resume", {"ticket": mine["ticket"]})
+            self.assertEqual(told, {"open": False, "party": [{"place": 0, "name": "An", "in": False}, {"place": 1, "name": "Binh", "in": False}]})
+            self.assertEqual(theirs["party"], told["party"])
+            self.assertNotIn(theirs["ticket"], json.dumps(told))
+            started.set()
+            self.assertEqual(await self.until_open(mine["ticket"]), 200)
+        line = await self.play(mine["ticket"])
+        await self.state(line, here=[1])
+        _, told = await self.call("POST", "/v1/resume", {"ticket": theirs["ticket"]})
+        self.assertEqual([each["in"] for each in told["party"]], [True, False])
         line[1].close()
 
     async def test_wrong_ticket_reaches_no_room(self):

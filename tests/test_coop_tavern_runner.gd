@@ -7,6 +7,7 @@ extends Node3D
 ## - whoever waits for its end hears of it when the room goes in the middle
 ## - nothing it is made of is left out of an exported game
 ## - the page keeps the names over the heads and is gone while the party leaves
+## - everybody the room service knows of stands there at once, and stays put while the server takes them in
 
 const TAVERN := preload("res://levels/coop/tavern/coop_tavern.tscn")
 const PARTIES: Array[Array] = [[0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 2, 3], [0, 1, 2, 3, 4]]
@@ -15,12 +16,23 @@ var passes := 0
 var fails := 0
 
 
+## Answers what it is told to, instead of a room service.
+class Service extends CoopRooms:
+	var answer := {"ok": true, "error": &"", "data": {"open": false, "party": []}}
+	var asks := 0
+
+	func resume(_ticket: String) -> Dictionary:
+		asks += 1
+		return answer
+
+
 func _ready() -> void:
 	await test_seats()
 	await test_ways_out()
 	await test_skip()
 	await test_gone_in_the_middle()
 	await test_page()
+	await test_party_before_the_server()
 	test_exports()
 	print("[TEST SUMMARY] %d passed, %d failed" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -47,6 +59,13 @@ func _open(slots: Array, owner_slot := 0) -> CoopTavern:
 		names[slot] = "P%d" % (slot + 1)
 	tavern.show_party(names, owner_slot)
 	return tavern
+
+
+## The seats that have a fox, in order.
+func _seats(tavern: CoopTavern) -> Array:
+	var seats := tavern.foxes.keys()
+	seats.sort()
+	return seats
 
 
 func _fur(tavern: CoopTavern, seat: int) -> Material:
@@ -175,6 +194,79 @@ func test_page() -> void:
 	assert_true(is_back[0], "and the run is built after that")
 	game.covered.emit()
 	assert_true(page.tavern == null and game.find_children("*", "CoopTavern", false, false).is_empty(), "nothing of the tavern stays in the run")
+	await game.loader.stop()
+	game.queue_free()
+	await _frames(2)
+	GameState.current = before
+
+
+## A row of the party as it comes from the service; its numbers come out of JSON.
+func _row(place: int, player: String, is_in := false) -> Dictionary:
+	return {"place": float(place), "name": player, "in": is_in}
+
+
+func test_party_before_the_server() -> void:
+	print("[TEST] the party before the server")
+	var before := GameState.current
+	var game := (load("res://levels/coop/coop_game.tscn") as PackedScene).instantiate() as CoopClient
+	add_child(game)
+	game.set_physics_process(false)
+	var service := Service.new()
+	game.add_child(service)
+	game.rooms = service
+	var page := game.get_node("CoopHud").get_node("%WaitingRoom") as CoopWaitingRoom
+	var party := [_row(0, "An"), _row(1, "Binh"), _row(2, "Chi")]
+	game.enter({"ticket": "t", "code": "KX7M4P", "name": "Chi", "map": "campaign", "owner": "An", "mine": false, "open": false, "place": 2.0,
+			"party": party})
+	var tavern := page.tavern
+	assert_true(_seats(tavern) == [0, 1, 2] and not CoopAlly.FUR.has(_fur(tavern, 0)) and _fur(tavern, 1) == CoopAlly.FUR[1]
+			and _fur(tavern, 2) == CoopAlly.FUR[2], "everybody is there at once, each in their own colour")
+	assert_true(page._cards[0]._name.text == "An" and page._cards[2]._name.text == "Chi" and page._cards[0]._key.visible
+			and not (page.get_node("%Begin") as Button).visible, "under their names, with the key at the owner")
+	var nodes := [0, 1, 2].map(func(seat: int) -> Node3D: return tavern.foxes[seat].node)
+	var is_as_before := func() -> bool:
+		return _seats(tavern) == [0, 1, 2] and [0, 1, 2].all(func(seat: int) -> bool: return tavern.foxes[seat].node == nodes[seat]) \
+				and page._cards[0]._key.visible and not (page.get_node("%Begin") as Button).visible
+
+	# The one who came after the owner reaches the server first.
+	game._set_state(CoopClient.State.CONNECTING)
+	assert_true(is_as_before.call(), "nothing moves while the line is opened")
+	game._on_packet(CoopProtocol.welcome(2, 0.0, 0.0, 7, "campaign"))
+	assert_true(game.state == CoopClient.State.WAITING and is_as_before.call(), "nor on the welcome, before any name has come")
+	game._on_packet(CoopProtocol.full(0, 0.0, {1: "Binh", 2: "Chi"}, []))
+	game._on_packet(CoopProtocol.room(1, false, 100))
+	assert_true(is_as_before.call(), "nor while the server does not know the owner yet")
+	game._on_packet(CoopProtocol.full(1, 0.0, {0: "An", 1: "Binh", 2: "Chi"}, []))
+	game._on_packet(CoopProtocol.room(0, false, 100))
+	assert_true(is_as_before.call(), "nor once it has everybody")
+
+	# Somebody new has a place and no line yet.
+	service.answer["data"] = {"open": true, "party": [_row(0, "An", true), _row(1, "Binh", true), _row(2, "Chi", true), _row(3, "Dung")]}
+	await game._knock(CoopClient.KNOCK_EVERY * 2.0)
+	assert_true(service.asks == 0, "with everybody in there is nothing to ask about")
+	game._on_packet(CoopProtocol.room(0, false, 40))
+	await game._knock(CoopClient.KNOCK_EVERY * 2.0)
+	assert_true(service.asks == 1 and tavern.foxes.size() == 4 and _fur(tavern, 3) == CoopAlly.FUR[3], "who gets a place is seen before they are in")
+	service.answer = {"ok": false, "error": CoopRooms.OFFLINE, "data": {}}
+	for i in CoopClient.DEAF_MAX + 1:
+		await game._knock(CoopClient.KNOCK_EVERY * 2.0)
+	assert_true(game.state == CoopClient.State.WAITING and tavern.foxes.size() == 4, "a service that does not answer changes nothing by then")
+	service.answer = {"ok": true, "error": &"", "data": {"open": true, "party": [_row(0, "An", true), _row(1, "Binh", true), _row(2, "Chi", true)]}}
+	await game._knock(CoopClient.KNOCK_EVERY * 2.0)
+	assert_true(tavern.foxes.size() == 3 and is_as_before.call(), "who leaves before getting in is gone again")
+	game._on_packet(CoopProtocol.full(2, 0.0, {0: "An", 2: "Chi"}, []))
+	assert_true(_seats(tavern) == [0, 2], "and who was in and has left does not come back")
+
+	# Whoever is told of as in already, but then is not among the names, has left in between.
+	game.enter({"ticket": "u", "code": "KX7M4P", "name": "Chi", "map": "campaign", "owner": "An", "mine": false, "open": false, "place": 2.0,
+			"party": [_row(0, "An", true), _row(2, "Chi")]})
+	tavern = page.tavern
+	assert_true(_seats(tavern) == [0, 2], "another room starts from its own party")
+	game._set_state(CoopClient.State.CONNECTING)
+	game._on_packet(CoopProtocol.welcome(2, 0.0, 0.0, 7, "campaign"))
+	game._on_packet(CoopProtocol.full(0, 0.0, {2: "Chi"}, []))
+	assert_true(_seats(tavern) == [2], "the server has the last word on who had got in")
+
 	await game.loader.stop()
 	game.queue_free()
 	await _frames(2)

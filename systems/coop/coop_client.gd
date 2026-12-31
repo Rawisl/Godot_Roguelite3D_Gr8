@@ -56,9 +56,13 @@ const NOTHING_MEASURED := {"frames": 0, "starved": 0, "jumps": 0, "late_events":
 var transport := CoopTransport.new()
 var rooms := CoopRooms.new()
 var loader := CoopLoader.new()
-## The place the room service gave out, {ticket, code, name, public, map, owner, mine, open}; empty when connected
-## without it.
+## The place the room service gave out, {ticket, code, name, public, map, owner, mine, open, place, party}; empty
+## when connected without it.
 var place := {}
+## Slot -> {name, in}: who the service says has a place and the server has not named yet; "in" once it was in.
+var _expected: Dictionary = {}
+## Slot of whoever the service names first, which makes it their room; -1 when it has not said.
+var _first_slot := -1
 ## The run being played; null on the practice ground and outside a fight.
 var run: CoopGuestRun = null
 var clock := CoopClock.new()
@@ -195,17 +199,82 @@ func enter(p_place: Dictionary) -> void:
 	map = CoopMaps.clean(StringName(str(place.get("map", ""))))
 	loader.want(map)
 	_url = rooms.play_url(str(place["ticket"]))
+	var party: Array = place.get("party", [])
+	_expect_all(party)
+	_note_first(party)
+	_knock_in = KNOCK_EVERY
+	_deaf = 0
 	if place.get("open", true):
 		_connect()
 	else:
-		_knock_in = KNOCK_EVERY
-		_deaf = 0
 		_set_state(State.OPENING)
 
 
 ## On the page of a room, before its run.
 func is_in_room() -> bool:
 	return state in [State.OPENING, State.WAITING] or (state == State.CONNECTING and not place.is_empty())
+
+
+## Slot -> name of everybody to show on the page of the room: who the server has named, and who the service knows of.
+func party_shown() -> Dictionary:
+	var party := {}
+	for of: int in _expected:
+		party[of] = _expected[of]["name"]
+	party.merge(names, true)
+	return party
+
+
+## This player's slot, also before the server has said it.
+func slot_shown() -> int:
+	return slot if slot >= 0 else int(place.get("place", 0))
+
+
+## Whose room the page shows it to be. The server only knows of those who have reached it, so while the first of the
+## party is still on the way the service is believed.
+func owner_shown() -> int:
+	if _first_slot >= 0 and (_expected.has(_first_slot) or owner_slot < 0):
+		return _first_slot
+	return owner_slot if owner_slot >= 0 else CoopServer.NO_TARGET
+
+
+## Everybody the service names, and this player whatever it says.
+func _expect_all(party: Array) -> void:
+	_expected = {}
+	for row: Dictionary in party:
+		_expected[int(row["place"])] = {"name": str(row["name"]), "in": bool(row["in"])}
+	if not _expected.has(slot_shown()):
+		_expected[slot_shown()] = {"name": player_name, "in": false}
+
+
+## Once the line is open the server says who is in: from the service only who is new and not in yet, and who is gone.
+func _expect_newcomers(party: Array) -> void:
+	var places := {}
+	for row: Dictionary in party:
+		var of := int(row["place"])
+		places[of] = true
+		if not row["in"] and not names.has(of):
+			_expected[of] = {"name": str(row["name"]), "in": false}
+	for of: int in _expected.keys():
+		if not places.has(of) and of != slot_shown():
+			_expected.erase(of)
+
+
+func _note_first(party: Array) -> void:
+	if not party.is_empty():
+		_first_slot = int(party[0]["place"])
+	elif place.get("mine", false):
+		_first_slot = slot_shown()
+
+
+## The server's names have come: who it names is not waited for, nor who had got in and is not among them.
+func _forget_named() -> void:
+	# The first of the party has just reached the server: the owner it named while they were on the way is out of
+	# date until it says again, right after this.
+	if _expected.has(_first_slot) and names.has(_first_slot):
+		owner_slot = -1
+	for of: int in _expected.keys():
+		if names.has(of) or _expected[of]["in"]:
+			_expected.erase(of)
 
 
 ## How much of the map each player has loaded: slot -> 0 to 1. One's own is known without the server.
@@ -230,10 +299,13 @@ func is_all_loaded() -> bool:
 	return state == State.WAITING and server_load >= 1.0 and names.keys().all(func(of: int) -> bool: return all.get(of, 0.0) >= 1.0)
 
 
-## Asks until the server of the room has started.
+## Asks the service about the room: until its server has started, and then who else has a place in it.
 func _knock(delta: float) -> void:
 	_knock_in -= delta
-	if _knock_in > 0.0 or _is_knocking:
+	if _knock_in > 0.0 or _is_knocking or place.is_empty():
+		return
+	# With everybody in and the server ready there is nothing left to ask about.
+	if state == State.WAITING and server_load >= 1.0 and _expected.is_empty():
 		return
 	_knock_in = KNOCK_EVERY
 	_is_knocking = true
@@ -241,9 +313,21 @@ func _knock(delta: float) -> void:
 	var answer := await rooms.resume(ticket)
 	_is_knocking = false
 	# Left, or gone into another room meanwhile.
-	if state != State.OPENING or place["ticket"] != ticket:
+	if not is_in_room() or place.get("ticket") != ticket:
+		return
+	var party: Array = answer["data"].get("party", []) if answer["ok"] else []
+	# Once the line is open, the line itself tells when the room is gone.
+	if state != State.OPENING:
+		if answer["ok"]:
+			_expect_newcomers(party)
+			_note_first(party)
+			state_changed.emit()
 		return
 	_deaf = _deaf + 1 if answer["error"] == CoopRooms.OFFLINE else 0
+	if answer["ok"]:
+		_expect_all(party)
+		_note_first(party)
+		state_changed.emit()
 	if answer["ok"] and answer["data"].get("open", true):
 		_connect()
 	elif answer["error"] == &"GONE":
@@ -492,6 +576,8 @@ func _clear() -> void:
 	_played = 0.0
 	names = {}
 	_names_at_end = {}
+	_expected = {}
+	_first_slot = -1
 	kills = {}
 	stats = NOTHING_MEASURED.duplicate(true)
 	transport.bytes_in = 0
@@ -587,6 +673,7 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		CoopProtocol.Kind.FULL:
 			_last_seq = packet["seq"]
 			names = packet["names"]
+			_forget_named()
 			_meet_allies()
 			_events.append(packet)
 		CoopProtocol.Kind.WORLD:
@@ -731,9 +818,8 @@ func _meet_allies() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.BROKEN:
 		_try_again(delta)
-	if state == State.OPENING:
-		_knock(delta)
 	if is_in_room():
+		_knock(delta)
 		_tell_loaded(delta)
 	if state != State.PLAYING and state != State.WAITING:
 		return

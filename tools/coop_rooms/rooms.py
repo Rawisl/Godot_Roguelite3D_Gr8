@@ -7,12 +7,14 @@ is passed on to the room once the ticket is good. TLS belongs in front of it (se
 
 Calls, all JSON:
   GET  /v1/rooms                              -> {version, accounts, free, rooms: [{id, name, guest, players, places, wave, started}]}
-  POST /v1/rooms   {public, version, name?}   -> {ticket, code, name, public, map, owner, mine, open}
+  POST /v1/rooms   {public, version, name?}   -> {ticket, code, name, public, map, owner, mine, open, place, party}
   POST /v1/join    {room | code, version, name?} -> the same
-  POST /v1/resume  {ticket}                   -> {open} while the place is still kept
+  POST /v1/resume  {ticket}                   -> {open, party} while the place is still kept
   POST /v1/leave   {ticket}                   -> {}, gives up a place whose player is not in
   GET  /v1/play/<ticket>                      -> the WebSocket of the room, once it is open
 A room is there for its players at once; "open" tells when its process has started and takes them in.
+"place" is the colour of the player, 0 to 4, theirs for as long as they hold the place. "party" is who has one
+and has not lost the line, in the order they came: [{place, name, in}], "in" once the room has seen them.
 An error is {"error": CODE}: LOGIN, VERSION, FULL, CODE, GONE, BUSY, SLOW, ELSEWHERE or BAD.
 Anybody may play. A player who sends the session of an account goes by its name; a guest gives a name and a
 "player", any text of their own that tells two guests apart.
@@ -93,8 +95,11 @@ class Rate:
 
 
 class Seat:
-    def __init__(self, number, user, name, now):
+    def __init__(self, number, place, user, name, now):
+        # Which of the players of the room this is, never given out twice: who owns the room goes by it.
         self.number, self.user, self.name = number, user, name
+        # The colour in the game, one of PLACES, free again once the seat is gone.
+        self.place = place
         self.ticket = secrets.token_urlsafe(24)
         self.issued = now
         # When its player last went in; the room has the last word on whether they are still there.
@@ -144,10 +149,15 @@ class Room:
         return len(self.seats) >= PLACES
 
     def add_seat(self, user, name, now):
-        seat = Seat(self.next_seat, user, name, now)
+        taken = {seat.place for seat in self.seats.values()}
+        seat = Seat(self.next_seat, next(place for place in range(PLACES) if place not in taken), user, name, now)
         self.next_seat += 1
         self.seats[seat.ticket] = seat
         return seat
+
+    def party(self):
+        return [{"place": seat.place, "name": seat.name, "in": seat.was_seen}
+                for seat in sorted(self.seats.values(), key=lambda seat: seat.number) if seat.number not in self.kept]
 
 
 def clean_name(wanted):
@@ -224,7 +234,7 @@ class Service:
 
     def _answer(self, room, seat):
         return {"ticket": seat.ticket, "code": room.code, "name": seat.name, "public": room.public, "map": room.map,
-                "owner": room.name, "mine": seat.number == 1, "open": room.is_open.is_set()}
+                "owner": room.name, "mine": seat.number == 1, "open": room.is_open.is_set(), "place": seat.place, "party": room.party()}
 
     def _leave_others(self, user, stays_in=None):
         """One player, one place. A place whose player is not in the fight is given up for the new one, and a room
@@ -464,7 +474,7 @@ class Service:
             return self.list_rooms()
         if (method, path) == ("POST", "/v1/resume"):
             room, _ = self.find_seat(str(body.get("ticket", "")))
-            return {"open": room.is_open.is_set()}
+            return {"open": room.is_open.is_set(), "party": room.party()}
         if (method, path) == ("POST", "/v1/leave"):
             self.leave(str(body.get("ticket", "")))
             return {}
@@ -507,7 +517,7 @@ class Service:
                 # The room drops a player by how much is waiting for them, so little of it may wait here.
                 each.transport.set_write_buffer_limits(high=32 * 1024)
             # The first line is written anew: who this is comes from the ticket, never from the player.
-            line = "GET /play?seat=%d&name=%s HTTP/1.1\r\n" % (seat.number, urllib.parse.quote(seat.name, safe=""))
+            line = "GET /play?seat=%d&place=%d&name=%s HTTP/1.1\r\n" % (seat.number, seat.place, urllib.parse.quote(seat.name, safe=""))
             room_writer.write(line.encode() + raw.split(b"\r\n", 1)[1])
             ways = {asyncio.create_task(pass_on(reader, room_writer)), asyncio.create_task(pass_on(room_reader, writer))}
             _, left = await asyncio.wait(ways, return_when=asyncio.FIRST_COMPLETED)

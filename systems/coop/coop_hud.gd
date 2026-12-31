@@ -137,19 +137,19 @@ func _close_tavern() -> void:
 	tavern.free()
 
 
-## Before the server of a new room is there only this player is known to be in it.
+## Who has a place is shown at once, in their own colour, before the server has named them (CoopClient).
 func _show_room() -> void:
+	var party := client.party_shown()
+	var mine := client.slot_shown()
+	var owner := client.owner_shown()
+	_waiting.show_room(party, mine, owner, client.place, client.map)
 	if client.state == CoopClient.State.WAITING:
-		_waiting.show_room(client.names, client.slot, client.owner_slot, client.place, client.map)
 		_waiting.show_loads(client.loads(), client.server_load, client.is_all_loaded(), client.pings())
-		# Nobody is known yet right after the welcome.
-		if not client.names.is_empty():
-			_tavern.show_party(client.names, client.owner_slot)
-		return
-	var is_mine: bool = client.place.get("mine", false)
-	_waiting.show_room({0: client.player_name}, 0, 0 if is_mine else CoopServer.NO_TARGET, client.place, client.map)
-	_waiting.show_loads({0: client.loader.share()}, 0.0, false)
-	_tavern.show_party({0: client.player_name}, 0)
+	else:
+		_waiting.show_loads({mine: client.loader.share()}, 0.0, false)
+	# Without the service nobody is known yet right after the welcome.
+	if not party.is_empty():
+		_tavern.show_party(party, owner)
 
 
 func _say(from: int, text: String, seconds: float, is_call: bool) -> void:

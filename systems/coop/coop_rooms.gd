@@ -32,8 +32,9 @@ func list() -> Dictionary:
 	return await _call(HTTPClient.METHOD_GET, "/v1/rooms")
 
 
-## data of the next three: {ticket, code, name, public, map, owner, mine, open}. The server of a new room is still
-## starting: resume() tells when it is open.
+## data of the next three: {ticket, code, name, public, map, owner, mine, open, place, party}. The server of a new
+## room is still starting: resume() tells when it is open. place is this player's colour, party who has one:
+## [{place, name, in}].
 func open(is_public: bool, player_name := "", map: StringName = CoopMaps.ALL[0]) -> Dictionary:
 	return await _call_as_player("/v1/rooms", {"public": is_public, "name": player_name, "map": map})
 
@@ -46,7 +47,7 @@ func join_by_code(code: String, player_name := "") -> Dictionary:
 	return await _call_as_player("/v1/join", {"code": code, "name": player_name})
 
 
-## Whether the place of a player is still kept: GONE once the room has closed. data: {open}
+## Whether the place of a player is still kept: GONE once the room has closed. data: {open, party}
 func resume(ticket: String) -> Dictionary:
 	return await _call(HTTPClient.METHOD_POST, "/v1/resume", {"ticket": ticket})
 

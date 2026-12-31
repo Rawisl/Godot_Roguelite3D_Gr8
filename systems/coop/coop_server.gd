@@ -545,14 +545,48 @@ func _unit_at(id: int) -> Enemy:
 	return _units[id] if _units.has(id) and is_instance_valid(_units[id]) else null
 
 
-## The room service has checked who this is and wrote it into the address: ?seat=N&name=A. Nobody else reaches
-## the port of a room.
+## The room service has checked who this is and wrote it into the address: ?seat=N&place=P&name=A. Nobody else
+## reaches the port of a room.
 func _named_by_service(peer: int) -> Dictionary:
 	var query := transport.requested_url(peer).get_slice("?", 1)
 	var who := {}
 	for part in query.split("&"):
 		who[part.get_slice("=", 0)] = part.get_slice("=", 1).uri_decode()
 	return who
+
+
+## The place (slot) the room service gave out; -1 without one there is, and then the server picks.
+static func _place_of(who: Dictionary) -> int:
+	var said := str(who.get("place", ""))
+	if not said.is_valid_int() or int(said) < 0 or int(said) >= PLAYERS_MAX:
+		return -1
+	return int(said)
+
+
+## The service has given this place to somebody else, so whoever had it here has none any more: kept or stood in.
+func _clear_place(slot: int) -> void:
+	for ticket: int in _absent.keys():
+		if _absent[ticket]["slot"] == slot:
+			_absent.erase(ticket)
+	for peer: int in _peers.keys():
+		var hero := _peers[peer]["proxy"] as CoopHeroProxy
+		if hero != null and hero.slot == slot:
+			# Gone for good: no place is kept for this line.
+			_peers[peer]["quits"] = true
+			_drop(peer, "its place went to another player")
+
+
+## The one kept for this player while nobody else has it, else the first free one; -1 when all are taken.
+func _free_slot(kept: Dictionary) -> int:
+	var taken := _heroes().map(func(hero: CoopHeroProxy) -> int: return hero.slot)
+	for place: Dictionary in _absent.values():
+		taken.append(place["slot"])
+	if not kept.is_empty() and not taken.has(kept["slot"]):
+		return kept["slot"]
+	for slot in PLAYERS_MAX:
+		if not taken.has(slot):
+			return slot
+	return -1
 
 
 ## A name for a label: no line breaks or other control characters.
@@ -568,10 +602,12 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 	if packet["code"].strip_edges().to_upper() != room_code:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.CODE))
 		return
+	var given := -1
 	if serves_room:
 		var who := _named_by_service(peer)
 		packet["ticket"] = int(who.get("seat", "0"))
 		packet["name"] = str(who.get("name", ""))
+		given = _place_of(who)
 	if _over_for >= 0.0:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.OVER))
 		return
@@ -582,17 +618,17 @@ func _welcome(peer: int, packet: Dictionary) -> void:
 			_absent.erase(old)
 	var kept: Dictionary = _absent.get(ticket, {})
 	_absent.erase(ticket)
+	# Before a silent line is looked for, so that nobody else is dropped for it.
+	if given >= 0:
+		_clear_place(given)
 	if _heroes().size() >= PLAYERS_MAX:
 		_free_silent_place()
-	var taken := _heroes().map(func(hero: CoopHeroProxy) -> int: return hero.slot)
-	for place: Dictionary in _absent.values():
-		taken.append(place["slot"])
-	var slot := [kept["slot"]] if not kept.is_empty() and not taken.has(kept["slot"]) else range(PLAYERS_MAX).filter(func(i: int) -> bool: return not taken.has(i))
-	if slot.is_empty():
+	var slot := given if given >= 0 else _free_slot(kept)
+	if slot < 0:
 		transport.send(peer, CoopProtocol.reject(CoopProtocol.Reject.FULL))
 		return
 	var proxy := CoopHeroProxy.new()
-	proxy.slot = slot[0]
+	proxy.slot = slot
 	proxy.player_name = clean_name(packet["name"])
 	proxy.name = "Hero%d" % proxy.slot
 	proxy.position = _middle

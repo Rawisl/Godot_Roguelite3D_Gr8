@@ -3,6 +3,7 @@ extends Node
 ## - when a room closes: at once after everybody left, kept for a broken line, open after the end of a run until
 ##   the last one has gone
 ## - what the server does not believe: a leap across the field, impossible health, names with line breaks
+## - everybody stands in the place the room service gave them, whoever reaches the server first
 ## - the room service with real rooms at once: public and private ones, codes, the last place, names it vouches
 ##   for, and a room that crashes. Needs Python 3. About a minute.
 
@@ -50,9 +51,17 @@ class Guest extends CoopTransport:
 				return heard[i]["names"].values()
 		return []
 
+	## The place in the room, as the welcome said it; -1 before that.
+	func slot() -> int:
+		for packet in heard:
+			if packet.get("kind") == CoopProtocol.Kind.WELCOME:
+				return packet["slot"]
+		return -1
+
 
 func _ready() -> void:
 	await test_closing()
+	await test_places()
 	await test_service()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -177,6 +186,49 @@ func test_closing() -> void:
 	await get_tree().process_frame
 
 
+## The address a guest asks for, as the room service writes it.
+func test_places() -> void:
+	print("[TEST] places")
+	var server := TestServer.new()
+	server.port = PORT
+	server.serves_room = true
+	add_child(server)
+	await _until(func() -> bool: return server.run.is_open, LOAD_LIMIT)
+	var here := "ws://127.0.0.1:%d/play?" % PORT
+	# The second one's line is the first to reach the room.
+	var b := await _guest(here + "seat=2&place=1&name=Binh")
+	var a := await _guest(here + "seat=1&place=0&name=An")
+	assert_true(b.slot() == 1 and a.slot() == 0, "each stands in the place the service gave, whoever comes first (%d, %d)" % [a.slot(), b.slot()])
+	assert_true(server._owner().slot == 0, "and the room is still the first one's")
+
+	a.close()
+	await _until(func() -> bool: return server._heroes().size() == 1)
+	var c := await _guest(here + "seat=3&place=0&name=Chi")
+	assert_true(c.slot() == 0 and not server._absent.has(1), "a place the service has given to somebody else is not kept any longer")
+	var d := await _guest(here + "seat=4&place=1&name=Dung")
+	assert_true(d.slot() == 1 and await _until(func() -> bool: return b.is_gone) and server._heroes().size() == 2 and server._absent.is_empty(),
+			"nor does whoever still stands in it stay")
+	var e := await _guest(here + "seat=5&name=Em")
+	var f := await _guest(here + "seat=6&place=9&name=Phi")
+	assert_true(e.slot() == 2 and f.slot() == 3, "without a place, or with one there is not, the first free one (%d, %d)" % [e.slot(), f.slot()])
+	for each: Guest in [a, b, c, d, e, f]:
+		each.close()
+		each.queue_free()
+	server.queue_free()
+	await get_tree().process_frame
+
+	server = TestServer.new()
+	server.port = PORT
+	add_child(server)
+	await _until(func() -> bool: return server.run.is_open, LOAD_LIMIT)
+	a = await _guest(here + "place=3")
+	assert_true(a.slot() == 0, "without the service nobody picks their own place")
+	a.close()
+	a.queue_free()
+	server.queue_free()
+	await get_tree().process_frame
+
+
 func _is_open(rooms: CoopRooms, ticket: String) -> bool:
 	for i in int(LOAD_LIMIT * 2.0):
 		var answer := await rooms.resume(ticket)
@@ -249,9 +301,13 @@ func test_service() -> void:
 	assert_true(place_b["ok"] and place_b["data"]["owner"] == "Ownera" and not place_b["data"]["mine"], "a click on the listed room gives a place")
 	assert_true(await _is_open(a, shared["ticket"]) and await _is_open(c, hidden["ticket"]), "both servers come up")
 
-	var line_a := await _guest(a.play_url(shared["ticket"]), 0, "Impostor")
+	assert_true(int(place_b["data"]["place"]) == 1 and place_b["data"]["party"].map(func(each: Dictionary) -> String: return each["name"]) == ["Ownera", "Binh"],
+			"and says at once which colour it is and who else has one")
+	# The one who came later is the first to reach the server.
 	var line_b := await _guest(b.play_url(place_b["data"]["ticket"]), 0, "Impostor")
+	var line_a := await _guest(a.play_url(shared["ticket"]), 0, "Impostor")
 	assert_true(line_a.is_in and line_b.is_in, "both reach the fight through the service")
+	assert_true(line_a.slot() == 0 and line_b.slot() == 1, "each in the colour of their place (%d, %d)" % [line_a.slot(), line_b.slot()])
 	await _until(func() -> bool: return line_a.names().size() == 2)
 	var names := line_a.names()
 	names.sort()
@@ -276,8 +332,19 @@ func test_service() -> void:
 
 	line_a.close_with(CoopProtocol.leave())
 	await _until(func() -> bool: return line_b.names().size() == 1)
-	seen = (await b.list())["data"]
+	# The players hear of it before the service has read it from the room.
+	for i in 40:
+		seen = (await b.list())["data"]
+		if seen["rooms"].size() != 1 or int(seen["rooms"][0]["players"]) == 1:
+			break
+		await get_tree().create_timer(0.25).timeout
 	assert_true(seen["rooms"].size() == 1 and int(seen["rooms"][0]["players"]) == 1, "after one has left the room is still there, with a place")
+	var f := _rooms_of("f")
+	var place_f := await f.join(seen["rooms"][0]["id"], "Phi")
+	var line_f := await _guest(f.play_url(place_f["data"]["ticket"]))
+	assert_true(int(place_f["data"]["place"]) == 0 and line_f.slot() == 0 and line_b.slot() == 1, "who comes next gets the free colour")
+	line_f.close_with(CoopProtocol.leave())
+	await _until(func() -> bool: return line_b.names().size() == 1)
 	line_b.close_with(CoopProtocol.leave())
 	var room_gone := [false]
 	for i in 40:
