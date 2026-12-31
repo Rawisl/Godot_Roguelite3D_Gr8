@@ -1,6 +1,6 @@
 extends Node
 ## Automated test runner for a real co-op run over a real connection: a headless server and two bots as
-## processes of their own play wave 5 with its boss. The line of the second bot breaks once and comes back.
+## processes of their own play wave 5. The line of the second bot breaks once and comes back.
 ## Somebody with a wrong room code is sent away first. About a minute.
 
 const PORT := 8797

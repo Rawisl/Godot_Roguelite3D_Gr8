@@ -2,10 +2,13 @@ extends Node
 ## Automated test runner for the other maps of the campaign over a real connection: for each a headless server and two
 ## bots as processes of their own play the wave of its first boss. Every kind of unit, boss and boss's helper that a map
 ## can send is known to the protocol. About half a minute.
+## The boss waves of a run are drawn from its seed (BossSchedule), so the wave each map starts at is worked out here
+## from the same seed: a fixed number would leave a map without a boss on the field.
 
 const FIRST_PORT := 8801
 const SECONDS := 18
 const LIMIT := 80.0
+const SEED := 12
 const MAPS: Array[StringName] = [GameModeData.CAVE, GameModeData.DARK_POINT]
 
 var passes: int = 0
@@ -22,9 +25,12 @@ func _ready() -> void:
 		for who: String in ["server", "a", "b"]:
 			paths.append(folder.path_join("%s_%s.json" % [map, who]))
 			DirAccess.remove_absolute(paths[-1])
+	var boss_waves: Array[int] = []
+	for map in MAPS:
+		boss_waves.append(BossSchedule.build(SEED, GameModeData.load_mode(map)).keys().min())
 	for i in MAPS.size():
-		_start("res://levels/coop/coop_server.tscn", ["--port=%d" % (FIRST_PORT + i), "--map=%s" % MAPS[i], "--seed=12", "--wave=5",
-				"--seconds=%d" % SECONDS, "--out=" + paths[i * 3]])
+		_start("res://levels/coop/coop_server.tscn", ["--port=%d" % (FIRST_PORT + i), "--map=%s" % MAPS[i], "--seed=%d" % SEED,
+				"--wave=%d" % boss_waves[i], "--seconds=%d" % SECONDS, "--out=" + paths[i * 3]])
 	# A bot gives up when nobody answers.
 	await get_tree().create_timer(12.0).timeout
 	for i in MAPS.size():
@@ -37,7 +43,7 @@ func _ready() -> void:
 		waited += 0.5
 	await get_tree().create_timer(0.5).timeout
 	for i in MAPS.size():
-		_judge(MAPS[i], _read(paths[i * 3]), [_read(paths[i * 3 + 1]), _read(paths[i * 3 + 2])])
+		_judge(MAPS[i], boss_waves[i], _read(paths[i * 3]), [_read(paths[i * 3 + 1]), _read(paths[i * 3 + 2])])
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -54,12 +60,13 @@ func test_units_are_known() -> void:
 			"and none of the list is missing")
 
 
-func _judge(map: StringName, server: Dictionary, clients: Array) -> void:
+func _judge(map: StringName, boss_wave: int, server: Dictionary, clients: Array) -> void:
 	assert_true(not server.is_empty(), "%s: the server plays to the end" % map)
 	if server.is_empty():
 		return
 	var run: Dictionary = server["run"]
-	assert_true(run["wave"] == 5 and run["phase"] == "BOSS_COMBAT" and server["units"] > 0, "%s: the boss is on the field (%s)" % [map, run["phase"]])
+	assert_true(run["wave"] == boss_wave and run["phase"] == "BOSS_COMBAT" and server["units"] > 0,
+			"%s: the boss of wave %d is on the field (%s at wave %d)" % [map, boss_wave, run["phase"], run["wave"]])
 	for i in clients.size():
 		var client: Dictionary = clients[i]
 		var who := "%s: player %d" % [map, i + 1]
