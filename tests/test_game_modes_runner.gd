@@ -640,6 +640,19 @@ func test_mode_page() -> void:
 	menu.go_back()
 	await get_tree().create_timer(1.6).timeout
 	assert_true(menu._layout.visible and menu._play.has_focus(), "From there the way back is the same")
+	# The run started from the map before the news of the smithy could be told.
+	await _close_dialogs()
+	SaveManager.get_section(SaveManager.FLAGS)["smithy_news"] = true
+	menu._leaving_menu = true
+	menu._tell_smithy_news()
+	for i in 5:
+		await get_tree().process_frame
+	assert_true(not ScreenManager.has_dialog() and SaveManager.has_smithy_news(), "The news of the smithy stays out of the way of a run that starts")
+	menu._leaving_menu = false
+	for i in 2:
+		await get_tree().process_frame
+	assert_true(ScreenManager.has_dialog() and not SaveManager.has_smithy_news(), "and is told in the menu")
+	await _close_dialogs()
 	menu.queue_free()
 	RunLoader.mode_id = GameModeData.CAMPAIGN
 	await get_tree().process_frame

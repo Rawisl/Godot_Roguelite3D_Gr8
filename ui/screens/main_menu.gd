@@ -142,9 +142,11 @@ func _ready() -> void:
 	if SaveManager.has_smithy_news():
 		_tell_smithy_news()
 
-## The first menu after the campaign was won. On the map, the sites that open come first.
+## The first menu after the campaign was won. On the map, the sites that open come first. Once a run starts, the news
+## waits for the next visit.
 func _tell_smithy_news() -> void:
-	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog() or (_book_screen != null and _book_screen.is_busy())):
+	while is_inside_tree() and (ScreenManager.is_fading() or ScreenManager.has_dialog() or (_leaving_menu and _book_screen == null)
+			or (_book_screen != null and _book_screen.is_busy())):
 		await get_tree().process_frame
 	if is_inside_tree() and ScreenManager.open_dialog(SMITHY_UNLOCKED_SCENE.instantiate()):
 		SaveManager.mark_smithy_news_read()
