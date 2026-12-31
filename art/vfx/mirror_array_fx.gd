@@ -14,6 +14,8 @@ extends Node3D
 
 const SKILL_ID := &"mirror_array"
 
+## Volume of the sweep of each leg: the legs are closer together than the sound is long, so they add up.
+@export var sweep_volume_db := -9.0
 @export var glass_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array.tres")
 @export var beam_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_beam.tres")
 @export var floor_material: ShaderMaterial = preload("res://art/materials/skill_mirror_array_floor.tres")
@@ -102,8 +104,7 @@ var _circles: Array[MeshInstance3D] = []
 var _big: MultiMesh
 ## Big shards in the air: {pos, velocity, axis, spin, age, stretch}.
 var _flying: Array[Dictionary] = []
-var _legs_heard := 0
-var _cracking := false
+var _legs_heard := 0  # legs of the beam that have made their sweep
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 
@@ -235,6 +236,14 @@ func _play(file: String, volume_db: float, pitch := 1.0) -> void:
 	voice.play()
 
 
+## The cut of the Sword Wave for each leg the beam runs.
+func _sweep() -> void:
+	if _legs_heard >= MirrorArraySkill.LEG_COUNT:
+		return
+	_legs_heard += 1
+	_play("sword_wave", sweep_volume_db, _rng.randf_range(0.94, 1.06))
+
+
 func _new_multi(mesh: Mesh, count: int, colors := false) -> MultiMesh:
 	var multi := SkillMultiMesh.make(mesh, count, AABB(Vector3(-400.0, -10.0, -400.0), Vector3(800.0, 20.0, 800.0)), true, colors)
 	return multi
@@ -260,6 +269,8 @@ func _process(delta: float) -> void:
 		_cut = true
 	if _cut:
 		_cut_clock += delta
+	if _legs_heard == 0 and not _done and _clock >= MirrorArraySkill.RISE_TIME:
+		_sweep()
 	_update()
 	_step_shards(delta)
 	if _is_gone() and not _sprites.busy() and _flying.is_empty() and not _voices.any(func(voice: AudioStreamPlayer) -> bool: return voice.playing):
@@ -346,13 +357,10 @@ func _step_shards(delta: float) -> void:
 ## The beam reached a mirror: a flash on its glass, larger on the way back.
 func _on_bounced(index: int, point: Vector3, back: bool) -> void:
 	_flash_at[index] = _clock
-	_legs_heard += 1
-	_play("mirror_ting_back" if back else "mirror_ting", -9.0 if back else -12.0, 1.0 + 0.04 * float(_legs_heard))
+	# The next leg leaves the mirror as this one reaches it.
+	_sweep()
 	_sprites.spawn(SkillSprites.KIND_SPARK, point + Vector3.UP * beam_centre, Vector3.ZERO, bounce_burst_size * (1.5 if back else 1.1),
 			bounce_burst_life, _core)
-	if back and not _cracking:
-		_cracking = true
-		_play("mirror_crack", -12.0)
 	var size := bounce_burst_size * (1.3 if back else 1.0)
 	_sprites.spawn(SkillSprites.KIND_BURST, point + Vector3.UP * mirror_size.y * 0.5, Vector3.ZERO, size, bounce_burst_life, _core if back else _light)
 
@@ -373,7 +381,7 @@ func _on_shattered(index: int, point: Vector3) -> void:
 	InstantCastRing.play(_sprites, point, _blast_radius * 2.0 / 0.95, shatter_ring_life, _light)
 	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, shatter_burst_size, shatter_burst_life, _core)
 	_throw_shards(middle)
-	_play("mirror_shatter_%d" % (1 + index % 3), -7.0, _rng.randf_range(0.94, 1.06))
+	_play("mirror_thud", -7.0, _rng.randf_range(0.94, 1.06))
 	for i in big_shards:
 		if _flying.size() >= _big.instance_count:
 			break
@@ -407,4 +415,3 @@ func _throw_shards(from: Vector3) -> void:
 func _on_ended() -> void:
 	_done = true
 	_clock = MirrorArraySkill.total_time()
-	_play("mirror_tail", -12.0)

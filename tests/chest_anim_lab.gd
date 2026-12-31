@@ -8,7 +8,7 @@ extends Control
 ## lab starts; every other number applies at once or at the next Play.
 
 const TIERS: Array[String] = ["C", "B", "A", "S"]
-const CHESTS: Array[StringName] = [&"ash", &"dusk"]
+const CHESTS: Array[StringName] = ChestScreen.CHEST_IDS
 ## Exports that are not tuned here.
 const SKIPPED: Array[StringName] = [&"stage_size"]
 

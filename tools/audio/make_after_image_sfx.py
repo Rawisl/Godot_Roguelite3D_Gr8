@@ -69,11 +69,12 @@ def charge():
     return y
 
 
-def burst():
+def burst(glass=1.0):
+    """With glass 0 it is the thud and the woom alone: the smoke shell of the Dan Khoi tower card."""
     y = np.zeros(int(0.95 * SR))
     add(y, 0.0, lowpass(noise(0.1, 1200, 6500), 6000) * decay(0.1, 40), 0.7)
     for freq in (980, 1470, 2210, 3050):
-        add(y, RNG.uniform(0.0, 0.025), crystal(0.45, freq, 11), 0.22)
+        add(y, RNG.uniform(0.0, 0.025), crystal(0.45, freq, 11), 0.22 * glass)
     t = times(0.4)
     add(y, 0.0, np.sin(2 * np.pi * (95 * t - 70 * t * t)) * decay(0.4, 10, 0.004), 1.2)
     # The woom of the wave running out.
@@ -83,7 +84,7 @@ def burst():
     # Tiny pieces tinkling away.
     for i in range(14):
         at = 0.2 + 0.7 * RNG.uniform() ** 1.3
-        add(y, at, crystal(0.08, RNG.uniform(2600, 5200), 60), 0.16 * (1.0 - (at - 0.2) / 0.75))
+        add(y, at, crystal(0.08, RNG.uniform(2600, 5200), 60), 0.16 * glass * (1.0 - (at - 0.2) / 0.75))
     return y
 
 
@@ -95,6 +96,7 @@ def save(name, y, peak=0.8):
 def main():
     save("after_charge", charge(), 0.6)
     save("after_burst", burst(), 0.9)
+    save("../combat/smoke_burst", burst(0.0)[:int(0.55 * SR)], 0.86)
 
 
 if __name__ == "__main__":

@@ -151,6 +151,11 @@ var _body: Node3D
 var _lid: Node3D
 var _model: Node3D
 var _model_scene: PackedScene
+var _wood_tint := Color.WHITE
+var _metal_tint := Color.WHITE
+## Tinted materials by [material of the model, colour]. Kept while the stage lives: one freed under a mesh that still
+## draws it is an error of the renderer.
+var _tinted: Dictionary[Array, StandardMaterial3D] = {}
 var _lid_rest := Vector3.ZERO
 var _seam := MeshInstance3D.new()
 var _inside := MeshInstance3D.new()
@@ -244,7 +249,7 @@ func _process(delta: float) -> void:
 
 ## Puts the model of this type of chest on the stage, closed and still.
 func setup(chest: ChestData) -> void:
-	_use_model(chest.model if chest.model != null else DEFAULT_MODEL)
+	_use_model(chest.model if chest.model != null else DEFAULT_MODEL, chest.wood_tint, chest.metal_tint)
 	reset()
 
 
@@ -732,8 +737,13 @@ func _light_colour(tier: int) -> Color:
 
 
 ## Swaps the model for another one; the same one stays.
-func _use_model(scene: PackedScene) -> void:
+func _use_model(scene: PackedScene, wood: Color, metal: Color) -> void:
+	var same_tint := wood == _wood_tint and metal == _metal_tint
+	_wood_tint = wood
+	_metal_tint = metal
 	if scene == _model_scene and _model != null:
+		if not same_tint:
+			_tint_model()
 		return
 	if _model != null:
 		_chest.remove_child(_model)
@@ -748,19 +758,32 @@ func _use_model(scene: PackedScene) -> void:
 	_tint_model()
 
 
-## In a room: gives every surface of the model its own material with the colour times world_tint.
+## Gives every surface of the model its own material with the colour times the tint of the chest for that part, and
+## in a room times world_tint too.
 func _tint_model() -> void:
-	if not _world or _model == null:
+	if _model == null:
 		return
+	var light := world_tint if _world else Color.WHITE
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		for surface in mesh_node.mesh.get_surface_count():
 			var base := mesh_node.mesh.surface_get_material(surface) as StandardMaterial3D
 			if base == null:
 				continue
-			var tinted := base.duplicate() as StandardMaterial3D
-			tinted.albedo_color = base.albedo_color * world_tint
-			mesh_node.set_surface_override_material(surface, tinted)
+			var colour := base.albedo_color * light * _part_tint(base.resource_name)
+			var key := [base, colour]
+			if not _tinted.has(key):
+				var tinted := base.duplicate() as StandardMaterial3D
+				tinted.albedo_color = colour
+				_tinted[key] = tinted
+			mesh_node.set_surface_override_material(surface, _tinted[key])
+
+
+## The tint of a part, by the name its material has in the model.
+func _part_tint(material_name: String) -> Color:
+	if material_name.contains("Wood"):
+		return _wood_tint
+	return _metal_tint if material_name == "Metal" else Color.WHITE
 
 
 static func _additive() -> CanvasItemMaterial:
@@ -845,7 +868,7 @@ func _build_view() -> void:
 	_name.no_depth_test = true
 	_name.hide()
 	_pivot.add_child(_name)
-	_use_model(DEFAULT_MODEL)
+	_use_model(DEFAULT_MODEL, Color.WHITE, Color.WHITE)
 	_build_light_parts()
 
 

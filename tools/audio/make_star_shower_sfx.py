@@ -45,15 +45,12 @@ def bell(seconds, freq, rate, attack=0.002):
 def cast():
     seconds = 3.2
     y = np.zeros(int(seconds * SR))
-    add(y, 0.0, bell(1.4, 784, 2.5, 0.01), 0.6)
-    add(y, 0.04, bell(1.3, 1175, 3, 0.02), 0.35)
     t = times(1.0)
     add(y, 0.0, np.sin(2 * np.pi * 70 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t)) * np.sin(np.pi * t / 1.0), 0.35)
-    # The wind of the falling stars, under everything, and its thin high note.
+    # The wind of the falling stars, under everything. No bell.
     t = times(seconds)
     swell = np.minimum(t / 0.8, 1.0) * np.minimum((seconds - t) / 0.4, 1.0)
     y += noise(seconds, 900, 3500) * swell * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t)) * 0.12
-    y += np.sin(2 * np.pi * (1800 * t + 60 * t * t)) * swell * 0.02
     return y
 
 
@@ -101,7 +98,7 @@ def save(name, y, peak=0.8):
 
 
 def main():
-    save("star_cast", cast(), 0.65)
+    save("star_cast", cast(), 0.23)
     save("star_mark", mark(), 0.5)
     for variant in range(3):
         save(f"star_hit_{variant + 1}", hit(variant), 0.7)

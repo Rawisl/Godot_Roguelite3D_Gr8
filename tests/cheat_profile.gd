@@ -5,13 +5,12 @@ extends RefCounted
 ## memory: the scene that uses it blocks the writes and loads the real save again when it closes.
 
 ## What winning each map leaves, in the order of the maps, and what the player then buys. The prestige is
-## the middle of a won run (3 to 5 bosses); every boss drops one chest, four on the middle run. Balance
-## numbers: see them again when the shop prices or the prestige of a map change.
+## the middle of a won run (3 to 5 bosses); the chests are those of a run with
+## three bosses on the way. Balance numbers: see them again when the shop prices, the prestige or the chests of a map change.
 const WON: Array[Dictionary] = [
-	{"mode": GameModeData.CAMPAIGN, "prestige": 184, "chests": 4, "buys": [&"EXTRA_TOWERS", &"START_GOLD"]},
-	{"mode": GameModeData.CAVE, "prestige": 251, "chests": 4, "buys": [&"CMD_HP", &"FORT_HP", &"GOLD_PCT", &"EMG_REPAIR"]},
+	{"mode": GameModeData.CAMPAIGN, "prestige": 184, "chests": 16, "buys": [&"EXTRA_TOWERS", &"START_GOLD"]},
+	{"mode": GameModeData.CAVE, "prestige": 251, "chests": 18, "buys": [&"CMD_HP", &"FORT_HP", &"GOLD_PCT", &"EMG_REPAIR"]},
 ]
-const CHEST := &"ash"
 ## The chests are opened the same way every time.
 const CHEST_SEED := 20261229
 
@@ -34,7 +33,7 @@ static func apply(maps_won: int) -> void:
 		var map := WON[i]
 		profile["best_by_mode"][String(map["mode"])] = GameConfig.victory_wave
 		profile["prestige_balance"] = int(profile["prestige_balance"]) + int(map["prestige"])
-		_open_chests(meta, profile, int(map["chests"]), rng)
+		_open_chests(meta, profile, GameModeData.load_mode(map["mode"]).boss_chest_id, int(map["chests"]), rng)
 		for id: StringName in map["buys"]:
 			_buy(meta, profile, id)
 
@@ -51,10 +50,10 @@ static func describe() -> String:
 			SkillCollection.owned_cards(meta).size()]
 
 
-static func _open_chests(meta: Dictionary, profile: Dictionary, count: int, rng: RandomNumberGenerator) -> void:
-	SkillCollection.add_chests(meta, CHEST, count)
+static func _open_chests(meta: Dictionary, profile: Dictionary, chest_id: StringName, count: int, rng: RandomNumberGenerator) -> void:
+	SkillCollection.add_chests(meta, chest_id, count)
 	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
-	ChestOpener.open(meta, profile, ChestData.load_chest(CHEST), count, rng, cards)
+	ChestOpener.open(meta, profile, ChestData.load_chest(chest_id), count, rng, cards)
 	for card in SkillCollection.owned_cards(meta):
 		while SkillCollection.level_up(meta, card):
 			pass

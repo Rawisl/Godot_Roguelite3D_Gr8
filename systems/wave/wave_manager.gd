@@ -423,7 +423,7 @@ func _pay_boss_reward() -> void:
 	if rs != null:
 		var drop: int = _mode().boss_mithril_drop
 		rs.add_mithril(drop if drop >= 0 else GameConfig.boss_mithril_drop)
-	var chests := _mode().boss_chests(current_wave)
+	var chests := _mode().chests_of_hidden_boss() if _hidden_boss_out() else _mode().boss_chests(current_wave)
 	if chests > 0 and _boss_reward_position.is_finite():
 		EventBus.boss_chests_dropped.emit(_boss_reward_position, _mode().boss_chest_id, chests)
 	EventBus.boss_reward_paid.emit(current_wave)

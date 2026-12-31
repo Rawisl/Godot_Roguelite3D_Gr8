@@ -20,8 +20,6 @@ const SKILL_ID := &"spirit_line"
 @export var post_material: ShaderMaterial = preload("res://art/materials/skill_spirit_line_post.tres")
 @export var crystal_material: ShaderMaterial = preload("res://art/materials/skill_spirit_line_crystal.tres")
 @export var circle_material: ShaderMaterial = preload("res://art/materials/skill_spirit_line_circle.tres")
-@export var hum_sound: AudioStream = preload("res://audio/sfx/skills/line_hum.ogg")
-@export var hum_volume_db := -20.0
 ## The rune circle under a pylon, metres across; the pieces that fly in to each pylon.
 @export var circle_size := 1.5
 @export var pieces_per_post := 5
@@ -91,7 +89,6 @@ var _feet: MultiMesh
 var _caps: MultiMesh
 var _shards: MultiMesh
 var _circles: Array[MeshInstance3D] = []
-var _hum: AudioStreamPlayer
 var _low_said := false
 ## Fx second of the last tick on an enemy and where along the ribbon it was.
 var _touched_at := -10.0
@@ -132,7 +129,6 @@ func setup(skill: SpiritLineSkill, feel: SkillFeelFx, tier: int, flicker: float)
 	_build_ribbon()
 	_build_posts()
 	_build_pylon_parts()
-	_start_hum()
 	skill.connected.connect(_on_connected)
 	skill.ticked.connect(_on_ticked)
 	skill.ended.connect(_on_ended)
@@ -205,18 +201,6 @@ func _multi(node_name: String, mesh: Mesh, material: Material, count: int) -> Mu
 	return multi
 
 
-func _start_hum() -> void:
-	var stream := WebAudio.looped(hum_sound)
-	if stream == null:
-		return
-	_hum = AudioStreamPlayer.new()
-	_hum.stream = stream
-	_hum.bus = &"SFX"
-	_hum.volume_db = hum_volume_db
-	_hum.autoplay = true
-	add_child(_hum)
-
-
 ## Puts the parts of both pylons where they are now. left is the share of the pylons still standing (1 whole, 0
 ## taken apart) and fade how strongly they show.
 func _update_pylons(left: float, fade: float) -> void:
@@ -278,8 +262,6 @@ func _process(delta: float) -> void:
 			and _skill.elapsed >= _duration * 0.65:
 		_low_said = true
 		EventBus.skill_moment.emit(SKILL_ID, &"low", _from)
-	if _stage != Stage.STANDING and _hum != null:
-		_hum.stop()
 	_flare_clock += delta
 	if _flare_clock >= 0.1:
 		_flare_clock = 0.0

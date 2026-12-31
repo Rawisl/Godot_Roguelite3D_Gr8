@@ -127,6 +127,12 @@ the tool reads them from a folder:
 `fire_hit_1..3.wav` (the fire sword touching an enemy) and
 `hero_kill_1..3.wav` (an enemy struck down by the commander) are made by the team with `tools/audio/make_sword_hit_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
 
+`gravity_pull.ogg` (the field of the Pháo Trọng Trường tower card drawing enemies in) is made by the team with
+`tools/audio/make_tower_gravity_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
+`smoke_burst.ogg` (the smoke shell of the Đạn Khói tower card) is made by the team with
+`tools/audio/make_after_image_sfx.py`: synthesized in Python (numpy), no recordings and no licence needed.
+
 `parry_clash_1..2.wav` (two blades meeting, for the parry of the Riposte card) are made by the team with
 `tools/audio/make_parry_sfx.py`: synthesized in Python (numpy, scipy), no recordings and no licence needed.
 
@@ -263,7 +269,7 @@ All CC0 1.0 (credit not required).
 | `firebomb.ogg` | Firebomb fire zone | Fire_Crackle_1 | KieranKeegan | https://freesound.org/s/422742/ |
 | `sword.ogg, sword_long.ogg` | Sky Blade cuts, Triple Dash, plain sword swings | Sword sound 1 | Merrick079 | https://freesound.org/s/568170/ |
 | `ground_pound_1..3.ogg, blade_rain_land.ogg` | Ground Pound; Blade Rain strikes and the great sword's landing | Rock Smash | NeoSpica | https://freesound.org/s/512243/ |
-| `torrent_fall.ogg, torrent_drip.ogg` | Torrent: the column of water landing, and each hit of the pool | Team (`tools/audio/sfx_workbench.py`, sound `torrent_fall`, `torrent_drip`) | - | - |
+| `torrent_fall.ogg, torrent_drip.ogg` | Torrent: the column of water landing, and a drip (not played by the skill now: the pool hits use `whirlwind.ogg`) | Team (`tools/audio/sfx_workbench.py`, sound `torrent_fall`, `torrent_drip`) | - | - |
 | `vortex_pull.ogg` | Vortex Pull | Fear Riser 2_FX with Verb | NickSamples | https://freesound.org/s/792945/ |
 | `gravity_well_hum.ogg` | Gravity Well pull | Flying Saucer fly-by_CCW3505 | CCW3505 | https://freesound.org/s/876891/ |
 | `gravity_well_burst.ogg` | Gravity Well burst | sfx_thunder blast | bajko | https://freesound.org/s/399656/ |

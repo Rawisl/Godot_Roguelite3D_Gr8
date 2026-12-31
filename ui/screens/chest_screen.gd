@@ -19,7 +19,9 @@ const CARD_SCENE := preload("res://ui/screens/chest_result_card.tscn")
 ## More cards than this are a list that scrolls; up to it they stand in rows of ROW_CARDS.
 const LIST_FROM := 10
 const ROW_CARDS := 5
-const CHEST_IDS: Array[StringName] = [&"ash", &"dusk"]
+const TAB_SCENE := preload("res://ui/screens/parts/chest_tab.tscn")
+## In the order of the tabs: the chests of the campaign maps, ash the one of the first.
+const CHEST_IDS: Array[StringName] = [&"ash", &"cave", &"inferno", &"dark_point"]
 ## An amount for open_chests(): every chest of the type that is held.
 const OPEN_ALL := 0
 
@@ -56,7 +58,7 @@ const OPEN_ALL := 0
 @export var title_outline := Color(0.16, 0.09, 0.04, 1.0)
 ## The words and the icon of the tab that is not chosen; its plate is darker too.
 @export var tab_dim := Color(0.78, 0.78, 0.78, 1.0)
-## Space kept between the two tabs and the boards on their sides, in pixels.
+## Space kept between the tabs and the boards on their sides, in pixels.
 @export var tab_gap := 18.0
 ## The board of the list before it is turned: its width, and the space over and under it. Then how far over the
 ## lower edge of the screen the foot of its post stands, how hard the room shakes and how much dust comes when
@@ -91,7 +93,7 @@ var _best_tier := 0
 var _cards: Array[ChestResultCard] = []
 ## Cards built while the chest still shakes (_build_cards), not in the tree yet.
 var _spare_cards: Array[ChestResultCard] = []
-## What the list of cards shows now (the hash of the owned cards), so it is only filled again once they change.
+## What the list of cards shows now (the hash of the chest and the owned cards), so it is only filled again once they change.
 var _tiles_of := -1
 ## The amount the last opening asked for (OPEN_ALL: all), for the button that opens as many again.
 var _amount := 1
@@ -110,14 +112,14 @@ var _portal: ChestPortal
 var _chest_side := 0.0
 var _shade_tween: Tween
 var _post: ChestSignpost
+var _tabs: Dictionary[StringName, ChestTab] = {}
 
 @onready var open_one: Button = %OpenOne
 @onready var open_ten: Button = %OpenTen
 @onready var open_all: Button = %OpenAll
-@onready var _tabs: Dictionary[StringName, Button] = {&"ash": %Ash, &"dusk": %Dusk}
 @onready var _hud: Control = %Hud
 @onready var _middle: Control = %Middle
-@onready var _tabs_line: Control = %Tabs
+@onready var _tabs_line: GridContainer = %Tabs
 @onready var _rates: Control = %Rates
 @onready var _odds: Control = %Odds
 @onready var _pool: Control = %Pool
@@ -149,11 +151,13 @@ func _ready() -> void:
 			selected = chest_id
 			break
 	for chest_id in CHEST_IDS:
-		var chest := ChestData.load_chest(chest_id)
-		(_tabs[chest_id].get_node(^"Line/Icon") as TextureRect).texture = chest.icon
-		(_tabs[chest_id].get_node(^"Line/Text/Name") as Label).text = tr(chest.name_key)
-		_tabs[chest_id].theme_type_variation = &"ChestTab" + chest.button_metal
-		_tabs[chest_id].pressed.connect(select_chest.bind(chest_id))
+		var tab := TAB_SCENE.instantiate() as ChestTab
+		# Its chains go up behind the row over it.
+		tab.z_index = 1 if _tabs.size() < _tabs_line.columns else 0
+		_tabs_line.add_child(tab)
+		tab.show_chest(ChestData.load_chest(chest_id))
+		tab.pressed.connect(select_chest.bind(chest_id))
+		_tabs[chest_id] = tab
 	open_one.pressed.connect(func() -> void: open_chests(selected, 1))
 	open_ten.pressed.connect(func() -> void: open_chests(selected, 10))
 	open_all.pressed.connect(func() -> void: open_chests(selected, OPEN_ALL))
@@ -481,13 +485,9 @@ func _show_phase(new_phase: StringName) -> void:
 func _refresh_pick() -> void:
 	var meta := SaveManager.get_section(SaveManager.META)
 	for chest_id in CHEST_IDS:
-		var tab := _tabs[chest_id]
-		var left := SkillCollection.chest_count(meta, chest_id)
-		tab.set_pressed_no_signal(chest_id == selected)
-		(tab.get_node(^"Line") as Control).modulate = Color.WHITE if chest_id == selected else tab_dim
-		(tab.get_node(^"Line/Text/Left") as Label).text = UiFormat.tr_fmt(&"chest.left", {"n": left}) if left > 0 \
-				else tr(&"chest.none")
-	var weights := ChestData.load_chest(selected).tier_weights
+		_tabs[chest_id].refresh(SkillCollection.chest_count(meta, chest_id), chest_id == selected, tab_dim)
+	var chest := ChestData.load_chest(selected)
+	var weights := chest.tier_weights
 	var total := 0.0
 	for weight in weights:
 		total += weight
@@ -499,14 +499,8 @@ func _refresh_pick() -> void:
 		label.text = UiFormat.tr_fmt(&"chest.tier_label", {"tier": String(chip.name)})
 		label.add_theme_color_override(&"font_color", TierRing.color(tier))
 		(chip.get_node(^"Share") as Label).text = "%s%%" % String.num(share, 1).trim_suffix(".0")
-	_fill_tiles(meta)
+	_fill_tiles(meta, chest)
 	var held := SkillCollection.chest_count(meta, selected)
-	# Every button but the two tabs takes the metal of the chosen chest; a tab keeps its own.
-	var metal := ChestData.load_chest(selected).button_metal
-	for button: Button in [open_one, open_ten, open_all, _again]:
-		button.theme_type_variation = &"ChestOpen" + metal
-	for button: Button in [%Back, %Done, _skip]:
-		button.theme_type_variation = &"ChestPlain" + metal
 	open_one.text = UiFormat.tr_fmt(&"chest.open_n", {"n": 1})
 	open_ten.text = UiFormat.tr_fmt(&"chest.open_n", {"n": 10})
 	open_all.text = UiFormat.tr_fmt(&"chest.open_all", {"n": held})
@@ -514,15 +508,16 @@ func _refresh_pick() -> void:
 	open_ten.disabled = held < 10
 	open_all.disabled = held < 2
 	_empty.visible = held < 1
+	_empty.text = UiFormat.tr_fmt(&"chest.empty", {"mode": tr(chest.mode_key)})
 
 
-## The cards that can come: the ones the account owns first, then the others, each part from the low tier up.
-func _fill_tiles(meta: Dictionary) -> void:
-	var owned_now := hash(meta.get("cards", {}))
+## The cards that can come out of the chest: the ones the account owns first, then the others, each part from the low tier up.
+func _fill_tiles(meta: Dictionary, chest: ChestData) -> void:
+	var owned_now := hash([chest.id, meta.get("cards", {})])
 	if owned_now == _tiles_of:
 		return
 	_tiles_of = owned_now
-	var order := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
+	var order := chest.cards_from(SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG))
 	var have := 0
 	var at := 0
 	for owned in [true, false]:
