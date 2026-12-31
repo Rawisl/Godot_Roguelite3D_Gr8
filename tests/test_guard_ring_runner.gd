@@ -112,7 +112,7 @@ func test_guard_chip() -> void:
 	var chip := row.get_node(^"%GuardChip") as Control
 	var text := (row.get_node(^"%GuardText") as Label).text
 	var pct := roundi((1.0 - GameConfig.fortress_unmanned_damage_taken) * 100.0)
-	assert_true(not chip.visible and text.contains("%d%%" % pct) and not text.contains("{"), "The chip is hidden and names the real share (%s)" % text)
+	assert_true(not chip.visible and text == "+%d%%" % pct, "The chip is hidden and names the real share (%s)" % text)
 	EventBus.town_state_changed.emit(true)
 	assert_true(chip.visible, "It shows when the commander goes into the quarter")
 	EventBus.town_state_changed.emit(false)
