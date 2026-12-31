@@ -23,7 +23,7 @@ const AMBER := Color(1.0, 0.55, 0.12)
 ## The two-headed bosses: the colour of their eyes.
 const BOSS_EYES := {&"jailer": Color("ffb257"), &"shield": Color(1, 1, 1), &"priest": Color("c58cff")}
 ## Where the archer sits on the spider, in this model's space.
-const SADDLE := Vector3(0.0, 0.66, -0.2)
+const SADDLE := Vector3(0.0, 0.42, -0.12)
 
 ## ice_giant, armour, barbarian, mage, ice_bones or rider.
 @export var kind: StringName = &""

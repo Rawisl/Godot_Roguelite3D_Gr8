@@ -4,9 +4,8 @@ extends Node
 ##
 ## Notes for whoever continues:
 ## - Waves are generated: edit tools/cave/gen_waves.py and run it, never the .tres in waves/.
-## - Two bought models are git-ignored (licences forbid sharing): contents/assets/characters/rime_monsters/
-##   and "enemy and boss/golem/". Without them the spiders, slimes, bats, trolls and the golem bosses
-##   show as stand-in blocks, but every skill still runs.
+## - The spiders, slimes, bats, trolls and the golem bosses are our own models: change them in
+##   tools/art/build_cave_monsters.py and run it, then bake the golems' growths again (below).
 ## - Boss looks are baked by tools/cave/bake_boss_growths.tscn, portraits by tools/cave/portraits.tscn
 ##   (both need a window), a headless playthrough is tools/cave/playtest.tscn.
 ## - Previews (F6): levels/cave/enemies/preview/cave_enemy_preview.tscn. Tests: tests/test_cave_enemies_runner.tscn.

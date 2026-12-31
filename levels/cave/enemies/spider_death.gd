@@ -1,6 +1,6 @@
 extends RefCounted
 ## A dead spider: it is thrown over onto its back, its legs curl in, and it breaks up into ice. In
-## place of the pack's clip, which tips the head into the floor and leaves the rear in the air.
+## place of the model's own clip, which stays whole.
 
 const Fx := preload("res://levels/cave/enemies/cave_fx.gd")
 ## Height of the flipped body's middle off the floor, as a share of the spider's height.

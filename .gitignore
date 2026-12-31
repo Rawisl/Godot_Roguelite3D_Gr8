@@ -23,9 +23,9 @@ mono_crash.*.json
 # Documentation
 *.doc
 *.docx
-# Ice golem, a bought Unity Asset Store model: its licence forbids sharing the files.
+# The bought ice golem and Winter Monsters Pack the cave map used before it had models of its own
+# (cave_monsters): their licences forbid sharing the files.
 contents/assets/characters/enemy and boss/golem/
-# Winter Monsters Pack, used by the cave monsters: its licence forbids sharing the files.
 contents/assets/characters/rime_monsters/
 
 # Python (tools/)

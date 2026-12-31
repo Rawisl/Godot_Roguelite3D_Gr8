@@ -105,7 +105,6 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Rock Dragon", "by": "drawsgood", "licence": CC_BY_4, "url": "https://sketchfab.com/3d-models/rock-dragon-306e47842dbb412992c755c9877d4197"},
 			{"name": "Lava Elemental", "by": "ikreinin (created by Asterman.co.il)", "licence": CC_BY_4, "url": "https://sketchfab.com/3d-models/lava-elemental-193bccb25d544a0a92dcbbaf21d7d75a"},
 			{"name": "Chunky knight", "by": "thanhtp", "licence": CC_BY_4, "url": "https://skfb.ly/6CwEJ"},
-			{"name": "Winter Monsters Pack", "by": "jakebassmaster (itch.io)", "licence": "Winter Monsters Pack licence", "source": ["contents/assets/characters/rime_monsters"]},
 			{"name": "Toon Mutant Wolf", "by": "Fubbi", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
 			{"name": "Fire Golem anim", "by": "blam", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
 			{"name": "Rock Golem", "by": "RaySunandar", "licence": CC_BY_4, "url": CC_BY_4_URL, "source": ["art/journey_film"]},
