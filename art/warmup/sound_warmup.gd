@@ -29,6 +29,8 @@ const LEAST_SECONDS := 0.1
 var library: SfxLibrary
 ## True while a loading screen covers the game.
 var covered := false
+## Whether sounds may be decoded now; empty for always.
+var may_decode := Callable()
 var on_phone := RunPreload.is_phone_web()
 ## Decodes one sound; for tests.
 var decode := func(sound: AudioStream) -> void: AudioServer.register_stream_as_sample(sound)
@@ -67,6 +69,8 @@ func add_new_files() -> void:
 
 
 func _process(_delta: float) -> void:
+	if may_decode.is_valid() and not may_decode.call():
+		return
 	var allowed := COVERED_SECONDS if covered else MENU_SECONDS
 	while not is_done() and allowed > 0.0:
 		allowed -= maxf(_next(), LEAST_SECONDS)

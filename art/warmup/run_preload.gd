@@ -20,6 +20,8 @@ const FINISH_PER_FRAME := 16
 ## Files loaded in each menu frame.
 @export var files_per_frame := 4
 
+## Whether files may be read now; empty for always. A big one takes a long frame.
+var may_read := Callable()
 var list: ShaderWarmupList
 ## Everything loaded so far; holding it keeps it in the resource cache.
 var held: Array[Resource] = []
@@ -43,7 +45,7 @@ static func is_phone_web() -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _done:
+	if _done or may_read.is_valid() and not may_read.call():
 		return
 	for i in maxi(files_per_frame, 1):
 		if not _has_more():

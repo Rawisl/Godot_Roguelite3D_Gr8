@@ -80,8 +80,8 @@ var _run_load_path := ""
 ## On while the packs of that scene are on their way (LevelPacks), or its files are still being read (RunPreload).
 var _run_files_coming := false
 
-## Starts loading the next run's scene; a load of the other run scene is dropped first. On the web its map may not be
-## there yet: only fetch, once the player has picked the map, gets it.
+## Starts loading the next run's scene; a load of the other run scene is dropped first. On the web only fetch does, once
+## the player has picked the map: its pack may not be there yet, and with no loading thread the menu would stand still.
 func warm_run_scene(fetch := false) -> void:
 	# The single-file build releases the menu before loading the arena in RunLoading.
 	if OS.has_feature("phone_hud_preview"):
@@ -90,7 +90,7 @@ func warm_run_scene(fetch := false) -> void:
 		take_warmed_run()
 	if not _run_load_requested and not _run_files_coming:
 		_run_load_path = RunLoader.scene_path()
-		if not fetch and not ScreenManager.level_packs.holds(_run_load_path):
+		if not fetch and not (OS.has_feature("threads") and ScreenManager.level_packs.holds(_run_load_path)):
 			return
 		if not ScreenManager.is_run_ready(_run_load_path):
 			_bring_run_files()
@@ -102,7 +102,7 @@ func _bring_run_files() -> void:
 	var is_here: bool = await ScreenManager.bring_run_packs(_run_load_path)
 	_run_files_coming = false
 	if is_here:
-		warm_run_scene()
+		warm_run_scene(true)
 
 func run_load_status() -> ResourceLoader.ThreadLoadStatus:
 	if _run_files_coming:

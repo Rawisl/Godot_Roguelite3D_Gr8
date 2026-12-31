@@ -37,7 +37,7 @@ globalThis.gr8LazyShaders = function (gl) {
 	const COMPILE_STATUS = 35713, LINK_STATUS = 35714, CURRENT_PROGRAM = 35725, BLEND = 3042, INVALID_INDEX = 4294967295;
 	const COMPLETION_STATUS = 0x91B1;
 	// Programs the browser compiles at once; the rest wait their turn, so a phone does not hold hundreds of them.
-	const MOST_AT_ONCE = 24;
+	const MOST_AT_ONCE = 12;
 	// Programs made, compiled for real, and refused by the browser, and pieces of text held; for the console and the
 	// measurements.
 	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0, pieces: 0};
@@ -121,10 +121,12 @@ globalThis.gr8LazyShaders = function (gl) {
 		}
 	};
 
-	// Programs asked for behind a loading screen: those the browser compiles now, and those waiting to start.
-	const started = new Set(), queued = new Set();
+	// Programs asked for behind a loading screen or in a run: those the browser compiles now, and those waiting to start, in
+	// the order they were asked for. What the player's own picture waits for goes before what a hidden view warms up.
+	const started = new Set(), urgent = new Set(), queued = new Set();
 	const start = (program) => {
 		const state = program.gr8;
+		urgent.delete(program);
 		queued.delete(program);
 		if (!state.started) {
 			state.started = true;
@@ -167,12 +169,14 @@ globalThis.gr8LazyShaders = function (gl) {
 
 	const forget = (program) => {
 		started.delete(program);
+		urgent.delete(program);
 		queued.delete(program);
 	};
 	// Takes over what the browser has finished and starts what waits for a place.
 	const advance = () => {
 		if (gl.isContextLost()) {
 			started.clear();
+			urgent.clear();
 			queued.clear();
 		}
 		for (const program of [...started]) {
@@ -180,14 +184,16 @@ globalThis.gr8LazyShaders = function (gl) {
 				build(program);
 			}
 		}
-		for (const program of queued) {
-			if (started.size >= MOST_AT_ONCE) {
-				break;
+		for (const waiting of [urgent, queued]) {
+			for (const program of waiting) {
+				if (started.size >= MOST_AT_ONCE) {
+					break;
+				}
+				start(program);
+				started.add(program);
 			}
-			start(program);
-			started.add(program);
 		}
-		return started.size + queued.size;
+		return started.size + urgent.size + queued.size;
 	};
 	// Once a frame while any are left, so a program is taken over as soon as it is ready.
 	let pumping = false;
@@ -223,11 +229,12 @@ globalThis.gr8LazyShaders = function (gl) {
 			return false;
 		}
 		const state = program.gr8;
-		if (!state.started && !queued.has(program)) {
+		if (!state.started && !urgent.has(program) && (!hiddenView || !queued.has(program))) {
 			if (!kindOf(program).isRedrawn && !kindOf(program).movesParticles) {
 				return false;
 			}
-			queued.add(program);
+			queued.delete(program);
+			(hiddenView ? queued : urgent).add(program);
 			pump();
 		}
 		return true;

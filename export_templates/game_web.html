@@ -506,8 +506,6 @@ window.gr8Packs = (function () {
 			try {
 				job.bytes = job.bytes || new Uint8Array(job.size);
 				await get(job);
-				engine.copyToFS('/level_packs/' + name + '.pck', job.bytes.buffer);
-				job.bytes = null;
 				job.state = 'here';
 				return;
 			} catch (error) {
@@ -526,6 +524,14 @@ window.gr8Packs = (function () {
 			const job = jobs[name] = jobs[name] || { file, size, got: 0, bytes: null };
 			job.state = 'coming';
 			run(name, job);
+		},
+		// Copies the whole pack into the game's memory, a long frame: the game asks for it behind a loading screen.
+		open(name) {
+			const job = jobs[name];
+			if (job && job.bytes) {
+				engine.copyToFS('/level_packs/' + name + '.pck', job.bytes.buffer);
+				job.bytes = null;
+			}
 		},
 		state(name) {
 			return jobs[name] ? jobs[name].state + ' ' + jobs[name].got : 'failed 0';

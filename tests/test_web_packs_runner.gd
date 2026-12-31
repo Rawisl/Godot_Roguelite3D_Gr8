@@ -25,6 +25,7 @@ class FakeSource:
 	extends RefCounted
 	var started: Array[StringName] = []
 	var told: Dictionary[StringName, Array] = {}
+	var opened: Array[StringName] = []
 
 	func start(pack: StringName, _file: String, _size: int) -> void:
 		started.append(pack)
@@ -33,6 +34,9 @@ class FakeSource:
 	func state(pack: StringName) -> Array:
 		return told[pack]
 
+	func open(pack: StringName) -> void:
+		opened.append(pack)
+
 
 func _ready() -> void:
 	print("\n=== WEB PACKS ===")
@@ -40,6 +44,7 @@ func _ready() -> void:
 	_test_pack_file()
 	_test_whole_build()
 	await _test_fetching()
+	await _test_opening()
 	await _test_run_scene()
 	await _test_retry()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK))
@@ -207,6 +212,39 @@ func _test_fetching() -> void:
 	await get_tree().process_frame
 	_check(net.started.size() == 3 and result == [true, true], "a second run on the map fetches nothing")
 	packs.queue_free()
+
+
+## Opening a pack takes a long frame, so one that came while the player looks on waits for a loading screen.
+func _test_opening() -> void:
+	var packs := _packs([LevelPacks.SHARED, &"cave", LevelPacks.CLIPS])
+	var net := packs.source as FakeSource
+	var covered := [false]
+	packs.may_open = func() -> bool: return covered[0]
+	packs.want([LevelPacks.SHARED, &"cave", LevelPacks.CLIPS])
+	for pack: StringName in net.told:
+		net.told[pack] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 4:
+		await get_tree().process_frame
+	_check(net.opened == [LevelPacks.CLIPS] and packs.is_here(LevelPacks.CLIPS) and not packs.is_here(&"cave"),
+			"in the menu only the clips are opened")
+	_check(packs.progress([LevelPacks.SHARED, &"cave"]) == [200, 200], "the others count as downloaded")
+	covered[0] = true
+	await get_tree().process_frame
+	_check(net.opened.size() == 2, "behind a loading screen they are opened, one a frame")
+	for i in 2:
+		await get_tree().process_frame
+	_check(net.opened.size() == 3 and packs.holds(RunLoader.CAVE_SCENE) and net.started.size() == 3, "then the run can open")
+	packs.queue_free()
+	var was_booting := ScreenManager.booting
+	ScreenManager.booting = false
+	_check(not ScreenManager.is_covered(), "nothing covers the menu once the boot is done")
+	ScreenManager._arena_loading_card.show()
+	ScreenManager._arena_loading_card.modulate.a = 0.5
+	var half: bool = ScreenManager.is_covered()
+	ScreenManager._arena_loading_card.modulate.a = 1.0
+	_check(not half and ScreenManager.is_covered(), "the loading card does, once it is all there")
+	ScreenManager._arena_loading_card.hide()
+	ScreenManager.booting = was_booting
 
 
 func _test_run_scene() -> void:

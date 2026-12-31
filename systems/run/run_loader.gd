@@ -18,6 +18,8 @@ const INFERNO_SCENE := "res://levels/inferno/inferno_game.tscn"
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
+const RUN_SCENES: Array[String] = [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
+
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
 
@@ -103,7 +105,7 @@ static func map_of(path: String) -> StringName:
 
 
 static func is_run_scene(path: String) -> bool:
-	return path in [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
+	return path in RUN_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.

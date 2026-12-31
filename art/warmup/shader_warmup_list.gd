@@ -43,6 +43,9 @@ extends Resource
 ## (ScreenManager._warm_skills). A skill file no skill names here is shared and stays in the boot.
 @export var skill_files: Dictionary[StringName, PackedStringArray] = {}
 
+## The same for the passive cards. Every run draws them; this only tells the soonest ones (WarmupOrder).
+@export var passive_files: Dictionary[StringName, PackedStringArray] = {}
+
 ## Beginnings of the paths only some maps draw, by map (RunLoader.map_of). They stay out of the boot: a
 ## run compiles those of its map as it opens (ScreenManager._warm_map), so a new map never makes the
 ## boot longer. A file several maps draw is named by each of them. A shader under res://levels/ that no

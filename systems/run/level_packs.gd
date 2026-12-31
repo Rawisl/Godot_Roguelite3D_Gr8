@@ -19,8 +19,12 @@ enum State { AWAY, COMING, HERE, FAILED }
 
 ## Pack -> {"file": its name beside the page, "size": bytes}.
 var listed: Dictionary[StringName, Dictionary] = {}
-## Gets the packs: start(pack, file, size), and state(pack) as [State, bytes so far, path once here]. Tests bring their own.
+## Gets the packs: start(pack, file, size), state(pack) as [State, bytes so far, path once here], and open(pack) right
+## before the game reads one that is here. Tests bring their own.
 var source: RefCounted
+## Whether a pack may be opened now; empty for always. Opening one takes a long frame, so it waits for a loading screen
+## (ScreenManager.is_covered) while the download goes on at any time. The clips are opened at once, on their own page.
+var may_open := Callable()
 
 var _states: Dictionary[StringName, State] = {}
 var _bytes: Dictionary[StringName, int] = {}
@@ -42,6 +46,9 @@ class PageSource:
 				return [State.FAILED, 0, ""]
 		return [State.COMING, int(told[1]) if told.size() > 1 else 0, ""]
 
+	func open(pack: StringName) -> void:
+		JavaScriptBridge.eval("window.gr8Packs.open(%s)" % JSON.stringify(pack), true)
+
 
 ## The packs lie beside the program: a web build opened with a PC engine, to look at it without a browser.
 class FolderSource:
@@ -54,6 +61,9 @@ class FolderSource:
 
 	func state(pack: StringName) -> Array:
 		return [State.HERE if FileAccess.file_exists(files[pack]) else State.FAILED, 0, files[pack]]
+
+	func open(_pack: StringName) -> void:
+		pass
 
 
 func _init() -> void:
@@ -120,6 +130,7 @@ func progress(packs: Array[StringName]) -> Array[int]:
 
 func _process(_delta: float) -> void:
 	var coming := 0
+	var opened := false
 	# A copy: who hears of one may ask for another.
 	for pack: StringName in _states.keys():
 		if _states[pack] != State.COMING:
@@ -129,6 +140,14 @@ func _process(_delta: float) -> void:
 			_bytes[pack] = told[1]
 			coming += 1
 			continue
+		if told[0] == State.HERE:
+			# One a frame.
+			if opened or pack != CLIPS and may_open.is_valid() and not may_open.call():
+				_bytes[pack] = int(listed[pack]["size"])
+				coming += 1
+				continue
+			opened = true
+			source.open(pack)
 		if told[0] == State.HERE and ProjectSettings.load_resource_pack(told[2]):
 			_states[pack] = State.HERE
 			arrived.emit(pack)

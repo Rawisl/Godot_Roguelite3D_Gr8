@@ -68,6 +68,7 @@ func _ready() -> void:
 	await test_hook_off_does_nothing()
 	await test_hook_runs_once_for_the_run()
 	test_deferred_parts()
+	test_warmup_order()
 	test_menu_list()
 	await test_warm_in_menu()
 	await test_warm_menu_room()
@@ -599,7 +600,11 @@ func test_preload_reads_a_scene_ahead() -> void:
 	await get_tree().process_frame
 	_check(loader.is_done() and not loader.has_read(scene), "preload_reads_a_scene_ahead: not read until asked")
 	loader.add_scene(scene)
-	_check(not loader.is_done(), "preload_reads_a_scene_ahead: asked, there is more to read")
+	loader.may_read = func() -> bool: return false
+	var held := loader.held.size()
+	for i in 3:
+		await get_tree().process_frame
+	_check(not loader.is_done() and loader.held.size() == held, "preload_reads_a_scene_ahead: asked, it waits until it may read")
 	loader.finish()
 	_check(loader.has_read(scene) and RunPreload.files_of(scene).is_empty(),
 			"preload_reads_a_scene_ahead: then nothing but the scene is left")
@@ -1034,8 +1039,69 @@ func test_late_warmup() -> void:
 	await late.on_map_opened()
 	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
+	await test_late_queue(list)
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
+
+
+## Where shaders compile while the game goes on, the deferred ones and what the caller leaves are drawn during the fight.
+func test_late_queue(list: ShaderWarmupList) -> void:
+	var late := AheadLateWarmup.new()
+	late.list = list
+	late.view_parent = self
+	late.waves_cleared_override = 0
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	var later := ShaderWarmupList.new()
+	later.shader_files = PackedStringArray(["res://art/materials/passive_halo.tres"])
+	list.passive_files = {&"elemental_resonance": PackedStringArray(["passive_halo."])}
+	await late.on_map_opened(later)
+	_check(drawn.is_empty(), "late_queue: the loading screen waits for none of them")
+	var give_up := Time.get_ticks_msec() + 30000
+	while not drawn.has("res://art/materials/passive_halo.tres") and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	_check(drawn.has("res://art/materials/necro_wave.tres") and drawn.back() == "res://art/materials/passive_halo.tres",
+			"late_queue: the fight draws them, a top tier card last")
+	var count := drawn.size()
+	late.add_new_files()
+	await late.on_map_opened(later)
+	await get_tree().create_timer(LateWarmup.LATER_GAP * 2.0).timeout
+	_check(drawn.size() == count, "late_queue: the next run draws none again, though new files came")
+	late.queue_free()
+	list.passive_files = {}
+
+
+## Cards by tier and enemies by the first wave that sends them.
+func test_warmup_order() -> void:
+	var script := WaveScript.new()
+	script.wave_of_entry = PackedInt32Array([1, 2, 7, 9, 12])
+	script.enemy_ids = [&"grunt", &"spider_rider", &"rider", &"sniper", &"spider_rider"] as Array[StringName]
+	var wave_of := func(path: String) -> int: return WarmupOrder.first_wave(path, WEB_LIST, script)
+	_check(wave_of.call("res://entities/enemy/rider.tscn") == 7 and wave_of.call("res://levels/cave/spider_rider.tscn") == 2,
+			"warmup_order: an enemy comes with its first wave, the longest name counts")
+	_check(wave_of.call("res://art/shaders/toon.gdshader") == 1, "warmup_order: what names nobody comes first")
+	var tier := func(id: StringName) -> int: return WarmupOrder.card_wave(id)
+	_check(tier.call(&"whirlwind") < tier.call(&"torrent") and tier.call(&"torrent") < tier.call(&"blade_rain")
+			and tier.call(&"blade_rain") < tier.call(&"eclipse"), "warmup_order: cards go C, B, A, S")
+	_check(not WarmupOrder.is_late(tier.call(&"torrent")) and WarmupOrder.is_late(tier.call(&"blade_rain")),
+			"warmup_order: tiers C and B are ready as a run opens")
+	_check(wave_of.call("res://art/shaders/skill_whirlwind.gdshader") == 1 and wave_of.call("res://art/materials/passive_orb_magic.tres") == tier.call(&"elemental_resonance"),
+			"warmup_order: a file of several cards goes with the soonest, passives count too")
+	var part := ShaderWarmupList.new()
+	part.scenes = PackedStringArray(["res://entities/enemy/sniper.tscn", "res://entities/enemy/grunt.tscn"])
+	part.shader_files = PackedStringArray(["res://a/sniper_cut.tres", "res://a/rider_cut.tres", "res://a/sky.tres", "res://a/grunt_cut.tres"])
+	var late := WarmupOrder.take_late(part, WEB_LIST, script)
+	_check(part.shader_files == PackedStringArray(["res://a/sky.tres", "res://a/grunt_cut.tres"]) and part.scenes.size() == 2
+			and WarmupOrder.sorted(late, WEB_LIST, script).shader_files == PackedStringArray(["res://a/rider_cut.tres", "res://a/sniper_cut.tres"])
+			and WarmupOrder.sorted(part, WEB_LIST, script).scenes[0] == "res://entities/enemy/grunt.tscn",
+			"warmup_order: late shaders wait for the fight, scenes never, the soonest first")
+	var known := true
+	for id: StringName in WEB_LIST.passive_files:
+		for start: String in WEB_LIST.passive_files[id]:
+			known = known and WarmupOrder.REWARDS.card_tiers.has(id) and Array(ResourceLoader.list_directory("res://art/materials")).any(
+					func(file: String) -> bool: return file.begins_with(start))
+	_check(known, "warmup_order: every passive listed has a tier and a file")
 
 
 ## Runs one boss intro; whether a warm-up held it.
@@ -1224,6 +1290,11 @@ class PoolLateWarmup extends LateWarmup:
 
 	func _opens_with_every_boss() -> bool:
 		return all_at_once
+
+
+class AheadLateWarmup extends LateWarmup:
+	func _compiles_ahead() -> bool:
+		return true
 
 
 ## A late warm-up whose parts never finish drawing.

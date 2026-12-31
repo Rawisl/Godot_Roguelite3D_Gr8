@@ -338,8 +338,9 @@ func _start_run(quiet := false) -> void:
 		return
 	_leaving_menu = true
 	var opening_path := "" if quiet else RunLoader.opening_path(RunLoader.scene_path())
-	# With the run: loaded once the run is there, its pictures would hold the loading card still.
-	var opening_requested := not opening_path.is_empty() and ResourceLoader.exists(opening_path) \
+	# With the run: loaded once the run is there, its pictures would hold the loading card still. The web has no thread for
+	# it, and would stand still here instead.
+	var opening_requested := OS.has_feature("threads") and not opening_path.is_empty() and ResourceLoader.exists(opening_path) \
 			and ResourceLoader.load_threaded_request(opening_path, "PackedScene") == OK
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
@@ -366,7 +367,7 @@ func _start_run(quiet := false) -> void:
 	if opening_requested:
 		opening = ResourceLoader.load_threaded_get(opening_path) as PackedScene
 	elif scene != null and not opening_path.is_empty():
-		# It came with the packs of the run.
+		# On the web it came with the packs of the run.
 		opening = load(opening_path) as PackedScene
 	if scene == null:
 		await ScreenManager.hide_arena_loading()
