@@ -36,8 +36,10 @@ globalThis.gr8LazyShaders = function (gl) {
 	}
 	const COMPILE_STATUS = 35713, LINK_STATUS = 35714, CURRENT_PROGRAM = 35725, BLEND = 3042, INVALID_INDEX = 4294967295;
 	const COMPLETION_STATUS = 0x91B1;
-	// Programs the browser compiles at once; the rest wait their turn, so a phone does not hold hundreds of them.
+	// Programs the browser compiles at once behind a loading screen, and while the player is in the menu or a fight; the
+	// rest wait their turn, so a phone does not hold hundreds of them. patch_web_build.py can set other numbers.
 	const MOST_AT_ONCE = 12;
+	const MOST_IN_USE = 12;
 	// Programs made, compiled for real, and refused by the browser, and pieces of text held; for the console and the
 	// measurements.
 	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0, pieces: 0};
@@ -184,9 +186,10 @@ globalThis.gr8LazyShaders = function (gl) {
 				build(program);
 			}
 		}
+		const most = globalThis.godotShadersBackground === true ? MOST_AT_ONCE : MOST_IN_USE;
 		for (const waiting of [urgent, queued]) {
 			for (const program of waiting) {
-				if (started.size >= MOST_AT_ONCE) {
+				if (started.size >= most) {
 					break;
 				}
 				start(program);

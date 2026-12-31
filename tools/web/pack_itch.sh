@@ -8,36 +8,43 @@
 # common, tools/web/share_builds.py), index.html and web_itch.zip next
 # to them; upload the zip as the HTML5 game, with index.html as its entry.
 #
-# First asks how many shaders each build lets the browser compile at once (tools/web/lazy_shaders.js). PC_SHADERS and
-# PHONE_SHADERS answer ahead of time; with no one to ask, the number in lazy_shaders.js stays.
+# First asks how many shaders each build lets the browser compile at once (tools/web/lazy_shaders.js), behind a loading
+# screen and while the player is in the menu or a fight. PC_SHADERS, PC_SHADERS_IN_USE, PHONE_SHADERS and
+# PHONE_SHADERS_IN_USE answer ahead of time; with no one to ask, the numbers in lazy_shaders.js stay.
 set -euo pipefail
 
 GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${2:-$ROOT/../web_itch}"
 
-# Prints the number to use: the one given, else what is typed, else the default.
+# shaders_at_once <what for> <name in lazy_shaders.js> <number given>: prints the number to use, the one given, else what is
+# typed, else the one in lazy_shaders.js.
 shaders_at_once() {
-	local number="$2"
+	local number="$3" default
+	default="$(sed -n "s/.*const $2 = \([0-9]*\);.*/\1/p" "$ROOT/tools/web/lazy_shaders.js")"
 	while [[ ! "$number" =~ ^[1-9][0-9]?$ ]] || ((number > 64)); do
 		if [[ -n "$number" ]]; then
 			echo "Hãy nhập một số từ 1 đến 64." >&2
 		fi
 		if [[ ! -t 0 ]]; then
 			[[ -z "$number" ]] || exit 1
-			number="$DEFAULT_SHADERS"
+			number="$default"
 			break
 		fi
-		read -r -p "Số shader dựng cùng lúc cho $1 (1-64, Enter = $DEFAULT_SHADERS): " number
+		read -r -p "$1 (1-64, Enter = $default): " number
 		number="${number//[[:space:]]/}"
-		number="${number:-$DEFAULT_SHADERS}"
+		number="${number:-$default}"
 	done
 	echo "$number"
 }
-DEFAULT_SHADERS="$(sed -n 's/.*const MOST_AT_ONCE = \([0-9]*\);.*/\1/p' "$ROOT/tools/web/lazy_shaders.js")"
-PC_SHADERS="$(shaders_at_once "bản PC" "${PC_SHADERS:-}")"
-PHONE_SHADERS="$(shaders_at_once "bản điện thoại" "${PHONE_SHADERS:-}")"
-echo "Shader dựng cùng lúc: PC $PC_SHADERS, điện thoại $PHONE_SHADERS"
+if [[ -t 0 ]]; then
+	echo "Số shader trình duyệt dựng cùng lúc:"
+fi
+PC_SHADERS="$(shaders_at_once "  PC, ở màn loading" MOST_AT_ONCE "${PC_SHADERS:-}")"
+PC_SHADERS_IN_USE="$(shaders_at_once "  PC, ngoài màn loading (menu, trong trận)" MOST_IN_USE "${PC_SHADERS_IN_USE:-}")"
+PHONE_SHADERS="$(shaders_at_once "  Điện thoại, ở màn loading" MOST_AT_ONCE "${PHONE_SHADERS:-}")"
+PHONE_SHADERS_IN_USE="$(shaders_at_once "  Điện thoại, ngoài màn loading (menu, trong trận)" MOST_IN_USE "${PHONE_SHADERS_IN_USE:-}")"
+echo "Shader dựng cùng lúc (màn loading / ngoài): PC $PC_SHADERS / $PC_SHADERS_IN_USE, điện thoại $PHONE_SHADERS / $PHONE_SHADERS_IN_USE"
 
 mkdir -p "$OUT"
 rm -rf "$OUT/pc" "$OUT/mobile" "$OUT/shared" "$OUT/index.html" "$OUT/web_itch.zip"
@@ -56,8 +63,8 @@ python "$ROOT/tools/web/mobile_textures.py" apply
 "$GODOT" --headless --path "$ROOT" --export-release "Web Mobile" "$OUT/mobile/index.html"
 restore_textures
 trap - EXIT
-python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "$OUT/pc"
-python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "$OUT/mobile"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "--shaders-in-use=$PC_SHADERS_IN_USE" "$OUT/pc"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "$OUT/mobile"
 python "$ROOT/tools/web/share_builds.py" "$OUT"
 cp "$ROOT/export_templates/itch_index.html" "$OUT/index.html"
 
