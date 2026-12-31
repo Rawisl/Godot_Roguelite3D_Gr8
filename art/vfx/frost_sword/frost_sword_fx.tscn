@@ -43,6 +43,7 @@ slash_light = 0.8
 last_light = 1.9
 light_fade = 4.0
 bit_push = 0.06
+swing_clips = Array[StringName]([&"combo/Great_1", &"combo/Great_2", &"combo/Great_3", &"combo/Great_2"])
 last_clip = &"combo/Sword_Plant"
 raised_at = 0.3
 last_cut_life = 0.8

@@ -10,6 +10,8 @@ const CAVE := &"cave"
 const INFERNO := &"inferno"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
+## The maps of the campaign in story order.
+const CAMPAIGN_MAPS: Array[StringName] = [CAMPAIGN, CAVE, INFERNO, DARK_POINT]
 
 @export var id: StringName = ENDLESS
 @export var name_key: StringName = &"mode.endless"
@@ -137,6 +139,12 @@ static func load_mode(mode_id: StringName) -> GameModeData:
 		if mode != null:
 			_loaded[mode_id] = mode
 	return mode
+
+
+## The map that comes after this one in the campaign; empty after the last one and for a mode that is no map of it.
+static func next_map(mode_id: StringName) -> StringName:
+	var at := CAMPAIGN_MAPS.find(mode_id)
+	return CAMPAIGN_MAPS[at + 1] if at >= 0 and at + 1 < CAMPAIGN_MAPS.size() else &""
 
 
 ## The mode of the run being played in this tree; the plain rules when there is none.

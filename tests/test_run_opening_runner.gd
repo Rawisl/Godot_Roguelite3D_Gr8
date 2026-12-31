@@ -13,6 +13,22 @@ const COMICS: Array[String] = [
 	"res://levels/dark_point/comic/dark_point_intro.tscn",
 ]
 
+class MemorySave extends SaveRepository:
+	var stored: Dictionary = {}
+
+	func has_data() -> bool:
+		return not stored.is_empty()
+
+	func load_data() -> Dictionary:
+		last_error = OK if has_data() else ERR_FILE_NOT_FOUND
+		return stored.duplicate(true)
+
+	func save_data(envelope: Dictionary) -> Error:
+		stored = envelope.duplicate(true)
+		last_error = OK
+		return OK
+
+
 var passes := 0
 var fails := 0
 
@@ -27,6 +43,7 @@ func _ready() -> void:
 	_test_pages()
 	await _test_with_comic()
 	await _test_without()
+	await _test_next_map()
 	TimeManager.reset()
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -129,6 +146,98 @@ func _test_with_comic() -> void:
 	for i in 60:
 		await get_tree().process_frame
 	_check(TimeManager.is_paused or _countdown() < before, "its clock runs")
+
+
+## The next map button of the results goes through the loading screen into the next map, behind its comic; Play again
+## then starts that map without it.
+func _test_next_map() -> void:
+	var real_repository := SaveManager.repository
+	var online := GameConfig.online_enabled
+	var mode_id := RunLoader.mode_id
+	var end_type := GameState.last_run_end_type
+	var summary := GameState.last_run_summary
+	GameConfig.online_enabled = false
+	SaveManager.set_repository(MemorySave.new())
+	SaveManager.load_save()
+	SaveManager.get_section(SaveManager.FLAGS)["campaign_done"] = true
+	var loads: Array[int] = []
+	var on_state := func(state: GameState.AppState, _old: GameState.AppState) -> void:
+		if state == GameState.AppState.RUN_LOADING:
+			loads.append(state)
+	GameState.app_state_changed.connect(on_state)
+
+	var screen := await _open_won(GameModeData.CAMPAIGN)
+	screen._next.pressed.emit()
+	screen._next.pressed.emit()
+	_check(loads.size() == 1 and RunLoader.mode_id == GameModeData.CAVE, "two presses leave the results once, for the second map")
+	_check(await _within(60.0, func() -> bool: return ScreenManager._opening != null), "the next map comes with its comic")
+	var scene := get_tree().current_scene
+	_check(scene != null and scene.scene_file_path == RunLoader.CAVE_SCENE
+			and (get_tree().get_first_node_in_group(&"run_state") as RunState).mode.id == GameModeData.CAVE,
+			"the run behind it is the second map")
+	var comic := ScreenManager._opening
+	_check(comic.scene_file_path == RunLoader.opening_path(RunLoader.CAVE_SCENE) and TimeManager.has_pause_reason(TimeManager.REASON_OPENING),
+			"the fight waits for the comic of that map")
+	_check(await _within(20.0, func() -> bool: return comic.can_process()), "the comic starts")
+	comic._finish()
+	_check(await _within(20.0, func() -> bool: return not ScreenManager.is_fading()), "closing it starts the run")
+
+	screen = await _open_won(GameModeData.CAVE)
+	screen._play_again.pressed.emit()
+	var cave_is_open := func() -> bool:
+		var now := get_tree().current_scene
+		return now != null and now.scene_file_path == RunLoader.CAVE_SCENE and not ScreenManager.is_fading()
+	_check(await _within(60.0, cave_is_open), "Play again opens the map just played")
+	_check(RunLoader.mode_id == GameModeData.CAVE and not RunLoader.wants_opening and ScreenManager._opening == null
+			and not TimeManager.has_pause_reason(TimeManager.REASON_OPENING), "with no comic")
+
+	# The other two maps are only read off the button: a state that cannot go to loading again keeps the map from opening.
+	for row: Array in [[GameModeData.CAVE, GameModeData.INFERNO, RunLoader.INFERNO_SCENE],
+			[GameModeData.INFERNO, GameModeData.DARK_POINT, RunLoader.DARK_POINT_SCENE]]:
+		screen = await _open_won(row[0])
+		GameState.current = GameState.AppState.RUN_LOADING
+		screen._next.pressed.emit()
+		_check(RunLoader.mode_id == row[1] and RunLoader.wants_opening and RunLoader.scene_path() == row[2]
+				and RunLoader.opening_path(row[2]).contains("%s_intro" % row[1]), "from %s the button leads to %s and its comic" % [row[0], row[1]])
+		RunLoader.wants_opening = false
+
+	GameState.app_state_changed.disconnect(on_state)
+	get_tree().unload_current_scene()
+	await _frames_passed(3)
+	RunLoader.mode_id = mode_id
+	GameState.last_run_end_type = end_type
+	GameState.last_run_summary = summary
+	GameConfig.online_enabled = online
+	SaveManager.set_repository(real_repository)
+	SaveManager.load_save()
+
+
+## The results of a won run of this map.
+func _open_won(map: StringName) -> Control:
+	TimeManager.reset()
+	RunLoader.mode_id = map
+	GameState.current = GameState.AppState.RUN_END
+	GameState.last_run_end_type = GameState.VICTORY
+	GameState.last_run_summary = {"mode": map, "run_result": &"SURVIVED", "victory_reached": true, "wave_index": 18,
+		"waves_cleared": 18, "run_elapsed": 640.0, "prestige_gain": 12}
+	get_tree().change_scene_to_file("res://ui/screens/run_end.tscn")
+	await get_tree().scene_changed
+	await _frames_passed(3)
+	return get_tree().current_scene as Control
+
+
+## Like _until, by the clock: a map takes longer to load than a number of frames says.
+func _within(seconds: float, check: Callable) -> bool:
+	for i in int(seconds * 10.0):
+		if check.call():
+			return true
+		await get_tree().create_timer(0.1, true, false, true).timeout
+	return false
+
+
+func _frames_passed(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
 
 
 func _press_right() -> void:

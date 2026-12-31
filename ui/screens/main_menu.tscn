@@ -202,13 +202,13 @@ theme_override_font_sizes/font_size = 35
 text = "menu.meta_shop"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Training")
-focus_neighbor_bottom = NodePath("../Chests")
+focus_neighbor_bottom = NodePath("../Collection")
 
-[node name="Chests" type="Button" parent="Interface/Layout/Menu/Rows"]
+[node name="Collection" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
-text = "menu.chests"
+text = "menu.collection"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../MetaShop")
 focus_neighbor_bottom = NodePath("../Cards")
@@ -219,7 +219,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.cards"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Chests")
+focus_neighbor_top = NodePath("../Collection")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu/Rows"]
@@ -251,11 +251,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Collection" type="Button" parent="Interface/Layout/Menu/CardPage"]
+[node name="Chests" type="Button" parent="Interface/Layout/Menu/CardPage"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
-text = "menu.collection"
+text = "menu.chests"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../CardBack")
 focus_neighbor_bottom = NodePath("../Upgrades")
@@ -266,7 +266,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.upgrades"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Collection")
+focus_neighbor_top = NodePath("../Chests")
 focus_neighbor_bottom = NodePath("../CardBack")
 
 [node name="CardBack" type="Button" parent="Interface/Layout/Menu/CardPage"]
@@ -276,7 +276,7 @@ theme_override_font_sizes/font_size = 35
 text = "menu.back"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Upgrades")
-focus_neighbor_bottom = NodePath("../Collection")
+focus_neighbor_bottom = NodePath("../Chests")
 
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
 anchor_top = 1.0

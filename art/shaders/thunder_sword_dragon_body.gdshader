@@ -95,7 +95,7 @@ void fragment() {
 	rgb = mix(rgb, shade_color.rgb, between * (1.0 - max(pulse, flash)) * 0.7);
 	float there = clamp(grown * 1.7 - on.x / body_length * 0.7, 0.0, 1.0) * (1.0 - smoothstep(flown - 0.7, flown, on.x));
 	float left = whole(skin, there);
-	if (left < 0.0) {
+	if (left < 0.0 || is_window(VERTEX, (VIEW_MATRIX * vec4(rider.xyz, 1.0)).xyz, n, normalize(VIEW), FRAGCOORD.xy)) {
 		discard;
 	}
 	ALBEDO = mix(bright, rgb, smoothstep(0.0, 0.09, left)) * brightness;
