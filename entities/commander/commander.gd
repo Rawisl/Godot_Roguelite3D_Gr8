@@ -3430,6 +3430,10 @@ func _take_in_hand(weapon: WeaponData, turns := false) -> void:
 	stat_block.set_mul(&"sword_range", WEAPON_SOURCE, range_mult - 1.0)
 	stat_block.set_mul(&"attack_interval", WEAPON_SOURCE, 1.0 / _weapon_attack_speed() - 1.0)
 	stat_block.set_mul(&"move_speed", WEAPON_SOURCE, (weapon.get_param(&"move_speed_mult", 1.0) if weapon != null else 1.0) - 1.0)
+	# A chain gone further than this sword's own swings goes on with its last blow.
+	var own := roundi(weapon.get_param(&"combo_swings")) if weapon != null else 0
+	if own > 0 and not is_attacking and current_combo_hit > own:
+		current_combo_hit = FINISHER
 
 
 ## Turns the sword in hand into its other form while its last blow has it so, and back. Never in the middle of a swing.
