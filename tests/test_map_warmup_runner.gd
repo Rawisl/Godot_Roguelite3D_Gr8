@@ -20,6 +20,7 @@ func _ready() -> void:
 	_test_every_level_shader()
 	_test_menu_materials()
 	_test_menu_room_kinds()
+	_test_inferno_models()
 	_test_map_of()
 	await _test_warm_map()
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
@@ -88,6 +89,41 @@ func _test_menu_room_kinds() -> void:
 				kinds[[material.emission_enabled, material.cull_mode, material.uv1_triplanar, material.transparency]] = true
 	_check(kinds.size() == 2, "the menu room draws two kinds of plain lit material, its boards and the rest: %s" % [kinds.keys()])
 	room.queue_free()
+
+
+## The Inferno's units load their models as they are made, so no scene shows the warm-up what they are drawn with.
+func _test_inferno_models() -> void:
+	const Model := preload("res://levels/inferno/enemies/inferno_model.gd")
+	const Entrance := preload("res://entities/enemy/cutscene/boss_entrance.gd")
+	var found := ShaderWarmup.collect(WEB_LIST.map_list(&"inferno"))
+	var kinds := {}
+	for entry: Array in found["meshes"]:
+		for material: Material in entry[1]:
+			if material != null:
+				kinds[Entrance._shader_kind(material)] = true
+	var skinned: int = found["sprites"].size()
+	for node: Node in found["sprites"] + found["particles"]:
+		node.free()
+	var models := 0
+	var cold: Array[String] = []
+	for folder in ["res://levels/inferno/enemies/units", "res://levels/inferno/bosses/units"]:
+		for path: String in ShaderWarmup._files_in(folder, ["tscn"]):
+			var unit := (load(path) as PackedScene).instantiate()
+			for look in unit.find_children("*", "Node3D", true, false):
+				if not look is Model:
+					continue
+				models += 1
+				look.owner = null
+				look.get_parent().remove_child(look)
+				add_child(look)
+				for mesh: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+					for material: Material in ShaderWarmup._materials_of(mesh, mesh.mesh):
+						if material != null and not kinds.has(Entrance._shader_kind(material)) and not path.get_file() in cold:
+							cold.append(path.get_file())
+				look.free()
+			unit.free()
+	_check(models >= 20 and cold.is_empty(), "the inferno draws every kind of material of its %d models %s" % [models, cold])
+	_check(skinned > 0 and skinned < models, "on their skeletons, %d of them" % skinned)
 
 
 func _test_map_of() -> void:

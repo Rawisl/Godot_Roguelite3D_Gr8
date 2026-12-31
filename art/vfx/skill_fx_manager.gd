@@ -31,7 +31,7 @@ extends Node
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the same palette. Blade Rain chases the mouse
-## cursor on the floor, on a phone the finger on the open field or, without one, an enemy (_rain_aim);
+## cursor on the floor, on a phone an enemy they pick themselves (_rain_aim);
 ## EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
 ## sword when its first cut ends (get_sky_blade_cut_time), not at the cast. Nothing is added to the commander scene. A
@@ -1445,9 +1445,9 @@ func _aim_dir() -> Vector3:
 	return aim if aim is Vector3 else -c.global_basis.z
 
 
-## Where Blade Rain's swords chase: the cursor on the floor at height y, or on a phone the finger
-## on the open field and, while none is there, an enemy in range. With no enemy either, the last spot the finger
-## was at (Commander.tap_point), or null before any: the swords stay round the spot they were cast at.
+## Where Blade Rain's swords chase: the cursor on the floor at height y. On a phone they go for an enemy in range by
+## themselves; a finger on the open field (Commander.tap_point) only leads them to another one near it, so a thumb that
+## rests beside the stick does not hold them still. With no enemy in range they follow the finger, else the commander.
 func _rain_aim(y: float) -> Variant:
 	if hero != null:
 		return hero.get(&"aim_point")
@@ -1456,11 +1456,12 @@ func _rain_aim(y: float) -> Variant:
 	var c := _get_commander() as COMMANDER
 	if c == null:
 		return null
-	if not c.field_held:
+	var led := c.field_held and c.tap_point.is_finite()
+	if not (led and _area.has_rain_prey(c, c.tap_point)):
 		var mark := _find_rain_mark(c)
 		if mark != null:
 			return Vector3(mark.global_position.x, y, mark.global_position.z)
-	return c.tap_point if c.tap_point.is_finite() else null
+	return c.tap_point if led else Vector3(c.global_position.x, y, c.global_position.z)
 
 
 ## The enemy Blade Rain goes for by itself, picked as the auto_target setting says and kept until it falls or

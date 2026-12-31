@@ -179,7 +179,7 @@ func start_cast() -> bool:
 		return false
 	if scrolls <= 0 or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
-	if _commander.is_stunned or _commander.is_dodging:
+	if _commander.is_stunned or _commander.is_dodging or _commander.is_uncuttable():
 		return false
 	if TownArea.find(get_tree()) == null:
 		return false
@@ -224,7 +224,7 @@ func cancel_cast() -> void:
 func _can_use() -> bool:
 	if TimeManager.is_paused or get_tree().paused or ScreenManager.has_dialog():
 		return false
-	if _commander.is_dead or _commander.is_in_hazard_room():
+	if _commander.is_dead or _commander.is_in_hazard_room() or _commander.is_turning() or _commander.is_held_by_win():
 		return false
 	return _commander.get_wave_state() != &"BOSS_INTRO"
 #endregion

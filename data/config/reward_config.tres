@@ -60,7 +60,7 @@ card_tiers = Dictionary[StringName, int]({
 &"whirlwind": 0,
 &"wind_step": 0,
 &"aftershock": 0,
-&"kill_streak": 0,
+&"kill_streak": 2,
 &"fourth_edge": 1,
 &"frost_edge": 1,
 &"corpse_blast": 1,

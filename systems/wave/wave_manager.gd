@@ -425,7 +425,7 @@ func _pay_boss_reward() -> void:
 	if rs != null:
 		var drop: int = _mode().boss_mithril_drop
 		rs.add_mithril(drop if drop >= 0 else GameConfig.boss_mithril_drop)
-	var chests := _mode().boss_chests(current_wave)
+	var chests := _mode().chests_of_hidden_boss() if _hidden_boss_out() else _mode().boss_chests(current_wave)
 	if chests > 0 and _boss_reward_position.is_finite():
 		EventBus.boss_chests_dropped.emit(_boss_reward_position, _mode().boss_chest_id, chests)
 	EventBus.boss_reward_paid.emit(current_wave)
@@ -2720,6 +2720,7 @@ func get_followed() -> Dictionary:
 ## A mode without endless waves: its last boss falls, then the run is over and RunEnd shows the win.
 func _end_won_run() -> void:
 	_waiting_victory_continue = true
+	EventBus.victory_hold_changed.emit(true)
 	_refresh_next_wave_available()
 	if enable_winning_outro:
 		await _see_the_win()
@@ -2898,6 +2899,11 @@ func _hidden_wave_enabled() -> bool:
 ## True while the last wave's victory still has the hidden boss after it.
 func is_hidden_wave_ahead() -> bool:
 	return _hidden_wave_enabled() and hidden_wave == HiddenWave.NONE
+
+
+## The run is won, or seems to be before the hidden boss: from the fall of the boss until its victory screen is closed.
+func is_showing_victory() -> bool:
+	return _waiting_victory_continue or hidden_wave == HiddenWave.FAKE_VICTORY
 
 
 ## From the fake victory to the real one: no next wave, no PREP.

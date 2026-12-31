@@ -45,6 +45,8 @@ var _to_balance := -1
 @export var chests_delay := 1.4
 
 var _chests_line: Label
+## The map the next map button starts, &"" without one.
+var _next_map := &""
 
 @onready var _board: BOARD = %RunBoard
 @onready var _swords: SWORDS = %ResultSwords
@@ -76,6 +78,7 @@ var _chests_line: Label
 @onready var _tip: PanelContainer = %Tip
 @onready var _tip_title: Label = %TipTitle
 @onready var _tip_text: Label = %TipText
+@onready var _next: Button = %NextMap
 @onready var _play_again: Button = %PlayAgain
 @onready var _meta_shop: Button = %MetaShop
 @onready var _main_menu: Button = %MainMenu
@@ -86,9 +89,11 @@ func _ready() -> void:
 	_rank_label.text = tr(&"run_end.rank_label")
 	_tip_title.text = tr(&"run_end.tip.title")
 	%BalanceLabel.text = tr(&"run_end.prestige.balance")
+	_next.text = tr(&"run_end.next_map")
 	_play_again.text = tr(&"run_end.play_again")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
+	_next.pressed.connect(_go_to_next_map)
 	if bool(GameState.last_run_summary.get("coop", false)):
 		_play_again.pressed.connect(_go_to_coop)
 	else:
@@ -115,8 +120,7 @@ func _style_summary() -> void:
 	strip.border_color = Color("#a47c48")
 	%PrestigeStrip.add_theme_stylebox_override(&"panel", strip)
 	BOARD.add_medal(_prestige_title.get_parent(), 66 if phone else 56)
-	for button: Button in [_play_again, _meta_shop, _main_menu]:
-		BOARD.button_style(button, button == _play_again)
+	_style_buttons()
 	if phone:
 		_cause_text.add_theme_font_size_override(&"font_size", 34)
 		_hero_label.add_theme_font_size_override(&"font_size", 36)
@@ -124,6 +128,21 @@ func _style_summary() -> void:
 		%BalanceLabel.add_theme_font_size_override(&"font_size", 32)
 		for label: Label in [_tip_text, _tip_title, _rank_label, _record_title, _record_value]:
 			label.add_theme_font_size_override(&"font_size", 30)
+
+
+func _buttons() -> Array[Button]:
+	return [_next, _play_again, _meta_shop, _main_menu]
+
+
+## The button that stands out and takes the focus: the next map when there is one.
+func _primary() -> Button:
+	return _next if _next.visible else _play_again
+
+
+func _style_buttons() -> void:
+	var primary := _primary()
+	for button in _buttons():
+		BOARD.button_style(button, button == primary)
 
 
 ## Kept apart from _ready so the test scene can draw any summary. A balance below 0 leaves it out
@@ -163,6 +182,7 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(summary.get("commander_level", 0))}), tr(&"run_end.tile.level"))
 	_show_prestige(summary, balance)
 	_show_chests(summary)
+	_show_next_map(won, summary)
 	if bool(summary.get("coop", false)):
 		_hide_account()
 
@@ -195,12 +215,15 @@ func _show_chests(summary: Dictionary) -> void:
 		create_tween().tween_property(_chests_line, ^"modulate:a", 1.0, 0.6).set_delay(chests_delay)
 
 
-## A co-op run counts for no account: no prestige, chests, record or shop on its board.
+## A co-op run counts for no account: no prestige, chests, record or shop on its board, and
+## no next map, which would start a run alone.
 func _hide_account() -> void:
 	(%PrestigeStrip as Control).hide()
 	_chests_line.hide()
 	_record.hide()
 	_meta_shop.hide()
+	_next.hide()
+	_style_buttons()
 
 
 ## Again with others: back to the rooms.
@@ -209,6 +232,24 @@ func _go_to_coop() -> void:
 		return
 	GameState.current = GameState.AppState.MAIN_MENU
 	ScreenManager.change_scene(COOP_SCENE)
+
+
+## Only a won map of the campaign with an open map after it offers to go on.
+func _show_next_map(won: bool, summary: Dictionary) -> void:
+	_next_map = GameModeData.next_map(StringName(summary.get("mode", GameModeData.ENDLESS))) if won else &""
+	_next.visible = _next_map != &"" and RunLoader.mode_unlocked(_next_map)
+	_style_buttons()
+
+
+func _go_to_next_map() -> void:
+	var played := RunLoader.mode_id
+	RunLoader.mode_id = _next_map
+	RunLoader.wants_opening = true
+	_go(GameState.AppState.RUN_LOADING)
+	# Refused while a fade runs: Play again must still start the map just played.
+	if GameState.current != GameState.AppState.RUN_LOADING:
+		RunLoader.mode_id = played
+		RunLoader.wants_opening = false
 
 
 ## The shop sits on the board in the menu room: back to the menu, which opens it there.
@@ -340,7 +381,8 @@ func _intro_words() -> Array[Control]:
 		_record_title, _record_value, _waves, _time, _kills, _level, _prestige_title, %BalanceLabel, _balance_number]
 	for child in _formula.get_child(0).get_children():
 		all.append(child as Control)
-	all.append_array([_tip_title, _tip_text, _play_again, _meta_shop, _main_menu])
+	all.append_array([_tip_title, _tip_text])
+	all.append_array(_buttons())
 	var words: Array[Control] = []
 	for node in all:
 		if _shown(node):
@@ -403,11 +445,11 @@ func _finish_intro() -> void:
 	_intro_running = false
 
 
-## Play again takes the focus once the buttons are on screen, so the key that skips the opening
+## The primary button takes the focus once the buttons are on screen, so the key that skips the opening
 ## cannot press it.
 func _focus_first() -> void:
 	if get_viewport().gui_get_focus_owner() == null:
-		_play_again.grab_focus()
+		_primary().grab_focus()
 
 
 ## _input, not _unhandled_input: the skip press must not reach a button underneath.
@@ -428,7 +470,7 @@ func go_back() -> void:
 ## Accepts one press only and locks the buttons until the screen changes.
 func _go(state: GameState.AppState) -> void:
 	if GameState.change_state(state):
-		for button in [_play_again, _meta_shop, _main_menu]:
+		for button in _buttons():
 			button.disabled = true
 
 

@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/commander/thunder_shock.gd" id="1"]
+[ext_resource type="Script" path="res://art/vfx/thunder_sword/thunder_shock_look.gd" id="2"]
+[ext_resource type="Material" path="res://art/materials/thunder_sword_shock.tres" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_strike.wav" id="4"]
+
+[node name="ThunderShock" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Look" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Ring" type="MeshInstance3D" parent="Look"]
+material_override = ExtResource("3")
+cast_shadow = 0
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4")
+volume_db = -11.0
+bus = &"SFX"
+metadata/pitch = 0.8

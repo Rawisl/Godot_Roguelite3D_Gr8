@@ -16,6 +16,7 @@ var fails: int = 0
 
 func _ready() -> void:
 	test_round_trips()
+	test_weapons_are_known()
 	test_bad_packets()
 	test_snapshot_size()
 	test_clock()
@@ -97,6 +98,14 @@ func test_round_trips() -> void:
 	var unit: Dictionary = CoopProtocol.decode(CoopProtocol.snapshot(3.0, [], [_unit(200)]))["enemies"][0]
 	assert_true(unit["id"] == 200 and absf(unit["pos"].x - 100.0) < 0.01 and absf(unit["hp"] - 0.5) < 0.01 and unit["speed"] == 1.5,
 			"a unit of a snapshot keeps its place, HP and clip speed")
+
+
+## A sword that is not in the list would show as the plain one in the hands of the others.
+func test_weapons_are_known() -> void:
+	for file in ResourceLoader.list_directory("res://data/weapons"):
+		var weapon := load("res://data/weapons/" + file) as WeaponData if file.ends_with(".tres") else null
+		if weapon != null:
+			assert_true(CoopProtocol.WEAPONS.has(weapon.id), "%s can be told to the others" % weapon.id)
 
 
 func test_bad_packets() -> void:

@@ -14,7 +14,6 @@ hero_start_hp = 1.0
 hero_floor_hp = 0.85
 hero_hit_cap = 3
 drink_hp = 0.3
-move_time = 3.0
 freeze_before_hit = 0.12
 attack_near = 7.0
 attack_hint = 3.5
@@ -23,8 +22,8 @@ card_offers = Array[Dictionary]([{
 "free": true,
 "rerolls": 1
 }, {
-"allow": &"kill_streak",
-"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"kill_streak"],
+"allow": &"aftershock",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"aftershock"],
 "free": true,
 "rerolls": 0
 }, {
@@ -51,17 +50,22 @@ card_to_scroll = 3.0
 remind_after = 30.0
 remind_time = 30.0
 remind_gap = 45.0
+remind_call_after = 5.0
+remind_calls = 5
+remind_call_rest = 1
 remind_break = 15.0
 repair_spot_radius = 2.0
 move_from = 13.5
+move_near = 4.5
 smithy_near = 4.0
 scroll_roam = 12.0
 leave_distance = 8.0
 full_repair_gold = 1500
 first_pick_time = 6.0
 first_pick_slow = 0.5
-weapon_durability = 10
+weapon_durability = 20
 swap_back_time = 5.0
+weapon_hint = 5.0
 wave1_glide = 4.0
 wave2_glide = 2.0
 siege_glide = 0.9

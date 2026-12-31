@@ -50,6 +50,8 @@ var _last_whole_second: int = 0
 var _charge_pending: bool = false
 ## The Fortress fell in this run.
 var _run_lost: bool = false
+## The win has the screen: the key does nothing.
+var _is_won := false
 
 
 func _ready() -> void:
@@ -59,6 +61,7 @@ func _ready() -> void:
 	# The room boss sends no boss_defeated, so it never gives a charge.
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
+	EventBus.victory_hold_changed.connect(func(is_held: bool) -> void: _is_won = is_held)
 	reset.call_deferred()
 
 
@@ -97,7 +100,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"emergency_repair", false):
+	if not _is_won and event.is_action_pressed(&"emergency_repair", false):
 		try_use()
 
 

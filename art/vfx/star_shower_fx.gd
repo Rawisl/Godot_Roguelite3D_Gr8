@@ -3,8 +3,8 @@ extends Node3D
 ## The stars of Star Shower, drawn and heard from a live StarShowerSkill so neither can drift from the logic. A
 ## circle of runes and star marks opens under the commander (only the start of the cast). One thin ring on the
 ## ground, whose outer edge is exactly the radius that is hurt, shows from the cast until a moment after the last
-## star. Each star_marked signal opens a small rune on the spot, lights a star in the air and starts it down with
-## a ting; the stars are one MultiMesh of long white diamonds with a second, wider blue one round each for the
+## star. Each star_marked signal opens a small rune on the spot, lights a star in the air and starts it
+## down; the stars are one MultiMesh of long white diamonds with a second, wider blue one round each for the
 ## energy and violet dust behind, all on the same slant and ending with their head exactly on the spot, drawing
 ## tight just before. star_landed is the hit: a star of sharp rays and a wave (skill_star_shower_burst.gdshader),
 ## small pieces thrown up and the trail dying along its own line. The last star is larger, its trail longer with
@@ -407,8 +407,6 @@ func _on_star_marked(_index: int, point: Vector3, radius: float, is_final: bool)
 			1.3 if is_final else 0.6, StarShowerSkill.FALL_TIME, _core)
 	if is_final:
 		_play("star_final_fall", -5.0)
-	else:
-		_play("star_mark", -18.0, _rng.randf_range(0.92, 1.12))
 
 
 ## A star landed: the explosion (flash, wave to the radius it hits, sparks and rubble); the last one also gives the main beat.

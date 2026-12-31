@@ -130,7 +130,8 @@ func _process(delta: float) -> void:
 		_update_emitter(_frost, enemy, frozen and not heated, frost_amount, frost_height, _frost_template)
 		_update_tint(enemy, frozen or heated, _heat_material if heated else _tint_material)
 		var burns := alive and enemy.burn_timer > 0.0
-		if burns:
+		# The fire of a laser cannon burns without a sound.
+		if burns and not enemy.is_laser_burn():
 			burning += 1
 		_update_emitter(_fire, enemy, burns, fire_amount, fire_height, _fire_template)
 	_drop_gone(_frost)

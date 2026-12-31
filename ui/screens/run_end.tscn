@@ -652,6 +652,15 @@ layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
+[node name="NextMap" type="Button" parent="Panel/Body/Content/Rows/Buttons" unique_id=653473956]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+text = "NextMap"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
 [node name="PlayAgain" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 70)

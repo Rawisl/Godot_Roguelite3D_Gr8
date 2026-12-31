@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/commander/heaven_bolts.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/vfx/thunder_sword/thunder_columns.tscn" id="2"]
+[ext_resource type="Material" path="res://art/materials/thunder_great_column.tres" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_strike.wav" id="4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_1.wav" id="5"]
+[ext_resource type="AudioStream" path="res://audio/sfx/combat/thunder_hit_3.wav" id="6"]
+
+[node name="HeavenBolts" type="Node3D"]
+script = ExtResource("1")
+hit_height = 3.0
+sounds = Array[AudioStream]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+volume_db = -11.0
+bus = &"SFX"
+max_polyphony = 4
+
+[node name="Columns" parent="." instance=ExtResource("2")]
+height = 24.0
+half_width = 2.6
+mark_quad = 2.4
+spark_sets = 2
+
+[node name="Beam" parent="Columns" index="1"]
+material_override = ExtResource("3")
+
+[editable path="Columns"]

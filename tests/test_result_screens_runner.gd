@@ -55,6 +55,7 @@ func _ready() -> void:
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	await _test_loss_reduced_motion()
 	await _test_victory(" with reduced motion")
+	await _test_next_map_button()
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", reduced)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:
@@ -132,6 +133,60 @@ func _test_loss_reduced_motion() -> void:
 	await _intro_done(screen)
 	await _seconds(0.3)
 	_check(_cues == [SWORDS.DEFEAT_CUE] and screen._play_again.has_focus(), "and the buttons come with no impact")
+
+
+## Only a won map of the campaign with an open map after it offers the next one, on PC and on the phone.
+func _test_next_map_button() -> void:
+	var flags := SaveManager.get_section(SaveManager.FLAGS)
+	flags["campaign_done"] = true
+	for mode: StringName in [&"campaign", &"cave", &"inferno"]:
+		var screen := await _open_result(mode, GameState.VICTORY)
+		_check(screen._next.visible and screen._primary() == screen._next and screen._play_again.visible,
+				"a won %s offers the next map first and Play again still" % mode)
+		_check(screen._next.has_focus(), "and it has the focus after the opening of %s" % mode)
+	for row: Array in [[&"dark_point", GameState.VICTORY], [&"endless", GameState.VICTORY], [&"nightmare", GameState.VICTORY],
+			[&"campaign", &"FORTRESS_DESTROYED"], [&"campaign", &"ABANDONED"]]:
+		var screen := await _open_result(row[0], row[1])
+		_check(not screen._next.visible and screen._play_again.has_focus(), "%s ending in %s has no next map" % row)
+	var together := await _open_result(&"campaign", GameState.VICTORY, true)
+	_check(not together._next.visible and together._play_again.has_focus(), "a map won with others has no next map, which would start a run alone")
+	flags["campaign_done"] = false
+	var locked := await _open_result(&"campaign", GameState.VICTORY)
+	_check(not locked._next.visible and locked._play_again.has_focus(), "no button while the next map is still locked")
+	flags["campaign_done"] = true
+	var was_phone := PhoneInput.enabled
+	for phone in [false, true]:
+		PhoneInput.enabled = phone
+		var screen := await _open_result(&"campaign", GameState.VICTORY)
+		var panel: Control = screen._panel
+		var cut := ""
+		for button: Button in screen._buttons():
+			if not panel.get_global_rect().encloses(button.get_global_rect()) or button.size.x < button.get_minimum_size().x:
+				cut += " " + button.name
+		_check(screen._next.visible and cut == "" and is_equal_approx(panel.size.x, panel.custom_minimum_size.x)
+				and get_viewport().get_visible_rect().encloses(panel.get_global_rect()),
+				"four buttons fit the %s panel at %d px%s" % ["phone" if phone else "PC", int(panel.size.x), cut])
+	PhoneInput.enabled = was_phone
+	flags["campaign_done"] = false
+
+
+## The run end screen of a run of this mode, its opening played out.
+func _open_result(mode: StringName, end_type: StringName, is_coop := false) -> Control:
+	var won := end_type == GameState.VICTORY
+	GameState.current = GameState.AppState.RUN_END
+	GameState.last_run_end_type = end_type
+	GameState.last_run_summary = {"mode": mode, "run_result": &"SURVIVED" if won else &"DEFEAT", "victory_reached": won,
+		"wave_index": 18 if won else 7, "waves_cleared": 18 if won else 6, "run_elapsed": 640.0, "run_kills": 182,
+		"commander_level": 5, "prestige_pending": 30, "wave_prestige_buffer": 8, "start_mult": 1.0, "prestige_gain": 12, "coop": is_coop}
+	get_tree().change_scene_to_file(RUN_END_SCENE)
+	await get_tree().scene_changed
+	var screen := get_tree().current_scene as Control
+	# The opening starts some frames after the scene and gives the focus when it ends.
+	for frame in 1200:
+		if get_viewport().gui_get_focus_owner() != null:
+			break
+		await get_tree().process_frame
+	return screen
 
 
 ## The run end screen after a lost run, or after an endless run that passed the victory.

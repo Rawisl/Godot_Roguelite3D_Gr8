@@ -6,6 +6,8 @@ extends RefCounted
 ## need no row until they get shards. Save keys come from JSON, so they are Strings.
 
 const CONFIG: SkillMetaConfig = preload("res://data/config/skill_meta_config.tres")
+## Chest types that are gone from the game, and the type an account gets for each one it still held.
+const RETIRED_CHESTS: Dictionary[String, String] = {"dusk": "ash"}
 
 
 static func is_owned(meta: Dictionary, card_id: StringName) -> bool:
@@ -218,6 +220,15 @@ static func take_chests(meta: Dictionary, chest_id: StringName, amount: int) -> 
 		return false
 	add_chests(meta, chest_id, -amount)
 	return true
+
+
+## Swaps the chests of a save whose type is gone, one for one (RETIRED_CHESTS).
+static func swap_retired_chests(meta: Dictionary) -> void:
+	var chests := _chests(meta)
+	for old_id in RETIRED_CHESTS:
+		if chests.has(old_id):
+			add_chests(meta, StringName(RETIRED_CHESTS[old_id]), chest_count(meta, StringName(old_id)))
+			chests.erase(old_id)
 
 
 ## The meta level of every card above level 0, for the config of a run.

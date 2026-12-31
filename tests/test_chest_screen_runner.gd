@@ -121,8 +121,8 @@ func test_buttons_and_save_first() -> void:
 	assert_true(screen._chest_shown and not screen.open_one.disabled and screen.open_ten.disabled and not screen.open_all.disabled, "with 9 chests one and all open, ten does not")
 	assert_true(screen.open_all.text.contains("9"), "the last button says how many all is")
 	assert_true(screen._stage.is_name_shown(), "the name shows over the chest that has fallen")
-	screen.select_chest(&"dusk")
-	assert_true(screen.selected == &"dusk" and screen.open_one.disabled and screen.open_all.disabled and screen._empty.visible, "no dusk chest, no open, and a line says where they come from")
+	screen.select_chest(&"cave")
+	assert_true(screen.selected == &"cave" and screen.open_one.disabled and screen.open_all.disabled and screen._empty.visible, "no cave chest, no open, and a line says where they come from")
 	assert_true(not screen._stage.is_name_shown(), "the name goes when another type is chosen")
 	await _wait_idle(screen)
 	assert_true(screen._chest_shown and screen._stage._pivot.visible and screen.open_one.disabled,
@@ -164,23 +164,21 @@ func test_panels() -> void:
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
 	SkillCollection.add_chests(meta, &"ash", 9)
-	SkillCollection.add_chests(meta, &"dusk", 3)
+	SkillCollection.add_chests(meta, &"cave", 3)
 	var screen := await _new_screen()
 	await _wait_idle(screen)
 	assert_true(_odds(screen) == _wanted_odds(&"ash"), "the odds list S first and read from the chest (%s)" % ", ".join(_odds(screen)))
-	assert_true(_left(screen, &"ash").contains("9") and _left(screen, &"dusk").contains("3"), "each tab says how many are held")
-	assert_true(screen._tabs[&"ash"].button_pressed and not screen._tabs[&"dusk"].button_pressed, "the tab of the chosen chest is lit")
-	assert_true(_in_metal(screen, "Silver"), "the other buttons are silver for the common chest")
-	screen.select_chest(&"dusk")
-	assert_true(_odds(screen) == _wanted_odds(&"dusk"), "the odds change with the chest")
-	assert_true(_in_metal(screen, "Gold"), "the other buttons turn gold for the special chest, each tab keeps its colour")
-	assert_true(screen._tabs[&"dusk"].button_pressed and not screen._tabs[&"ash"].button_pressed, "the light moves with the choice")
-	screen._tabs[&"dusk"].set_pressed_no_signal(false)
-	screen.select_chest(&"dusk")
-	assert_true(screen._tabs[&"dusk"].button_pressed, "pressing the chosen tab again leaves it chosen")
+	assert_true(_left(screen, &"ash").contains("9") and _left(screen, &"cave").contains("3"), "each tab says how many are held")
+	assert_true(screen._tabs[&"ash"].button_pressed and not screen._tabs[&"cave"].button_pressed, "the tab of the chosen chest is lit")
+	screen.select_chest(&"cave")
+	assert_true(_odds(screen) == _wanted_odds(&"cave"), "the odds change with the chest")
+	assert_true(screen._tabs[&"cave"].button_pressed and not screen._tabs[&"ash"].button_pressed, "the light moves with the choice")
+	screen._tabs[&"cave"].set_pressed_no_signal(false)
+	screen.select_chest(&"cave")
+	assert_true(screen._tabs[&"cave"].button_pressed, "pressing the chosen tab again leaves it chosen")
 	await _wait_idle(screen)
-	var cards := SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG)
-	assert_true(screen._tiles.get_child_count() == cards.size(), "every card is listed (%d)" % cards.size())
+	var cards := ChestData.load_chest(&"cave").cards_from(SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG))
+	assert_true(screen._tiles.get_child_count() == cards.size(), "every card of the chest is listed, no other (%d)" % cards.size())
 	var grey_ok := true
 	var owned_first := true
 	var seen_unowned := false
@@ -208,7 +206,15 @@ func test_panels() -> void:
 	SkillCollection.add_shards(meta, shown, -9999)
 	screen._refresh_pick()
 	assert_true(not first._bar.has_theme_stylebox_override(&"fill") and first._count.get_theme_color(&"font_color") == Color.WHITE, "and gives it back without them")
-	screen.open_chests(&"dusk", 1)
+	screen.select_chest(&"inferno")
+	var inferno := ChestData.load_chest(&"inferno")
+	var own := inferno.cards_from(SkillCard.all_cards(SkillRunner.SKILLS, SkillRunner.REWARD_CONFIG))
+	assert_true(screen._tiles.get_children().all(func(tile: ChestCardTile) -> bool: return tile.card_id in own), "the list follows the chosen chest")
+	assert_true(screen._empty.visible and screen._empty.text.contains(tr(inferno.mode_key)), "with none held, a line says which map drops it")
+	await _wait_idle(screen)
+	screen.select_chest(&"cave")
+	await _wait_idle(screen)
+	screen.open_chests(&"cave", 1)
 	assert_true(screen._spare_cards.size() == 1, "a card is built while the chest shakes")
 	assert_true(not screen._hud.visible, "the panels are gone while the cards show")
 	screen.go_back()
@@ -217,13 +223,6 @@ func test_panels() -> void:
 	assert_true(screen._hud.visible and screen.phase == &"pick" and screen._chest_shown, "then the panels, the next chest already there")
 	screen.queue_free()
 	await get_tree().process_frame
-
-
-func _in_metal(screen: ChestScreen, metal: String) -> bool:
-	var buttons: Array[Button] = [screen.open_one, screen.open_ten, screen.open_all, screen._again, screen._skip,
-			screen.get_node(^"%Back"), screen.get_node(^"%Done")]
-	return buttons.all(func(button: Button) -> bool: return String(button.theme_type_variation).ends_with(metal)) \
-			and screen._tabs[&"ash"].theme_type_variation == &"ChestTabSilver" and screen._tabs[&"dusk"].theme_type_variation == &"ChestTabGold"
 
 
 func _odds(screen: ChestScreen) -> Array[String]:
@@ -245,7 +244,7 @@ func _wanted_odds(chest_id: StringName) -> Array[String]:
 
 
 func _left(screen: ChestScreen, chest_id: StringName) -> String:
-	return (screen._tabs[chest_id].get_node(^"Line/Text/Left") as Label).text
+	return screen._tabs[chest_id].get_left_text()
 
 
 func test_stage_and_portal() -> void:
@@ -309,6 +308,11 @@ func test_in_the_menu_room() -> void:
 	assert_true(scroll.get_global_rect().has_point(screen._list.to_list(middle)), "the middle of the board is in the list")
 	assert_true(screen._list._get_tooltip(_on_board(screen, screen._tiles.get_child(1))) == (screen._tiles.get_child(1) as Control).tooltip_text, "pointing at a card on the slanted board names that card")
 	assert_true(not screen._list._has_point(screen._list.corners[0] - Vector2(20.0, 20.0)), "beside the board nothing is caught")
+	# The cards of one map fit on the board: more tiles make it scroll.
+	for i in 40:
+		screen._tiles.add_child(ChestCardTile.new())
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_wheel(middle, MOUSE_BUTTON_WHEEL_DOWN, 4)
 	await get_tree().process_frame
 	assert_true(scroll.scroll_vertical > 0, "the wheel over the board scrolls its list")
@@ -354,8 +358,10 @@ func test_batches() -> void:
 	print("\n[GROUP 2] Cards are gathered and all show in one list, one opening of the chest, and a tap never waits")
 	_begin()
 	var meta := SaveManager.get_section(SaveManager.META)
-	SkillCollection.add_chests(meta, &"dusk", 100)
+	# With this seed nearly all of its cards come, more than the screen holds.
+	SkillCollection.add_chests(meta, &"dark_point", 100)
 	var screen := await _new_screen()
+	screen._rng.seed = 5
 	# The window without a display is a square, where no list would be too long.
 	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	screen.size = Vector2(1920.0, 1080.0)
@@ -568,7 +574,8 @@ func test_removed_card_has_no_dot() -> void:
 	assert_true(SkillUpgradeScreen.has_upgrade(meta), "a card of the game with enough shards lights it")
 
 
-## The Cards row turns to a page with the deck and the upgrades, with a red dot while a card can go up;
+## The deck opens from the first page. The Cards row turns to a page with the chests and the upgrades, with a red dot while a
+## chest waits or a card can go up;
 ## leaderboard and credits are icons in the top right corner.
 func test_upgrade_row() -> void:
 	print("\n[GROUP 3C] The menu leads to the upgrade screen")
@@ -580,10 +587,21 @@ func test_upgrade_row() -> void:
 	add_child(menu)
 	for i in 10:
 		await get_tree().process_frame
-	assert_true(menu._cards_row.badge and menu._upgrade_row.badge, "both rows on the way have a dot while a card can be upgraded")
-	assert_true(not menu._collection_row.is_visible_in_tree() and not menu._upgrade_row.is_visible_in_tree(), "the deck and the upgrades are not on the first page")
+	assert_true(menu._cards_row.badge and menu._upgrade_row.badge and not menu._chests_row.badge, "both rows on the way have a dot while a card can be upgraded")
+	var deck_row: Button = menu._collection_row
+	assert_true(deck_row.is_visible_in_tree() and menu._meta_shop.position.y < deck_row.position.y and deck_row.position.y < menu._cards_row.position.y, "the deck has a row of its own on the first page, between the shop and Cards")
+	assert_true(menu._meta_shop.get_node(menu._meta_shop.focus_neighbor_bottom) == deck_row and deck_row.get_node(deck_row.focus_neighbor_bottom) == menu._cards_row and menu._cards_row.get_node(menu._cards_row.focus_neighbor_top) == deck_row, "and the arrow keys reach it")
+	deck_row.pressed.emit()
+	await get_tree().process_frame
+	assert_true(menu._collection_screen != null and not menu.go_back(), "it opens the deck, which takes Esc")
+	menu._collection_screen.close()
+	await get_tree().process_frame
+	assert_true(menu._collection_screen == null and menu._menu_page.visible and deck_row.has_focus(), "closed: back on the first page, on its row")
+	var inside: Array[Button] = [menu._chests_row, menu._upgrade_row]
+	assert_true(inside.all(func(row: Button) -> bool: return not row.is_visible_in_tree()), "chests and upgrades are not on the first page")
 	menu._cards_row.pressed.emit()
-	assert_true(menu._upgrade_row.is_visible_in_tree() and not menu._cards_row.is_visible_in_tree() and menu._collection_row.has_focus(), "Cards turns to the page that has them")
+	assert_true(inside.all(func(row: Button) -> bool: return row.is_visible_in_tree()) and not menu._cards_row.is_visible_in_tree() and menu._chests_row.has_focus(), "Cards turns to the page that has them")
+	assert_true(inside[0].position.y < inside[1].position.y and not deck_row.is_visible_in_tree(), "chests first, then upgrades, and no deck")
 	menu._upgrade_row.pressed.emit()
 	await get_tree().process_frame
 	var screen: SkillUpgradeScreen = menu._upgrade_screen
@@ -595,6 +613,9 @@ func test_upgrade_row() -> void:
 	screen.close()
 	await get_tree().process_frame
 	assert_true(menu._upgrade_screen == null and not menu._upgrade_row.badge and not menu._cards_row.badge and menu._upgrade_row.has_focus(), "closed: no dot any more, and the row has the focus")
+	SkillCollection.add_chests(meta, &"ash", 1)
+	menu._refresh_card_dots()
+	assert_true(menu._cards_row.badge and menu._chests_row.badge and not menu._upgrade_row.badge, "a chest that waits has the dot too")
 	assert_true(menu.go_back() and menu._menu_page.visible and not menu._card_page.visible and menu._cards_row.has_focus(), "Esc on the page goes back to the menu")
 	var corner: Array[Button] = [menu.get_node("%Leaderboard"), menu.get_node("%Credits"), menu.get_node("%Encyclopedia"), menu.get_node("%UpdateLog")]
 	var in_line := true

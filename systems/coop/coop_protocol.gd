@@ -91,7 +91,7 @@ const UNIT_SCENES: Array[String] = [
 ]
 
 ## Weapons in a player's hand, by their place in this list.
-const WEAPONS: Array[StringName] = [&"sword_base", &"burn", &"chain_lightning", &"frost", &"rampage", &"swift"]
+const WEAPONS: Array[StringName] = [&"sword_base", &"burn", &"chain_lightning", &"frost", &"rampage", &"swift", &"thunder_greatsword"]
 
 ## Enemy.killer_source on the wire.
 const DEATHS: Array[StringName] = [&"HERO", &"TOWER", &"OTHER"]

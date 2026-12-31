@@ -5,7 +5,8 @@ extends PassiveEffect
 ## seconds and takes `wound` more damage meanwhile, once every `cooldown` seconds. `shards` pieces of ice turn round the
 ## commander: an enemy that charges, pounces, leaps or blows itself up within `guard_radius` is struck by one, frozen
 ## in the middle of its lunge, which is lost. A shard grows back after `shard_time` seconds.
-## Looks: the shards, a thin ring of frost on the floor at that radius, a crystal on an enemy per layer.
+## Looks: the shards sail round the commander and point at who comes in, a thin ring of frost lies on the floor at that radius, a crystal
+## turns round an enemy per layer and ice stands up round the feet of a frozen one (PassiveShards).
 
 const BLADE_AFTER := 0.15
 const AURA_STRENGTH := 0.35
@@ -56,7 +57,7 @@ func chill(target: Node3D) -> bool:
 	var look := fx()
 	if int(entry.layers) < int(value(&"stacks")):
 		if look != null:
-			look.frost_layer(target, int(entry.layers), int(value(&"stacks")))
+			look.frost_layer(target, int(entry.layers))
 		return false
 	entry.layers = 0
 	entry.rest = value(&"cooldown")
@@ -64,7 +65,7 @@ func chill(target: Node3D) -> bool:
 	if frozen:
 		_weaken(target)
 	if look != null:
-		look.frost_freeze(target)
+		look.frost_freeze(target, value(&"freeze") if frozen else 0.0)
 		EventBus.sfx_requested.emit(&"sword_hit_armor", target.global_position, -1)
 	return frozen
 
@@ -85,7 +86,12 @@ func layers_of(target: Node3D) -> int:
 func guard() -> void:
 	if shards <= 0:
 		return
-	for enemy in foes_near(value(&"guard_radius"), func(foe: Enemy) -> bool: return foe.seems_lunging()):
+	var near := foes_near(value(&"guard_radius"))
+	if fx() != null:
+		fx().props.shards.watch(near[0].global_position if not near.is_empty() else Vector3.INF)
+	for enemy in near:
+		if not enemy.seems_lunging():
+			continue
 		if shards <= 0:
 			return
 		if not enemy.break_lunge(value(&"freeze")):
@@ -96,7 +102,7 @@ func guard() -> void:
 		_weaken(enemy)
 		var look := fx()
 		if look != null:
-			look.frost_guard(look.props.piece_at(data.id, shards), enemy)
+			look.frost_guard(enemy, value(&"freeze"))
 			look.counter(enemy)
 		EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
 		_show()
@@ -117,7 +123,7 @@ func _show() -> void:
 	var look := fx()
 	if look == null:
 		return
-	look.props.orbit(data.id, PassiveProps.Shape.SHARD, int(value(&"shards")), shards)
+	look.props.shards.hold(shards)
 	look.tell_steps(data.id, shards, int(value(&"shards")), -1.0, look.frost_color)
 
 
