@@ -1,6 +1,7 @@
 extends Node3D
 ## Run headless: godot --headless res://tests/test_ally_skills_runner.tscn
-## The skills of the Healer (the healing circle and the pushing wave), of the Tanker (the taunt and the leap), of the Mage
+## The skills of the Healer (the healing circle, the pushing wave and the circle of revival), of the Tanker (the taunt, the
+## leap and the rage), of the Mage
 ## (the blizzard, the ball and the meteor of fire or ice) and of the Archer (the arrow rain, the grenade and the vortex grenade),
 ## and when a hero casts them by itself. Nothing is written to disk.
 
@@ -60,6 +61,8 @@ func _ready() -> void:
 	await test_vortex()
 	await test_aim()
 	await test_throwers_by_themselves()
+	await test_revival()
+	await test_rage()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -118,11 +121,12 @@ func test_data() -> void:
 	print("\n--- What the cards say ---")
 	for id: StringName in [HEALER, TANKER, MAGE, ARCHER]:
 		var hero := AllyRoster.find(id)
-		for index in 2 if id in [HEALER, TANKER] else 3:
+		for index in 3:
 			var skill := hero.skill_at(index)
 			var about := SkillText.description(skill)
 			assert_true(skill.icon != null and tr(skill.name_key) != String(skill.name_key) and not about.contains("{") and about != "",
 					"%s: %s" % [tr(skill.name_key), about])
+			assert_true(skill.damage_type in Enums.DamageType.values(), "its damage is physical or magic")
 
 
 func test_heal_field() -> void:
@@ -379,6 +383,12 @@ func test_aim() -> void:
 	await _wait(0.05)
 	var spot := mage._spot_for(mage.data.skill_at(1))
 	assert_true(_flat(spot, Vector3(7, 0, 0)) < 0.5, "in the middle of the crowd, not at the nearest one (%s)" % spot)
+	for z in 3:
+		var bat := _grunt(Vector3(9.5, 0, z - 1))
+		bat.data = bat.data.duplicate()
+		bat.data.is_flying = true
+	spot = mage._spot_for(mage.data.skill_at(1))
+	assert_true(_flat(spot, Vector3(7, 0, 0)) < 0.5, "those that fly do not draw it off (%s)" % spot)
 	assert_true(mage.crowded_enemy(2.0, 3.0) == null, "nobody in reach, nobody to throw at")
 
 
@@ -395,3 +405,75 @@ func test_throwers_by_themselves() -> void:
 		hero = await _fresh([id])
 		hero.set_level(1)
 		assert_true(hero.can_cast(0) and not hero.can_cast(1) and not hero.can_cast(2), "at level 1 only the first")
+
+
+func _strike_down(ally: AllyHero) -> void:
+	ally.take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
+
+
+func test_revival() -> void:
+	print("\n--- The circle of revival ---")
+	var heroes: Dictionary = SaveManager.get_section(SaveManager.META)["heroes"]
+	var healer := await _fresh([HEALER, TANKER])
+	var tanker := _squad.allies[1]
+	_strike_down(tanker)
+	await _wait(0.5)
+	assert_true(tanker.is_dead and tanker.lives > 0 and _cast.is_empty(), "one that comes back by itself is no reason to cast")
+	healer = await _fresh([HEALER, TANKER])
+	tanker = _squad.allies[1]
+	tanker.lives = 1
+	heroes[String(TANKER)] = 1
+	_strike_down(tanker)
+	assert_true(tanker.lives == 0 and int(heroes[String(TANKER)]) == 0, "(the Tanker loses its last life)")
+	var heard: Array = []
+	var hear := func(slot: int, lives: int) -> void: heard.append([slot, lives])
+	EventBus.ally_lives_changed.connect(hear)
+	await _wait(0.3)
+	assert_true(_cast == [&"ally_revival"] and tanker.is_dead, "the Healer opens the circle by itself (%s)" % [_cast])
+	_strike_down(healer)
+	await _wait(2.2)
+	assert_true(tanker.is_dead and healer.uses_left(2) == 1, "struck down in the cast it brings nobody back, and may try again")
+	healer._come_back(Vector3.ZERO)
+	await _wait(2.5)
+	assert_true(not tanker.is_dead and tanker.can_be_fought() and tanker.visible and tanker.lives == 1
+			and tanker.health.hp == tanker.health.max_hp, "then the Tanker rises with full HP and one life")
+	assert_true(heard.has([1, 1]) and int(heroes[String(TANKER)]) == 0, "the HUD hears of the life, the card keeps none")
+	assert_true(healer.uses_left(2) == 0 and not healer.can_cast(2), "it was the only one of the run")
+	heroes[String(TANKER)] = 5
+	_strike_down(tanker)
+	assert_true(tanker.lives == 0 and int(heroes[String(TANKER)]) == 5, "its next fall takes nothing off the card")
+	await _wait(2.5)
+	assert_true(tanker.is_dead and _cast.count(&"ally_revival") == 2, "and it stays down for good")
+	EventBus.ally_lives_changed.disconnect(hear)
+
+
+func test_rage() -> void:
+	print("\n--- The rage ---")
+	var tanker := await _fresh([TANKER])
+	var skill := tanker.data.skill_at(2)
+	var unit := _grunt(Vector3(1.5, 0, 0))
+	await _wait(3.0)
+	assert_true(not _cast.has(&"ally_rage"), "well off it stays calm")
+	tanker.health.restore_state(roundi(tanker.health.max_hp * 0.25), tanker.health.max_hp, 0.0)
+	await _wait(0.5)
+	assert_true(not _cast.has(&"ally_rage"), "at a quarter of its HP as well")
+	tanker.health.restore_state(roundi(tanker.health.max_hp * 0.15), tanker.health.max_hp, 0.0)
+	var low := tanker.health.get_precise_hp()
+	await _wait(1.5)
+	assert_true(_cast.has(&"ally_rage") and is_equal_approx(tanker.haste, 1.0 + skill.get_value(&"attack_speed", 1)), "below a fifth it rages and strikes faster")
+	var hp := unit.health.hp
+	var before := tanker.health.get_precise_hp()
+	await _wait(3.0)
+	var gained := tanker.health.get_precise_hp() - before
+	assert_true(before >= low and gained > 0.0 and absf(gained - (hp - unit.health.hp) * skill.get_value(&"lifesteal", 1)) < 1.0,
+			"it gets back %.0f HP for %d damage" % [gained, hp - unit.health.hp])
+	await _wait(skill.get_value(&"duration", 1) - 3.8)
+	assert_true(tanker.haste == 1.0 and tanker.lifesteal == 0.0, "then it calms down")
+	for i in 2:
+		tanker._cooldowns.fill(0.0)
+		tanker.health.restore_state(10, tanker.health.max_hp, 0.0)
+		await _wait(1.5)
+	assert_true(_cast.count(&"ally_rage") == 2 and not tanker.can_cast(2), "twice in a run and no more (%d)" % _cast.count(&"ally_rage"))
+	_strike_down(tanker)
+	await _wait(0.1)
+	assert_true(tanker.haste == 1.0 and tanker.lifesteal == 0.0, "a fall ends it")

@@ -69,6 +69,9 @@ func _bring_pair() -> void:
 				_add_button("%s (%s)" % [tr(skill.name_key), OS.get_keycode_string(KEYS[slot * 3 + index])], _cast.bind(slot, index))
 	_add_button("Đổi cặp đồng minh (N)", _bring_pair)
 	_add_button("Cáo còn 50% máu", _hurt_commander)
+	if _party.has(&"ally_tanker"):
+		_add_button("Hộ Vệ còn 15% máu", _hurt_tanker)
+		_add_button("Hộ Vệ hết mạng", _lose_tanker)
 	_add_button("Thả lại quái (B)", _spawn_crowd)
 	_add_button("Hồi sinh đồng minh", _bring)
 	_bring()
@@ -101,6 +104,17 @@ func _cast(slot: int, index: int) -> void:
 
 func _hurt_commander() -> void:
 	_commander.health.restore_state(_commander.health.max_hp * 0.5, _commander.health.max_hp, 0.0)
+
+
+func _hurt_tanker() -> void:
+	var health := _squad.allies[1].health
+	health.restore_state(roundi(health.max_hp * 0.15), health.max_hp, 0.0)
+
+
+## Takes the last life of the Tanker, for the Healer to bring it back.
+func _lose_tanker() -> void:
+	_squad.allies[1].lives = 1
+	_squad.allies[1].take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
 
 
 func _spawn_crowd() -> void:

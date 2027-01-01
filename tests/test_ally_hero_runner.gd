@@ -465,6 +465,8 @@ func test_skills() -> void:
 	assert_true(open == [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], "the second opens at level 5 and the third at 10 (%s)" % [open])
 	var healer := await _fresh(Vector3.ZERO, Vector3(-100, 0, 0), &"ally_healer")
 	healer.set_level(10)
+	healer.data = healer.data.duplicate()
+	healer.data.skills = [healer.data.skills[0], healer.data.skills[1], null] as Array[SkillData]
 	healer.cast(2)
 	assert_true(healer._busy_left(&"skill_3") == INF and not healer.is_using_skill, "an empty slot does nothing")
 
