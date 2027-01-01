@@ -2750,6 +2750,7 @@ coop.wait_others,"Gửi mã phòng cho bạn mình, hoặc bắt đầu một m�
 coop.can_begin,Phòng có {here}/{places} người. Bấm Bắt đầu để vào trận.
 coop.leave_run,Rời trận
 coop.to_menu,Về menu chính
+coop.invalid_version,Phiên bản không hợp lệ
 coop.leave_run_title,Rời trận?
 coop.leave_run_body,Đồng đội sẽ chơi tiếp. Chỗ của bạn không được giữ lại.
 coop.give_up_body,Trận sẽ kết thúc ngay cho cả đội.

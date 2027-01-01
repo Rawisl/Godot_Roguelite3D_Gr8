@@ -39,6 +39,10 @@ var _chest_screen: ChestScreen
 var _book_screen: PlayBookScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
+## Whether the menu asks the room service for its version as it opens; off where nobody looks at it.
+var asks_coop_version: bool = DisplayServer.get_name() != "headless"
+## Off once the service has told another version than this game's.
+var _can_play_coop := true
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
 ## first page must end inside the lettering, or it is not drawn.
@@ -98,6 +102,8 @@ func _ready() -> void:
 	_set_up_card_page()
 	_play.pressed.connect(_open_play_book)
 	_coop.pressed.connect(_open_coop)
+	if asks_coop_version:
+		_ask_coop_version()
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -242,6 +248,9 @@ func _close_play_book() -> void:
 func _open_coop() -> void:
 	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
 		return
+	if not _can_play_coop:
+		ScreenManager.show_notice(&"mode.coop", &"coop.invalid_version")
+		return
 	_leaving_menu = true
 	if not ScreenManager.level_packs.holds(COOP_SCENE):
 		_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
@@ -253,6 +262,23 @@ func _open_coop() -> void:
 			_coop.grab_focus()
 			return
 	ScreenManager.change_scene(COOP_SCENE)
+
+
+## With another version than the room service no room can be entered. Without an answer the row stays as it is: the page of
+## rooms tells what is wrong with the line.
+func _ask_coop_version() -> void:
+	var rooms := CoopRooms.new()
+	add_child(rooms)
+	var answer := await rooms.list()
+	rooms.queue_free()
+	if answer["ok"]:
+		_take_coop_version(int(answer["data"].get("version", 0)))
+
+
+func _take_coop_version(version: int) -> void:
+	_can_play_coop = version == CoopProtocol.VERSION
+	_coop.set_dimmed(not _can_play_coop)
+	_coop.tooltip_text = "" if _can_play_coop else tr(&"coop.invalid_version")
 
 
 func _drop_book_screen() -> void:
