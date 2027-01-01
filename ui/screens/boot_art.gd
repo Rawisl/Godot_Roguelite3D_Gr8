@@ -1,5 +1,10 @@
 extends Control
 ## Map 1 runs at 24 fps. The combat repeats three times per 30-second panorama.
+
+## The fox is about to run in, the one part that must not stutter; and it is there.
+signal run_in_started
+signal run_in_ended
+
 const LOGO := preload("res://contents/branding/godot_splash.png")
 const ARRIVAL := preload("res://contents/branding/runner/arrival.png")
 const INTRO := preload("res://contents/branding/runner/arrival_frames.gd").FRAMES
@@ -9,6 +14,8 @@ const SPLASH := Color(0.14, 0.14, 0.14)
 const ENTER := 117
 const STRIDE := 20
 const RUN := ENTER + STRIDE * 4
+## Poses before the fox runs in at which run_in_started is sent, so what the boot screen had begun is done by then.
+const REST_AHEAD := 6
 const SLIDE_SECONDS := 0.42
 const HOME := preload("res://contents/branding/runner/homecoming.png")
 const HOME_FRAMES := preload("res://contents/branding/runner/homecoming_frames.gd").FRAMES
@@ -73,6 +80,10 @@ func _process(delta: float) -> void:
 		_elapsed -= 1.0 / FPS
 		if _intro < RUN:
 			_intro += 1
+			if _intro == ENTER - REST_AHEAD:
+				run_in_started.emit()
+			elif _intro == RUN:
+				run_in_ended.emit()
 		elif _outro < IMPACT:
 			# Lock the whole panorama on contact. The kick and flight use _outro.
 			_frame = (_frame + 1) % FRAMES

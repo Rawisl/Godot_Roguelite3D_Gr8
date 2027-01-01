@@ -36,9 +36,39 @@ func _ready() -> void:
 	await test_lost_finger()
 	await test_corner()
 	await test_corner_tap()
+	await test_potion()
 	PhoneInput.enabled = was
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## The potion stands by the sword swap, clear of every button, and a second finger presses it while the first walks.
+func test_potion() -> void:
+	var slot: SupplySlot = _root.get_node("SuppliesBar").get_slot(TownSupplies.POTION)
+	var drunk: Array[bool] = []
+	slot.pressed.connect(drunk.append.bind(true))
+	EventBus.supplies_changed.emit(2, 0)
+	await _frames()
+	var place := slot.get_global_rect()
+	var swap := (_root.get_node("WeaponSwapCell") as Control).get_global_rect()
+	assert_true(place.get_center().distance_to(swap.get_center()) < swap.size.x * 1.5, "the potion is next to the sword swap")
+	var cells: Array[Node] = [_root.get_node("WeaponSwapCell"), _root.get_node("BattleCryCell"), _root.get_node("SkillBar/PassiveRow")]
+	cells.append_array(_root.get_node("SkillBar/ActiveRow").get_children())
+	assert_true(cells.all(func(cell: Control) -> bool:
+		var other := cell.get_global_rect()
+		return place.get_center().distance_to(other.get_center()) > (place.size.x + other.size.x) * 0.5), "and covers no other button")
+	_touch(true)
+	await _frames()
+	for down: bool in [true, false]:
+		var tap := InputEventScreenTouch.new()
+		tap.index = 1
+		tap.position = slot.get_global_transform_with_canvas() * (slot.size * 0.5)
+		tap.pressed = down
+		get_viewport().push_input(tap, true)
+		await _frames()
+	assert_true(drunk.size() == 1 and _goes(Vector2.RIGHT), "a second finger drinks once while the first walks on")
+	_touch(false)
+	await _frames()
 
 
 func assert_true(ok: bool, what: String) -> void:

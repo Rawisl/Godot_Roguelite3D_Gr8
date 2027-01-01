@@ -1,20 +1,18 @@
 extends Control
 ## Reads the save, warms the run's shaders and recovers an interrupted run before MainMenu.
 ## The bar runs through four status lines, each with its own time and share of the bar, standing
-## still between them. On the Web build the page has shown the first two and part of the shading
-## line already, so Boot carries on from the page's bar on the shading line. MainMenu comes once
+## still between them. On the Web build the page has done the first two behind the still logo this
+## screen opens on, so the bar goes from empty to full over the other two. MainMenu comes once
 ## the runner finishes its last encounter and fades out. A new player sees the
 ## intro film in between and wakes up in the menu.
 
-## Value the bar starts at where there is no web page bar to carry on from (desktop builds), so
-## the bar runs the whole way there.
+## Value the bar starts at.
 @export_range(0.0, 100.0) var start_percent: float = 0.0
 ## Most frame time one frame may add to the bar. The warm-up blocks the Web page for long frames,
 ## and counting them whole made the bar jump to full in one step.
 @export var max_frame_seconds: float = 1.0 / 30.0
 ## Seconds the bar runs under each status line of STEPS, in the same order. Each line also gets
-## this share of the bar, so a longer line moves it further. The web page uses the same marks
-## (LOADING_MARK, COMPILE_MARK, SHADING_MARK in export_templates/game_web.html).
+## this share of the bar, so a longer line moves it further.
 @export var step_seconds: Array[float] = [3.0, 2.0, 4.0, 1.0]
 ## Seconds the bar stands still before the next status line goes up.
 @export var step_pause_seconds: float = 1.0
@@ -32,12 +30,12 @@ var _fill_target := 0.0
 var _steps_done := 0
 
 @onready var _bar: ProgressBar = %ProgressBar
-## The line under the bar; on the Web build it takes over from the page's line in the same place.
+## The line under the bar.
 @onready var _status: Label = %StatusLabel
 
 
 func _ready() -> void:
-	_bar.value = _start_value()
+	_bar.value = start_percent
 	_fill_target = _bar.value
 	if OS.has_feature("web"):
 		await _warm_up_web()
@@ -61,6 +59,10 @@ func _ready() -> void:
 	GameState.change_state(GameState.AppState.MAIN_MENU, null, rendered and not show_film)
 
 
+func _exit_tree() -> void:
+	ShaderWarmup.resting = false
+
+
 ## The film leaves the screen black, and IntroFilmWaking keeps it so until the menu is there.
 func _play_intro_film() -> void:
 	# A notice already on screen is read first; later ones wait until the player has woken up.
@@ -76,8 +78,11 @@ func _play_intro_film() -> void:
 	get_tree().root.add_child(IntroFilmWaking.create(film.skipped))
 
 
-## The page showed loading and compiling and stopped on the shading line; Boot goes on from there.
+## The page loaded and compiled the game behind its logo; Boot goes on from the shading line.
 func _warm_up_web() -> void:
+	# The page has one thread: the warm-up rests while the fox runs in.
+	$Runner.run_in_started.connect(func() -> void: ShaderWarmup.resting = true)
+	$Runner.run_in_ended.connect(func() -> void: ShaderWarmup.resting = false)
 	$Runner.begin_arrival()
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()
@@ -159,7 +164,7 @@ func _is_reading() -> bool:
 
 
 ## Puts up the next status line and runs the bar to the line's mark over its seconds, or over the
-## part of them left when the bar is already into the line's share (the web page's hand-off).
+## part of them left when the bar is already into the line's share.
 func _begin_step() -> void:
 	var i := _steps_done
 	_status.text = tr(STEPS[i])
@@ -211,13 +216,3 @@ func _fill_to(target: float, seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_bar.value = minf(_bar.value + _fill_speed * minf(delta, max_frame_seconds), _fill_target)
-
-
-## Where the web page's bar stopped, so the two read as one bar; start_percent elsewhere.
-func _start_value() -> float:
-	if not OS.has_feature("web"):
-		return start_percent
-	var stopped: Variant = JavaScriptBridge.eval("window.gr8BootProgress || 0", true)
-	if typeof(stopped) not in [TYPE_INT, TYPE_FLOAT] or stopped <= 0.0:
-		return start_percent
-	return clampf(stopped, 0.0, _bar.max_value)

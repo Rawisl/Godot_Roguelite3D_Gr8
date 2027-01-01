@@ -18,6 +18,10 @@ func _ready() -> void:
 	var snap: Dictionary = session.history[0]
 	_check("a record carries the wave, the units, the frame rate and the memory",
 			snap.has("wave") and snap.has("enemies") and snap.has("fps") and float(snap.static_mb) > 0.0 and snap.has("video_mb"))
+	_check("a record carries the pixels of the screen and of the 3D", int(snap.canvas_w) == get_tree().root.size.x
+			and int(snap.view_h) == roundi(get_tree().root.size.y * get_tree().root.scaling_3d_scale))
+	_check("the pixels are told in one line", WebDiagnostics.screen_text({"ratio": 3.0, "ratio_drawn": 2.0, "canvas_w": 1704.0,
+			"canvas_h": 786, "view_w": 1278, "view_h": 590}) == "Màn 3x, vẽ 2x: canvas 1704×786, 3D 1278×590")
 	_check("a first start finds no session that ended by force", first.crashed.is_empty() and first.get_child_count() == 1)
 	for i in WebDiagnostics.HISTORY + 5:
 		first._clock += 1.0

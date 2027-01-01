@@ -55,6 +55,7 @@ func _ready() -> void:
 	test_library_sounds()
 	await test_sounds_decoded_ahead()
 	test_sounds_of_one_map()
+	await test_sounds_of_taken_skill()
 	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
@@ -537,6 +538,39 @@ func test_sounds_of_one_map() -> void:
 	decoded.clear()
 	warmup.open_map(&"inferno")
 	_check(warmup.is_done(), "sounds_of_one_map: once a launch")
+	warmup.free()
+
+
+## The sounds of a skill just taken are decoded during the fight too, one at a time and each once.
+func test_sounds_of_taken_skill() -> void:
+	var decoded: Array[String] = []
+	var warmup := SoundWarmup.new()
+	warmup.on_phone = true
+	warmup.may_decode = func() -> bool: return false
+	warmup.decode = func(sound: AudioStream) -> void: decoded.append(sound.resource_path.get_file())
+	add_child(warmup)
+	var sfx := preload("res://audio/skill_sfx.gd").new()
+	add_child(sfx)
+	var was: SoundWarmup = ScreenManager.sound_warmup
+	ScreenManager.sound_warmup = warmup
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 1, 0)
+	EventBus.reward_picked.emit(&"eclipse", &"ACTIVE", 1)
+	await get_tree().process_frame
+	_check(decoded.size() <= 1, "sounds_of_taken_skill: not all in one frame")
+	var give_up := Time.get_ticks_msec() + 5000
+	while not warmup._soon.is_empty() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	decoded.sort()
+	_check(decoded == ["eclipse_burst.ogg", "eclipse_charged.ogg", "eclipse_close.ogg", "eclipse_hit.ogg"],
+			"sounds_of_taken_skill: each once, in the fight (%s)" % [decoded])
+	var rain := sfx.sounds_of(&"blade_rain").map(func(sound: AudioStream) -> String: return sound.resource_path.get_file())
+	_check(["blade_rain.ogg", "blade_rain_high.ogg", "blade_rain_land.ogg", "ground_pound_1.ogg"].all(rain.has),
+			"sounds_of_taken_skill: Blade Rain's too, which no cue plays (%s)" % [rain])
+	for id: StringName in WEB_LIST.skill_files:
+		sfx.sounds_of(id)
+	_check(sfx.sounds_of(&"no_such_skill").is_empty(), "sounds_of_taken_skill: a card without sounds has none")
+	ScreenManager.sound_warmup = was
+	sfx.free()
 	warmup.free()
 
 
@@ -1050,6 +1084,10 @@ func test_late_warmup() -> void:
 	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
 	await test_late_queue(list)
+	await test_taken_skill()
+	await test_folders_read_once()
+	await test_gentle_collect()
+	await test_gentle_rests()
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
@@ -1080,6 +1118,94 @@ func test_late_queue(list: ShaderWarmupList) -> void:
 	_check(drawn.size() == count, "late_queue: the next run draws none again, though new files came")
 	late.queue_free()
 	list.passive_files = {}
+
+
+## A gentle warm-up reads its files over several frames and finds the same as one that reads them at once.
+func test_gentle_collect() -> void:
+	var list := WEB_LIST.skill_list([&"eclipse", &"ice_lotus", &"soul_lantern"])
+	var at_once := ShaderWarmup.collect(list)
+	var warmup := ShaderWarmup.new()
+	warmup.list = list
+	warmup.gentle = true
+	warmup.items_per_frame = 4
+	var most := [0]
+	var before := [0]
+	warmup.progress.connect(func(done: int, _total: int) -> void:
+		most[0] = maxi(most[0], done - before[0])
+		before[0] = done)
+	add_child(warmup)
+	var shader_of := func(material: Material) -> String: return (material as ShaderMaterial).shader.resource_path if material is ShaderMaterial else material.resource_path
+	var in_steps: Dictionary = await warmup._collect_in_steps(ShaderWarmup._sources(list))
+	_check(in_steps["materials"].map(shader_of) == at_once["materials"].map(shader_of) and in_steps["meshes"].size() == at_once["meshes"].size(), "gentle: finds the same files")
+	if before[0] < in_steps["materials"].size():
+		await warmup.finished
+	_check(before[0] >= at_once["materials"].size() and most[0] <= 4, "gentle: draws them all, no more than 4 at a time (%d)" % most[0])
+
+
+## While the boot's fox runs in, a gentle warm-up draws nothing and no file is read; then it goes on to its end.
+func test_gentle_rests() -> void:
+	var warmup := ShaderWarmup.new()
+	warmup.list = WEB_LIST.skill_list([&"ice_lotus"])
+	warmup.gentle = true
+	warmup.items_per_frame = 4
+	var drawn := [0]
+	warmup.progress.connect(func(done: int, _total: int) -> void: drawn[0] = done)
+	var was_booting := ScreenManager.booting
+	ScreenManager.booting = true
+	ShaderWarmup.resting = true
+	add_child(warmup)
+	for i in 30:
+		await get_tree().process_frame
+	_check(drawn[0] == 0 and is_instance_valid(warmup) and not ScreenManager._may_work(), "gentle: rests while the fox runs in")
+	ShaderWarmup.resting = false
+	_check(ScreenManager._may_work(), "gentle: the other boot work goes on after it")
+	ScreenManager.booting = was_booting
+	await warmup.finished
+	_check(drawn[0] > 0, "gentle: goes on after the rest")
+
+
+## The folders are read once, a few a frame, until new files come in; the lists made from them stay the same.
+func test_folders_read_once() -> void:
+	ShaderWarmup.forget_folders()
+	var fresh := WEB_LIST._listed_files()
+	_check(fresh[0].all(ResourceLoader.exists) and fresh[1].all(ResourceLoader.exists), "folders: all that is listed is there")
+	ShaderWarmup.forget_folders()
+	var frames := Engine.get_process_frames()
+	await ShaderWarmup.read_folders(get_tree(), Array(WEB_LIST.scene_folders + WEB_LIST.shader_folders))
+	_check(Engine.get_process_frames() > frames, "folders: read over several frames")
+	var folders := ShaderWarmup._listings.size()
+	_check(WEB_LIST._listed_files() == fresh and ShaderWarmup._listings.size() == folders, "folders: the same files, and no folder left to read")
+	ShaderWarmup._listings["res://art/vfx"] = PackedStringArray(["made_up.tscn"])
+	_check(ShaderWarmup._files_in("res://art/vfx", ["tscn"]) == ["res://art/vfx/made_up.tscn"], "folders: not read again")
+	ShaderWarmup.forget_folders()
+	_check(WEB_LIST._listed_files() == fresh, "folders: read anew after new files came in")
+
+
+## A skill the player takes is drawn at once, before what the fight had waiting, and only once.
+func test_taken_skill() -> void:
+	var late := AheadLateWarmup.new()
+	late.list = WEB_LIST
+	late.view_parent = self
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	var wanted := Array(WEB_LIST.skill_list([&"eclipse"]).shader_files)
+	var waiting := ShaderWarmupList.new()
+	waiting.shader_files = PackedStringArray(["res://art/materials/passive_halo.tres"])
+	late._draw_later(waiting)
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 1, 0)
+	EventBus.reward_picked.emit(&"eclipse", &"ACTIVE", 1)
+	var give_up := Time.get_ticks_msec() + 30000
+	while drawn.size() <= wanted.size() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	_check(wanted.size() > 5 and drawn.slice(0, wanted.size()) == wanted and drawn.back() == waiting.shader_files[0],
+			"taken_skill: its %d files go before what was waiting" % wanted.size())
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 2, 0)
+	EventBus.skill_granted.emit(&"bounty", &"STAT", 1, -1)
+	for i in 10:
+		await get_tree().process_frame
+	_check(drawn.size() == wanted.size() + 1 and not late._draws_taken, "taken_skill: taken again it draws nothing")
+	late.queue_free()
 
 
 ## Cards by tier and enemies by the first wave that sends them.

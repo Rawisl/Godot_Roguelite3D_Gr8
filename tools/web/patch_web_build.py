@@ -38,7 +38,21 @@
    at the same time behind a loading screen, --shaders-in-use=<number> how many while the player is in the
    menu or a fight (MOST_AT_ONCE and MOST_IN_USE in lazy_shaders.js), also in a build patched before.
 
-    python tools/web/patch_web_build.py [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
+6. The pack is held once while it loads. The engine's page code collects the download in pieces, joins them
+   into one buffer, and its file system copies that again: two to three times the pack at once, at the moment
+   a phone is closest to its limit. The download now goes straight into a buffer of the size the page names,
+   and the file system keeps that buffer. The packs of the maps (gr8Packs in export_templates/game_web.html)
+   skip the last copy too.
+
+7. With --max-pixel-ratio=<number> the canvas has at most that many pixels to a point of the page, and the
+   browser stretches it over the screen. A phone with three of them draws the interface at 2.25 times the pixels
+   of one with two, in every frame, which costs heat and shows little. The game reads the number back
+   (globalThis.gr8MaxPixelRatio) and keeps the 3D as sharp as before (QualitySettings.apply_render_scale).
+
+8. The end of a text is looked for by the browser. The engine's page code went through it byte by byte in JavaScript,
+   and every shader Godot makes is a text of some hundred thousand.
+
+    python tools/web/patch_web_build.py [--max-pixel-ratio=<number>] [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
 """
@@ -46,7 +60,48 @@ import pathlib
 import re
 import sys
 
+# Reads a download into one buffer of the size the page gives. That size is exact for the packs; should it ever be
+# wrong, the buffer grows or is cut, and the file still comes out whole.
+READ_INTO = """function gr8ReadInto(response, status, size) {
+		let bytes = new Uint8Array(size);
+		let at = 0;
+		const reader = response.body.getReader();
+		const next = () => reader.read().then(({ done, value }) => {
+			if (done) {
+				status.done = true;
+				return at === bytes.length ? bytes.buffer : bytes.slice(0, at).buffer;
+			}
+			if (at + value.length > bytes.length) {
+				const longer = new Uint8Array(Math.max(at + value.length, Math.ceil(bytes.length * 1.25)));
+				longer.set(bytes.subarray(0, at));
+				bytes = longer;
+			}
+			bytes.set(value, at);
+			at += value.length;
+			status.loaded = at;
+			return next();
+		});
+		return next();
+	}
+
+	"""
+
 PATCHES = [
+    ("a download goes into one buffer",
+     "function loadFetch(file, tracker, fileSize, raw) {",
+     READ_INTO + "function loadFetch(file, tracker, fileSize, raw) {"),
+    ("the pack is read that way",
+     "const tr = getTrackedResponse(response, tracker[file]);",
+     "if (!raw && fileSize > 0 && response.body) {\n\t\t\t\treturn gr8ReadInto(response, tracker[file], fileSize);\n\t\t\t}\n"
+     "\t\t\tconst tr = getTrackedResponse(response, tracker[file]);"),
+    # Whoever hands a buffer over (the preloader, gr8Packs, dropped files) lets go of it right after.
+    ("the file system keeps the buffer it is given",
+     "FS.writeFile(path,new Uint8Array(buffer))",
+     "FS.writeFile(path,new Uint8Array(buffer),{canOwn:true})"),
+    ("the browser looks for the end of a text",
+     "if(ignoreNul)return maxIdx;while(",
+     "if(ignoreNul)return maxIdx;if(maxBytesToRead===undefined&&heapOrArray.buffer){var gr8End=heapOrArray.indexOf(0,idx);"
+     "return gr8End<0?Math.max(idx,heapOrArray.length):gr8End}while("),
     ("sounds share their decoded buffer",
      "getAudioBuffer(){return this._duplicateAudioBuffer()}",
      "getAudioBuffer(){return this._audioBuffer}"),
@@ -120,6 +175,12 @@ LAZY_PATCHES = [
      "if(!program.gr8Ids.has(name)){program.uniformLocsById[program.gr8Ids.size]=GLctx.getUniformLocation(program,name);"
      "program.gr8Ids.set(name,program.gr8Ids.size)}return program.gr8Ids.get(name)}"),
 ]
+# The limit on the canvas's pixels.
+RATIO_OPTION = "--max-pixel-ratio"
+RATIO_LINE = re.compile(r"^globalThis\.gr8MaxPixelRatio = [0-9.]+;\n", re.M)
+RATIO_PATCH = ("the canvas keeps to a highest pixel ratio",
+     "return GodotDisplayScreen.hidpi?window.devicePixelRatio||1:1}",
+     "return GodotDisplayScreen.hidpi?Math.min(window.devicePixelRatio||1,globalThis.gr8MaxPixelRatio||1/0):1}")
 
 
 def compiles_in_background(folder: pathlib.Path) -> bool:
@@ -129,7 +190,7 @@ def compiles_in_background(folder: pathlib.Path) -> bool:
     return any(b"godotShadersPending" in text and LAZY_MARK.encode() not in text for text in texts)
 
 
-def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, int] | None = None) -> None:
+def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, int] | None = None, max_ratio: float = 0.0) -> None:
     script = folder / "index.js"
     text = script.read_text(encoding="utf-8")
     patches = list(PATCHES)
@@ -143,6 +204,9 @@ def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, in
                 print(f"{script}: the patched template's own background compile is off")
     else:
         print(f"{script}: programs compile as Godot makes them")
+    if max_ratio:
+        patches.append(RATIO_PATCH)
+        text = f"globalThis.gr8MaxPixelRatio = {max_ratio:g};\n" + RATIO_LINE.sub("", text)
     for what, old, new in patches:
         if new in text:
             print(f"{script}: {what} (already)")
@@ -172,9 +236,20 @@ def numbers_of(args: list[str]) -> dict[str, int]:
     return numbers
 
 
+def max_ratio_of(args: list[str]) -> float:
+    """The number given for RATIO_OPTION, 0 for no limit."""
+    for arg in args:
+        option, _, value = arg.partition("=")
+        if option == RATIO_OPTION:
+            if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", value) or not 1 <= float(value) <= 4:
+                sys.exit(f"{RATIO_OPTION} takes a number from 1 to 4, not '{value}'")
+            return float(value)
+    return 0.0
+
+
 if __name__ == "__main__":
     folders = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     if not folders:
         sys.exit(__doc__)
     for arg in folders:
-        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv, numbers_of(sys.argv))
+        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv, numbers_of(sys.argv), max_ratio_of(sys.argv))

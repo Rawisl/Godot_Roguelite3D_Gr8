@@ -171,6 +171,9 @@ func _check_graphics_keep() -> void:
 	EventBus.settings_changed.emit(&"settings", &"resolution", before)
 	EventBus.settings_changed.emit(&"settings", &"max_fps", 60)
 	_expect(Engine.max_fps == 60, "graphics: the FPS limit applies at once")
+	EventBus.settings_changed.emit(&"settings", &"max_fps", 30)
+	_expect(Engine.max_fps == 30, "graphics: 30 FPS can be picked")
+	_check_phone_fps()
 	EventBus.settings_changed.emit(&"settings", &"max_fps", 0)
 
 func _check_accessibility() -> void:
@@ -561,3 +564,23 @@ func _expect(ok: bool, what: String) -> void:
 	else:
 		_failed += 1
 		push_error("test_settings_and_sync FAILED: " + what)
+
+
+## A phone that picked no limit gets one; what the player picked, no limit too, stays.
+func _check_phone_fps() -> void:
+	var was_phone := PhoneInput.enabled
+	var settings_path := GameState.settings_path
+	GameState.settings_path = "user://no_such_settings.cfg"
+	GameState._settings.erase(&"max_fps")
+	for phone: bool in [true, false]:
+		PhoneInput.enabled = phone
+		GameState.load_settings()
+		var wanted := DisplaySettings.PHONE_FPS if phone else 0
+		_expect(Engine.max_fps == wanted and DisplaySettings.current(&"max_fps") == wanted,
+			"graphics: %s starts at %d FPS" % ["a phone" if phone else "a computer", wanted])
+	PhoneInput.enabled = true
+	EventBus.settings_changed.emit(&"settings", &"max_fps", 0)
+	GameState.load_settings()
+	_expect(Engine.max_fps == 0 and DisplaySettings.current(&"max_fps") == 0, "graphics: a phone keeps the limit the player picked")
+	PhoneInput.enabled = was_phone
+	GameState.settings_path = settings_path

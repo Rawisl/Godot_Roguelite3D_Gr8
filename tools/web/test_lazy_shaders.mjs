@@ -139,7 +139,18 @@ const makeOf = (source) => {
 // As in Godot, every 3D shader asks whether it draws a shadow, and only the ones that do have it defined.
 const SCENE = '#if defined(RENDER_SHADOWS)\n#endif\nuniform highp mat4 world_transform;', STEP = 'mat4 emission_transform;';
 const SHADOW = '#define RENDER_SHADOWS\n' + SCENE;
+// The canvas as the engine names it, in its own form and with code of the game's own.
+const CANVAS = 'layout(std140) uniform CanvasData { //ubo:0', OWN_CANVAS = '#define FRAGMENT_CODE_USED\n' + CANVAS;
 const drawWith = (made) => { many.useProgram(made); calls.length = 0; many.drawArrays(4, 0, 3); return count('drawArrays'); };
+calls.length = 0;
+const scissor = [many.getParameter(3089)];
+many.enable(3089);
+scissor.push(many.getParameter(3089));
+many.disable(3089);
+scissor.push(many.getParameter(3089));
+check(scissor.join() === 'false,true,false' && count('getParameter') === 0 && count('enable') === 1, 'the browser is not asked whether the scissor is on');
+many.getParameter(3379);
+check(count('getParameter') === 1, 'it is asked for the rest');
 check(globalThis.godotShadersPending === 0 && globalThis.godotShadersHiddenViews === true, 'the game is told that programs compile at once');
 globalThis.godotShadersBackground = true;
 const scene = makeOf(SCENE);
@@ -148,6 +159,11 @@ check(globalThis.godotShadersPending === 1 && count('linkProgram') === 1 && draw
 ready.add(scene);
 check(globalThis.godotShadersPending === 0 && drawWith(scene) === 1 && count('linkProgram') === 0, 'once ready it draws without compiling again');
 check(drawWith(makeOf('the sky, drawn once')) === 1, 'what may be drawn a single time is never left out');
+check(drawWith(makeOf(CANVAS)) === 1, 'nor is the logo or the text of the loading screen');
+const panel = makeOf(OWN_CANVAS);
+check(drawWith(panel) === 0 && globalThis.godotShadersPending === 1, 'a canvas shader of the game waits like a 3D one');
+ready.add(panel);
+check(globalThis.godotShadersPending === 0 && drawWith(panel) === 1, 'and is drawn once it is ready');
 const particles = makeOf(STEP);
 const step = () => {
 	many.useProgram(particles);
@@ -191,7 +207,7 @@ calls.length = 0;
 many.beginTransformFeedback(0);
 check(count('beginTransformFeedback') === 1, 'particles in the menu are never left out');
 globalThis.godotShadersBackground = true;
-const label = makeOf('canvas_data');
+const label = makeOf(OWN_CANVAS);
 drawWith(label);
 globalThis.godotShadersPending;
 globalThis.godotShadersBackground = 3;
@@ -205,7 +221,7 @@ globalThis.godotShadersPending;
 ready.add(effect);
 globalThis.godotShadersPending;
 check(drawWith(effect) === 1 && count('linkProgram') === 0, 'and drawn once it is');
-check(drawWith(makeOf('canvas_data')) === 1, 'the interface is always drawn');
+check(drawWith(makeOf(OWN_CANVAS)) === 1, 'the interface is always drawn');
 check(drawWith(label) === 1, 'also when its program began to compile behind the loading screen');
 many.useProgram(makeOf(STEP));
 calls.length = 0;

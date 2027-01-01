@@ -19,6 +19,8 @@ set -euo pipefail
 GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${2:-$ROOT/../web_itch}"
+# The most pixels to a point of the page the phone build draws (patch_web_build.py).
+PHONE_PIXEL_RATIO="${PHONE_PIXEL_RATIO:-2}"
 
 # shaders_at_once <what for> <name in lazy_shaders.js> <number given>: prints the number to use, the one given, else what is
 # typed, else the one in lazy_shaders.js.
@@ -63,7 +65,7 @@ restore_template() {
 trap restore_template EXIT
 python "$ROOT/tools/web/web_template.py" apply "$GODOT"
 "$GODOT" --headless --path "$ROOT" --export-release "Web PC" "$OUT/pc/index.html"
-# The phone build gets the large textures at half size (tools/web/mobile_textures.py); the import
+# The phone build gets the large textures at half size and lossy 2D art (tools/web/mobile_textures.py); the import
 # files go back as they were afterwards, even when the export fails.
 restore_textures() {
 	python "$ROOT/tools/web/mobile_textures.py" restore
@@ -77,7 +79,7 @@ restore_textures
 restore_template
 trap - EXIT
 python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "--shaders-in-use=$PC_SHADERS_IN_USE" "$OUT/pc"
-python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "$OUT/mobile"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "--max-pixel-ratio=$PHONE_PIXEL_RATIO" "$OUT/mobile"
 python "$ROOT/tools/web/share_builds.py" "$OUT"
 cp "$ROOT/export_templates/itch_index.html" "$OUT/index.html"
 

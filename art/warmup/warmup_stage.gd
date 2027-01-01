@@ -18,6 +18,8 @@ var list: ShaderWarmupList
 var items_per_frame := 0
 ## See ShaderWarmup.grows.
 var grows := false
+## See ShaderWarmup.gentle.
+var gentle := false
 var slice_boot_work := false
 ## See ShaderWarmup.covered.
 var covered := true
@@ -34,6 +36,8 @@ func _boot_scene(path: String) -> PackedScene:
 
 
 func _ready() -> void:
+	if gentle:
+		await ShaderWarmup.rested(get_tree())
 	var packed := await _boot_scene(LIGHT_SCENE) if slice_boot_work else load(LIGHT_SCENE) as PackedScene
 	var light := packed.instantiate()
 	add_child(light)
@@ -43,6 +47,7 @@ func _ready() -> void:
 	warmup.list = list
 	warmup.items_per_frame = items_per_frame
 	warmup.grows = grows
+	warmup.gentle = gentle
 	warmup.slice_boot_work = slice_boot_work
 	warmup.covered = covered
 	warmup.hidden_view = hidden_view

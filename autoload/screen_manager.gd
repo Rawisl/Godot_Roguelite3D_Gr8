@@ -120,7 +120,7 @@ var _touch_page := false
 
 func _ready() -> void:
 	level_packs.arrived.connect(_on_pack_arrived)
-	level_packs.may_open = is_covered
+	level_packs.may_open = _may_work
 	add_child(level_packs)
 	_run_files.may_read = is_covered
 	add_child(_run_files)
@@ -532,6 +532,10 @@ func _skills_to_warm(skills: Array[StringName]) -> Array[StringName]:
 	return left
 
 
+func is_skill_warmed(id: StringName) -> bool:
+	return _warmed_skills.has(id)
+
+
 ## Draws the shaders of the skills this run can offer (every skill when none is named), while the fade still covers the screen. Every
 ## run asks, since the player can change the pool between two; a skill drawn once is done.
 func _warm_skills(scene_path: String, skills: Array[StringName]) -> void:
@@ -584,7 +588,10 @@ func warm_at_boot() -> void:
 		# The menu's room, then what the first pack holds of the lists every run draws: the fox and its effects. The rest
 		# comes with the packs, behind the card of the run (_warm_new_packs). They start to come now.
 		level_packs.want([LevelPacks.SHARED])
+		# The run's light and sky compile on the spot: first of all, while the logo stands still and the fox is not out yet.
+		await _draw_at_boot(ShaderWarmupList.new(), func(_ratio: float) -> void: pass)
 		await _warm_menu_room(func(ratio: float) -> void: boot_warm_progress.emit(ratio * SPLIT_ROOM_SHARE))
+		await ShaderWarmup.read_folders(get_tree(), Array(shader_warmup_list.scene_folders + shader_warmup_list.shader_folders))
 		var parts := _held_parts(CARD_PART)
 		for i in parts.size():
 			await _draw_at_boot(parts[i], func(ratio: float) -> void:
@@ -646,7 +653,7 @@ func _draw_at_boot(list: ShaderWarmupList, progress: Callable) -> void:
 	var stage := WarmupStage.new()
 	stage.list = list
 	stage.items_per_frame = BOOT_ITEMS_PER_FRAME
-	stage.grows = true
+	stage.gentle = true
 	stage.progress.connect(func(done: int, total: int) -> void: progress.call(done / maxf(total, 1.0)))
 	get_tree().current_scene.add_child(stage)
 	await stage.finished
@@ -700,6 +707,7 @@ func _hidden_meshes(root: Node, keep: Array[GeometryInstance3D] = []) -> Array[G
 func _show_in_steps(meshes: Array[GeometryInstance3D], progress: Callable) -> void:
 	var done := 0
 	while done < meshes.size():
+		await ShaderWarmup.rested(get_tree())
 		for i in range(done, mini(done + BOOT_ITEMS_PER_FRAME, meshes.size())):
 			if is_instance_valid(meshes[i]):
 				meshes[i].visible = true
@@ -790,6 +798,11 @@ func is_covered() -> bool:
 	return booting or _arena_loading_card.visible and _arena_loading_card.modulate.a >= 1.0
 
 
+## is_covered(), but for the moments nothing may stutter in (ShaderWarmup.resting).
+func _may_work() -> bool:
+	return is_covered() and not ShaderWarmup.resting
+
+
 ## Whether the run scene may be loaded now: its packs are here and its files were read (RunPreload.add_scene). With no
 ## loading thread, on the web, it is built on the spot, so that takes a loading screen too.
 func is_run_ready(scene_path: String) -> bool:
@@ -854,14 +867,14 @@ func start_preload() -> void:
 	run_preload = RunPreload.new()
 	run_preload.threaded = not OS.has_feature("web")
 	run_preload.list = shader_warmup_list
-	run_preload.may_read = is_covered
+	run_preload.may_read = _may_work
 	add_child(run_preload)
 	if OS.has_feature("web"):
 		sound_warmup = SoundWarmup.new()
 		sound_warmup.library = AudioManager.library
 		if level_packs.is_split():
 			sound_warmup.covered = true
-			sound_warmup.may_decode = is_covered
+			sound_warmup.may_decode = _may_work
 		add_child(sound_warmup)
 
 ## Whether files of the runs are still to be read, in a build that reads them all at boot.
