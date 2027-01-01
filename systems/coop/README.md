@@ -46,7 +46,7 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 
 | Mục | Luật |
 |---|---|
-| Quái | Luật của màn, nhân thêm theo số người: máu, số lượng, sát thương, máu boss (`data/config/coop_scaling.tres`) |
+| Quái | Luật của màn, nhân thêm theo số người: máu (boss cũng vậy), số lượng, sát thương (`data/config/coop_scaling.tres`) |
 | Vàng, XP, Mithril, thẻ kỹ năng, vũ khí, rương | Riêng. Mỗi quái và mỗi boss trả đủ cho từng người |
 | Trụ | Lượt xây là của cả đội, ai xây cũng được |
 | Thẻ trụ | Chung một pool. Số lá mỗi loại bằng số cấp còn nâng được; lá đang nằm trên bàn của ai thì người khác không rút được. Thẻ không còn gì để nâng vẫn mua được: mất vàng và không có tác dụng |

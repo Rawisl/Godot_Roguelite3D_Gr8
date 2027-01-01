@@ -5,13 +5,12 @@ extends Resource
 
 const PATH := "res://data/config/coop_scaling.tres"
 
-## HP of every unit but the bosses.
+## HP of every unit, the bosses too.
 @export var enemy_hp: Array[float] = [1.0]
 ## Units of a normal wave.
 @export var enemy_count: Array[float] = [1.0]
 ## What a hit does to a commander, a tower or the Fortress.
 @export var enemy_damage: Array[float] = [1.0]
-@export var boss_hp: Array[float] = [1.0]
 ## What the Fortress pays for one fall of one commander.
 @export var fall_cost: Array[float] = [1.0]
 
@@ -30,5 +29,5 @@ func apply(rules: GameModeData, map_rules: GameModeData, players: int) -> void:
 	rules.enemy_count_mult = map_rules.enemy_count_mult * of(enemy_count, players)
 	rules.damage_to_commander_mult = map_rules.damage_to_commander_mult * of(enemy_damage, players)
 	rules.damage_to_fortress_mult = map_rules.damage_to_fortress_mult * of(enemy_damage, players)
-	rules.boss_hp_mult = map_rules.boss_hp_mult * of(boss_hp, players)
+	rules.boss_hp_mult = map_rules.boss_hp_mult * of(enemy_hp, players)
 	rules.commander_fall_cost_pct = map_rules.get_fall_cost() * of(fall_cost, players)

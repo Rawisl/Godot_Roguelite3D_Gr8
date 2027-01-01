@@ -118,6 +118,8 @@ func test_rules() -> void:
 		scaling.apply(config.mode, rules, 1)
 		assert_true(before == [config.mode.enemy_hp_mult, config.mode.enemy_count_mult, config.mode.damage_to_commander_mult, config.mode.boss_hp_mult]
 				and is_equal_approx(config.mode.get_fall_cost(), rules.get_fall_cost()), "somebody alone plays %s as it is" % map)
+		scaling.apply(config.mode, rules, 5)
+		assert_true(is_equal_approx(config.mode.enemy_hp_mult / rules.enemy_hp_mult, config.mode.boss_hp_mult / rules.boss_hp_mult), "%s: units and bosses grow alike" % map)
 		var last := before
 		for players in range(2, CoopServer.PLAYERS_MAX + 1):
 			scaling.apply(config.mode, rules, players)
