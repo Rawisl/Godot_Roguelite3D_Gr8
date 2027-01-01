@@ -11,7 +11,7 @@ extends Node3D
 
 const MemorySave := preload("res://tests/memory_save.gd")
 const UNITS := "res://levels/cave/enemies/units/%s.tscn"
-const GOLEM_MODEL := "res://contents/assets/characters/enemy and boss/golem/golem_flat.fbx"
+const GOLEM_MODEL := "res://contents/assets/characters/cave_monsters/Cave_Golem.glb"
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const CANNON := preload("res://entities/tower/cannon.tscn")
 const ALL: Array[String] = ["miner", "frost_archer", "bomber", "jade_guard", "frost_mage", "slime", "slime_medium",
@@ -177,7 +177,7 @@ func test_units_spawn() -> void:
 	missing.set(&"monster", "No_Such_Monster")
 	_field.add_child(missing)
 	assert_true(not missing.find_children("*", "MeshInstance3D", false, false).is_empty(),
-			"Without the bought pack a stand-in shape is drawn")
+			"A stand-in shape is drawn for a model that is missing")
 	var bomber := _alive(&"bone_bomber")[0] as Enemy
 	var keg := bomber.find_child("Keg", true, false)
 	bomber.call(&"_set_model_flag", &"set_fuse", true)
@@ -185,7 +185,7 @@ func test_units_spawn() -> void:
 	assert_true(not lit.is_empty() and lit[0].material_overlay != null, "The powder carrier's keg glows with the fuse")
 
 
-## The monsters of the bought pack are drawn as tall as their scenes say, through their rigs.
+## The cave monsters are drawn as tall as their scenes say, through their rigs.
 func _check_heights() -> void:
 	for enemy in _field.get_children():
 		var look := enemy.get_node_or_null(^"Model/Look")
@@ -294,8 +294,8 @@ func test_bat_perches() -> void:
 	tower.queue_free()
 
 
-## The bought golem model is not in git: on a machine without it a plain block stands in for these bosses, with no
-## clips or growths, so what they play cannot be checked there.
+## Without the golem model a plain block stands in for these bosses, with no clips or growths, so what they play
+## cannot be checked.
 func _lacks_model(unit: String) -> bool:
 	return unit in ["ice_golem", "cave_crystal", "cave_abyss"] and not ResourceLoader.exists(GOLEM_MODEL)
 
@@ -576,7 +576,7 @@ func test_spider_death() -> void:
 	var spider := _spawn("spider", Vector3.ZERO)
 	var look := spider.get_node(^"Model/Look") as Node3D
 	if look.get_node_or_null(^"Pack") == null:
-		# Without the bought monster pack a block stands in, with no body to turn over.
+		# Without its model a block stands in, with no body to turn over.
 		print("  [SKIP] the spider's model is not on this machine")
 		return
 	await _frames(5)

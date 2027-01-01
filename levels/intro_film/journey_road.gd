@@ -360,7 +360,7 @@ func _cast_clash(from: float, kind: StringName, side: float) -> void:
 				(group["actors"][-1] as HomecomingActor).hold(&"handslot.l", "axe")
 		&"abyss":
 			_cut(fox, side, far, hit)
-			_beast(group, red, "rock_golem", 1.0, Vector2(side * 4.9, far + 0.5), home, from, hit, 0.8, 1.7)
+			_beast(group, red, "cave_abyss", 1.0, Vector2(side * 4.9, far + 0.5), home, from, hit, 0.8, 1.7)
 			for index in range(4):
 				var turn := index * 1.7 + 0.4
 				var spot := at(side * 4.9, far + 0.5) + Vector3(cos(turn), 0.0, sin(turn)) * 2.3

@@ -7,6 +7,7 @@ extends "res://levels/cave/enemies/two_head_boss.gd"
 ## chain out round itself and walks on the commander inside the whirl.
 
 const Chain := preload("res://levels/cave/enemies/chain_fx.gd")
+const BossFx := preload("res://levels/cave/enemies/boss_fx.gd")
 
 const CAST := &"jailer_chain"
 const STOMP := &"jailer_stomp"
@@ -58,6 +59,8 @@ func _begin(id: StringName, _target: Node3D) -> void:
 	match id:
 		SWING:
 			_cleaved = false
+			_swing_color = BossFx.EMBER
+			_swing_mist = BossFx.SMOKE
 			_begin_swing()
 		CLEAVE:
 			_cleaved = true
@@ -183,7 +186,11 @@ func _tick_whirl(delta: float) -> void:
 			_whirl_hit_left = _jailer_data().whirl_hit_gap
 			_strike_hero(global_position, reach, _jailer_data().whirl_damage, _jailer_data().whirl_knockback, tip_way.cross(Vector3.UP))
 	if fmod(move_time, 0.3) < delta:
-		Fx.ring(get_parent(), global_position, reach, Fx.PALE, 0.25)
+		Fx.ring(get_parent(), global_position, reach, BossFx.EMBER, 0.25)
+	# The hook drags along the floor.
+	if fmod(move_time, 0.08) < delta:
+		BossFx.sparks(get_parent(), Vector3(tip.x, global_position.y + 0.25, tip.z), 5, 0.8,
+				Vector3(-sin(spin), 0.0, cos(spin)) * 1.8)
 	if move_time >= _jailer_data().whirl_warning + _jailer_data().whirl_seconds:
 		_whirl_left = _jailer_data().whirl_cooldown
 		_keep_turn()
@@ -210,6 +217,7 @@ func _track(delta: float) -> void:
 ## It is thrown, so it cannot be parried.
 func _hook() -> void:
 	_sound(&"impact")
+	BossFx.sparks(get_parent(), global_position + _aim * _jailer_data().cast_reach * _size() + Vector3.UP * 0.6, 14, 1.8, _aim)
 	var cmd := _get_valid_commander()
 	if cmd == null:
 		return
@@ -225,6 +233,7 @@ func _hook() -> void:
 		return
 	_caught = true
 	Fx.flash(get_parent(), cmd.global_position + Vector3.UP, Color(1.0, 0.75, 0.4), 2.2, 0.2)
+	BossFx.sparks(get_parent(), cmd.global_position + Vector3.UP, 16, 1.6, -_aim)
 
 
 ## Hauls the hooked commander in so it is at pull_stop as the pull ends. Topped up every tick, by as
@@ -258,15 +267,7 @@ func _tick_stomp() -> void:
 
 func _land(at: Vector3, radius: float) -> void:
 	_sound(&"impact")
-	var holder := get_parent()
-	Fx.flash(holder, at + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
-	Fx.cracks(holder, at, radius, 2.0)
-	Fx.ring(holder, at, radius * 1.15, Fx.PALE, 0.45)
-	Fx.spikes(holder, at, radius * 0.8, maxi(10, roundi(radius * 3.0)), 1.3, 0.04)
-	if radius > 5.0:
-		Fx.spikes(holder, at, radius * 0.4, 9, 1.0, 0.0)
-	Fx.shards(holder, at + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
-	Fx.cloud(holder, at + Vector3.UP * 0.2, radius * 0.6, 16, 1.0, Fx.FROST)
+	BossFx.iron_blow(get_parent(), at, radius)
 	EventBus.screen_shake_requested.emit(0.45, &"cave_boss")
 
 

@@ -708,6 +708,47 @@ func test_cave() -> void:
 	assert_true(pair[1].get(&"_link") == null, "both go with it")
 	boss.free()
 	await _done(pair)
+	await _check_cave_blows()
+
+
+## The blows of the cave's bosses are drawn there too, each told once whatever it is made of, and so is what one wears.
+func _check_cave_blows() -> void:
+	const BLOWS := preload("res://levels/cave/enemies/boss_fx.gd")
+	BLOWS.crystal_blow(self, Vector3.ZERO, 3.0)
+	BLOWS.crystal_sweep(self, Vector3.ZERO, 0.4, 4.0, 120.0)
+	BLOWS.tomb_blow(self, Vector3.ZERO, 3.0)
+	BLOWS.iron_blow(self, Vector3.ZERO, 6.0)
+	BLOWS.sparks(self, Vector3.ZERO, 5, 0.8)
+	await get_tree().process_frame
+	var names := told.filter(func(what: Array) -> bool: return what[0] == "fx").map(func(what: Array) -> StringName: return what[2])
+	assert_true(names == [&"crystal_blow", &"crystal_sweep", &"tomb_blow", &"iron_blow", &"sparks"], "each blow is told once (%s)" % [names])
+	var before := _count(holder)
+	_pass_on()
+	assert_true(_count(holder) > before + 10, "and drawn there (%d pieces)" % (_count(holder) - before))
+
+	var pair := _pair("res://levels/cave/enemies/units/cave_shield.tscn")
+	await get_tree().process_frame
+	told.clear()
+	var trail := BLOWS.run(pair[0], 1.0)
+	await get_tree().process_frame
+	var bare := pair[1].get_child_count()
+	_pass_on()
+	assert_true(pair[1].get_child_count() == bare + 1, "what it wears as it charges is on the copy")
+	_as(CoopMode.Role.SERVER)
+	BLOWS.end_run(trail)
+	await get_tree().process_frame
+	_pass_on()
+	await get_tree().process_frame
+	assert_true(pair[1].get_child_count() == bare, "and off it as the charge ends")
+	await _done(pair)
+
+	pair = _pair("res://levels/cave/enemies/units/cave_crystal.tscn")
+	await get_tree().process_frame
+	pair[0].call(&"_shape_rock")
+	_tell_state(pair)
+	var shards: Array = [pair[0], pair[1]].map(func(unit: Enemy) -> Mesh: return ((unit.get(&"_rock") as Node).get_child(0) as MeshInstance3D).mesh)
+	assert_true(shards == [BLOWS.crystal_mesh(), BLOWS.crystal_mesh()], "the rock it throws bristles with its crystals on both")
+	await _done(pair)
 
 
 ## Whether every piece of the server's boss stands on the copy, in the same place.

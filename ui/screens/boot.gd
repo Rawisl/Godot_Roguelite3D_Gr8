@@ -3,7 +3,7 @@ extends Control
 ## The bar runs through four status lines, each with its own time and share of the bar, standing
 ## still between them. On the Web build the page has shown the first two and part of the shading
 ## line already, so Boot carries on from the page's bar on the shading line. MainMenu comes once
-## the bar is full and the warm-up is done, through a cut instead of a fade. A new player sees the
+## the runner finishes its last encounter and fades out. A new player sees the
 ## intro film in between and wakes up in the menu.
 
 ## Value the bar starts at where there is no web page bar to carry on from (desktop builds), so
@@ -32,14 +32,11 @@ var _fill_target := 0.0
 var _steps_done := 0
 
 @onready var _bar: ProgressBar = %ProgressBar
-@onready var _logo: TextureRect = %TextureRect
 ## The line under the bar; on the Web build it takes over from the page's line in the same place.
 @onready var _status: Label = %StatusLabel
 
 
 func _ready() -> void:
-	_place_logo()
-	get_viewport().size_changed.connect(_place_logo)
 	_bar.value = _start_value()
 	_fill_target = _bar.value
 	if OS.has_feature("web"):
@@ -48,13 +45,20 @@ func _ready() -> void:
 		await _warm_up_desktop()
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
+	# From here on nothing heavy is read: the runner's last steps and the menu stay smooth.
 	ScreenManager.booting = false
-	if RunLoader.wants_intro_film():
+	var show_film := RunLoader.wants_intro_film()
+	var rendered := DisplayServer.get_name() != "headless"
+	if rendered:
+		# Match the film's opening cover or carry black into the menu's first frame.
+		await $Runner.finish_loading($Runner.SPLASH if show_film else Color.BLACK)
+	if show_film:
 		await _play_intro_film()
 	# Right before the screen change: the recovery notice then waits for the change instead of being closed by it.
 	SaveManager.recover_interrupted_run()
-	ScreenManager.cut_next_change()
-	GameState.change_state(GameState.AppState.MAIN_MENU)
+	if show_film or not rendered:
+		ScreenManager.cut_next_change()
+	GameState.change_state(GameState.AppState.MAIN_MENU, null, rendered and not show_film)
 
 
 ## The film leaves the screen black, and IntroFilmWaking keeps it so until the menu is there.
@@ -74,6 +78,7 @@ func _play_intro_film() -> void:
 
 ## The page showed loading and compiling and stopped on the shading line; Boot goes on from there.
 func _warm_up_web() -> void:
+	$Runner.begin_arrival()
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()
 	ScreenManager.start_preload()
@@ -105,28 +110,52 @@ func _follow_warm_up(warm_up: Callable) -> void:
 	_bar.value = to
 
 
-## The same work as on the Web, told in four lines. The shader warm-up starts with the compiling
-## line and runs on under the shading one, which waits for it.
+## Draw the still logo before loading. Let the first shader batch release the fox;
+## the remaining work runs alongside the animation and the four progress steps.
 func _warm_up_desktop() -> void:
 	_steps_done = 0
 	_begin_step()
+	await WarmupView.frame_drawn(get_tree())
+	await get_tree().process_frame
+	# First the queue: the run scene is asked for once the files it is made of were read.
 	ScreenManager.start_preload()
 	GameState.warm_run_scene()
-	await _end_step()
-	_begin_step()
+	var release := func(_ratio: float) -> void: $Runner.begin_arrival()
+	ScreenManager.boot_warm_progress.connect(release, CONNECT_ONE_SHOT)
 	var warmed := [false]
 	var warm := func() -> void:
 		await ScreenManager.warm_at_boot()
+		if ScreenManager.boot_warm_progress.is_connected(release):
+			ScreenManager.boot_warm_progress.disconnect(release)
+			$Runner.begin_arrival()
 		warmed[0] = true
 	warm.call()
 	await _end_step()
 	_begin_step()
-	# The files of the runs too: read later, they would hold the menu and the fox's way to the door.
-	while not warmed[0] or ScreenManager.is_reading_files():
+	await _end_step()
+	_begin_step()
+	while not warmed[0]:
 		await get_tree().process_frame
 	await _end_step()
 	_begin_step()
+	# Finish desktop preloading here, so starting a run immediately cannot
+	# turn the remaining background work into a synchronous load.
+	var loader := ScreenManager.run_preload
+	if loader != null and loader.threaded and _is_reading():
+		var from := _bar.value
+		var initial := loader.progress()
+		var target := _fill_target
+		while _is_reading():
+			_fill_target = lerpf(from, target, (loader.progress() - initial) / maxf(1.0 - initial, 0.001))
+			await get_tree().process_frame
+		_fill_target = target
 	await _end_step()
+
+
+## Whether the files of the runs, or the scene of the next one, are still on their way: read later, they would hold the
+## menu and the fox's way to the door.
+func _is_reading() -> bool:
+	return ScreenManager.is_reading_files() or GameState.run_load_status() == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 ## Puts up the next status line and runs the bar to the line's mark over its seconds, or over the
@@ -192,18 +221,3 @@ func _start_value() -> float:
 	if typeof(stopped) not in [TYPE_INT, TYPE_FLOAT] or stopped <= 0.0:
 		return start_percent
 	return clampf(stopped, 0.0, _bar.max_value)
-
-
-## Puts the logo where the engine's default splash draws it: at the image's own pixel size in the
-## window, shrunk to fit only when the window is smaller, and centred. The stretch scale is undone,
-## so the logo does not seem to grow or move when the splash gives way to this screen.
-func _place_logo() -> void:
-	var window := Vector2(get_window().size)
-	var view := get_viewport_rect().size
-	if _logo.texture == null or window.x <= 0.0 or window.y <= 0.0:
-		return
-	var image := _logo.texture.get_size()
-	var fit := minf(1.0, minf(window.x / image.x, window.y / image.y))
-	var pixels_per_unit := window.y / view.y
-	_logo.size = image * fit / pixels_per_unit
-	_logo.position = (view - _logo.size) * 0.5

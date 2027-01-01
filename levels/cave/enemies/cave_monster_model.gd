@@ -1,13 +1,13 @@
 extends Node3D
-## Look of a Winter Monsters enemy. The pack is bought and git-ignored (its licence forbids
-## sharing the files), so nothing here refers to it at load time: the glb is loaded when the unit
-## is made, and a plain ice shape stands in on a machine without the pack.
-## The pack's clips are also added under the names Enemy plays (general/Hit_B and so on).
+## Look of the bat, the spiders, the slimes and the troll. Their models are our own, built by
+## tools/art/build_cave_monsters.py. The glb is loaded when the unit is made, and a plain ice shape
+## stands in for one that is missing.
+## The model's clips are also added under the names Enemy plays (general/Hit_B and so on).
 
-const PACK := "res://contents/assets/characters/rime_monsters/%s.glb"
+const PACK := "res://contents/assets/characters/cave_monsters/%s.glb"
 const TOON := preload("res://art/shaders/toon.gdshader")
 const LOOPING: Array[String] = ["Idle", "Walk", "Run", "Hover", "Fly", "Snow_Spin"]
-## Name Enemy plays -> name in the pack.
+## Name Enemy plays -> name in the model.
 const ALIASES := {
 	&"Idle_A": &"Idle",
 	&"Idle_B": &"Idle",
@@ -15,7 +15,7 @@ const ALIASES := {
 	&"Death_A": &"Death",
 }
 
-## Name of the glb in the pack.
+## Name of the glb, without its ending.
 @export var monster := ""
 ## Height of the model, in metres.
 @export var height := 1.5

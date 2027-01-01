@@ -194,7 +194,7 @@ func test_sword_packets() -> void:
 	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, past, 0])).is_empty()
 			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 1, past, 1])).is_empty(), "a place past the last is refused")
 	assert_true(CoopProtocol.decode(CoopProtocol.card_move(&"burn", &"lay", [Vector3.ZERO, NAN, 1.0])).is_empty(), "and a way that makes no sense")
-	assert_true(CoopProtocol.VERSION == 20, "the two ends have to agree on all of it")
+	assert_true(CoopProtocol.VERSION == 21, "the two ends have to agree on all of it")
 
 
 func test_snapshot_size() -> void:

@@ -18,14 +18,24 @@ var list: ShaderWarmupList
 var items_per_frame := 0
 ## See ShaderWarmup.grows.
 var grows := false
+var slice_boot_work := false
 ## See ShaderWarmup.covered.
 var covered := true
 ## See ShaderWarmup.hidden_view.
 var hidden_view := false
 
 
+func _boot_scene(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+		return load(path) as PackedScene
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(path) as PackedScene
+
+
 func _ready() -> void:
-	var light := (load(LIGHT_SCENE) as PackedScene).instantiate()
+	var packed := await _boot_scene(LIGHT_SCENE) if slice_boot_work else load(LIGHT_SCENE) as PackedScene
+	var light := packed.instantiate()
 	add_child(light)
 	QualitySettings.apply_shadows(self)
 	(light.get_node(^"Camera3D") as Camera3D).make_current()
@@ -33,6 +43,7 @@ func _ready() -> void:
 	warmup.list = list
 	warmup.items_per_frame = items_per_frame
 	warmup.grows = grows
+	warmup.slice_boot_work = slice_boot_work
 	warmup.covered = covered
 	warmup.hidden_view = hidden_view
 	warmup.progress.connect(progress.emit)

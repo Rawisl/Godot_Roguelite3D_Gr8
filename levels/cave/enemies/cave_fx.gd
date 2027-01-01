@@ -144,12 +144,13 @@ static func curtain(from: float, to: float) -> ArrayMesh:
 
 
 ## Frozen cracks splitting the floor out to radius, then fading.
-static func cracks(holder: Node, at: Vector3, radius: float, seconds: float = 1.4) -> void:
-	CoopMode.echo(&"cave_fx", &"cracks", [holder, at, radius, seconds])
+static func cracks(holder: Node, at: Vector3, radius: float, seconds: float = 1.4, core := PALE,
+		glow := Color(0.1, 0.55, 1.0)) -> void:
+	CoopMode.echo(&"cave_fx", &"cracks", [holder, at, radius, seconds, core, glow])
 	var material := ShaderMaterial.new()
 	material.shader = CRACKS
-	material.set_shader_parameter(&"core_color", PALE)
-	material.set_shader_parameter(&"glow_color", Color(0.1, 0.55, 1.0))
+	material.set_shader_parameter(&"core_color", core)
+	material.set_shader_parameter(&"glow_color", glow)
 	material.set_shader_parameter(&"seed", randf() * 20.0)
 	material.set_shader_parameter(&"progress", 0.0)
 	material.set_shader_parameter(&"fade", 1.0)

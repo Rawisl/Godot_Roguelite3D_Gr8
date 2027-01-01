@@ -119,15 +119,7 @@ func _tick_move(_delta: float) -> void:
 
 func _land_slam(size: float) -> void:
 	_sound(&"impact")
-	var holder := get_parent()
-	Fx.flash(holder, _spot + Vector3.UP * 0.5, Fx.PALE, 3.4 * size, 0.2)
-	Rubble.burst(holder, _spot, 10, 4.5, 0.24 * size)
-	Fx.cracks(holder, _spot, _golem_data().slam_radius * size, 2.0)
-	Fx.ring(holder, _spot, _golem_data().slam_radius * size * 1.2, Fx.PALE, 0.45)
-	Fx.spikes(holder, _spot, _golem_data().slam_radius * size * 0.45, 6, 0.9, 0.02)
-	Fx.spikes(holder, _spot, _golem_data().slam_radius * size * 0.85, 11, 1.4, 0.1)
-	Fx.shards(holder, _spot + Vector3.UP * 0.3, 16, 3.2, 0.32, 0.65)
-	Fx.cloud(holder, _spot + Vector3.UP * 0.2, _golem_data().slam_radius * size * 0.7, 18, 1.0, Fx.FROST)
+	_show_slam(_golem_data().slam_radius * size, size)
 	EventBus.screen_shake_requested.emit(0.5, &"cave_boss")
 	_strike_hero(_spot, _golem_data().slam_radius * size, _golem_data().slam_damage, 6.0)
 	# The building it was swinging at, by the common swing's own reach and damage.
@@ -136,11 +128,8 @@ func _land_slam(size: float) -> void:
 
 
 func _land_sweep(size: float) -> void:
-	var holder := get_parent()
 	var reach := _golem_data().sweep_reach * size
-	Fx.arc(holder, global_position + Vector3.UP * 1.0, rotation.y, reach, Fx.PALE, _golem_data().sweep_arc)
-	Fx.cloud(holder, _ahead(reach * 0.6) + Vector3.UP * 0.4, reach * 0.4, 16, 0.9, Fx.FROST)
-	Fx.shards(holder, _ahead(reach * 0.6) + Vector3.UP * 0.6, 10, 2.6, 0.25, 0.5)
+	_show_sweep(reach)
 	var cmd := _get_valid_commander()
 	if cmd == null:
 		return
@@ -260,12 +249,7 @@ func _land_rock(size: float) -> void:
 	_sound(&"impact")
 	var holder := get_parent()
 	var onward := Vector3(_rock_velocity.x, 0.0, _rock_velocity.z).normalized()
-	Fx.flash(holder, _spot + Vector3.UP * 0.4, Fx.PALE, 3.2, 0.18)
-	Fx.ring(holder, _spot, _golem_data().throw_radius * size * 1.25, Fx.FROST, 0.35)
-	Fx.cracks(holder, _spot, _golem_data().throw_radius * size, 2.2)
-	Fx.spikes(holder, _spot, _golem_data().throw_radius * size * 0.6, 8, 1.0, 0.02)
-	Fx.shards(holder, _spot + Vector3.UP * 0.4, 18, 3.6, 0.32, 0.6)
-	Fx.cloud(holder, _spot + Vector3.UP * 0.3, _golem_data().throw_radius * size * 0.6, 16, 1.0, Fx.FROST)
+	_show_landing(_golem_data().throw_radius * size)
 	# The pieces carry on the way it was flying.
 	Rubble.burst(holder, _spot, 7, 3.5, 0.42 * size, onward * 4.0)
 	Rubble.burst(holder, _spot, 9, 5.5, 0.18 * size, onward * 2.0)
@@ -294,10 +278,8 @@ func _land_ring(index: int, size: float) -> void:
 	var outer := _golem_data().erupt_rings[index] * size
 	var inner := _golem_data().erupt_rings[index - 1] * size if index > 0 else 0.0
 	var middle := (inner + outer) * 0.5 if index > 0 else outer * 0.6
-	Fx.spikes(holder, global_position, middle, 9 + index * 6, 1.25, 0.02)
+	_show_ring(index, middle, outer)
 	Rubble.burst(holder, global_position + _facing() * size, 6, 3.5, 0.2 * size)
-	Fx.ring(holder, global_position, outer, Fx.PALE, 0.5)
-	Fx.cracks(holder, global_position, outer, 1.6)
 	var cmd := _get_valid_commander()
 	if cmd != null and _flat_distance(cmd.global_position) >= inner - 0.5:
 		_strike_hero(global_position, outer, _golem_data().erupt_damage, 7.0)
@@ -305,6 +287,45 @@ func _land_ring(index: int, size: float) -> void:
 	if index + 1 < _golem_data().erupt_rings.size():
 		_warn_circle(ERUPT, global_position, _golem_data().erupt_rings[index + 1] * size,
 				Clips.ERUPT_HITS[index + 1] - Clips.ERUPT_HITS[index])
+
+
+# How its blows look, apart from what they do: the crystal golem has its own (boss_crystal.gd).
+
+func _show_slam(radius: float, size: float) -> void:
+	var holder := get_parent()
+	Fx.flash(holder, _spot + Vector3.UP * 0.5, Fx.PALE, 3.4 * size, 0.2)
+	Rubble.burst(holder, _spot, 10, 4.5, 0.24 * size)
+	Fx.cracks(holder, _spot, radius, 2.0)
+	Fx.ring(holder, _spot, radius * 1.2, Fx.PALE, 0.45)
+	Fx.spikes(holder, _spot, radius * 0.45, 6, 0.9, 0.02)
+	Fx.spikes(holder, _spot, radius * 0.85, 11, 1.4, 0.1)
+	Fx.shards(holder, _spot + Vector3.UP * 0.3, 16, 3.2, 0.32, 0.65)
+	Fx.cloud(holder, _spot + Vector3.UP * 0.2, radius * 0.7, 18, 1.0, Fx.FROST)
+
+
+func _show_sweep(reach: float) -> void:
+	var holder := get_parent()
+	Fx.arc(holder, global_position + Vector3.UP * 1.0, rotation.y, reach, Fx.PALE, _golem_data().sweep_arc)
+	Fx.cloud(holder, _ahead(reach * 0.6) + Vector3.UP * 0.4, reach * 0.4, 16, 0.9, Fx.FROST)
+	Fx.shards(holder, _ahead(reach * 0.6) + Vector3.UP * 0.6, 10, 2.6, 0.25, 0.5)
+
+
+func _show_landing(radius: float) -> void:
+	var holder := get_parent()
+	Fx.flash(holder, _spot + Vector3.UP * 0.4, Fx.PALE, 3.2, 0.18)
+	Fx.ring(holder, _spot, radius * 1.25, Fx.FROST, 0.35)
+	Fx.cracks(holder, _spot, radius, 2.2)
+	Fx.spikes(holder, _spot, radius * 0.6, 8, 1.0, 0.02)
+	Fx.shards(holder, _spot + Vector3.UP * 0.4, 18, 3.6, 0.32, 0.6)
+	Fx.cloud(holder, _spot + Vector3.UP * 0.3, radius * 0.6, 16, 1.0, Fx.FROST)
+
+
+## The index-th ring of the eruption, its spikes on middle, its edge at outer.
+func _show_ring(index: int, middle: float, outer: float) -> void:
+	var holder := get_parent()
+	Fx.spikes(holder, global_position, middle, 9 + index * 6, 1.25, 0.02)
+	Fx.ring(holder, global_position, outer, Fx.PALE, 0.5)
+	Fx.cracks(holder, global_position, outer, 1.6)
 
 
 func _clear_move() -> void:

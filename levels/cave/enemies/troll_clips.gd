@@ -1,5 +1,5 @@
 extends RefCounted
-## The troll's clips, posed here because the pack's are stiff. A pose names where the torso leans,
+## The troll's clips, posed here: the model brings none of its own. A pose names where the torso leans,
 ## where each arm and the club point (seen from the chest) and where the ankles stand; the legs are
 ## solved to reach them on every frame, so a planted foot stays planted. In the keyed clips the hips
 ## lead and the head and free arm trail, and the walk covers exactly the ground the unit does.

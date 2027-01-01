@@ -82,7 +82,8 @@ const ECHOED: Dictionary[StringName, String] = {
 	&"dragon_sear": "res://art/vfx/dragon/dragon_sear.gd",
 	&"dragon_trail": "res://art/vfx/dragon/dragon_trail.gd",
 	&"dragon_aura": "res://art/vfx/dragon/dragon_aura.gd",
-	&"brood_flames": "res://art/vfx/brood/brood_flames.gd"
+	&"brood_flames": "res://art/vfx/brood/brood_flames.gd",
+	&"cave_boss_fx": "res://levels/cave/enemies/boss_fx.gd"
 }
 ## What draws with the scripts above and is shown on the clients in its own way, or runs there as well.
 const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd", "res://entities/enemy/demon/demon_pool.gd",

@@ -248,6 +248,16 @@ func test_draws_in_batches() -> void:
 	_check(finished[0] and total > 2 and steps.size() == ceili(total / 2.0) and rising and steps[-1][0] == total,
 			"draws_in_batches: %d items in %d batches of up to two" % [total, steps.size()])
 	_check(most_groups[0] == 2, "draws_in_batches: only the batch being drawn is in the tree")
+	var boot := ShaderWarmup.new()
+	boot.list = _small_list()
+	boot.slice_boot_work = true
+	var boot_steps: Array = []
+	boot.progress.connect(func(done: int, count: int) -> void: boot_steps.append([done, count]))
+	stage.add_child(boot)
+	_check(boot_steps.is_empty(), "desktop boot yields before drawing")
+	await boot.finished
+	_check(not boot_steps.is_empty() and boot_steps[0] == [1, total] and boot_steps[-1] == [total, total],
+			"desktop boot starts with one item and draws the full list")
 	stage.queue_free()
 
 

@@ -2,8 +2,8 @@ class_name RunPreload
 extends Node
 ## Loads every resource in the folders a ShaderWarmupList names and keeps it loaded, so the run
 ## never reads a scene, material, texture or sound from disk the first time it shows. Started at
-## boot; it loads a few files a frame while the menu is up, and finish() loads whatever is left in
-## one go before the run opens. ShaderWarmup then finds everything already in memory.
+## boot. Desktop waits for the background queue before the menu. On Web it keeps loading
+## through the menu and finish() loads the remainder before the run opens.
 
 signal finished
 
@@ -32,6 +32,8 @@ var _scenes: Array[String] = []
 var _read_scenes := {}
 var _next := 0
 var _done := false
+var threaded := false
+var _pending := false
 
 
 func _ready() -> void:
@@ -50,6 +52,10 @@ func _process(_delta: float) -> void:
 	for i in maxi(files_per_frame, 1):
 		if not _has_more():
 			break
+		if threaded:
+			if not _try_next():
+				break
+			continue
 		_load_next()
 	if not _has_more():
 		_finish_up()
@@ -88,7 +94,10 @@ func finish_in_steps(report := Callable()) -> void:
 		if report.is_valid():
 			report.call(float(_next - from) / (_paths.size() - from))
 		for i in FINISH_PER_FRAME:
-			if _has_more():
+			# A file still on its way from the background queue is waited for, not read on the spot.
+			if not _has_more() or threaded and not _try_next():
+				break
+			if not threaded:
 				_load_next()
 		await get_tree().process_frame
 	_finish_up()
@@ -129,6 +138,18 @@ static func paths_of(warm_list: ShaderWarmupList, folders := true) -> Array:
 			seen[path] = true
 			paths.append(path)
 	return paths
+
+
+## One request at a time: neighbouring scenes can depend on each other's
+## scripts and resources. finish() drains this request before loading the rest.
+func _try_next() -> bool:
+	var path: String = _paths[_next]
+	if not _pending and not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+		_pending = ResourceLoader.load_threaded_request(path) == OK
+	if _pending and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	_load_next()
+	return true
 
 
 ## Every file a scene is made of that is not in memory yet, but for the scene itself; what a file needs comes before it.
@@ -172,9 +193,12 @@ func _has_more() -> bool:
 func _load_next() -> void:
 	var path: String = _paths[_next]
 	_next += 1
-	if not ResourceLoader.exists(path):
-		return
-	var resource := load(path)
+	var resource: Resource
+	if _pending:
+		_pending = false
+		resource = ResourceLoader.load_threaded_get(path)
+	elif ResourceLoader.exists(path):
+		resource = load(path)
 	if resource != null:
 		held.append(resource)
 

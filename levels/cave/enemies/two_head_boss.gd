@@ -12,6 +12,7 @@ const CHOP_CLIP_HIT := 0.6
 
 
 var _swing_color := Color(0.86, 0.97, 1.0)
+var _swing_mist := Fx.FROST
 
 static var _two_head_data_defaults: CaveTwoHeadBossData
 
@@ -47,7 +48,7 @@ func _tick_swing() -> void:
 		_strikes = 1
 		var reach := _two_head_data().swing_reach * _size()
 		Fx.arc(get_parent(), global_position + Vector3.UP * 1.4, rotation.y, reach, _swing_color, _two_head_data().swing_arc)
-		Fx.cloud(get_parent(), _ahead(reach * 0.6) + Vector3.UP * 0.3, reach * 0.35, 12, 0.9, Fx.FROST)
+		Fx.cloud(get_parent(), _ahead(reach * 0.6) + Vector3.UP * 0.3, reach * 0.35, 12, 0.9, _swing_mist)
 		_strike_hero_arc(_facing(), reach, _two_head_data().swing_arc, _two_head_data().swing_damage, _two_head_data().swing_knockback)
 		if not _at_hero:
 			_execute_melee_strike()

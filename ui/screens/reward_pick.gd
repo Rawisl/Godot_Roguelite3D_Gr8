@@ -5,12 +5,13 @@ extends "res://ui/screens/reward_drawer.gd"
 ## wallet shows the gold, the reroll button pays the reroll price shown under it and spins. Each card
 ## shows its rarity on its icon and its price, and greys out while the gold cannot pay it. A click
 ## takes the card: a skill turns into its round icon and flies into its slot, a stat card into the avatar,
-## and the new set takes its place. A card whose slot group is full freezes the game and brings the held skills of that
-## group to the middle of the screen, to give one up (SkillSwapScreen, as after the boss wheel); a skill can be swapped
-## out while its effect runs. The run never pauses for the drawer itself; while it is paused the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
-## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
-## least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
-## for a quick buy (RisenCards), once for each set; they never cut into a fight, where the mark on the tab is all.
+## and the new set takes its place. A card whose slot group is full brings the held skills of that group to the middle
+## of the screen, to give one up (SkillSwapScreen). A skill can be swapped out while its effect runs. The run never
+## pauses for any of it; while it is paused the cards are read-only. The drawer opens by itself when the first set of a
+## run comes in. A red mark next to the tab arrow beats while the gold covers every card, and the tab glows while it
+## covers at least one. In the break between two waves the cards of a set the gold covers whole rise out of the shut drawer
+## for a quick buy (RisenCards), once in a break and in a few breaks (rises_per_set) while the set stays; they never cut
+## into a fight, where the mark on the tab is all, nor into a lesson or a reminder.
 ## Talks to RewardService through EventBus only.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
@@ -45,6 +46,8 @@ const CARD_SIZE := Vector2(340, 440)
 ## Seconds of play, by the real clock, from the moment risen cards leave until others may rise. A set the gold covers
 ## in that time waits for its end, and stays down if the gold is spent before.
 @export var rise_gap := 5.0
+## Breaks in which the cards of one set rise by themselves, as long as none of them is taken.
+@export var rises_per_set := 3
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -71,16 +74,18 @@ var _tweens: Dictionary = {}
 var _swap: SkillSwapScreen
 ## Index of the card waiting for the slot the player swaps out, -1 when none.
 var _swap_index := -1
-## The card being taken went into its slot on the swap screen: it does not fly there again.
+## The card being taken goes into the slot of a skill given up: it is there at once and does not fly.
 var _swapped := false
 ## The cell the bought skill flies to, empty until it is there.
 var _landing: Control
 var _risen: RisenCards
 ## Whether the gold covered the whole set the last time it changed, to see it come to cover it.
 var _covered := false
-## The cards of this set are to rise as soon as nothing is in the way, or have risen already.
+## The cards of this set are to rise as soon as nothing is in the way, or have risen or been seen in this break already.
 var _want_rise := false
 var _rose := false
+## Times this set has risen by itself.
+var _rises := 0
 ## The break between two waves runs.
 var _in_break := false
 ## What is left of rise_gap.
@@ -125,7 +130,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	beat_alert()
-	var paused := _is_held() or (get_tree().paused and not _swap.is_asking())
+	var paused := TimeManager.is_paused or get_tree().paused
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
@@ -164,13 +169,8 @@ func _build_holder(i: int) -> void:
 	_cards.append(card)
 
 
-## The game is paused by something else than the swap screen of this drawer.
-func _is_held() -> bool:
-	return TimeManager.is_paused_besides(TimeManager.REASON_SKILL_SWAP)
-
-
-## A click outside the open drawer closes it, and one beside the risen cards sends them back; while the swap screen
-## is up it takes the clicks.
+## A click outside the open drawer closes it, and one beside the risen cards sends them back, but not while a held skill
+## is asked for.
 ## The keys of the drawer are read here first, so Ctrl with a number does not also cast that skill.
 func _input(event: InputEvent) -> void:
 	if _use_shortcut(event):
@@ -209,7 +209,7 @@ func _use_shortcut(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.alt_pressed:
 		return false
-	if _is_held() or ScreenManager.has_dialog() or not tray.is_visible_in_tree():
+	if TimeManager.is_paused or ScreenManager.has_dialog() or not tray.is_visible_in_tree():
 		return false
 	if BeginnerRun.is_leading(get_tree()):
 		return false
@@ -239,11 +239,14 @@ func _read_gold() -> void:
 
 func _on_gold_changed(gold: int) -> void:
 	_gold = gold
+	if _swap_index >= 0 and int(_offer[_swap_index].get("price", 0)) > _gold:
+		# Spent elsewhere while the choice was up.
+		_swap.cancel()
 	_update_wallet()
 	_refresh_prices()
 	_refresh_enabled()
 	var covered := _covers_set()
-	if covered and not _covered and not _rose:
+	if covered and not _covered and not _rose and _rises < rises_per_set:
 		# The open drawer shows them already.
 		_want_rise = not opened
 		_rose = opened
@@ -252,12 +255,14 @@ func _on_gold_changed(gold: int) -> void:
 	_covered = covered
 
 
-## A set that is covered as the break starts has its turn now, also one that was when it came in. Cards only come up in a
-## break, but a wave that starts leaves the ones that are up: they go when their time is over or at a press beside them.
+## A set that is covered as the break starts has its turn now, also one that was when it came in or that rose in an
+## earlier break and was left. Cards only come up in a break, but a wave that starts leaves the ones that are up: they
+## go when their time is over or at a press beside them.
 func _on_wave_state_changed(new_state: StringName) -> void:
 	_in_break = new_state == &"PREP"
 	if _in_break:
-		_want_rise = _want_rise or (_covers_set() and not _rose and not opened)
+		_rose = false
+		_want_rise = _want_rise or (_covers_set() and _rises < rises_per_set and not opened)
 
 
 ## The gold covers each card of the set, so any of them can be taken.
@@ -276,8 +281,12 @@ func _update_wallet() -> void:
 
 
 func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> void:
+	var changed := _active_ids != active or _passive_ids != passive
 	_active_ids = active.duplicate()
 	_passive_ids = passive.duplicate()
+	if changed and _swap_index >= 0:
+		# Another skill came in from elsewhere: what was asked no longer holds.
+		_swap.cancel()
 
 
 ## A new set: shown at once, or after the picked card has landed.
@@ -313,6 +322,7 @@ func _show_set(cards: Array) -> void:
 	_covered = _covers_set()
 	_want_rise = false
 	_rose = false
+	_rises = 0
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
@@ -327,18 +337,26 @@ func _refresh_prices() -> void:
 ## Brings the wanted cards up once nothing is in the way, and takes them away when the drawer is hidden, as when
 ## the commander falls.
 func _tend_risen() -> void:
+	if _swap_index >= 0 and (not is_visible_in_tree() or _is_win_showing()):
+		_swap.cancel()
 	if _risen.is_out() and not is_visible_in_tree():
 		_risen.clear()
 	_risen.held = _swap_index >= 0
 	if not _want_rise or not _in_break or _rest_left > 0.0 or opened or _paused or _picking >= 0 or not _showing or not is_visible_in_tree() \
-			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_handing_over(get_tree()) \
-			or BeginnerRun.holds_panels(get_tree()) or _is_boss_loot_due() or _is_win_showing():
+			or ScreenManager.has_dialog() or BeginnerRun.is_leading(get_tree()) or BeginnerRun.is_explaining(get_tree()) \
+			or _is_reminding() or _is_boss_loot_due() or _is_win_showing():
 		return
 	_want_rise = false
 	_rose = true
+	_rises += 1
 	var all: Array[int] = []
 	all.assign(range(mini(CARDS, _offer.size())))
 	_rise(all, false)
+
+
+## A reminder is up. Asked by its group: its script needs this one.
+func _is_reminding() -> bool:
+	return get_tree().get_nodes_in_group(&"reminder_arrows").any(func(node: Node) -> bool: return node.call(&"holds_cards"))
 
 
 func _is_win_showing() -> bool:
@@ -390,9 +408,27 @@ func is_quick_buy_out() -> bool:
 	return _risen.is_out() and not _risen.is_guided()
 
 
-## The risen cards can be bought from, or are about to: the cursor must be free, and nothing may cut in.
+## Cards, or the held skills one of them may replace, lie over the middle of the screen.
+func is_over_screen() -> bool:
+	return is_visible_in_tree() and (opened or _swap_index >= 0 or _risen.is_shown())
+
+
+## True while the drawer of this tree covers the middle of the screen (is_over_screen).
+static func covers_screen(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer.is_over_screen()
+
+
+## True while cards stand risen out of the shut drawer of this tree, or a held skill is asked for: a reminder waits.
+static func shows_cards(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer.is_over_screen() and not drawer.opened
+
+
+## The risen cards can be bought from, or are about to, or a held skill is asked for: the cursor must be free, and
+## nothing may cut in.
 func is_quick_buying() -> bool:
-	return _risen.is_standing() and not _risen.is_guided()
+	return _swap_index >= 0 or _risen.is_standing() and not _risen.is_guided()
 
 
 ## The held skills to choose from while a card needs the place of one.
@@ -405,12 +441,24 @@ func refresh() -> void:
 	_refresh_enabled()
 
 
-func gold_held() -> int:
-	return _gold
+## A held skill is asked for in the drawer of this tree: what would light something or stop the fight waits.
+static func asks_for_slot(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer._swap_index >= 0
+
+
+## Whoever shuts the drawer needs the screen: a choice that is up is dropped, with nothing paid.
+func collapse() -> void:
+	if _swap_index >= 0:
+		_swap.cancel()
+	super()
 
 
 ## Opening the drawer shows the real cards, so a card rising out of it goes away.
 func _toggle(value: bool) -> void:
+	if _swap_index >= 0:
+		# It lies behind the held skills that are asked for.
+		return
 	super(value)
 	if opened:
 		_risen.clear()
@@ -423,13 +471,14 @@ func _toggle(value: bool) -> void:
 func _refresh_enabled() -> void:
 	var rewards := get_tree().get_first_node_in_group(&"reward_service") as RewardService
 	var only := rewards.guided_allow() if rewards != null else &""
+	var asking := _swap_index >= 0
 	var any_affordable := false
 	var all_affordable := not _offer.is_empty()
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
 		any_affordable = any_affordable or price <= _gold
 		all_affordable = all_affordable and price <= _gold
-		_cards[i].disabled = _paused or _picking >= 0 or price > _gold or (only != &"" and _offer[i].get("id") != only) \
+		_cards[i].disabled = _paused or asking or _picking >= 0 or price > _gold or (only != &"" and _offer[i].get("id") != only) \
 				or BeginnerRun.refuses_card(get_tree(), _offer[i])
 		_risen.set_price(i, price, price <= _gold, _cards[i].disabled)
 	available = any_affordable
@@ -438,12 +487,12 @@ func _refresh_enabled() -> void:
 	var locked := (rewards != null and not rewards.can_reroll()) or BeginnerRun.refuses_reroll(get_tree())
 	cost.text = tr(&"reward.drawer.reroll_locked") if locked \
 			else UiFormat.tr_fmt(&"reward.drawer.reroll", {"value": _reroll_price})
-	roll.disabled = _paused or _picking >= 0 or _offer.is_empty() or _reroll_price > _gold or locked
+	roll.disabled = _paused or asking or _picking >= 0 or _offer.is_empty() or _reroll_price > _gold or locked
 	roll.queue_redraw()
 
 
 func _on_chosen(card: Dictionary, i: int) -> void:
-	if not _showing or _picking >= 0 or _paused:
+	if not _showing or _picking >= 0 or _swap_index >= 0 or _paused:
 		_refresh_enabled()
 		return
 	if card.get("needs_slot", false):
@@ -477,28 +526,25 @@ func _check_answered(i: int) -> void:
 	_refresh_enabled()
 
 
-## Every slot of the card's group is taken: the held skills come up to give one of them up. The first time the account
-## does this it is told what to do; a passive card always says that there is one slot for them.
+## Every slot of the card's group is taken: the skills in them come up in the middle of the screen, to give one of them
+## up. The cards lie dark behind them and take no press meanwhile.
 func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
 	BeginnerRun.notice_swap_open(get_tree())
-	var is_active: bool = card.get("kind", &"") == ACTIVE
+	_risen.held = true
+	_refresh_enabled()
 	var data := card.get("data") as SkillData
 	var skills: Dictionary[StringName, SkillData] = {data.id: data}
 	var held: Array[StringName] = []
-	for id: StringName in (_active_ids if is_active else _passive_ids):
+	for id: StringName in (_active_ids if card.get("kind", &"") == ACTIVE else _passive_ids):
 		held.append(SkillCard.make_id(id, int(_held_tiers.get(id, 0))))
 		skills[id] = pool.find_skill(id) if pool != null else null
-	var teaches := is_active and BeginnerRun.teaches_swap(get_tree())
-	var note := ""
-	if teaches or not is_active:
-		note = UiFormat.tr_fmt(&"swap.lesson" if is_active else &"swap.passive", {"skill": tr(data.name_key)})
-	_swap.ask(held, SkillCard.make_id(data.id, int(card.get("tier", 0))), skills, active_slots if is_active else passive_slots,
-			reduced_motion, note, teaches)
+	_swap.ask(held, SkillCard.make_id(data.id, int(card.get("tier", 0))), skills,
+			active_slots if card.get("kind", &"") == ACTIVE else passive_slots, reduced_motion)
 
 
-## The swap screen is gone and the game runs again. With no slot nothing is paid and the set stays.
+## The choice is over. With no slot nothing is paid and the set stays.
 func _on_swap_closed(slot: int) -> void:
 	var i := _swap_index
 	_close_swap()
@@ -519,6 +565,7 @@ func _on_swap_closed(slot: int) -> void:
 ## Shuts the swap choice with nothing paid.
 func _close_swap() -> void:
 	_swap_index = -1
+	_risen.held = false
 	_swap.shut()
 	_show_landing()
 	BeginnerRun.notice_swap_shut(get_tree())
@@ -547,18 +594,23 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 
 
 ## The picked card goes to its target and the target flashes. A skill turns into its round icon on the way; one that
-## took the place of another is there already, so its card only fades.
+## took the place of another is there at once.
 func _fly_away(i: int, card: Dictionary) -> void:
 	_flying = true
+	var target := _target_of(card)
+	if _swapped:
+		_risen.clear()
+		_flash(target)
+		_finish_pick.call_deferred()
+		return
 	# A risen card flies from where it stands, one of the drawer from its place in it.
 	var risen := _risen.take(i)
 	var holder := risen if risen != null else _holders[i]
-	var target := _target_of(card)
 	holder.z_index = 2
 	var tween := _tween_for(holder, &"move")
 	tween.set_parallel()
 	var data := card.get("data") as SkillData
-	if not _swapped and not reduced_motion and target is SkillCell and target.is_visible_in_tree() and data != null:
+	if not reduced_motion and target is SkillCell and target.is_visible_in_tree() and data != null:
 		var shown := holder.get_child(0) as RewardCard
 		_landing = target
 		_landing.modulate.a = 0.0
@@ -567,7 +619,7 @@ func _fly_away(i: int, card: Dictionary) -> void:
 		if risen != null:
 			tween.chain().tween_callback(risen.queue_free)
 		return
-	if not _swapped and target != null and target.is_visible_in_tree():
+	if target != null and target.is_visible_in_tree():
 		var middle := CARD_SIZE * 0.5
 		holder.position -= (middle - holder.pivot_offset) * (1.0 - holder.scale.x)
 		holder.pivot_offset = middle
