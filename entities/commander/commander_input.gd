@@ -48,6 +48,8 @@ var attack_override := Callable()
 var attack_release := Callable()
 ## The movement keys do nothing while set: the commander sits at something.
 var pinned := false
+## The win has the screen (EventBus.victory_hold_changed): the commander stands and takes no command.
+var is_won := false
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -66,6 +68,7 @@ func _ready() -> void:
 	EventBus.pause_changed.connect(_on_context_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(2))
 	ScreenManager.dialog_context_changed.connect(clear_held)
+	EventBus.victory_hold_changed.connect(_on_victory_hold_changed)
 
 # Using unhandled input means clicks swallowed by UI never reach the commander.
 func _unhandled_input(event: InputEvent) -> void:
@@ -93,6 +96,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					register_press(action)
 		elif event.is_action_pressed(action, false):
 			_blocked.erase(action)
+			if is_won:
+				continue
 			if presses_again(action):
 				continue
 			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
@@ -113,14 +118,14 @@ func _notification(what: int) -> void:
 ## at once, never aimed or buffered, and the key's release then does nothing.
 func presses_again(action: StringName) -> bool:
 	var slot := SKILLS.find(action)
-	if slot == -1 or BeginnerRun.holds(get_tree(), action):
+	if slot == -1 or is_won or BeginnerRun.holds(get_tree(), action):
 		return false
 	var commander := get_parent()
 	return commander != null and commander.has_method(&"repress_skill") and commander.call(&"repress_skill", slot)
 
 
 func register_press(action: StringName) -> void:
-	if COMMANDS.has(action) and not BeginnerRun.holds(get_tree(), action):
+	if COMMANDS.has(action) and not is_won and not BeginnerRun.holds(get_tree(), action):
 		if action == &"attack" and attack_override.is_valid():
 			attack_override.call()
 		else:
@@ -131,7 +136,7 @@ func get_move_vector() -> Vector2:
 	# Standing still in a conversation: W and S pick the reply then.
 	if ScreenManager.has_dialog() or DialogueBalloon.any_open(get_tree()):
 		return Vector2.ZERO
-	if pinned:
+	if pinned or is_won:
 		return Vector2.ZERO
 	if guided_move != Vector2.ZERO:
 		return guided_move
@@ -182,6 +187,12 @@ func discard() -> void:
 	_buffered = &""
 	_rushed_attack = false
 
+## A key held as the win comes up has to be pressed again after it.
+func _on_victory_hold_changed(is_held: bool) -> void:
+	is_won = is_held
+	clear_held()
+
+
 ## Ignores every key currently held until it is released.
 func clear_held() -> void:
 	discard()
@@ -190,6 +201,12 @@ func clear_held() -> void:
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true
+
+## Hears the move keys again without a new press: the finger on the phone's stick stayed down through what
+## made them be ignored (PhoneControls._walk_on).
+func free_moves() -> void:
+	for action in MOVE_ACTIONS:
+		_blocked.erase(action)
 
 ## True while the held skill key still aims at the picked target: the mouse has not moved past
 ## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).

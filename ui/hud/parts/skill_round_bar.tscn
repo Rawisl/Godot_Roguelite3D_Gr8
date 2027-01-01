@@ -5,19 +5,18 @@
 [ext_resource type="PackedScene" uid="uid://cxxvt4t71twvs" path="res://ui/hud/parts/skill_round.tscn" id="3_cell"]
 
 [node name="SkillBar" type="Control"]
-custom_minimum_size = Vector2(356, 112)
+custom_minimum_size = Vector2(438, 112)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 356.0
+offset_right = 438.0
 offset_bottom = 112.0
 mouse_filter = 2
 
 [node name="ActiveRow" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+layout_mode = 0
+offset_right = 356.0
+offset_bottom = 112.0
 mouse_filter = 2
 script = ExtResource("1_bar")
 pool = ExtResource("2_pool")
@@ -42,3 +41,22 @@ offset_left = 244.0
 offset_top = 0.0
 offset_right = 356.0
 offset_bottom = 112.0
+
+[node name="PassiveRow" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 366.0
+offset_top = 20.0
+offset_right = 438.0
+offset_bottom = 92.0
+mouse_filter = 2
+script = ExtResource("1_bar")
+pool = ExtResource("2_pool")
+passive = true
+
+[node name="PassiveCell" parent="PassiveRow" instance=ExtResource("3_cell")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 0
+offset_right = 72.0
+offset_bottom = 72.0
+show_cooldown = false

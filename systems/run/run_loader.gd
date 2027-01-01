@@ -4,7 +4,7 @@ extends RefCounted
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
 # TODO(kiezroth): once a won ice map is kept in the save, open GameModeData.DARK_POINT in mode_unlocked() only after it
-# (and say so in mode.dark_point_locked).
+# (and say so in play_book.unlock).
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"
@@ -49,6 +49,9 @@ static var open_lessons := false
 ## Set when the player, told the training room is open, picks the lobby: the menu opens without
 ## the lesson board.
 static var lesson_to_lobby := false
+## The next loading screen shows the comic of its map, as the menu does. Set by the results' next map button and used up
+## by that screen, so Play again goes without.
+static var wants_opening := false
 
 
 ## The scene the next run opens: the training room or the tutorial scene when asked for, else the
@@ -71,6 +74,20 @@ static func scene_path() -> String:
 		GameModeData.DARK_POINT:
 			return DARK_POINT_SCENE
 	return RUN_SCENE
+
+
+## The comic of a story map, shown once the run is ready behind the loading card (ScreenManager.change_scene),
+## so the fight follows it at once. Only fresh runs from the menu and the next map button pass here. Restarts go
+## straight to run_loading without it.
+static func opening_path(path: String) -> String:
+	if mode_id in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
+		return ""
+	return {
+		RUN_SCENE: "res://levels/arena/comic/arena_intro.tscn",
+		CAVE_SCENE: "res://levels/cave/comic/cave_intro.tscn",
+		DARK_POINT_SCENE: "res://levels/dark_point/comic/dark_point_intro.tscn",
+		INFERNO_SCENE: "res://levels/inferno/comic/inferno_intro.tscn",
+	}.get(path, "")
 
 
 ## The map a run scene plays on, by its name in ShaderWarmupList.map_files.

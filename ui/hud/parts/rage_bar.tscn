@@ -91,7 +91,7 @@ mouse_filter = 2
 texture = ExtResource("t_medallion")
 expand_mode = 1
 
-[node name="Skull" type="TextureRect" parent="."]
+[node name="Face" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 139.0
 offset_top = 23.0

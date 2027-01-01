@@ -39,6 +39,7 @@ func _process(delta: float) -> void:
 	var target := 1.0 if _on else 0.0
 	_lines_level = move_toward(_lines_level, target, delta / maxf(line_fade_time, 0.01))
 	ShaderParams.set_param(_lines, &"intensity", _lines_level)
+	_lines.visible = _lines_level > 0.0
 	if not _on and is_zero_approx(_lines_level):
 		set_process(false)
 
@@ -60,5 +61,6 @@ func _build_lines() -> void:
 	_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The hit flash leaves the effect's own mesh alone.
 	_lines.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	_lines.hide()
 	model.add_child(_lines)
 	ShaderParams.set_param(_lines, &"intensity", 0.0)

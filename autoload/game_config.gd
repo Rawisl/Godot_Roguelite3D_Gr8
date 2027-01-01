@@ -196,8 +196,9 @@ extends Node
 @export var gold_mult_points: PackedFloat32Array = PackedFloat32Array()
 @export var boss_gold_base: int = 100
 @export var boss_prestige: int = 15
-## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.
-@export var wave_rewards: WaveRewardTable = preload("res://data/waves/wave_rewards.tres")
+## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave. Loaded, not preloaded: the table's script
+## reads GameConfig, and in an exported build that circle left the game without this autoload.
+@export var wave_rewards: WaveRewardTable = load("res://data/waves/wave_rewards.tres")
 ## Gold of a boss wave next to a normal wave at the same place in the run.
 @export var boss_gold_share: float = 0.95
 ## Share of a boss wave's gold the boss pays itself; its escorts share the rest, and the ones that never came out or

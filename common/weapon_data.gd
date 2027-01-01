@@ -13,10 +13,13 @@ extends Resource
 @export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 ## What the weapon does on a hit: none, slow, chain, burn, rampage (Ma Kiếm) or swift (Song Đao Phong Ba).
 @export var effect_id: StringName = &"none"
+## What the sword turns into for a while after its last blow (the lightning sword, DragonSwings); null for most.
+@export var form: WeaponData
 ## Numbers of the effect, for example frost_slow_pct, and of the last blow, for example dragon_time. Some change how
 ## the sword is swung whatever its effect: attack_speed_mult, swing_arc_deg, swing_targets, combo_swings,
 ## last_arc_deg, swing_mult and last_blow_mult (the damage of a swing and of the last blow over the plain sword's),
-## knockback_mult, move_speed_mult and wear_mult.
+## knockback_mult, move_speed_mult and wear_mult. slam_every makes each so-many-th swing one that is brought down on the
+## ground, with slam_mult in place of swing_mult.
 @export var params: Dictionary[StringName, float] = {}
 
 
