@@ -333,9 +333,10 @@ class CliAndRenderingTests(unittest.TestCase):
         table = generate.Table("waves", [], rows=[
             {"wave": 2, "enemy_id": 'quoted"enemy\\name', "count": 10, "is_escort": False,
              "spawn_duration": 15.5, "hp_mult": 1.104, "dmg_mult": 1.062, "speed_mult": 1.005,
-             "structure_dmg_mult": 1.047},
+             "structure_dmg_mult": 1.047, "gold_share": 0.5, "xp_share": 0.75},
             {"wave": 1, "enemy_id": "grunt", "count": 8, "is_escort": False,
-             "spawn_duration": 15, "hp_mult": 1, "dmg_mult": 1, "speed_mult": 1, "structure_dmg_mult": 1},
+             "spawn_duration": 15, "hp_mult": 1, "dmg_mult": 1, "speed_mult": 1, "structure_dmg_mult": 1,
+             "gold_share": 1, "xp_share": 1},
         ])
         plan = generate.Plan()
         generate.gen_waves(table, plan)
@@ -351,6 +352,8 @@ class CliAndRenderingTests(unittest.TestCase):
         self.assertIn("dmg_mult = PackedFloat32Array(1, 1.062)", text)
         self.assertIn("speed_mult = PackedFloat32Array(1, 1.005)", text)
         self.assertIn("structure_dmg_mult = PackedFloat32Array(1, 1.047)", text)
+        self.assertIn("gold_share = PackedFloat32Array(1, 0.5)", text)
+        self.assertIn("xp_share = PackedFloat32Array(1, 0.75)", text)
 
     def test_gen_rewards_sorts_and_preserves_uid(self):
         table = generate.Table("wave_rewards", [], rows=[

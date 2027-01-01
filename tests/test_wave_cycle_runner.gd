@@ -333,6 +333,11 @@ func test_background_stream() -> void:
 [CASE] background stream between the flags")
 	var chance := GameConfig.cycle_trickle_chance
 	GameConfig.cycle_trickle_chance = 1.0
+	# Wave 2 fills both caps by itself.
+	var most := GameConfig.wave_max_units
+	var cap := GameConfig.cycle_trickle_max_alive
+	GameConfig.wave_max_units = most + 5
+	GameConfig.cycle_trickle_max_alive = most + 5
 	await _setup(2)
 	_wm._start_next_wave()
 	_spawn_all()
@@ -351,15 +356,16 @@ func test_background_stream() -> void:
 	assert_true(_wm._flag_unit_counts == {2: own} and _wm._flag_units_sent(2) == own + 1, "The flag is counted once and kept, its stream unit on top")
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval * 0.5)
 	assert_true(_spawned.size() == before + 1, "Nothing before the next interval")
-	var cap := GameConfig.cycle_trickle_max_alive
 	GameConfig.cycle_trickle_max_alive = _wm._wave_units.size()
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
 	assert_true(_spawned.size() == before + 1, "No stream unit while the map is full")
-	GameConfig.cycle_trickle_max_alive = cap
+	GameConfig.cycle_trickle_max_alive = most + 5
 	_wm.fixed_bosses = {3: &"gatebreaker"}
 	_wm.cycle_elapsed = _wm._cycle_time_after(2) - GameConfig.cycle_spawn_stop
 	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
 	assert_true(_spawned.size() == before + 1, "The stream stops %.0f s before a boss" % GameConfig.cycle_spawn_stop)
+	GameConfig.wave_max_units = most
+	GameConfig.cycle_trickle_max_alive = cap
 	await _teardown()
 
 	print("

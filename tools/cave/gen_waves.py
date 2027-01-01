@@ -29,7 +29,7 @@ TOUGHNESS = {
 # riders spiders, the assassins bats, knights and captains jade guards and armour, snipers mages,
 # brutes trolls. Four or five types a wave (five at most), the ranged ones (archers, mages, spider riders) about a
 # third of it at most: no wave is one type poured out. Spider riders, the hardest to put down, come
-# two or three at a time. No wave sends more than GameConfig.wave_max_units (model.fit_units). The
+# two or three at a time. No wave sends more than MOST_UNITS (model.fit_units). The
 # chapters' events are in levels/cave/cave_events.gd.
 WAVES = {
     # The cave mouth.
@@ -58,8 +58,10 @@ WAVES = {
     17: {"jade_guard": 3, "ice_bat": 4, "spider_rider": 2, "ice_bones": 7, "bone_miner": 8},
     18: {"fallen_barbarian": 4, "spider_rider": 3, "frost_mage": 2, "bone_miner": 9, "ice_spider": 4},
 }
-# Units an event adds to its wave (levels/cave/cave_events.gd): they count against GameConfig.wave_max_units too.
+# Units an event adds to its wave (levels/cave/cave_events.gd): they count against MOST_UNITS too.
 EVENT_UNITS = {11: 7}
+# Most units a wave of this map, the inferno or the dark point sends, below GameConfig.wave_max_units.
+MOST_UNITS = 30
 
 
 def field(path: Path, name: str, default: float = 0.0) -> float:
@@ -117,7 +119,7 @@ def fitted(waves: dict, event_units: dict, tough=toughness, paid=None) -> list:
     for wave, wanted in waves.items():
         plain = {i: c for w, i, c, _ in source if w == wave}
         cost = {unit: int(stat(unit, "spawn_cost") or 1) for unit in wanted}
-        room = {**config, "wave_max_units": config["wave_max_units"] - event_units.get(wave, 0)}
+        room = {**config, "wave_max_units": MOST_UNITS - event_units.get(wave, 0)}
         counts = model.fit_units(wanted, sum(cost[u] * n for u, n in wanted.items()), cost, room, CAPS)
         entries += [(wave, unit, n, 0) for unit, n in counts.items()]
         print("%4d  %5d/%-5d  %3d/%-3d  %4d/%-4d  %3d/%-3d  %s" % (

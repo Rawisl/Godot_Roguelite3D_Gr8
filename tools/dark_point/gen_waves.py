@@ -35,7 +35,7 @@ OWN_ROWS = {
 }
 
 # The units of each wave, counted by hand. Offerlings fill every wave; a new kind comes in every wave or two until
-# the portal warden, then the mixes turn. No wave sends more than GameConfig.wave_max_units (model.fit_units).
+# the portal warden, then the mixes turn. No wave sends more than MOST_UNITS of the cave's generator (model.fit_units).
 WAVES = {
     1: {"offerling": 7, "mana_leech": 3},
     2: {"offerling": 6, "mana_leech": 4},

@@ -25,9 +25,8 @@ extends Node
 ## Waves from one boss to the next in endless, counted from the victory wave.
 @export var boss_wave_interval: int = 5
 ## Most units a wave sends, the background stream counted; what a unit splits into or calls in is not.
-@export var wave_max_units: int = 30
-## Most units a boss wave sends beside its boss, out of the units of a normal wave at its place. With the boss they
-## fill wave_max_units.
+@export var wave_max_units: int = 35
+## Most units a boss wave sends beside its boss, out of the units of a normal wave at its place.
 @export var boss_escort_count: int = 29
 ## They come in groups of boss_group_size, boss_group_interval game seconds apart, with at most
 ## boss_escort_max_alive of them on the map: a group waits until all of it fits, so with one group's worth it comes

@@ -28,7 +28,7 @@ TOUGHNESS = {
 }
 
 # Units of each wave as written; the game sends ScaleConfig.enemy_count_mult (1.4) times as many, and never
-# more than GameConfig.wave_max_units (model.fit_units). A boss can come on any wave from 3 to 15, drawn for
+# more than MOST_UNITS of the cave's generator (model.fit_units). A boss can come on any wave from 3 to 15, drawn for
 # each run, and brings the units of its wave with it: every row has to stand as a plain wave too.
 #
 # A monster has to be read before the next one turns up: each new one comes in small numbers beside the plain
@@ -64,7 +64,7 @@ WAVES = {
     18: {"basalt_golem": 1, "fire_golem": 2, "crimson_elemental": 1, "flame_elemental": 3, "cinder_spider": 10},
 }
 
-# The two siege wagons a wave can have count against GameConfig.wave_max_units too (siege_director.gd).
+# The two siege wagons a wave can have count against MOST_UNITS too (siege_director.gd).
 EVENT_UNITS = {wave: 2 for wave in range(3, 19)}
 # Rows of one keep the count as written, so these come two at most, one to each trench. Two of them only on a
 # wave that always has both trenches (ScaleConfig.wave_lanes): 9 to 14.

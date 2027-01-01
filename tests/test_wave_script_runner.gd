@@ -10,7 +10,28 @@ const BLOCK_TYPES: Array = [
 	"assassin archer undead suicide_squad grunt",
 	"rider captain assassin archer undead suicide_squad",
 	"sniper brute archer assassin rider captain undead",
-	"knight sniper assassin captain rider undead archer",
+	"knight brute sniper assassin captain rider undead archer",
+]
+# Units each wave sends, once ScaleConfig.enemy_count_mult has grown the counts of the script.
+const SENT: Array[Dictionary] = [
+	{&"grunt": 20},
+	{&"grunt": 25, &"archer": 10},
+	{&"grunt": 15, &"archer": 10, &"suicide_squad": 4},
+	{&"undead": 10, &"archer": 15, &"suicide_squad": 10},
+	{&"undead": 20, &"archer": 15},
+	{&"undead": 8, &"suicide_squad": 11, &"archer": 6, &"grunt": 4},
+	{&"assassin": 6, &"undead": 10, &"archer": 10, &"suicide_squad": 4},
+	{&"assassin": 7, &"undead": 7, &"archer": 10, &"suicide_squad": 6},
+	{&"assassin": 15, &"archer": 7, &"suicide_squad": 7},
+	{&"rider": 8, &"assassin": 10, &"archer": 6, &"suicide_squad": 6},
+	{&"captain": 3, &"rider": 13, &"assassin": 13},
+	{&"rider": 14, &"captain": 4, &"assassin": 6},
+	{&"sniper": 6, &"brute": 8, &"assassin": 8, &"rider": 8},
+	{&"captain": 4, &"undead": 6, &"sniper": 10, &"brute": 4, &"rider": 6},
+	{&"assassin": 4, &"rider": 7, &"captain": 4, &"sniper": 7, &"brute": 7},
+	{&"knight": 3, &"brute": 8, &"assassin": 7, &"captain": 4, &"rider": 7},
+	{&"knight": 10, &"brute": 8, &"assassin": 11},
+	{&"knight": 6, &"rider": 7, &"captain": 7, &"brute": 7},
 ]
 # Wave in which each unit type first comes.
 const FIRST_WAVE: Dictionary = {
@@ -52,7 +73,8 @@ func _ready() -> void:
 		test_boss_moveset_follows_the_run()
 		test_every_enemy_row_has_data()
 		test_new_enemy_traits()
-		test_budget_grows()
+		test_waves_send_the_set_units()
+		test_shares_follow_the_wave()
 		test_wave_stays_under_the_unit_cap()
 		test_coefficients_climb()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -131,14 +153,25 @@ func test_new_enemy_traits() -> void:
 			"%s has its trait and translated name" % identifier)
 
 
-func test_budget_grows() -> void:
-	var last := 0
+func test_waves_send_the_set_units() -> void:
 	for wave in range(1, GameConfig.victory_wave + 1):
-		var cost := 0
+		var sent := {}
 		for entry in waves.get_wave(wave):
-			cost += entry.count * (enemies[entry.enemy_type] as EnemyData).spawn_cost
-		assert_true(cost >= last, "Wave %d is worth no less than the one before (%d)" % [wave, cost])
-		last = cost
+			sent[entry.enemy_type] = roundi(entry.count * scale.enemy_count_mult)
+		assert_true(sent == SENT[wave - 1], "Wave %d sends %s" % [wave, sent])
+
+
+## A script without shares pays in full, and the ones of the late script keep their waves when an early one is put before it.
+func test_shares_follow_the_wave() -> void:
+	var early := load("res://data/waves/beginner_wave.tres") as WaveScript
+	assert_true(early.get_reward_share(1) == Vector4.ONE, "A script without shares pays in full")
+	assert_true(waves.get_reward_share(GameConfig.victory_wave + 1) == Vector4.ONE, "So does a wave past the script")
+	var merged := WaveScript.merged(early, waves, 1)
+	assert_true(merged.get_reward_share(1) == Vector4.ONE, "The early wave of a merged script pays in full")
+	var kept := true
+	for wave in range(2, GameConfig.victory_wave + 1):
+		kept = kept and merged.get_reward_share(wave) == waves.get_reward_share(wave)
+	assert_true(kept, "The later ones keep their share")
 
 
 func test_wave_stays_under_the_unit_cap() -> void:
