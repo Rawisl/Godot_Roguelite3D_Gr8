@@ -8,6 +8,7 @@ extends "res://tests/sword_lab.gd"
 ## on the commander, T drops the enemies again. The other keys are those of the sword lab; its swords are on the panel.
 
 const CAVE := preload("res://levels/cave/cave_game.gd")
+const INFERNO := preload("res://levels/inferno/inferno_game.gd")
 const DARK_POINT := preload("res://levels/dark_point/dark_point_game.gd")
 ## Enough to fell anything the lab drops.
 const FELLING_BLOW := 1000000.0
@@ -228,6 +229,8 @@ func _crowd_scene() -> PackedScene:
 func _scene_of(kind: StringName) -> PackedScene:
 	if CAVE.UNITS.has(kind) and not ResourceLoader.exists(ENEMY_SCENE % kind):
 		return CAVE.UNITS[kind]
+	if INFERNO.UNITS.has(kind):
+		return INFERNO.UNITS[kind]
 	if DARK_POINT.DEMONS.has(kind):
 		return DARK_POINT.DEMONS[kind]
 	return load(ENEMY_SCENE % kind) if ResourceLoader.exists(ENEMY_SCENE % kind) else null

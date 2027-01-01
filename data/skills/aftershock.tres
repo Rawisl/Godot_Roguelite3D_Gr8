@@ -14,7 +14,7 @@ name_key = &"skill.aftershock.name"
 description_key = &"skill.aftershock.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
-counters = Array[StringName]([&"grunt", &"undead", &"bone_miner", &"ice_spider", &"ice_bones", &"offerling", &"mana_leech"])
+counters = Array[StringName]([&"grunt", &"undead", &"bone_miner", &"ice_spider", &"ice_bones", &"offerling", &"mana_leech", &"fire_slime", &"cinder_spider", &"ash_wolf"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"burst_damage": PackedFloat32Array(160),
