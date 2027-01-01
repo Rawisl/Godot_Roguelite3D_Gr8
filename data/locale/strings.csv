@@ -123,6 +123,10 @@ skill.ally_war_taunt.name,Khiêu Khích
 skill.ally_war_taunt.desc,"Buộc kẻ địch trong {radius} tấn công mình trong {taunt_time:num} giây. Trùm không bị khiêu khích."
 skill.ally_leap_slam.name,Nhảy Bổ
 skill.ally_leap_slam.desc,"Nhảy vào kẻ địch và đập xuống đất, gây {damage} sát thương trong {radius}, hất tung và làm choáng. Trùm chỉ chịu sát thương."
+skill.ally_revival.name,Vòng Hồi Sinh
+skill.ally_revival.desc,"Mở vòng sáng và hồi sinh một đồng minh đã hết mạng. Người đó đứng dậy với đầy máu và 1 mạng cho tới hết trận. Chỉ dùng được {uses:num} lần mỗi trận."
+skill.ally_rage.name,Cuồng Hóa
+skill.ally_rage.desc,"Khi máu xuống dưới {below:pct}, nổi cuồng trong {duration:num} giây: tốc độ đánh tăng {attack_speed:pct} và hút máu bằng {lifesteal:pct} sát thương gây ra. Dùng được {uses:num} lần mỗi trận."
 skill.ally_blizzard.name,Bão Tuyết
 skill.ally_blizzard.desc,"Gọi bão tuyết rộng {radius} trong {duration}. Mỗi {interval:num} giây, kẻ địch trong bão chịu {damage} sát thương và bị làm chậm {slow:pct}."
 skill.ally_element_ball.name,Cầu Nguyên Tố

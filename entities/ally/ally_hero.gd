@@ -24,6 +24,8 @@ const SKILL_CLIPS: Dictionary[StringName, StringName] = {
 	&"ally_life_wave": &"ranged/Ranged_Magic_Summon",
 	&"ally_war_taunt": &"melee/Melee_Block_Attack",
 	&"ally_leap_slam": &"melee/Melee_1H_Attack_Jump_Chop",
+	&"ally_revival": &"ranged/Ranged_Magic_Spellcasting_Long",
+	&"ally_rage": &"ranged/Ranged_Magic_Raise",
 	&"ally_blizzard": &"ranged/Ranged_Magic_Raise",
 	&"ally_element_ball": &"ranged/Ranged_Magic_Shoot",
 	&"ally_element_meteor": &"ranged/Ranged_Magic_Summon",
@@ -41,6 +43,8 @@ const LEAP_HEIGHT := 2.4
 const LEAP_STEP := 0.5
 ## Game seconds of their walk a blizzard or an arrow rain comes down ahead of a crowd.
 const ZONE_LEAD := 0.9
+## Metres before the Healer its circle of revival opens.
+const REVIVAL_AHEAD := 2.2
 
 var data: AllyData
 var level := 1
@@ -48,6 +52,11 @@ var is_dead := false
 var respawn_left := 0.0
 ## Lives left on its card. AllySquad takes one as it falls; at 0 it stays down.
 var lives := 1
+## Its last life came from the Healer (revive) and is not one of its card.
+var has_lent_life := false
+## How much faster it strikes, and the share of the damage it deals that it gets back as HP (RageSkill).
+var haste := 1.0
+var lifesteal := 0.0
 ## Spirit Shield works on this, as on the commander's.
 var shield := CommanderShield.new()
 var aim_dir := Vector3.FORWARD
@@ -61,6 +70,8 @@ var is_inside := false
 
 var _anim: AnimationPlayer
 var _cooldowns: Array[float] = []
+## Casts so far of each skill that has only so many in a run.
+var _used: Dictionary[StringName, int] = {}
 var _swing_left := 0.0
 var _blow_left := -1.0
 var _swing_dir := Vector3.FORWARD
@@ -122,9 +133,21 @@ func cooldown_left(index: int) -> float:
 	return _cooldowns[index]
 
 
-## False for a skill that is not open yet or a slot with none.
+## False for a skill that is not open yet, a slot with none, and one that is used up for this run.
 func can_cast(index: int) -> bool:
-	return data.skill_at(index) != null and data.is_skill_open(index, level)
+	return data.skill_at(index) != null and data.is_skill_open(index, level) and uses_left(index) != 0
+
+
+## Casts left in this run, -1 for a skill without a limit.
+func uses_left(index: int) -> int:
+	var skill := data.skill_at(index)
+	if skill == null or not skill.values.has(&"uses"):
+		return -1
+	return maxi(0, int(skill.get_value(&"uses", 1)) - int(_used.get(skill.id, 0)))
+
+
+func use_up(id: StringName) -> void:
+	_used[id] = int(_used.get(id, 0)) + 1
 
 
 ## Metres from it a target may be for the skill to be worth casting.
@@ -144,6 +167,10 @@ func skill_reach(index: int) -> float:
 func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 	var skill := data.skills[index]
 	match skill.id:
+		&"ally_revival":
+			return RevivalSkill.lost_ally(get_tree()) != null
+		&"ally_rage":
+			return target != null and health.get_health_ratio() < skill.get_value(&"below", 1)
 		&"ally_heal_field":
 			return HealFieldSkill.is_needed(get_tree(), global_position, skill.get_value(&"radius", 1))
 		&"ally_war_taunt":
@@ -160,8 +187,7 @@ func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 func crowded_enemy(reach: float, radius: float) -> Enemy:
 	var near: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(&"enemy"):
-		if AllyAutoFighter.is_fair_game(node) and not (node as Enemy).data.is_flying \
-				and AllyAutoFighter._flat(node.global_position, global_position) <= reach:
+		if _is_on_ground(node) and AllyAutoFighter._flat(node.global_position, global_position) <= reach:
 			near.append(node)
 	var best: Enemy = null
 	var best_score := -INF
@@ -173,6 +199,11 @@ func crowded_enemy(reach: float, radius: float) -> Enemy:
 			best_score = score
 			best = unit
 	return best
+
+
+## True for an enemy a throw can hit: what goes off on the ground does not reach those that fly.
+func _is_on_ground(node: Node) -> bool:
+	return AllyAutoFighter.is_fair_game(node) and not (node as Enemy).data.is_flying
 
 
 ## Where a skill cast at a spot comes down: in the middle of the crowd, ahead of it by the flight of what is thrown or by
@@ -187,7 +218,7 @@ func _spot_for(skill: SkillData) -> Vector3:
 	var walk := Vector3.ZERO
 	var crowd := 0
 	for node in get_tree().get_nodes_in_group(&"enemy"):
-		if AllyAutoFighter.is_fair_game(node) and AllyAutoFighter._flat(node.global_position, unit.global_position) <= radius:
+		if _is_on_ground(node) and AllyAutoFighter._flat(node.global_position, unit.global_position) <= radius:
 			at += node.global_position
 			walk += Vector3(node.velocity.x, 0.0, node.velocity.z)
 			crowd += 1
@@ -355,9 +386,9 @@ func _run_command(command: StringName) -> void:
 
 func _start_swing() -> void:
 	_swing_dir = aim_dir
-	_swing_left = data.attack_interval
-	_blow_left = data.attack_windup
-	_play(data.attack_clips[_swing], data.attack_interval)
+	_swing_left = data.attack_interval / haste
+	_blow_left = data.attack_windup / haste
+	_play(data.attack_clips[_swing], data.attack_interval / haste)
 	_swing = (_swing + 1) % data.attack_clips.size()
 
 
@@ -382,7 +413,14 @@ func land_blow(target: Node3D, way: Vector3) -> void:
 	info.poise_damage = data.attack_poise
 	info.sword_knockback = data.attack_push
 	info.is_ranged = data.shot != null
-	target.call(&"take_damage", info.caused_by(data.id))
+	var dealt: Variant = target.call(&"take_damage", info.caused_by(data.id))
+	drain(dealt if dealt is int else 0)
+
+
+## Gets back its lifesteal of damage it dealt.
+func drain(dealt: int) -> void:
+	if lifesteal > 0.0 and dealt > 0 and not is_dead:
+		health.heal_fractional(dealt * lifesteal)
 
 
 ## Shoots at the target it fights, else at the nearest one ahead, else as far as it reaches.
@@ -398,12 +436,16 @@ func _shoot(ahead: Node3D) -> void:
 ## Casts one of its skills where it aims, whatever is left of the cooldown.
 func cast(index: int) -> void:
 	var skill := data.skill_at(index)
-	if skill == null:
+	if skill == null or uses_left(index) == 0:
 		return
 	_cooldowns[index] = data.skill_cooldowns[index]
 	_swing_left = 0.0
 	_blow_left = -1.0
-	_cast_left = data.cast_time if skill.id != &"ally_leap_slam" else LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
+	_cast_left = data.cast_time
+	if skill.id == &"ally_leap_slam":
+		_cast_left = LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
+	elif skill.id == &"ally_revival":
+		_cast_left = RevivalSkill.CHANNEL
 	is_using_skill = true
 	var spot := _spot_for(skill) if skill.values.has(&"range") and skill.id not in [&"sword_wave", &"ally_leap_slam"] else Vector3.INF
 	if spot.is_finite() and AllyAutoFighter._flat(spot, global_position) > 0.1:
@@ -426,6 +468,13 @@ func cast(index: int) -> void:
 		&"ally_leap_slam":
 			leap(aim_point if aim_point.is_finite() else global_position, LeapSlamSkill.AIR_TIME)
 			TimedSkill.spawn(LeapSlamSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_revival":
+			var ahead := global_position + aim_dir * REVIVAL_AHEAD
+			TimedSkill.spawn(RevivalSkill.new(), self, skill, 1, 1.0,
+					ahead if fighter.is_walkable(ahead) and not _in_closed_zone(ahead) else global_position)
+		&"ally_rage":
+			use_up(skill.id)
+			TimedSkill.spawn(RageSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_blizzard":
 			TimedSkill.spawn(BlizzardSkill.new(), self, skill, 1, 1.0, spot)
 		&"ally_arrow_rain":
@@ -555,12 +604,22 @@ func _lie(delta: float) -> void:
 		return
 	respawn_left = maxf(0.0, respawn_left - delta)
 	if respawn_left <= 0.0:
-		_come_back()
+		_come_back(fighter.home)
 
 
-func _come_back() -> void:
+## Brings it back at a spot after its last life, with one more that is not on its card: when it falls again it is gone.
+func revive(at: Vector3) -> void:
+	if not is_dead or lives > 0:
+		return
+	lives = 1
+	has_lent_life = true
+	_come_back(at)
+
+
+func _come_back(at: Vector3) -> void:
 	is_dead = false
-	global_position = fighter.home
+	respawn_left = 0.0
+	global_position = at
 	reset_physics_interpolation()
 	fighter.set_home(fighter.home)
 	_cooldowns.fill(0.0)

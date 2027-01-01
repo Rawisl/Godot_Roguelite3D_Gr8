@@ -225,7 +225,7 @@ func bring(ids: Array[StringName], run_seed: int = 0) -> void:
 		ally.fighter.set_home(ally.global_position)
 		ally.fell.connect(_on_fell.bind(slot))
 		ally.rest_changed.connect(func(on: bool) -> void: EventBus.ally_rest_changed.emit(slot, on))
-		ally.returned.connect(func() -> void: EventBus.ally_returned.emit(slot))
+		ally.returned.connect(_on_returned.bind(slot))
 		ally.health.hp_changed.connect(func(hp: int, max_hp: int) -> void: EventBus.ally_hp_changed.emit(slot, hp, max_hp))
 		EventBus.ally_joined.emit(slot, data)
 		EventBus.ally_lives_changed.emit(slot, ally.lives)
@@ -313,19 +313,27 @@ func can_stand(at: Vector3) -> bool:
 	return true
 
 
-## The life goes off the card at once and into the save, so closing the game does not bring it back.
+## The life goes off the card at once and into the save, so closing the game does not bring it back. One the Healer lent was
+## never on the card.
 func _on_fell(slot: int) -> void:
 	var ally := allies[slot]
 	ally.lives -= 1
-	HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
-	if SaveManager.can_write:
-		SaveManager.save_now()
+	if not ally.has_lent_life:
+		HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
+		if SaveManager.can_write:
+			SaveManager.save_now()
 	if watched == slot:
 		watch(NOBODY)
 	if placing == slot and ally.lives <= 0:
 		place(NOBODY)
 	EventBus.ally_lives_changed.emit(slot, ally.lives)
 	EventBus.ally_fell.emit(slot, ally.respawn_left if ally.lives > 0 else -1.0)
+
+
+## Its lives first: the Healer may have given it one.
+func _on_returned(slot: int) -> void:
+	EventBus.ally_lives_changed.emit(slot, allies[slot].lives)
+	EventBus.ally_returned.emit(slot)
 
 
 func _on_dragged(slot: int, screen: Vector2) -> void:

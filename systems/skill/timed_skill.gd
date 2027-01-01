@@ -175,11 +175,13 @@ func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
 	return SkillGeometry.damageable(hits)
 
 
-## A skill hit of base_damage on enemy, pushed the way dir points. A heavy hit's damage number stays longer and bigger.
-func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> void:
+## A skill hit of base_damage on enemy, pushed the way dir points; returns the HP it took. A heavy hit's damage number stays longer and bigger.
+func hit(enemy: Node3D, base_damage: float, dir: Vector3, heavy := false) -> int:
 	var info := DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir, false, data.id)
 	info.heavy_number = heavy
-	enemy.call(&"take_damage", info)
+	# Not every target says what it lost.
+	var lost: Variant = enemy.call(&"take_damage", info)
+	return lost if lost is int else 0
 
 
 ## The way the caster's model faces, flat; its aim when it has no model.
