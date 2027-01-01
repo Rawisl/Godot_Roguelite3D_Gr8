@@ -160,6 +160,11 @@ class Room:
                 for seat in sorted(self.seats.values(), key=lambda seat: seat.number) if seat.number not in self.kept]
 
 
+def is_same(known, said):
+    """Takes as long whatever was said. As bytes: compare_digest takes no text with other letters than ASCII."""
+    return secrets.compare_digest(known.encode(), said.encode())
+
+
 def clean_name(wanted):
     """For a label in the game: printable, on one line, no longer than the game shows."""
     text = "".join(c for c in str(wanted) if c.isprintable()).strip()
@@ -291,7 +296,7 @@ class Service:
         if code:
             if self.wrong_codes_here.is_over(address) or self.wrong_codes.is_over(user):
                 raise Refused(429, "SLOW")
-            room = next((each for each in self.rooms.values() if secrets.compare_digest(each.code, code)), None)
+            room = next((each for each in self.rooms.values() if is_same(each.code, code)), None)
             if room is None:
                 self.wrong_codes_here.count(address)
                 self.wrong_codes.count(user)
@@ -319,7 +324,7 @@ class Service:
         for room in self.rooms.values():
             room.drop_late(time.monotonic())
             for each in room.seats.values():
-                if secrets.compare_digest(each.ticket, ticket):
+                if is_same(each.ticket, ticket):
                     return room, each
         raise Refused(404, "GONE")
 
@@ -463,6 +468,8 @@ class Service:
         raw = await asyncio.wait_for(reader.readexactly(length), HEAD_TIME)
         try:
             body = json.loads(raw)
+            # Half a letter pair, as in "\ud800", is no text: nothing further on could write it.
+            json.dumps(body, ensure_ascii=False).encode()
         except ValueError:
             raise Refused(400, "BAD")
         if not isinstance(body, dict):

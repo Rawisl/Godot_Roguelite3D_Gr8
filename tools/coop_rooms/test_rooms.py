@@ -284,6 +284,15 @@ class RoomServiceTest(unittest.IsolatedAsyncioTestCase):
         statuses = [(await self.join("Eve", code="AAAAA2"))[0] for _ in range(2)]
         self.assertEqual(statuses, [429] * 2)
 
+    async def test_odd_letters_are_a_wrong_code(self):
+        await self.open("An", public=False)
+        for odd in ["\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "\u0661\u0662\u0663\u0664\u0665\u0666"]:
+            self.assertEqual(await self.join("Binh", code=odd), (404, {"error": "CODE"}))
+        self.assertEqual(await self.call("POST", "/v1/resume", {"ticket": "\u00e9"}), (404, {"error": "GONE"}))
+        self.assertEqual((await self.call("POST", "/v1/resume", {"ticket": "\ud800"}))[0], 400)
+        statuses = [(await self.join("Binh", code="\u00e9"))[0] for _ in range(9)]
+        self.assertEqual(statuses, [404] * 8 + [429], "each of them counts as a guess")
+
     async def test_one_player_has_fewer_guesses(self):
         statuses = [(await self.join("Mallory", code="AAAAA2"))[0] for _ in range(11)]
         self.assertEqual(statuses, [404] * 10 + [429])
