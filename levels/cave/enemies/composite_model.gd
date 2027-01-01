@@ -23,7 +23,7 @@ const AMBER := Color(1.0, 0.55, 0.12)
 ## The two-headed bosses: the colour of their eyes.
 const BOSS_EYES := {&"jailer": Color("ffb257"), &"shield": Color(1, 1, 1), &"priest": Color("c58cff")}
 ## Where the archer sits on the spider, in this model's space.
-const SADDLE := Vector3(0.0, 0.66, -0.2)
+const SADDLE := Vector3(0.0, 0.42, -0.12)
 
 ## ice_giant, armour, barbarian, mage, ice_bones or rider.
 @export var kind: StringName = &""
@@ -34,6 +34,9 @@ const SADDLE := Vector3(0.0, 0.66, -0.2)
 static var _materials: Dictionary = {}
 ## Each two-headed boss's armour break, baked once.
 static var _breaks: Dictionary = {}
+## Heads, eyes and flames made one mesh each, the same for every unit.
+static var _welded: Dictionary = {}
+static var _lights: Dictionary = {}
 
 var _body: Node3D
 var _time := 0.0
@@ -112,16 +115,19 @@ func _ice_giant() -> void:
 	var width := _width(path, "Skeleton_Golem_Head")
 	var neck := Dress._bone_in_model(self, skeleton, "head").origin
 	var skin := TEXTURE % ("ice_golem" if variant == &"" else "boss_" + variant)
-	var bone := _material(skin, Color.WHITE, Color.BLACK, 0.55)
-	var eye := _material(skin, Color.WHITE, BOSS_EYES.get(variant, Color(0.75, 1.0, 1.0)), 0.55)
+	var bone := _material(skin, Color.WHITE, BOSS_EYES.get(variant, Color(0.75, 1.0, 1.0)), 0.55)
 	for side in 2:
 		var way := -1.0 if side == 0 else 1.0
 		var move := _lean(neck, way, Vector3(width * 0.46, 0.0, 0.0), 0.24, 0.28, 0.88)
+		var parts: Array[MeshInstance3D] = []
 		for part: String in ["Head", "Jaw", "Eyes"]:
-			var mesh := _piece(path, "Skeleton_Golem_" + part, "head", move)
-			mesh.material_override = eye if part == "Eyes" else bone
-			mesh.set_meta(&"painted", true)
-			_heads[side].append(mesh)
+			parts.append(_piece(path, "Skeleton_Golem_" + part, "head", move))
+		var head := _weld(parts, &"giant")
+		# Enemy.JOINED_GEAR keeps them off the body by this name: each can be shattered alone.
+		head.name = "Giant_Head%d" % side
+		head.material_override = bone
+		head.set_meta(&"painted", true)
+		_heads[side].append(head)
 	match variant:
 		&"shield":
 			# A wall of two shields, turned a little in and held out in front.
@@ -188,16 +194,25 @@ func _armour() -> void:
 
 	var pose := Dress._bone_in_model(self, skeleton, "head")
 	var hold := Dress._attach(skeleton, "head")
-	for x: float in [-0.17, 0.17]:
-		var eye := _orb(0.085, TEAL)
-		hold.add_child(eye)
-		eye.transform = pose.affine_inverse() * Transform3D(Basis(), pose.origin + Vector3(x, 0.4, 0.4))
-
-	var flame := Kit.new()
-	var fire: Material = flame.shine(Color(0.15, 0.7, 1.0), 1.4)
-	flame.rod(Vector3(0, 0.95, 0), Vector3(-0.1, 0.05, -0.2), 0.3, 0.015, fire, flame)
-	flame.rod(Vector3(0.18, 0.95, 0.05), Vector3(0.32, 0.4, -0.1), 0.12, 0.006, fire, flame)
-	flame.rod(Vector3(-0.2, 0.95, 0), Vector3(-0.38, 0.45, -0.2), 0.12, 0.006, fire, flame)
+	if not _welded.has(&"armour_eyes"):
+		var orb := _orb(0.085)
+		_welded[&"armour_eyes"] = Dress.weld([-0.17, 0.17].map(func(x: float) -> Array:
+			return [orb, Transform3D(Basis(), Vector3(x, 0.4, 0.4)), null]))
+		var kit := Kit.new()
+		kit.rod(Vector3(0, 0.95, 0), Vector3(-0.1, 0.05, -0.2), 0.3, 0.015, null)
+		kit.rod(Vector3(0.18, 0.95, 0.05), Vector3(0.32, 0.4, -0.1), 0.12, 0.006, null)
+		kit.rod(Vector3(-0.2, 0.95, 0), Vector3(-0.38, 0.45, -0.2), 0.12, 0.006, null)
+		_welded[&"armour_flame"] = Dress.weld(Dress._pieces(kit, Dress.SHINE_CELL))
+		_lights[&"armour_flame"] = kit.shine(Color(0.15, 0.7, 1.0), 1.4)
+		kit.free()
+		var shine := StandardMaterial3D.new()
+		shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shine.albedo_color = TEAL.lerp(Color.WHITE, 0.6)
+		_lights[&"armour_eyes"] = shine
+	var eyes := _lit(&"armour_eyes")
+	hold.add_child(eyes)
+	eyes.transform = pose.affine_inverse() * Transform3D(Basis(), pose.origin)
+	var flame := _lit(&"armour_flame")
 	flame.name = "Flame"
 	add_child(flame)
 
@@ -232,9 +247,8 @@ func _ice_bones() -> void:
 	_stand_tall(1.75)
 	var axe := Dress._grip(_skeleton(), "handslot.r", SKELETON_ITEMS + "Skeleton_Axe.gltf")
 	Dress._stand(self, axe, 0.95, Basis(Vector3.BACK, 0.45))
-	var bone := _material(TEXTURE % "ice_bones", Color.WHITE, Color.BLACK, 0.55)
-	var eye := _material(TEXTURE % "ice_bones", Color.WHITE, Color(0.75, 1.0, 1.0), 0.55)
-	_paint(func(mesh: MeshInstance3D) -> Material: return eye if mesh.name.ends_with("Eyes") else bone)
+	var bone := _material(TEXTURE % "ice_bones", Color.WHITE, Color(0.75, 1.0, 1.0), 0.55)
+	_paint(func(_mesh: MeshInstance3D) -> Material: return bone)
 
 
 ## The spider comes first, so Enemy, which takes the first player it finds, drives it; the archer's only sits.
@@ -332,19 +346,38 @@ func _width(path: String, part: String) -> float:
 
 ## A skeleton's skull, jaw and eyes in place of the head taken off.
 func _skull(family: String, skull: String, glow: Color) -> void:
+	var parts: Array[MeshInstance3D] = []
 	for part: String in [skull, "Jaw", "Eyes"]:
-		var mesh := _piece(SKELETONS + family + ".glb", "%s_%s" % [family, part], "head", Transform3D.IDENTITY)
-		var material := MATERIAL
-		if part == "Eyes":
-			var key := [&"eyes", glow]
-			if not _materials.has(key):
-				material = MATERIAL.duplicate() as ShaderMaterial
-				material.set_shader_parameter(&"glow", glow)
-				material.set_shader_parameter(&"glow_energy", 1.6)
-				_materials[key] = material
-			material = _materials[key]
-		mesh.material_override = material
-		mesh.set_meta(&"painted", true)
+		parts.append(_piece(SKELETONS + family + ".glb", "%s_%s" % [family, part], "head", Transform3D.IDENTITY))
+	var key := [&"skull", glow]
+	if not _materials.has(key):
+		var material := MATERIAL.duplicate() as ShaderMaterial
+		Dress.light_eyes(material, glow, 1.6)
+		_materials[key] = material
+	var head := _weld(parts, StringName(family))
+	head.material_override = _materials[key]
+	head.set_meta(&"painted", true)
+
+
+## Makes the first of some pieces on one bone all of them, and lets the others go. key: what they are, as every unit
+## shares the mesh.
+func _weld(parts: Array[MeshInstance3D], key: StringName) -> MeshInstance3D:
+	var first := parts[0]
+	if not _welded.has(key):
+		var seen_from := Dress._in_model(self, first).affine_inverse()
+		_welded[key] = Dress.weld(parts.map(func(part: MeshInstance3D) -> Array:
+			return [part.mesh, seen_from * Dress._in_model(self, part), null]))
+	first.mesh = _welded[key]
+	for i in range(1, parts.size()):
+		parts[i].get_parent().free()
+	return first
+
+
+func _lit(key: StringName) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = _welded[key]
+	node.material_override = _lights[key]
+	return node
 
 
 ## The living adventurer's own colours, gone cold.
@@ -353,7 +386,10 @@ func _chill() -> void:
 		var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 		if own == null or own.albedo_texture == null:
 			return mesh.material_override
-		return _material(own.albedo_texture.resource_path, Color(0.55, 0.68, 0.86), Color.BLACK, 0.35,
+		# The pack repeats its texture beside each model, "Mage_mage_texture.png" and "mage_texture.png": body and weapon
+		# share one, or they could not be joined.
+		return _material(own.albedo_texture.resource_path.get_file().trim_prefix("Mage_").trim_prefix("Barbarian_"),
+				Color(0.55, 0.68, 0.86), Color.BLACK, 0.35,
 				own.albedo_texture))
 
 
@@ -365,8 +401,7 @@ func _material(path: String, tint: Color, glow: Color, rim: float, texture: Text
 		material.set_shader_parameter(&"albedo_color", tint)
 		material.set_shader_parameter(&"rim_strength", rim)
 		if glow != Color.BLACK:
-			material.set_shader_parameter(&"glow", glow)
-			material.set_shader_parameter(&"glow_energy", 1.4)
+			Dress.light_eyes(material, glow, 1.4)
 		_materials[key] = material
 	return _materials[key]
 
@@ -381,16 +416,10 @@ func _paint(choose: Callable) -> void:
 			mesh.set_surface_override_material(surface, null)
 
 
-func _orb(radius: float, color: Color) -> MeshInstance3D:
+func _orb(radius: float) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
 	mesh.radial_segments = 8
 	mesh.rings = 4
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color.lerp(Color.WHITE, 0.6)
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = material
-	return node
+	return mesh

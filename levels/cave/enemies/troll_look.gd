@@ -1,5 +1,5 @@
 extends "res://levels/cave/enemies/cave_monster_model.gd"
-## The snow troll's look: the pack's model, moving with the clips of troll_clips.gd.
+## The snow troll's look: its model, moving with the clips of troll_clips.gd.
 
 const Clips := preload("res://levels/cave/enemies/troll_clips.gd")
 ## Name Enemy plays -> clip of ours.

@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rtihavvunu1l"
-path="res://.godot/imported/skeleton_mu.png-95b60235989ce3bba3355638e0070310.ctex"
+uid="uid://c43liebfimivf"
+path="res://.godot/imported/Ice_Bat_palette.png-2955acb93a5110ef8b1d5e8793707c53.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "d907e94c96202f42a88781a891a5b2c5"
 }
 
 [deps]
 
-source_file="res://levels/cave/enemies/textures/skeleton_mu.png"
-dest_files=["res://.godot/imported/skeleton_mu.png-95b60235989ce3bba3355638e0070310.ctex"]
+source_file="res://contents/assets/characters/cave_monsters/Ice_Bat_palette.png"
+dest_files=["res://.godot/imported/Ice_Bat_palette.png-2955acb93a5110ef8b1d5e8793707c53.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
