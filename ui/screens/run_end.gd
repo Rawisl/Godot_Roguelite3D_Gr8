@@ -95,7 +95,7 @@ func _ready() -> void:
 	_next.pressed.connect(_go_to_next_map)
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
-	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
+	_main_menu.pressed.connect(_go_to_map)
 	_style_summary()
 	# The save has already added this run when the screen opens, so the balance and the best wave
 	# are the new ones.
@@ -233,6 +233,14 @@ func _go_to_shop() -> void:
 	_go(GameState.AppState.MAIN_MENU)
 	if GameState.current != GameState.AppState.MAIN_MENU:
 		GameState.open_shop_in_menu = false
+
+
+## Back to the map of the menu, where the run was chosen.
+func _go_to_map() -> void:
+	GameState.open_map_in_menu = true
+	_go(GameState.AppState.MAIN_MENU)
+	if GameState.current != GameState.AppState.MAIN_MENU:
+		GameState.open_map_in_menu = false
 
 
 ## New record: gold box, "Wave N (old record: wave M)". Otherwise the current best.
@@ -437,9 +445,9 @@ func _input(event: InputEvent) -> void:
 		_finish_intro()
 
 
-## Esc goes to MainMenu.
+## Esc goes to the map as well.
 func go_back() -> void:
-	_go(GameState.AppState.MAIN_MENU)
+	_go_to_map()
 
 
 ## Accepts one press only and locks the buttons until the screen changes.
