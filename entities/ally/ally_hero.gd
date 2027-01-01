@@ -20,12 +20,19 @@ const SKILL_CLIPS: Dictionary[StringName, StringName] = {
 	&"whirlwind": &"melee/Melee_2H_Attack_Spinning",
 	&"sword_wave": &"melee/Melee_2H_Attack_Slice",
 	&"spirit_shield": &"melee/Melee_Block",
+	&"ally_heal_field": &"ranged/Ranged_Magic_Raise",
+	&"ally_life_wave": &"ranged/Ranged_Magic_Summon",
+	&"ally_war_taunt": &"melee/Melee_Block_Attack",
+	&"ally_leap_slam": &"melee/Melee_1H_Attack_Jump_Chop",
 }
 const BLEND := 0.15
 const TURN_RATE := 14.0
 const KNOCKBACK_TIME := 0.2
 ## Game seconds a fallen ally lies there before it is out of sight.
 const LIE_TIME := 1.6
+## Metres its model rises in the middle of a leap, and between two looks at the ground under its way.
+const LEAP_HEIGHT := 2.4
+const LEAP_STEP := 0.5
 
 var data: AllyData
 var level := 1
@@ -55,6 +62,10 @@ var _stun_left := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
 var _down_for := 0.0
+var _leap_left := 0.0
+var _leap_time := 0.0
+var _leap_to := Vector3.ZERO
+var _taunt_zone: BattleCryZone
 ## Where it lies down in the quarter, and where it went in.
 var _bed := Vector3.ZERO
 var _went_in := Vector3.ZERO
@@ -116,7 +127,22 @@ func skill_reach(index: int) -> float:
 			return SwordWaveSkill.reach(skill.get_value(&"range", 1)) * RULES.around_share
 		&"spirit_shield":
 			return skill.get_value(&"burst_radius", 1) * RULES.around_share
+		&"ally_leap_slam":
+			return skill.get_value(&"range", 1)
 	return skill.get_value(&"radius", 1) * RULES.around_share
+
+
+## True when casting the skill now does some good. target is the enemy it fights, distance metres away; null for none.
+func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
+	var skill := data.skills[index]
+	match skill.id:
+		&"ally_heal_field":
+			return HealFieldSkill.is_needed(get_tree(), global_position, skill.get_value(&"radius", 1))
+		&"ally_war_taunt":
+			return get_tree().get_nodes_in_group(&"enemy").any(func(unit: Node3D) -> bool:
+				return AllyAutoFighter.is_fair_game(unit) and not (unit as Enemy).is_boss() and not (unit as Enemy).taunted_by_player \
+						and AllyAutoFighter._flat(unit.global_position, global_position) <= skill_reach(index))
+	return target != null and distance <= skill_reach(index)
 
 
 ## True while enemies may go for it.
@@ -166,6 +192,7 @@ func _go_inside() -> void:
 	_knock_left = 0.0
 	is_using_skill = false
 	velocity = Vector3.ZERO
+	_end_taunt()
 	global_position = _bed
 	reset_physics_interpolation()
 	_anim.play(ANIM_IDLE, BLEND)
@@ -195,6 +222,9 @@ func _physics_process(delta: float) -> void:
 		health.heal_fractional(health.max_hp * RULES.rest_heal * delta)
 		if not _anim.is_playing():
 			_anim.play(ANIM_IDLE)
+		return
+	if is_leaping():
+		_fly(delta, pace)
 		return
 	if wants_rest and AllyAutoFighter._flat(global_position, fighter.shelter) <= RULES.door_reach:
 		_go_inside()
@@ -318,10 +348,10 @@ func cast(index: int) -> void:
 	_cooldowns[index] = data.skill_cooldowns[index]
 	_swing_left = 0.0
 	_blow_left = -1.0
-	_cast_left = data.cast_time
+	_cast_left = data.cast_time if skill.id != &"ally_leap_slam" else LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
 	is_using_skill = true
 	_swing_dir = aim_dir
-	_play(SKILL_CLIPS.get(skill.id, data.attack_clips[0]), data.cast_time)
+	_play(SKILL_CLIPS.get(skill.id, data.attack_clips[0]), _cast_left)
 	match skill.id:
 		&"whirlwind":
 			WhirlwindSkill.cast(self, skill, 1)
@@ -329,9 +359,64 @@ func cast(index: int) -> void:
 			SwordWaveSkill.cast(self, skill, 1, 1.0, aim_dir)
 		&"spirit_shield":
 			TimedSkill.spawn(SpiritShieldSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_heal_field":
+			TimedSkill.spawn(HealFieldSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_life_wave":
+			TimedSkill.spawn(LifeWaveSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_war_taunt":
+			_taunt(skill)
+		&"ally_leap_slam":
+			leap(aim_point if aim_point.is_finite() else global_position, LeapSlamSkill.AIR_TIME)
+			TimedSkill.spawn(LeapSlamSkill.new(), self, skill, 1, 1.0, global_position)
 		_:
 			push_warning("AllyHero: no ally can cast %s yet" % skill.id)
 	EventBus.ally_skill_cast.emit(self, skill.id, 1, aim_dir)
+
+
+## The red circle of the commander's Battle Cry, round this hero: the units inside go for it.
+func _taunt(skill: SkillData) -> void:
+	_end_taunt()
+	_taunt_zone = BattleCryZone.new()
+	_taunt_zone.setup(self, skill.get_value(&"radius", 1), skill.get_value(&"zone_time", 1), skill.get_value(&"taunt_time", 1))
+	add_child(_taunt_zone)
+
+
+func _end_taunt() -> void:
+	if is_instance_valid(_taunt_zone):
+		_taunt_zone.end()
+	_taunt_zone = null
+
+
+## Jumps at a spot and comes down a little short of it after seconds. It goes no further than there is ground under its way.
+func leap(at: Vector3, seconds: float) -> void:
+	var way := at - global_position
+	way.y = 0.0
+	var room := way.length() - LeapSlamSkill.SHORT_OF
+	way = way.normalized()
+	var reached := 0.0
+	while reached < room:
+		var next := minf(reached + LEAP_STEP, room)
+		if not fighter.is_walkable(global_position + way * next) or _in_closed_zone(global_position + way * next):
+			break
+		reached = next
+	_leap_to = global_position + way * reached
+	_leap_time = seconds
+	_leap_left = seconds
+
+
+## In the air it cannot be stunned or pushed.
+func is_leaping() -> bool:
+	return _leap_left > 0.0
+
+
+func _fly(delta: float, pace: float) -> void:
+	var way := (_leap_to - global_position) / maxf(_leap_left, delta) * pace
+	velocity = Vector3(way.x, 0.0 if is_on_floor() else velocity.y - _gravity * delta, way.z)
+	_leap_left = maxf(0.0, _leap_left - delta)
+	var share := 1.0 - _leap_left / _leap_time
+	_pivot.position.y = LEAP_HEIGHT * 4.0 * share * (1.0 - share)
+	move_and_slide()
+	_turn(Vector3.ZERO, delta)
 
 
 func take_damage(damage_input: Variant) -> void:
@@ -354,7 +439,7 @@ func take_damage(damage_input: Variant) -> void:
 		return
 	var push := info.hit_direction
 	push.y = 0.0
-	if info.knockback_force > 0.0 and not push.is_zero_approx():
+	if info.knockback_force > 0.0 and not is_leaping() and not push.is_zero_approx():
 		_knock = push.normalized() * info.knockback_force / KNOCKBACK_TIME
 		_knock_left = KNOCKBACK_TIME
 	if _swing_left <= 0.0 and _cast_left <= 0.0:
@@ -362,7 +447,7 @@ func take_damage(damage_input: Variant) -> void:
 
 
 func apply_stun(duration: float = 1.0) -> bool:
-	if is_untouchable() or shield.guards_control():
+	if is_untouchable() or is_leaping() or shield.guards_control():
 		return false
 	_stun_left = maxf(_stun_left, duration)
 	_blow_left = -1.0
@@ -374,6 +459,9 @@ func _fall() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_leap_left = 0.0
+	_pivot.position.y = 0.0
+	_end_taunt()
 	end_rest()
 	respawn_left = RULES.revive_time
 	_down_for = 0.0
@@ -416,12 +504,14 @@ func _come_back() -> void:
 
 ## The commander's rule for closed spawn zones: a step that would end inside one is undone.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
-	for zone: Area3D in get_tree().get_nodes_in_group(&"spawn_zone"):
-		if not zone.get_meta(&"commander_may_enter", false) and WaveManager.is_in_zone(zone, global_position) \
-				and not WaveManager.is_in_zone(zone, before):
-			global_position.x = before.x
-			global_position.z = before.z
-			return
+	if _in_closed_zone(global_position) and not _in_closed_zone(before):
+		global_position.x = before.x
+		global_position.z = before.z
+
+
+func _in_closed_zone(at: Vector3) -> bool:
+	return get_tree().get_nodes_in_group(&"spawn_zone").any(func(zone: Area3D) -> bool:
+		return not zone.get_meta(&"commander_may_enter", false) and WaveManager.is_in_zone(zone, at))
 
 
 ## Its model looks along +Z of the pivot, as the commander's.

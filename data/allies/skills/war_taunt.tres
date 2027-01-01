@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://pn2r1ylnkqvg"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/ally_war_taunt_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"ally_war_taunt"
+name_key = &"skill.ally_war_taunt.name"
+description_key = &"skill.ally_war_taunt.desc"
+icon = ExtResource("2_icon")
+damage_type = 0
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"radius": PackedFloat32Array(7),
+&"taunt_time": PackedFloat32Array(4),
+&"zone_time": PackedFloat32Array(1)
+})

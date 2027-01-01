@@ -178,6 +178,10 @@ var cues := {
 	# its effects (star_chart_fx.gd, star_chart_motes_fx.gd).
 	&"star_chart": [],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
+	# The ally heroes borrow sounds of the commander's skills.
+	&"ally_heal_field": [{"at": 0.0, "sounds": ["moon_mark.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.2}],
+	&"ally_life_wave": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 5.0, "pitch": 0.8}],
+	&"ally_war_taunt": [{"at": 0.0, "sounds": ["moon_hit.ogg"], "volume_db": VOLUME_DB - 3.0, "pitch": 0.75}],
 }
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
@@ -229,6 +233,9 @@ var moment_cues := {
 	&"blood_pact": {
 		# The rock smash of Ground Pound, as that skill plays it, as the spikes thrust up. Nothing sounds after it.
 		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
+	},
+	&"ally_leap_slam": {
+		&"land": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
 	},
 	&"spirit_line": {
 		&"end": {"sounds": ["line_break.ogg"], "volume_db": VOLUME_DB - 5.0},

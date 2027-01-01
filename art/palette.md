@@ -957,6 +957,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | ally_poster | giấy `#D6B880`, viền `#603E22`, bóng `#140E0E`, dấu hỏi `#FFCE5C`; mép cháy `#FF8C1F`, chỗ xém `#120905`, lửa `#FFDB73` tới `#CC290A`, đèn lửa `#FF9940` | Tờ giấy Cáo gỡ và đốt khi chiêu mộ | `art/textures/hero_poster.png`, `art/materials/hero_poster.tres`; `Heat` và `Light` trong `levels/menu_room/hero_poster.tscn` |
 | ally_track | đã đạt `#FFC83D`, chưa đạt `#6B5642`, cấp kế `#8DFF9E` | Thước cấp ở Sạp Đồng minh | `@export` của `ui/hud/parts/level_track.gd` |
 | ally_bolt | Pháp Sư `#6B8CFF`, Trị Liệu Sư `#73F299` | Đạn phép của đồng minh | `art/materials/ally_bolt_mage.tres`, `ally_bolt_healer.tres` |
+| ally_heal | `#5BE37A` (cùng `heal`), đỉnh sóng `#D9FFE0` | Vòng hồi máu và sóng đẩy lùi của Trị Liệu Sư | `art/materials/ally_heal_ring.tres`, `ally_heal_wave.tres` |
 | ally_stall_cloth | `#45266B` | Mái Sạp Đồng minh ở Vùng Tối; map khác giữ màu gốc của model | `art/materials/ally_stall_dark_cloth.tres` (`AllyStall.canopy_material`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
 | repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |

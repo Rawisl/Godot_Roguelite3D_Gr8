@@ -73,7 +73,7 @@ func think(delta: float) -> void:
 		return
 	_path_left -= delta
 	_look_left -= delta
-	if not _is_fair_game(target):
+	if not is_fair_game(target):
 		target = null
 	if shelter.is_finite():
 		target = null
@@ -112,21 +112,23 @@ func think(delta: float) -> void:
 ## The command it wants this tick, empty for none. busy_left takes a command and returns how many game seconds until
 ## the hero can start it (0 when ready).
 func next_command(busy_left: Callable) -> StringName:
-	if not _is_fair_game(target):
+	# On its way to rest it only walks.
+	if shelter.is_finite():
 		return &""
-	var distance := _flat(body.global_position, target.get_flat_hit_point(body.global_position))
+	var foe := target if is_fair_game(target) else null
+	var distance := _flat(body.global_position, foe.get_flat_hit_point(body.global_position)) if foe != null else INF
 	for index in body.data.skills.size():
 		var command := SkillRunner.SLOT_IDS[index]
-		if body.can_cast(index) and distance <= body.skill_reach(index) and float(busy_left.call(command)) <= 0.0:
+		if body.can_cast(index) and float(busy_left.call(command)) <= 0.0 and body.is_worth_casting(index, foe, distance):
 			return command
-	if distance <= _reach() and float(busy_left.call(&"attack")) <= 0.0:
+	if foe != null and distance <= _reach() and float(busy_left.call(&"attack")) <= 0.0:
 		return &"attack"
 	return &""
 
 
 ## Where it aims: its target, INF without one.
 func aim_point() -> Vector3:
-	if not _is_fair_game(target):
+	if not is_fair_game(target):
 		return Vector3.INF
 	return Vector3(target.global_position.x, body.global_position.y, target.global_position.z)
 
@@ -148,12 +150,12 @@ func _way_back_from(enemy: Vector3) -> Vector3:
 		side = -side
 	for way: Vector3 in [away, (away + side).normalized(), side]:
 		var next := body.global_position + way
-		if (is_hunting or _flat(next, home) <= RULES.zone_radius) and _is_walkable(next):
+		if (is_hunting or _flat(next, home) <= RULES.zone_radius) and is_walkable(next):
 			return way
 	return Vector3.ZERO
 
 
-func _is_walkable(at: Vector3) -> bool:
+func is_walkable(at: Vector3) -> bool:
 	var map := body.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(map) == 0 or NavigationServer3D.map_get_regions(map).is_empty():
 		return true
@@ -174,7 +176,7 @@ func _nearest() -> Enemy:
 	var best: Enemy = null
 	var best_distance := INF
 	for node in body.get_tree().get_nodes_in_group(&"enemy"):
-		if not _is_fair_game(node) or _flat(node.global_position, home) > RULES.zone_radius + _reach():
+		if not is_fair_game(node) or _flat(node.global_position, home) > RULES.zone_radius + _reach():
 			continue
 		var distance := _flat(node.global_position, body.global_position)
 		if distance < best_distance:
@@ -191,7 +193,7 @@ func _prey() -> Enemy:
 	var best: Enemy = null
 	var best_score := INF
 	for node in body.get_tree().get_nodes_in_group(&"enemy"):
-		if not _is_fair_game(node) or _out_of_reach.has(node.get_instance_id()):
+		if not is_fair_game(node) or _out_of_reach.has(node.get_instance_id()):
 			continue
 		var score := _flat(node.global_position, body.global_position)
 		if node == target:
@@ -207,7 +209,7 @@ func _prey() -> Enemy:
 func _targets_of_others() -> Array[Enemy]:
 	var taken: Array[Enemy] = []
 	for other in BattleSide.ally_heroes:
-		if is_instance_valid(other) and other != body and other is AllyHero and _is_fair_game((other as AllyHero).fighter.target):
+		if is_instance_valid(other) and other != body and other is AllyHero and is_fair_game((other as AllyHero).fighter.target):
 			taken.append((other as AllyHero).fighter.target)
 	return taken
 
@@ -233,7 +235,7 @@ func _watch_the_way(delta: float) -> void:
 
 
 ## Left without a type on purpose: it may have been freed.
-func _is_fair_game(node: Variant) -> bool:
+static func is_fair_game(node: Variant) -> bool:
 	if not is_instance_valid(node) or not node is Enemy:
 		return false
 	var unit := node as Enemy

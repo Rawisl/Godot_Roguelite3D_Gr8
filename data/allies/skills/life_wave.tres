@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://tmcijw5j62dd"]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/ally_life_wave_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"ally_life_wave"
+name_key = &"skill.ally_life_wave.name"
+description_key = &"skill.ally_life_wave.desc"
+icon = ExtResource("2_icon")
+damage_type = 3
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"damage": PackedFloat32Array(120),
+&"push": PackedFloat32Array(5),
+&"radius": PackedFloat32Array(6)
+})

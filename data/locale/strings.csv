@@ -107,8 +107,16 @@ ally.role.tank,Đỡ đòn
 ally.swordmaster.desc,"Chém tầm gần, một nhát trúng nhiều kẻ địch. Chạy nhanh và tự dùng kỹ năng khi giao tranh."
 ally.mage.desc,"Bắn đạn phép từ xa, đòn chậm nhưng nặng. Máu ít nên tự lùi lại khi địch áp sát."
 ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, nhịp bắn nhanh. Tự lùi lại khi địch áp sát."
-ally.healer.desc,"Đứng phía sau bắn đạn phép, sát thương thấp. Tự lùi lại khi địch áp sát."
-ally.tanker.desc,"Máu nhiều nhất trong các đồng minh, đứng phía trước chịu đòn và đẩy lùi kẻ địch. Di chuyển chậm nhất."
+ally.healer.desc,"Hồi máu cho Cáo và đồng minh đứng gần, đẩy lùi kẻ địch. Đứng phía sau bắn đạn phép, sát thương thấp."
+ally.tanker.desc,"Máu nhiều nhất trong các đồng minh. Khiêu khích kẻ địch về phía mình và nhảy vào giữa đám đông. Di chuyển chậm nhất."
+skill.ally_heal_field.name,Vòng Sinh Mệnh
+skill.ally_heal_field.desc,"Vòng xanh đi theo người trong {duration}. Mỗi giây, Cáo và mọi đồng minh đứng trong vòng hồi máu bằng {heal_share:pct} máu hiện tại của Cáo."
+skill.ally_life_wave.name,Sóng Sinh Mệnh
+skill.ally_life_wave.desc,"Tỏa một làn sóng xanh rộng {radius}, gây {damage} sát thương và đẩy lùi kẻ địch {push}."
+skill.ally_war_taunt.name,Khiêu Khích
+skill.ally_war_taunt.desc,"Buộc kẻ địch trong {radius} tấn công mình trong {taunt_time:num} giây. Trùm không bị khiêu khích."
+skill.ally_leap_slam.name,Nhảy Bổ
+skill.ally_leap_slam.desc,"Nhảy vào kẻ địch và đập xuống đất, gây {damage} sát thương trong {radius}, hất tung và làm choáng. Trùm chỉ chịu sát thương."
 allies.recruit,Chiêu mộ
 allies.purse,Danh vọng đang có
 allies.price,Một lượt chiêu mộ

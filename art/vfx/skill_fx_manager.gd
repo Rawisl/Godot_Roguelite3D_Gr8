@@ -41,6 +41,7 @@ extends Node
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const SKILL_DIR := "res://data/skills/%s.tres"
+const LEAP_SLAM: SkillData = preload("res://data/allies/skills/leap_slam.tres")
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
 ## How far across the arc the spark points reach, as a part of its half width.
@@ -297,11 +298,18 @@ func _ready() -> void:
 		_on_star_chart_recorder_changed(recorder)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.ally_skill_cast.connect(_on_ally_skill_cast)
+	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
 	EventBus.commander_died.connect(clear)
+
+
+## The leap of the Tanker comes down with the slam of Ground Pound.
+func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if skill_id == LEAP_SLAM.id and moment == &"land":
+		_area.play_ground_pound(point, LEAP_SLAM.get_value(&"radius", 1), palette, true)
 
 
 ## An ally casts at the low tier. Whatever is made now looks for the ally in the place of the commander, whose sword

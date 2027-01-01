@@ -2856,7 +2856,7 @@ func _is_target_valid(t: Node3D) -> bool:
 		return false
 	# The decoy that taunted this unit is in no group, but it is a target as long as the taunt holds.
 	if taunted_by_decoy and t == taunt_anchor:
-		return true
+		return not BattleSide.is_ally_hero(t) or (t as AllyHero).can_be_fought()
 	if _is_skipped_full_target(t):
 		return false
 
@@ -2976,11 +2976,12 @@ func _clear_taunt_flags() -> void:
 
 
 ## The node a taunted unit goes for: the decoy that taunted it while that stays, else the commander.
-## A decoy that is gone ends the taunt (null).
+## A decoy that is gone, or an ally hero that fell or went to rest, ends the taunt (null).
 func _taunt_target() -> Node3D:
 	if not taunted_by_decoy:
 		return _get_valid_hero()
-	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion():
+	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion() \
+			and (not BattleSide.is_ally_hero(taunt_anchor) or (taunt_anchor as AllyHero).can_be_fought()):
 		return taunt_anchor
 	taunt_anchor = null
 	taunted_by_decoy = false
