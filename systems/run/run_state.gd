@@ -349,10 +349,20 @@ func lend_weapons(ids: Array[StringName]) -> void:
 	EventBus.weapons_lent.emit(owned_weapons.duplicate())
 
 
-## 0 when the weapon never wears out (the base sword, any sword of a mode whose swords last) or has no data. A
-## practice lesson plays on the campaign's map but has its worn sword to mend.
+## True in a run whose swords never wear out. A practice lesson and the training room play on the campaign's map but
+## have a worn sword to mend.
+func swords_last() -> bool:
+	return mode.swords_never_wear and not is_tutorial and not is_training
+
+
+## Factor of the damage of the swords the bosses leave in this run.
+func get_boss_sword_power() -> float:
+	return mode.boss_sword_damage_mult if swords_last() else 1.0
+
+
+## 0 when the weapon never wears out (the base sword, any sword while the run's swords last) or has no data.
 func get_max_durability(id: StringName) -> int:
-	if mode.swords_never_wear and not is_tutorial and not is_training:
+	if swords_last():
 		return 0
 	var path := WEAPON_DATA_PATH % id
 	var data := load(path) as WeaponData if ResourceLoader.exists(path) else null

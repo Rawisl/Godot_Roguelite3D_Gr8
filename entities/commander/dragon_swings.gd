@@ -117,7 +117,7 @@ func turn(weapon: WeaponData) -> void:
 	# Its seconds run from here, not from the blow.
 	changed.emit()
 	var at := (_player.get_parent() as Node3D).global_position
-	_great_bolts.call_down(Vector3(at.x, _caster.global_position.y, at.z), weapon.get_param(&"turn_radius"), _caster.get_attack() * weapon.get_param(&"turn_damage_pct"),
+	_great_bolts.call_down(Vector3(at.x, _caster.global_position.y, at.z), weapon.get_param(&"turn_radius"), _caster.get_sword_attack(weapon) * weapon.get_param(&"turn_damage_pct"),
 			_caster.get_sword_dealt_mult(), weapon.damage_type, _caster, {}, 0.0, _away_from_view() * TURN_BOLT_BEHIND)
 
 

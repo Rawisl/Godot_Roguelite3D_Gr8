@@ -48,6 +48,7 @@ func _ready() -> void:
 		await _warm_up_desktop()
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
+	ScreenManager.booting = false
 	if RunLoader.wants_intro_film():
 		await _play_intro_film()
 	# Right before the screen change: the recovery notice then waits for the change instead of being closed by it.
@@ -75,26 +76,33 @@ func _play_intro_film() -> void:
 func _warm_up_web() -> void:
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()
-	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	GameState.warm_run_scene()
 	await get_tree().process_frame
 	# Behind the boot screen: the run's shaders compile here instead of on the first run, a batch
-	# at a time. The shading line's share of the bar follows the batches instead of a set time.
+	# at a time.
+	await _follow_warm_up(ScreenManager.warm_at_boot)
+	await _end_step()
+	_begin_step()
+	if ScreenManager.level_packs.is_split():
+		await _follow_warm_up(ScreenManager.warm_skills_at_boot)
+	await _end_step()
+
+
+## The line's share of the bar follows the batches of a warm-up instead of a set time.
+func _follow_warm_up(warm_up: Callable) -> void:
 	var from := _bar.value
-	var to := _mark(SHADING_STEP)
+	var to := _mark(_steps_done)
 	_fill_to(from, 0.0)
 	var follow := func(ratio: float) -> void:
 		var target := lerpf(from, to, ratio)
 		_bar.value = target
 		_fill_to(target, 0.0)
 	ScreenManager.boot_warm_progress.connect(follow)
-	await ScreenManager.warm_at_boot()
+	await warm_up.call()
 	ScreenManager.boot_warm_progress.disconnect(follow)
 	_fill_to(to, 0.0)
 	_bar.value = to
-	await _end_step()
-	_begin_step()
-	await _end_step()
 
 
 ## The same work as on the Web, told in four lines. The shader warm-up starts with the compiling
@@ -102,8 +110,8 @@ func _warm_up_web() -> void:
 func _warm_up_desktop() -> void:
 	_steps_done = 0
 	_begin_step()
-	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	GameState.warm_run_scene()
 	await _end_step()
 	_begin_step()
 	var warmed := [false]
@@ -113,7 +121,8 @@ func _warm_up_desktop() -> void:
 	warm.call()
 	await _end_step()
 	_begin_step()
-	while not warmed[0]:
+	# The files of the runs too: read later, they would hold the menu and the fox's way to the door.
+	while not warmed[0] or ScreenManager.is_reading_files():
 		await get_tree().process_frame
 	await _end_step()
 	_begin_step()

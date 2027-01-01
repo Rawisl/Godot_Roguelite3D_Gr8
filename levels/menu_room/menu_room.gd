@@ -64,6 +64,24 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var follow_smoothing := 3.0
 ## How long the camera takes to glide from the menu view to Markers/ShopCamera.
 @export var shop_travel_time := 0.9
+@export_group("Campaign map")
+## The way to the map on the bar and back. Turning the camera all the way from the room down to the bar made people
+## dizzy, so it only leans that way, the picture dips to dark, and it settles over the map without turning.
+@export var book_dip_time := 0.28
+@export var book_settle_time := 0.62
+## Share of the way the camera leans before the dip, and how far it still comes closer after it, in metres.
+@export_range(0.0, 1.0) var book_lean := 0.09
+@export var book_settle_way := 0.14
+@export var book_dip_color := Color("120a06")
+## When a run starts there is no dip: the map rolls up in view, and the camera turns back to the fox. How long the turn
+## takes, how much of the rolling up is seen before it, and how much of the turn before the fox may jump.
+@export var book_back_time := 1.4
+@export_range(0.0, 1.0) var book_back_after := 0.6
+@export_range(0.0, 1.0) var book_back_jump := 0.85
+## How far the dark corners of the picture open there (0: as in the menu, 1: gone).
+@export_range(0.0, 1.0) var book_vignette_open := 0.6
+## Width reserved for the open parchment and its rolls, in metres.
+@export var book_wide := 2.4
 @export_group("Sword")
 @export var grab_time := 0.2
 ## How long the grip takes to come down from the bar to the paw's carrying spot.
@@ -274,9 +292,17 @@ var _vignette_outer := 0.95
 @onready var _pocket_marker: Marker3D = %PocketRight
 @onready var _flick_marker: Marker3D = %FlickHand
 @onready var _keeper: Node3D = $ShopKeeper
+## The rolled map on the bar where a run is chosen.
+@onready var play_book: PlayBook = $PlayBook
+## Darkens the room on the way to the map, under the menu.
+var _dip := ColorRect.new()
 
 
 func _ready() -> void:
+	_dip.color = Color(book_dip_color, 0.0)
+	_dip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$Vignette.add_child(_dip)
 	($WorldEnvironment as WorldEnvironment).environment = _env
 	_apply_materials(_room)
 	_stretch_quest_board()
@@ -361,6 +387,96 @@ func return_from_shop() -> void:
 	glide.tween_property(_camera, "fov", _menu_fov, shop_travel_time)
 	glide.tween_method(_widen_vignette, 1.0, 0.0, shop_travel_time)
 	await glide.finished
+
+
+## Over to the map, which unrolls there. The menu can select a destination before the camera arrives.
+func go_to_book(instant := false) -> void:
+	var target: Camera3D = %BookCamera
+	_menu_view = _camera.global_transform
+	_menu_fov = _camera.fov
+	play_book.wake()
+	if instant or GameState.get_setting(&"reduced_motion", false):
+		play_book.open(true)
+		_cut_to(target.global_transform, book_fov(), book_vignette_open)
+		return
+	await _lean_into_dip(target.global_transform)
+	play_book.open()
+	_cut_to(target.global_transform, book_fov(), book_vignette_open)
+	await _settle(target.global_transform)
+
+
+## Return to the tavern view as the parchment rolls up.
+func return_from_book() -> void:
+	if GameState.get_setting(&"reduced_motion", false):
+		play_book.close(true)
+		_cut_to(_menu_view, _menu_fov, 0.0)
+	else:
+		play_book.close()
+		await _lean_into_dip(_menu_view)
+		_cut_to(_menu_view, _menu_fov, 0.0)
+		await _settle(_menu_view)
+	play_book.sleep()
+
+
+## The way back when a run starts: the map rolls up and the camera turns to the fox in one go, all in view. Returns
+## when he can jump, just before the camera has come to rest.
+func turn_back_from_book() -> void:
+	if GameState.get_setting(&"reduced_motion", false):
+		return_from_book()
+		return
+	play_book.close()
+	var turn := create_tween().set_parallel()
+	var wait := play_book.open_time * book_back_after
+	turn.tween_method(_turn_back_step.bind(_camera.global_transform, _camera.fov), 0.0, 1.0, book_back_time) \
+			.set_delay(wait)
+	turn.chain().tween_callback(play_book.sleep)
+	await get_tree().create_timer(wait + book_back_time * book_back_jump).timeout
+
+
+func _turn_back_step(weight: float, from: Transform3D, fov: float) -> void:
+	var way := smoothstep(0.0, 1.0, weight)
+	# As a head does it: up from the map, then round to the fox. The horizon stays level all the way.
+	var down := from.basis.get_euler()
+	var ahead := _menu_view.basis.get_euler()
+	var look := Vector3(lerp_angle(down.x, ahead.x, smoothstep(0.0, 0.8, weight)), lerp_angle(down.y, ahead.y, smoothstep(0.15, 1.0, weight)),
+			lerp_angle(down.z, ahead.z, way))
+	_camera.global_transform = Transform3D(Basis.from_euler(look), from.origin.lerp(_menu_view.origin, way))
+	_camera.fov = lerpf(fov, _menu_fov, way)
+	_widen_vignette(book_vignette_open * (1.0 - way))
+
+
+func _cut_to(view: Transform3D, fov: float, vignette_open: float) -> void:
+	_camera.global_transform = view
+	_camera.fov = fov
+	_widen_vignette(vignette_open)
+
+
+## A small start towards the new view, gone dark before the turn can be felt.
+func _lean_into_dip(view: Transform3D) -> void:
+	var from := _camera.global_transform
+	var lean := create_tween().set_parallel()
+	lean.tween_method(func(weight: float) -> void: _camera.global_transform = from.interpolate_with(view, weight), 0.0, book_lean, book_dip_time) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	lean.tween_property(_dip, ^"color:a", 1.0, book_dip_time * 0.8).set_delay(book_dip_time * 0.2)
+	await lean.finished
+
+
+## Out of the dark, straight on to the view and slower and slower.
+func _settle(view: Transform3D) -> void:
+	var come := create_tween().set_parallel()
+	come.tween_method(func(away: float) -> void: _camera.global_transform = view.translated_local(Vector3(0, 0, away)), book_settle_way, 0.0, book_settle_time) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	come.tween_property(_dip, ^"color:a", 0.0, book_settle_time * 0.55)
+	await come.finished
+
+
+## Keep the whole map in view on narrow screens too.
+func book_fov() -> float:
+	var target: Camera3D = %BookCamera
+	var screen := get_viewport().get_visible_rect().size
+	var far := target.global_position.distance_to(play_book.global_position)
+	var needed := rad_to_deg(2.0 * atan(book_wide * 0.5 / far * screen.y / maxf(screen.x, 1.0)))
+	return maxf(target.fov, needed)
 
 
 ## Where the chest of the chest screen stands in the room.

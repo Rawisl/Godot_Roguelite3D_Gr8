@@ -60,10 +60,14 @@ var _level := Label.new()
 var _shards := Label.new()
 var _text := VBoxContainer.new()
 var _clip_holder := VBoxContainer.new()
+## What the clip in _clip_holder was filled for.
+var _clip_data: SkillData
+var _clip_tier := 0
 var _zoom := PHONE_SCALE if PhoneInput.enabled else 1.0
 
 
 func _ready() -> void:
+	ScreenManager.level_packs.arrived.connect(_on_pack_arrived)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
 	dim.color = dim_color
@@ -121,12 +125,8 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 	var tier := SkillCard.tier_of(card_id)
 	var owned := SkillCollection.is_owned(meta, card_id)
 	var level := SkillCollection.get_level(meta, card_id)
-	var colour := TierRing.color(tier)
-	_frame.metal_light = rim_color.lerp(colour, corner_tint).darkened(0.2)
-	TierRing.apply(_icon, data, tier)
-	_name.text = tr(data.name_key) if data != null else String(card_id)
+	_fill(data, tier, level, owned)
 	var maxed := level >= config.max_level()
-	_level.text = tr(&"collection.locked") if not owned else UiFormat.tr_fmt(&"detail.level", {"roman": ROMAN[clampi(level, 0, ROMAN.size() - 1)]})
 	bar.visible = owned and not maxed
 	_shards.visible = owned
 	upgrade_button.visible = owned
@@ -148,6 +148,27 @@ func show_card(new_card_id: StringName, meta: Dictionary, data: SkillData) -> vo
 		_fill_clip(data, tier)
 	CapsText.apply(_name)
 	CapsText.apply(upgrade_button)
+
+
+## Shows a skill as the run holds it, at this tier and meta level: nothing to upgrade, no shards and no numbers of the
+## next level.
+func show_held(data: SkillData, tier: int, meta_level: int) -> void:
+	card_id = SkillCard.make_id(data.id, tier)
+	_fill(data, tier, meta_level, true)
+	upgrade_button.visible = false
+	bar.visible = false
+	_shards.visible = false
+	_fill_text(data, tier, meta_level, false)
+	_fill_clip(data, tier)
+	CapsText.apply(_name)
+
+
+## The head both ways of showing share: the colour of the tier, the icon, the name and the level line.
+func _fill(data: SkillData, tier: int, level: int, owned: bool) -> void:
+	_frame.metal_light = rim_color.lerp(TierRing.color(tier), corner_tint).darkened(0.2)
+	TierRing.apply(_icon, data, tier)
+	_name.text = tr(data.name_key) if data != null else String(card_id)
+	_level.text = tr(&"collection.locked") if not owned else UiFormat.tr_fmt(&"detail.level", {"roman": ROMAN[clampi(level, 0, ROMAN.size() - 1)]})
 
 
 ## Plays the pop of a card that was just upgraded.
@@ -300,8 +321,11 @@ func _row_label(data: SkillData, key: StringName, high: bool) -> String:
 func _add_tags(data: SkillData, tier: int) -> void:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override(&"h_separation", 8)
-	var tags: Array[String] = [tr(&"reward.slots.active"), tr("damage." + Enums.damage_type_key(data.damage_type).to_lower()),
-			UiFormat.tr_fmt(&"detail.cooldown", {"s": UiFormat.num(SkillRunner.REWARD_CONFIG.tier_cooldown(tier))})]
+	var passive := data.kind == SkillData.Kind.PASSIVE
+	var tags: Array[String] = [tr(&"reward.slots.passive" if passive else &"reward.slots.active"),
+			tr("damage." + Enums.damage_type_key(data.damage_type).to_lower())]
+	if not passive:
+		tags.append(UiFormat.tr_fmt(&"detail.cooldown", {"s": UiFormat.num(SkillRunner.REWARD_CONFIG.tier_cooldown(tier))}))
 	for tag in tags:
 		var chip := PanelContainer.new()
 		var style := ChestTile.new()
@@ -393,8 +417,16 @@ func _with_unit(key: StringName, value: float) -> String:
 	return SkillText.value_text(key, value)
 
 
+## The clips came in after the card was shown with an icon in place of its own.
+func _on_pack_arrived(pack: StringName) -> void:
+	if pack == LevelPacks.CLIPS and _clip_data != null:
+		_fill_clip(_clip_data, _clip_tier)
+
+
 ## The clip of the skill at the tier of the card when one was recorded, else its icon big.
 func _fill_clip(data: SkillData, tier: int) -> void:
+	_clip_data = data
+	_clip_tier = tier
 	for child in _clip_holder.get_children():
 		child.queue_free()
 	if data == null:

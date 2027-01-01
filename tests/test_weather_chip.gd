@@ -24,11 +24,11 @@ func _ready() -> void:
 	check(chip.visible, "shown once the weather changes")
 	check(chip.accessibility_name == tr(&"weather.blood_moon") and chip.get_child(0).texture != null, "round icon set, weather named for readers")
 	var moon := WeatherChip.effects(load("res://data/weather/blood_moon.tres"))
-	check(moon.size() == 2 and moon[0].bad and moon[0].text.begins_with("▲") and moon[0].text.contains("+10"), "blood moon: faster enemies, up and bad")
+	check(moon.size() == 2 and moon[0].bad and moon[0].text.begins_with("▲") and moon[0].text.contains("+25"), "blood moon: faster enemies, up and bad")
 	var sand := WeatherChip.effects(load("res://data/weather/sandstorm.tres"))
 	var slow: Dictionary = sand.filter(func(e): return e.text.begins_with("▼") and not e.bad).front() if not sand.filter(func(e): return not e.bad).is_empty() else {}
-	check(sand.size() == 2 and sand.any(func(e): return e.bad) and not slow.is_empty(), "sandstorm: slower enemies are good, shorter arrow range is bad")
-	check(WeatherChip.effects(load("res://data/weather/rain.tres")).size() == 1, "rain: only the burn")
+	check(sand.size() == 2 and sand.any(func(e): return e.bad) and not slow.is_empty(), "sandstorm: slower enemies are good, the tornado is bad")
+	check(WeatherChip.effects(load("res://data/weather/rain.tres")).size() == 2, "rain: the burn and the lightning")
 	check(_alerts.is_empty(), "no alert: the chip itself tells the weather")
 	check(chip.is_in_group(WeatherChip.GROUP) and not chip.is_tip_shown(), "the beginner run can find the chip, its list shut")
 

@@ -11,6 +11,8 @@ extends Node
 ## engine can compile for a hidden view while the game goes on (the patched Web template), the next boss is drawn during
 ## the waves instead and no wait grows for it. Off the web all its bosses are drawn behind that card, so no intro is held:
 ## the shaders are kept on disk there, and only the first launch waits long for them.
+## Where the engine can compile ahead, the shaders of what shows late in a run (WarmupOrder) are drawn during the fight too,
+## the soonest first, and no loading screen waits for them.
 
 ## A part was drawn; for tests.
 signal part_drawn(part: ShaderWarmupList)
@@ -24,6 +26,8 @@ const LANDED_AT := 0.8
 const HIDDEN_AT := Vector3(0, -3000, 0)
 ## Items the first batches of a part hold, so the spinner turns while a long part draws. See ShaderWarmup.grows.
 const ITEMS_PER_FRAME := 2
+## Seconds between two parts drawn during the fight, so their work never falls in frames that follow each other.
+const LATER_GAP := 0.3
 
 var list: ShaderWarmupList
 ## Where the hidden views go; null puts them in the open run scene and draws only there.
@@ -34,8 +38,12 @@ var waves_cleared_override := -1
 ## (a script error, a file that fails to load) never holds the boss intro for good.
 var part_timeout := 5.0
 
-## The deferred files were drawn or are being drawn.
+## The deferred files were drawn or are being drawn, those left to the fight aside.
 var _deferred_done := false
+## Deferred shader files the fight draws.
+var _deferred_later := ShaderWarmupList.new()
+## Counts the runs opened, so the queue of one that was left ends.
+var _run_number := 0
 ## Files of a RunWarmup already drawn this launch: path -> true.
 var _done_paths := {}
 ## What the map of the open run draws as it opens and for each boss, read from the folders once: reading them takes
@@ -71,21 +79,23 @@ func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
 
 
 ## Called every time a run scene has opened, still behind its card: what the map of its mode shows from the first wave
-## on, and the first boss. A map with no files of its own draws all the deferred ones, once a launch.
-func on_map_opened() -> void:
+## on, and the first boss. A map with no files of its own draws all the deferred ones, once a launch. `later` is what the
+## caller leaves to the fight; only where _compiles_ahead().
+func on_map_opened(later: ShaderWarmupList = null) -> void:
 	if list == null:
 		return
+	_run_number += 1
 	var run := _run_warmup()
 	if run == null:
-		if not _deferred_done:
-			_deferred_done = true
-			var whole := true
-			for part in list.deferred_parts():
-				if not await _draw(part):
-					whole = false
-			# A part given up or cut off by the run closing is drawn again as the next run opens.
-			_deferred_done = whole
+		await _draw_deferred()
+		var left := ShaderWarmupList.new()
+		if later != null:
+			left.add(later)
+		left.add(_deferred_later)
+		_draw_later(left)
 		return
+	if later != null:
+		_draw_later(later)
 	_sort_files(run)
 	await _draw_new(_opening)
 	if _opens_with_every_boss():
@@ -97,6 +107,55 @@ func on_map_opened() -> void:
 		_draw_ahead(first)
 	else:
 		await _draw_boss(first)
+
+
+## New files came in (LevelPacks): the next run looks for deferred ones again.
+func add_new_files() -> void:
+	_deferred_done = false
+
+
+func _draw_deferred() -> void:
+	if _deferred_done:
+		return
+	_deferred_done = true
+	var whole := true
+	for part in list.deferred_parts():
+		if _compiles_ahead() and part.scenes.is_empty() and part.code_built_scripts.is_empty():
+			_deferred_later.add(part)
+			continue
+		var left := part if not part.code_built_scripts.is_empty() else _undrawn(part)
+		if left != part and _is_empty(left):
+			continue
+		if await _draw(left):
+			_mark_drawn(left)
+		else:
+			whole = false
+	# A part given up or cut off by the run closing is drawn again as the next run opens.
+	_deferred_done = whole
+
+
+## Draws shader files a few at a time while the fight goes on, the soonest first, until the run is left.
+func _draw_later(later: ShaderWarmupList) -> void:
+	if not _compiles_ahead():
+		return
+	var number := _run_number
+	var ordered := WarmupOrder.sorted(_undrawn(later), list, wave_script(get_tree()), WarmupOrder.OPENING_WAVES + 1)
+	for part in ordered.shader_parts():
+		await get_tree().create_timer(LATER_GAP, true, false, true).timeout
+		if number != _run_number:
+			return
+		var left := _undrawn(part)
+		if _is_empty(left):
+			continue
+		if not await _draw(left, false):
+			return
+		_mark_drawn(left)
+
+
+## The wave script of the open run, null with none.
+static func wave_script(tree: SceneTree) -> WaveScript:
+	var waves := tree.get_first_node_in_group(&"wave_manager") as WaveManager
+	return waves.wave_script if waves != null else null
 
 
 ## The boss of this intro, when nothing drew it ahead, and the next one unless that can be drawn during the waves.

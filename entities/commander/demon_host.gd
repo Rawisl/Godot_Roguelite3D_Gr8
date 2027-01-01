@@ -42,7 +42,7 @@ func _ready() -> void:
 func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) -> bool:
 	var flat := Vector3(way.x, 0.0, way.z).normalized()
 	var count := roundi(weapon.get_param(&"ally_count"))
-	var strength := weapon.get_param(&"ally_damage_mult", 1.0)
+	var strength: float = weapon.get_param(&"ally_damage_mult", 1.0) * caster.get_sword_power(weapon)
 	if flat.is_zero_approx() or count <= 0 or weapon.get_param(&"ally_time") <= 0.0:
 		return false
 	_weapon = weapon
@@ -74,9 +74,9 @@ func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) ->
 	return true
 
 
-## One of the enemy's, cut by the sword, changes sides.
-func turn(enemy: Enemy, weapon: WeaponData) -> void:
-	var ally := HeroAlly.turn(enemy, weapon.get_param(&"ally_time"), weapon.get_param(&"ally_damage_mult", 1.0))
+## One of the enemy's, cut by the sword, changes sides. power is the sword's share of its damage in this run.
+func turn(enemy: Enemy, weapon: WeaponData, power := 1.0) -> void:
+	var ally := HeroAlly.turn(enemy, weapon.get_param(&"ally_time"), weapon.get_param(&"ally_damage_mult", 1.0) * power)
 	if ally != null:
 		_take_in(ally, weapon)
 		set_physics_process(true)

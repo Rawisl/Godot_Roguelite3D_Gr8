@@ -51,6 +51,16 @@ skill_files = Dictionary[StringName, PackedStringArray]({
 &"moon_beat": PackedStringArray("skill_moon_beat"),
 &"star_chart": PackedStringArray("skill_star_chart")
 })
+passive_files = Dictionary[StringName, PackedStringArray]({
+&"aftershock": PackedStringArray("passive_crack.", "passive_rock.", "passive_shock."),
+&"frost_edge": PackedStringArray("passive_frost_ring.", "passive_ice_shard."),
+&"spell_echo": PackedStringArray("passive_magic_sword."),
+&"kill_streak": PackedStringArray("passive_fox_cut.", "passive_spirit_fox.", "passive_trail_fox."),
+&"perfect_rhythm": PackedStringArray("passive_cue_ring.", "passive_parry_"),
+&"soul_harvest": PackedStringArray("passive_soul_", "passive_trail_soul."),
+&"spirit_charge": PackedStringArray("passive_spirit_cut.", "passive_spirit_sword."),
+&"elemental_resonance": PackedStringArray("passive_halo.", "passive_orb")
+})
 map_files = Dictionary[StringName, PackedStringArray]({
 &"arena": PackedStringArray("res://levels/arena/arena_", "res://levels/arena_blockout/", "res://art/weather/", "res://art/shaders/enemy_shade.", "res://art/shaders/enemy_wind.", "res://art/materials/enemy_bomb.", "res://art/materials/enemy_bomb_seed.", "res://art/materials/enemy_bomb_shell.", "res://art/materials/enemy_breath.", "res://art/materials/enemy_cut_assassin.", "res://art/materials/enemy_dust_earth.", "res://art/materials/enemy_flame.", "res://art/materials/enemy_guard_crack.", "res://art/materials/enemy_guard_dust.", "res://art/materials/enemy_guard_shield.", "res://art/materials/enemy_holy_cue.", "res://art/materials/enemy_holy_ring.", "res://art/materials/enemy_rock.", "res://art/materials/enemy_scythe_trail.", "res://art/materials/enemy_shade_assassin.", "res://art/materials/enemy_shade_phantom.", "res://art/materials/enemy_shot_tracer.", "res://art/materials/enemy_slash_rider.", "res://art/materials/enemy_smoke_assassin.", "res://art/materials/enemy_spark_wine.", "res://art/materials/enemy_ward_burst.", "res://art/materials/enemy_ward_shell.", "res://art/materials/enemy_wind_phantom.", "res://art/materials/enemy_wind_rider."),
 &"cave": PackedStringArray("res://levels/cave/cave_", "res://levels/cave/enemies/fx/cave_", "res://levels/cave/enemies/fx/growth."),

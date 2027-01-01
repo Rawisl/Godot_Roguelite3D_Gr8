@@ -1,103 +1,15 @@
 [gd_scene format=3 uid="uid://og55jctucxje"]
 
+[ext_resource type="PackedScene" uid="uid://cwj2a8nqrgkrh" path="res://run_base.tscn" id="1_base"]
 [ext_resource type="PackedScene" path="res://levels/arena/arena_level.tscn" id="1_0xm2m"]
-[ext_resource type="PackedScene" uid="uid://b0ncj75b0jni1" path="res://ui/hud/hud.tscn" id="1_ig7tw"]
-[ext_resource type="PackedScene" uid="uid://dwt1t1sek0m77" path="res://systems/wave/wave_manager.tscn" id="3_wave_mgr"]
-[ext_resource type="Script" uid="uid://gifvj4c4nadw" path="res://systems/economy/gold_manager.gd" id="4_dg77c"]
-[ext_resource type="Script" uid="uid://b1i4naiu6v7ts" path="res://systems/build/build_service.gd" id="5_ycdy4"]
-[ext_resource type="Script" uid="uid://dpqaacof5680d" path="res://common/tower_data.gd" id="6_w48qg"]
-[ext_resource type="Resource" uid="uid://dghlbllbxkb05" path="res://data/towers/arrow.tres" id="7_vivmo"]
-[ext_resource type="Resource" uid="uid://bm0wnqjyjmnq8" path="res://data/towers/cannon.tres" id="8_2cqfq"]
-[ext_resource type="PackedScene" uid="uid://ck1riefjw2hl2" path="res://entities/tower/arrow.tscn" id="10_074og"]
-[ext_resource type="PackedScene" uid="uid://c47peuux5sxbx" path="res://entities/tower/cannon.tscn" id="11_cegan"]
-[ext_resource type="Script" uid="uid://co2bi4w4nhvw5" path="res://systems/run/commander_spawner.gd" id="13_cmdspawn"]
-[ext_resource type="Script" uid="uid://wucg8pi62c72" path="res://systems/reward/reward_service.gd" id="20_reward_service"]
-[ext_resource type="Resource" path="res://data/config/reward_pool.tres" id="21_reward_pool"]
-[ext_resource type="Script" path="res://systems/reward/boss_wheel_service.gd" id="21_boss_wheel"]
-[ext_resource type="Script" uid="uid://banqev1rqsfq0" path="res://systems/run/run_state.gd" id="22_run_state"]
-[ext_resource type="Script" uid="uid://bumdio8mdm4kc" path="res://systems/tutorial/tutorial_service.gd" id="20_tutorial"]
-[ext_resource type="Script" path="res://systems/tutorial/beginner_stage.gd" id="23_beginner_stage"]
-[ext_resource type="Script" path="res://systems/tutorial/beginner_run.gd" id="24_beginner_run"]
-[ext_resource type="Resource" path="res://data/config/beginner_run.tres" id="25_beginner_data"]
-[ext_resource type="Script" path="res://systems/tutorial/beginner_marks.gd" id="26_beginner_marks"]
-[ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
-[ext_resource type="Script" path="res://levels/cave/enemies/boss_break_cutscene.gd" id="boss_break_stage"]
-[ext_resource type="Script" path="res://entities/enemy/cutscene/boss_entrance.gd" id="boss_entrance_stage"]
-[ext_resource type="Script" uid="uid://wmxygw76oa1i" path="res://systems/ally/ally_squad.gd" id="ally_squad"]
+[ext_resource type="Script" uid="uid://d3q85qsfdyne1" path="res://levels/arena/arena_units.gd" id="2_units"]
 
-[node name="Main" type="Node" unique_id=631834920]
+[node name="Main" instance=ExtResource("1_base")]
 
-[node name="LevelHolder" type="Node3D" parent="." unique_id=1116750832]
+[node name="Level" parent="LevelHolder" index="0" unique_id=1239096197 instance=ExtResource("1_0xm2m")]
 
-[node name="Level" parent="LevelHolder" unique_id=1239096197 instance=ExtResource("1_0xm2m")]
+[node name="WaveManager" parent="Gameplay" index="4"]
+arena_units = ExtResource("2_units")
 
-[node name="BossBreakStage" type="Node" parent="LevelHolder" groups=["boss_break_stage"]]
-script = ExtResource("boss_break_stage")
-
-[node name="BossEntranceStage" type="Node" parent="LevelHolder" groups=["boss_entrance_stage"]]
-script = ExtResource("boss_entrance_stage")
-
-[node name="Gameplay" type="Node3D" parent="." unique_id=471339749]
-
-[node name="RunState" type="Node" parent="Gameplay" unique_id=1910283741]
-script = ExtResource("22_run_state")
-
-[node name="BuildService" type="Node" parent="Gameplay" unique_id=1054043857]
-script = ExtResource("5_ycdy4")
-towers = Array[ExtResource("6_w48qg")]([ExtResource("7_vivmo"), ExtResource("8_2cqfq")])
-tower_scenes = Dictionary[StringName, PackedScene]({
-&"arrow": ExtResource("10_074og"),
-&"cannon": ExtResource("11_cegan")
-})
-
-[node name="GoldManager" type="Node" parent="Gameplay" unique_id=1811755972]
-script = ExtResource("4_dg77c")
-
-[node name="RunStatsRecorder" type="Node" parent="Gameplay"]
-script = ExtResource("run_stats_recorder")
-
-[node name="WaveManager" parent="Gameplay" unique_id=782194630 instance=ExtResource("3_wave_mgr")]
-enable_winning_outro = true
-
-[node name="Enemy" type="Node3D" parent="Gameplay" unique_id=936214685]
-
-[node name="Tower" type="Node3D" parent="Gameplay" unique_id=457164759]
-
-[node name="Projectiles" type="Node3D" parent="Gameplay" unique_id=1359556574]
-
-[node name="Effects" type="Node3D" parent="Gameplay" unique_id=74705817]
-
-[node name="RewardService" type="Node" parent="Gameplay" unique_id=1533692419]
-script = ExtResource("20_reward_service")
-pool = ExtResource("21_reward_pool")
-
-[node name="BossWheelService" type="Node" parent="Gameplay"]
-script = ExtResource("21_boss_wheel")
-
-[node name="TutorialService" type="Node" parent="Gameplay" unique_id=1253760014]
-script = ExtResource("20_tutorial")
-
-[node name="BeginnerMarks" type="Node3D" parent="Gameplay"]
-script = ExtResource("26_beginner_marks")
-
-[node name="BeginnerStage" type="Node" parent="Gameplay" node_paths=PackedStringArray("wave_manager", "run_state", "marks")]
-marks = NodePath("../BeginnerMarks")
-script = ExtResource("23_beginner_stage")
-wave_manager = NodePath("../WaveManager")
-run_state = NodePath("../RunState")
-
-[node name="BeginnerRun" type="Node" parent="Gameplay" node_paths=PackedStringArray("wave_manager", "run_state", "stage")]
-script = ExtResource("24_beginner_run")
-wave_manager = NodePath("../WaveManager")
-run_state = NodePath("../RunState")
-stage = NodePath("../BeginnerStage")
-data = ExtResource("25_beginner_data")
-
-[node name="CommanderSpawner" type="Node3D" parent="Gameplay" unique_id=1785302046 node_paths=PackedStringArray("deploy_point")]
-script = ExtResource("13_cmdspawn")
+[node name="CommanderSpawner" parent="Gameplay" index="15" node_paths=PackedStringArray("deploy_point")]
 deploy_point = NodePath("../../LevelHolder/Level/Markers/DeployPoint")
-
-[node name="AllySquad" type="Node3D" parent="Gameplay"]
-script = ExtResource("ally_squad")
-
-[node name="Hud" parent="." unique_id=1623823647 instance=ExtResource("1_ig7tw")]
