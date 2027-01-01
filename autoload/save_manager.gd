@@ -506,6 +506,9 @@ func use_owner(user_id: String, claim_legacy: bool = false) -> void:
 	var loaded := repository as LocalSaveRepository
 	if user_id == owner_id and loaded != null and loaded.path == save_path_for(user_id):
 		return
+	# What a co-op run keeps aside is the old account's: it goes back first, and the new one's is kept in its place.
+	var was_held := not _held.is_empty()
+	release()
 	if _save_pending and can_write:
 		_save_pending = false
 		_write()
@@ -515,6 +518,8 @@ func use_owner(user_id: String, claim_legacy: bool = false) -> void:
 	set_repository(LocalSaveRepository.new(path), true)
 	owner_id = user_id
 	load_save()
+	if was_held:
+		hold()
 	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
 
 ## The guest file without an owner field was written before saves had owners. When a session
