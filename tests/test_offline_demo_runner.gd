@@ -79,8 +79,14 @@ func _ready() -> void:
 		_finish(false, "The run was not warming before Play")
 		return
 	_press("%Play")
-	_press("%Campaign")
-	_press("%CitadelMap")
+	# The book on the bar opens on the first map.
+	var deadline := Time.get_ticks_msec() + 10000
+	while get_tree().current_scene._book_screen == null and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if get_tree().current_scene._book_screen == null:
+		_finish(false, "Play did not open the book")
+		return
+	get_tree().current_scene._book_screen.start.pressed.emit()
 	if not await _wait_for_scene(RUN_SCENE):
 		_finish(false, "The tavern door did not open the production run")
 		return

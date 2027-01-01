@@ -67,7 +67,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "beginner_done": false, "campaign_done": false, "smithy_news": false, "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "beginner_done": false, "campaign_done": false, "smithy_news": false, "map_news": false, "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -375,6 +375,8 @@ func mark_campaign_done() -> Error:
 	flags["campaign_done"] = true
 	# The menu tells once that the smithy is open now.
 	flags["smithy_news"] = true
+	# The map of the menu shows once how the other sites open.
+	flags["map_news"] = true
 	return save_now()
 
 func has_smithy_news() -> bool:
@@ -382,6 +384,13 @@ func has_smithy_news() -> bool:
 
 func mark_smithy_news_read() -> Error:
 	get_section(FLAGS)["smithy_news"] = false
+	return save()
+
+func has_map_news() -> bool:
+	return bool(get_section(FLAGS).get("map_news", false))
+
+func mark_map_news_read() -> Error:
+	get_section(FLAGS)["map_news"] = false
 	return save()
 
 func is_lesson_done(id: StringName) -> bool:

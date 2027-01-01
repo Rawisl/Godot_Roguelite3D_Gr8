@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" uid="uid://c7t7j73ffw4cw" path="res://contents/assets/characters/commander/Assets/gltf/quiver.gltf" id="30_quiver"]
 [ext_resource type="PackedScene" uid="uid://dg0clcqe3d6sb" path="res://contents/assets/characters/shopkeeper/shopkeeper.glb" id="shopkeeper_glb"]
 [ext_resource type="Script" uid="uid://c50r3u42gbx1e" path="res://levels/menu_room/shopkeeper.gd" id="shopkeeper_script"]
+[ext_resource type="Script" path="res://levels/menu_room/play_book.gd" id="play_book_script"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -236,6 +237,11 @@ unique_name_in_owner = true
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.75896466, 2.942482, -6.770322)
 fov = 37.931763
 
+[node name="BookCamera" type="Camera3D" parent="Markers"]
+unique_name_in_owner = true
+transform = Transform3D(0, 0.9848, -0.1736, 0, 0.1736, 0.9848, 1, 0, 0, 3.97, 3.62, -4.56)
+fov = 37.0
+
 [node name="ShopBoardTopLeft" type="Marker3D" parent="Markers" unique_id=1584203931]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.759, 4.0496, -8.2975)
@@ -297,6 +303,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.62, 0.26)
 [node name="ShopKeeper" parent="." unique_id=1584203920 instance=ExtResource("shopkeeper_glb")]
 transform = Transform3D(0.9295457, 0, -1.9939772, 0, 2.2, 0, 1.9939772, 0, 0.9295457, 6.135624, 0.6, -8.9226465)
 script = ExtResource("shopkeeper_script")
+
+[node name="PlayBook" type="Node3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.4, 1.642, -4.6)
+script = ExtResource("play_book_script")
 
 [node name="Vignette" type="CanvasLayer" parent="." unique_id=1055717623]
 
