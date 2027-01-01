@@ -45,7 +45,7 @@ func tick(delta: float) -> void:
 	while _left > 0 and _next <= 0.0 and is_instance_valid(_caster):
 		_left -= 1
 		_next += every
-		call_down(_aim(), _weapon.get_param(&"storm_bolt_radius"), _caster.get_attack() * _weapon.get_param(&"storm_bolt_damage_pct"),
+		call_down(_aim(), _weapon.get_param(&"storm_bolt_radius"), _caster.get_sword_attack(_weapon) * _weapon.get_param(&"storm_bolt_damage_pct"),
 				_caster.get_sword_dealt_mult(), _weapon.damage_type, _caster)
 		_fallen += 1
 	super(delta)
