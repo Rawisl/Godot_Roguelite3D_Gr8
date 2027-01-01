@@ -6,6 +6,8 @@ extends Node
 const PORT := 8797
 const SECONDS := 34
 const LIMIT := 75.0
+## The bots fight with a plain sword: against units this weak they earn the gold for a card in time.
+const UNIT_HP := 0.3
 
 var passes: int = 0
 var fails: int = 0
@@ -20,7 +22,7 @@ func _ready() -> void:
 	for who: String in ["server", "a", "b"]:
 		paths.append(folder.path_join(who + ".json"))
 		DirAccess.remove_absolute(paths[-1])
-	_start("res://levels/coop/coop_server.tscn", ["--port=%d" % PORT, "--seed=11", "--wave=5", "--code=fox5", "--seconds=%d" % SECONDS, "--out=" + paths[0]])
+	_start("res://levels/coop/coop_server.tscn", ["--port=%d" % PORT, "--seed=11", "--wave=5", "--unit-hp=%.1f" % UNIT_HP, "--code=fox5", "--seconds=%d" % SECONDS, "--out=" + paths[0]])
 	await _knock_with_wrong_code()
 	assert_true(_reason == CoopProtocol.Reject.CODE, "a wrong room code is refused, and says so")
 	for i in 2:

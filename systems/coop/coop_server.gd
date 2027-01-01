@@ -1512,6 +1512,8 @@ static func clip_state(player: AnimationPlayer, ids: Dictionary) -> Dictionary:
 func _end() -> void:
 	_ended = true
 	if run != null:
+		# What changed since the last one was sent.
+		_send_world(run.get_world_state(_heroes()))
 		run.process_mode = PROCESS_MODE_DISABLED
 		_bury_dead()
 	var hp := {}
