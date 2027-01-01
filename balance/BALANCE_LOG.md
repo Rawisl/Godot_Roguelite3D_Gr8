@@ -1784,3 +1784,55 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 
 - Quân trong cảnh đo không kháng phép. Boss kháng phép vẫn giảm sát thương của mọi kiếm trừ kiếm thường và nửa vật lý của Ma Kiếm.
 - Chưa chạy bot sau đổi.
+
+## 2027-01-02: Mithril và vàng của lính ở wave boss
+
+### Lý do
+- Mithril phải đủ để người chơi chọn giữa sửa thành và sửa kiếm ở cả 4 màn. Màn 1 và Điểm hắc ám đang cho quá nhiều.
+- Lính ở wave boss trả vàng ít hơn hẳn lính cùng loại ở wave thường. Giờ trả bằng nhau; vàng của boss, XP, Danh vọng và tỉ lệ rơi Mithril của lính giữ nguyên.
+
+### Thay đổi
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Mithril mỗi boss, màn 1 | `game_modes/campaign.tres` | mặc định 5 | 1 |
+| Mithril mỗi boss, Điểm hắc ám | `game_modes/dark_point.tres` | mặc định 5 | 2 |
+| Vàng của lính ở wave boss | `wave_manager.gd` | phần boss chừa lại (20%) chia cho cả tốp | như lính cùng loại ở wave thường |
+
+Mithril trung bình một run (4000 lịch boss ngẫu nhiên; tiêu được không tính boss cuối; nhu cầu sửa kiếm giả định 45% (60%) quái bị hạ bằng kiếm boss, hai cây kiếm 40 độ bền). Màn 2, 3, 4 tính theo đội hình mới ở mục dưới:
+
+| Màn | Rơi từ quái | Boss: trước -> sau (mỗi con) | Tiêu được: trước -> sau | Sửa thành tối đa | Sửa kiếm | Tổng nhu cầu |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 `campaign` | 4,3 | 5 -> 1 | 19,3 -> 7,3 | 6 | 0 | 6 |
+| 2 `cave` | 4,3 | 2 -> 2 | 10,3 -> 10,3 | 6 | 1,5 (4,7) | 7,5 (10,7) |
+| 3 `inferno` | 5,4 | 2 -> 2 | 11,4 -> 11,4 | 6 | 0,9 (3,9) | 6,9 (9,9) |
+| 4 `dark_point` | 5,6 | 5 -> 2 | 20,6 -> 11,6 | 6 | 1,7 (4,9) | 7,7 (10,9) |
+
+- Kiếm 40 độ bền làm nhu cầu sửa giảm khoảng 4 viên so với lúc còn 20, nên người ít dùng kiếm boss sẽ dư vài viên. Bot đo 8 đến 20 độ bền mỗi wave, cao hơn giả định ở trên, nên người chém liên tục vẫn thiếu. Giữ 2 viên mỗi boss, xem lại sau khi chơi thử.
+
+Vàng mỗi run ở màn 1 (hệ số vàng 1):
+
+| Lính đi cùng boss bị hạ | Trước | Sau |
+| --- | --- | --- |
+| 0% | 16.870 | 16.870 |
+| 50% | 17.292 | 19.102 (+10%) |
+| 100% | 17.717 | 21.329 (+20%) |
+
+- Chưa chơi thử.
+
+## 2027-01-02: Màn 2, 3, 4 chia khối quân theo kiểu
+
+Mỗi màn chia 6 khối 3 wave, mỗi khối một kiểu quân chủ đạo có điểm yếu rõ, khối sau đổi kiểu. Vàng và XP mỗi wave giữ nguyên nhờ `gold_share`, `xp_share` trong wave script của ba màn.
+
+| Wave | Màn 2 | Màn 3 | Màn 4 |
+| --- | --- | --- | --- |
+| 1-3 | đông | đông | đông |
+| 4-6 | lao nhanh | lao nhanh | lao nhanh |
+| 7-9 | bắn xa | giáp | bắn xa |
+| 10-12 | hại khi chết | bắn xa | hại khi chết |
+| 13-15 | giáp | lao nhanh | giáp |
+| 16-18 | to, nhiều máu | to, nhiều máu | tổng hợp |
+
+- Màn 2 đặt `DENSITY` 1.3 thành 1.0 (số viết ra đã tính đủ), trần Cung thủ băng 4 thành 6.
+- Thẻ bị động ghi Khắc cho quân Hỏa Ngục.
+- Hệ số độ khó của ba màn giữ nguyên. Chưa có số bot, chưa chơi thử.
