@@ -58,32 +58,42 @@ var _flag_unit_counts: Dictionary[int, int] = {}
 var _schedule: Dictionary[int, StringName] = {}
 var _schedule_key: Array = []
 var _stream_rng: RandomNumberGenerator = null
-## Every unit type the spawner can send, by EnemyData id. The boss is spawned on its own.
-@export var enemy_scenes: Dictionary[StringName, PackedScene] = {
-	&"grunt": preload("res://entities/enemy/grunt.tscn"),
-	&"archer": preload("res://entities/enemy/archer.tscn"),
-	&"brute": preload("res://entities/enemy/brute.tscn"),
-	&"sniper": preload("res://entities/enemy/sniper.tscn"),
-	&"rider": preload("res://entities/enemy/rider.tscn"),
-	&"assassin": preload("res://entities/enemy/assassin.tscn"),
-	&"suicide_squad": preload("res://entities/enemy/suicide_squad.tscn"),
-	&"captain": preload("res://entities/enemy/captain.tscn"),
-	&"knight": preload("res://entities/enemy/knight.tscn"),
-	&"undead": preload("res://entities/enemy/undead.tscn"),
-}
-@export var bulwark_scene: PackedScene = preload("res://entities/enemy/bulwark.tscn")
+## The arena's units and bosses, for a map that sets no scenes of its own. main.tscn names this script, so they load with
+## the arena; anything else that asks for them gets them read on the spot.
+const ARENA_UNITS := "res://levels/arena/arena_units.gd"
+@export var arena_units: GDScript:
+	get:
+		if arena_units == null:
+			arena_units = load(ARENA_UNITS)
+		return arena_units
+## Every unit type the spawner can send, by EnemyData id. The boss is spawned on its own. Empty: those of arena_units.
+@export var enemy_scenes: Dictionary[StringName, PackedScene] = {}:
+	get:
+		if enemy_scenes.is_empty():
+			enemy_scenes = arena_units.UNITS.duplicate()
+		return enemy_scenes
+@export var bulwark_scene: PackedScene:
+	get:
+		if bulwark_scene == null:
+			bulwark_scene = arena_units.BOSSES[&"bulwark"]
+		return bulwark_scene
 @export var boss_data: BossData = preload("res://data/bosses/bulwark_boss.tres")
 ## Scene of every boss a WaveScript boss row can name, by BossData id. A boss wave whose rows name
 ## none of them sends bulwark_scene with the id of boss_data.
-@export var boss_scenes: Dictionary[StringName, PackedScene] = {
-	&"bulwark": preload("res://entities/enemy/bulwark.tscn"),
-	&"skeletal_centipede": preload("res://entities/enemy/skeletal_centipede.tscn"),
-}
+@export var boss_scenes: Dictionary[StringName, PackedScene] = {}:
+	get:
+		if boss_scenes.is_empty():
+			boss_scenes = arena_units.BOSSES.duplicate()
+		return boss_scenes
 ## The hidden boss that comes after the last wave's victory (WAVE ???). Not in boss_scenes, so no
 ## WaveScript row sends it; an endless boss wave can roll it (is_hidden_boss_wave). An empty
 ## hidden_boss_id keeps the old flow: the last wave's victory screen is the real one and PREP follows.
 @export var hidden_boss_id: StringName = &"necromancer"
-@export var hidden_boss_scene: PackedScene = preload("res://entities/enemy/necromancer/necromancer.tscn")
+@export var hidden_boss_scene: PackedScene:
+	get:
+		if hidden_boss_scene == null and hidden_boss_id == &"necromancer":
+			hidden_boss_scene = arena_units.HIDDEN_BOSS
+		return hidden_boss_scene
 ## Game seconds of the screen glitch between the fake victory and the hidden boss's intro.
 @export var hidden_glitch_time: float = 1.5
 @export var scale_config: ScaleConfig = preload("res://data/config/scale_config.tres")

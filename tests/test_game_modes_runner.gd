@@ -1,7 +1,7 @@
 extends Node
 
 ## The three game modes: which are open, what their rules do to a run, its rewards and its enemies,
-## how a run of each one ends, what it leaves in the save, and the mode page of the menu.
+## how a run of each one ends, what it leaves in the save, and the book of the menu where a mode is chosen.
 
 const GRUNT_SPEED := 3.5
 ## The units of the first campaign map that hit the commander softer there.
@@ -533,48 +533,173 @@ func test_mode_page() -> void:
 	await _close_dialogs()
 	_fresh_save()
 	SaveManager.mark_beginner_done()
+	RunLoader.mode_id = GameModeData.CAMPAIGN
 	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
 	add_child(menu)
 	await get_tree().process_frame
-	assert_true(menu._rows.slice(0, 2) == [menu._play, menu._coop] and menu._coop not in menu._mode_rows, "Playing with others stands right under playing alone")
-	menu._play.pressed.emit()
-	assert_true(menu._mode_page.visible and not menu._menu_page.visible and menu._campaign.has_focus(), "Play opens the mode page")
-	assert_true(not menu._campaign._dimmed and menu._endless._dimmed and menu._nightmare._dimmed, "The locked modes are dim")
-	menu._endless.pressed.emit()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_true(ScreenManager.has_dialog() and not menu._leaving_menu, "A locked mode only says what opens it")
-	await _close_dialogs()
-	RunLoader.mode_id = GameModeData.ENDLESS
-	menu._campaign.pressed.emit()
-	assert_true(menu._map_page.visible and not menu._mode_page.visible and menu._citadel_map.has_focus(), "The campaign opens the list of its maps")
-	assert_true(menu._map_rows == [menu._citadel_map, menu._cave, menu._inferno_map, menu._dark_point_map, menu._map_back], "The maps stand in story order")
-	assert_true(not menu._citadel_map._dimmed and menu._cave._dimmed and menu._inferno_map._dimmed and menu._dark_point_map._dimmed, "The later maps are dim until the first one is won")
-	menu._dark_point_map.pressed.emit()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_true(ScreenManager.has_dialog() and RunLoader.mode_id == GameModeData.ENDLESS, "Pressed, it only says what opens it")
-	await _close_dialogs()
-	menu._citadel_map.pressed.emit()
-	await get_tree().process_frame
-	# The menu is not the running screen here, so no run starts.
-	assert_true(not ScreenManager.has_dialog() and RunLoader.mode_id == GameModeData.CAMPAIGN, "The campaign starts with no question about the tutorial")
+	assert_true(menu._rows.slice(0, 2) == [menu._play, menu._coop], "Playing with others stands right under playing alone")
+	var room: MenuRoom = menu._room
+	var start_view := room.view_camera().global_transform
+	var book := await _open_book(menu)
+	assert_true(room.play_book.openness == 1.0 and book.choice() == GameModeData.CAMPAIGN, "Play unrolls the map on the campaign")
+	assert_true(book.start.visible and book.start.has_focus(), "The first map can be started at once")
+	assert_true(book.modes.keys() == [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO,
+			GameModeData.DARK_POINT, GameModeData.ENDLESS, GameModeData.NIGHTMARE], "All six destinations are on the same map")
+	_check_book_buttons(book)
+	for id: StringName in book.modes:
+		if id == GameModeData.CAMPAIGN:
+			continue
+		var site := book.modes[id]
+		assert_true(site.disabled and site.focus_mode == Control.FOCUS_NONE and site.mouse_filter == Control.MOUSE_FILTER_IGNORE, "%s cannot be pressed until the first map is won" % id)
+		book.choose(id)
+		assert_true(book.choice() == GameModeData.CAMPAIGN, "nor chosen another way (%s)" % id)
 	SaveManager.mark_campaign_done()
-	menu._refresh_mode_locks()
-	menu._cave.pressed.emit()
-	assert_true(not menu._cave._dimmed and RunLoader.mode_id == GameModeData.CAVE and RunLoader.scene_path() == RunLoader.CAVE_SCENE, "The first map won, the ice map starts on its own scene")
-	menu._inferno_map.pressed.emit()
-	assert_true(not menu._inferno_map._dimmed and RunLoader.mode_id == GameModeData.INFERNO and RunLoader.scene_path() == RunLoader.INFERNO_SCENE
-			and RunLoader.is_run_scene(RunLoader.INFERNO_SCENE), "The first map won, the inferno starts on its own scene")
-	assert_true(RunLoader.opening_path(RunLoader.scene_path()) == "res://levels/inferno/comic/inferno_intro.tscn", "behind its comic")
-	menu._dark_point_map.pressed.emit()
-	assert_true(not menu._dark_point_map._dimmed and RunLoader.mode_id == GameModeData.DARK_POINT, "The first map won, the dark point starts")
-	assert_true(RunLoader.scene_path() == RunLoader.DARK_POINT_SCENE, "on its own scene, Play again too")
+	book._refresh()
+	_check_book_buttons(book)
+	_check_map_pins(book)
+	assert_true(book.modes.values().all(func(site: Button) -> bool: return not site.disabled), "The first map won, every site is open")
+	for id: StringName in [GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]:
+		book.modes[id].pressed.emit()
+		assert_true(book.choice() == id and book.start.visible, "%s is shown and can be started" % id)
+	await get_tree().create_timer(0.8).timeout
+	var stamps := room.play_book.page_now._landmarks
+	var pin := room.play_book._pin
+	assert_true(pin.visible and pin.global_position.distance_to(room.play_book.point_at(PlayBookPage.PINS[GameModeData.DARK_POINT])) < 0.001, "The pin stands in the last site picked")
+	assert_true(room.play_book.page_now.note.choice == GameModeData.DARK_POINT and room.play_book.page_now.note.self_modulate.a == 1.0, "The note has faded over to it")
+	for id in stamps:
+		var color: float = stamps[id].material.get_shader_parameter(&"color_amount")
+		assert_true(is_equal_approx(color, 1.0 if id == GameModeData.DARK_POINT else 0.0), "After rapid picks only the last site has color (%s)" % id)
+	var stamp := stamps[GameModeData.DARK_POINT]
+	stamp.show_state(stamp.SOLID, false, 1.0)
+	assert_true(stamp.material.get_shader_parameter(&"color_amount") == 1.0 and stamp._up == 0.0, "A picture is solid before its enemy comes out from behind it")
+	for id: StringName in [GameModeData.ENDLESS, GameModeData.NIGHTMARE]:
+		book.modes[id].pressed.emit()
+		assert_true(book.choice() == id, "%s can be chosen" % id)
+		assert_true(book.get_viewport().gui_get_focus_owner() != null, "The keyboard is still on something")
+	assert_true(RunLoader.mode_id == GameModeData.CAMPAIGN, "Looking at a mode does not choose it")
+	_check_book_buttons(book)
+	# The menu is not the running screen here, so no run starts and the menu comes back.
+	book.start.pressed.emit()
+	assert_true(RunLoader.mode_id == GameModeData.NIGHTMARE and RunLoader.scene_path() == RunLoader.RUN_SCENE, "The nightmare is on the citadel")
+	await get_tree().create_timer(1.6).timeout
+	assert_true(menu._book_screen == null and not menu._leaving_menu and menu._play.has_focus(), "A run that does not start leads back to the menu")
+	# The first map after the win shows how the other sites open, once.
 	RunLoader.mode_id = GameModeData.CAMPAIGN
-	assert_true(RunLoader.scene_path() == RunLoader.RUN_SCENE, "The other modes stay on the citadel")
-	menu.go_back()
-	assert_true(menu._mode_page.visible and menu._campaign.has_focus(), "Back returns to the modes")
-	menu.go_back()
-	assert_true(menu._menu_page.visible and menu._play.has_focus(), "Back returns to the menu")
+	assert_true(SaveManager.has_map_news(), "The win is news for the map")
+	var news := await _open_book(menu)
+	assert_true(news.is_busy() and not SaveManager.has_map_news() and news.modes[GameModeData.NIGHTMARE].disabled, "The new sites start sealed, and that is told once")
+	await get_tree().create_timer(4.2).timeout
+	assert_true(not news.is_busy() and news.modes.values().all(func(site: Button) -> bool: return not site.disabled), "They end up open")
+	assert_true(news.choice() == GameModeData.CAVE and news.start.has_focus(), "and the pin goes on to the next map")
+	_check_book_buttons(news)
+	news.close()
+	await get_tree().create_timer(1.6).timeout
+	SaveManager.get_section(SaveManager.FLAGS)["map_news"] = true
+	news = await _open_book(menu)
+	var press := InputEventKey.new()
+	press.keycode = KEY_SPACE
+	press.pressed = true
+	news._input(press)
+	assert_true(news.choice() == GameModeData.CAVE and room.play_book.page_now.held.is_empty(), "A press shows them open at once")
+	news.close()
+	await get_tree().create_timer(1.6).timeout
+	RunLoader.mode_id = GameModeData.NIGHTMARE
+	for row: Array in [[GameModeData.CAVE, RunLoader.CAVE_SCENE], [GameModeData.INFERNO, RunLoader.INFERNO_SCENE], [GameModeData.DARK_POINT, RunLoader.DARK_POINT_SCENE]]:
+		var again := await _open_book(menu)
+		assert_true(again.choice() == RunLoader.mode_id, "The book opens on the mode chosen last")
+		again.modes[row[0]].pressed.emit()
+		_check_book_buttons(again)
+		again.start.pressed.emit()
+		assert_true(RunLoader.mode_id == row[0] and RunLoader.scene_path() == row[1] and RunLoader.is_run_scene(row[1]), "%s starts on its own scene" % row[0])
+		assert_true(RunLoader.opening_path(RunLoader.scene_path()).contains("/comic/"), "behind its comic")
+		await get_tree().create_timer(1.6).timeout
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	await _open_book(menu)
+	assert_true(menu.go_back(), "Esc is taken by the book")
+	await get_tree().create_timer(1.6).timeout
+	assert_true(menu._book_screen == null and menu._layout.visible and menu._play.has_focus() and not menu.go_back(), "and leads back to the menu")
+	assert_true(room.play_book.openness == 0.0 and room.play_book.page_now == null, "The map is rolled up and its drawing is released")
+	assert_true(room.view_camera().global_transform.origin.distance_to(start_view.origin) < 0.05, "The camera is where it stood")
+	# A run that starts turns the camera back in view, without the dip.
+	await room.go_to_book(true)
+	room.turn_back_from_book()
+	await get_tree().create_timer(1.0).timeout
+	assert_true(room._dip.color.a == 0.0 and room.play_book.openness < 0.1, "On the way to a run the map rolls up in view")
+	await get_tree().create_timer(1.2).timeout
+	assert_true(room.play_book.page_now == null and room.view_camera().global_transform.is_equal_approx(start_view), "and the camera is back on the fox")
 	menu.queue_free()
 	await get_tree().process_frame
+	# After a run the menu arrives at the map, on the site that was played.
+	RunLoader.mode_id = GameModeData.INFERNO
+	GameState.open_map_in_menu = true
+	menu = (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
+	add_child(menu)
+	await get_tree().process_frame
+	assert_true(not GameState.open_map_in_menu and menu._book_screen != null and menu._book_screen.choice() == GameModeData.INFERNO
+			and menu._room.play_book.openness == 1.0 and not menu._layout.visible, "After a run the menu opens on the map")
+	_check_book_buttons(menu._book_screen)
+	menu.go_back()
+	await get_tree().create_timer(1.6).timeout
+	assert_true(menu._layout.visible and menu._play.has_focus(), "From there the way back is the same")
+	# The run started from the map before the news of the smithy could be told.
+	await _close_dialogs()
+	SaveManager.get_section(SaveManager.FLAGS)["smithy_news"] = true
+	menu._leaving_menu = true
+	menu._tell_smithy_news()
+	for i in 5:
+		await get_tree().process_frame
+	assert_true(not ScreenManager.has_dialog() and SaveManager.has_smithy_news(), "The news of the smithy stays out of the way of a run that starts")
+	menu._leaving_menu = false
+	for i in 2:
+		await get_tree().process_frame
+	assert_true(ScreenManager.has_dialog() and not SaveManager.has_smithy_news(), "and is told in the menu")
+	await _close_dialogs()
+	menu.queue_free()
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	await get_tree().process_frame
+
+
+func _open_book(menu: Node) -> PlayBookScreen:
+	menu._play.pressed.emit()
+	await get_tree().create_timer(1.3).timeout
+	return menu._book_screen
+
+
+func _check_map_pins(book: PlayBookScreen) -> void:
+	var camera := book.room.view_camera()
+	var below_of := {
+		book.modes[GameModeData.CAMPAIGN]: book.modes[GameModeData.DARK_POINT],
+		book.modes[GameModeData.CAVE]: book.modes[GameModeData.INFERNO],
+		book.modes[GameModeData.NIGHTMARE]: book.start,
+	}
+	for id in book.modes:
+		var point := camera.unproject_position(book.room.play_book.point_at(PlayBookPage.PINS[id]))
+		var button: PlayBookButton = book.modes[id]
+		assert_true(button._has_point(point - button.global_position), "%s pin is inside its map button" % id)
+		if below_of.has(button):
+			var below: Control = below_of[button]
+			assert_true(button.get_node(button.focus_neighbor_bottom) == below and below.get_node(below.focus_neighbor_top) == button,
+					"Down and up lead from %s to what lies under it and back" % id)
+	assert_true(book.modes.keys().all(func(id: StringName) -> bool: return not PlayBookPage.mode_rect(id).intersects(MapNote.RECT)),
+			"The words and the start seal lie clear of every site")
+
+
+## Every button lies on the screen, clear of the others, and the arrow keys lead from it to one that shows.
+func _check_book_buttons(book: PlayBookScreen) -> void:
+	var shown: Array[Control] = [book.back]
+	for button: Control in book.modes.values() + [book.start]:
+		if button.visible and not (button as Button).disabled:
+			shown.append(button)
+	var screen := book.get_viewport_rect()
+	var wrong: Array[String] = []
+	for button in shown:
+		if not screen.encloses(button.get_global_rect()):
+			wrong.append("%s off the screen" % button.name)
+		for path: NodePath in [button.focus_neighbor_top, button.focus_neighbor_bottom, button.focus_neighbor_left, button.focus_neighbor_right]:
+			if not button.get_node_or_null(path) in shown:
+				wrong.append("%s leads to %s" % [button.name, path])
+		for other in shown:
+			var middle := other.get_global_rect().get_center()
+			if other != button and button.get_global_rect().has_point(middle) and button._has_point(middle - button.global_position):
+				wrong.append("%s covers %s" % [button.name, other.name])
+	assert_true(wrong.is_empty(), "The %d buttons of the book lie on the screen %s" % [shown.size(), wrong])

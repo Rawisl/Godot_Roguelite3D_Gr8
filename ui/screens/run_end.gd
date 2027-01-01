@@ -94,12 +94,13 @@ func _ready() -> void:
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
 	_next.pressed.connect(_go_to_next_map)
-	if bool(GameState.last_run_summary.get("coop", false)):
+	if _is_coop():
 		_play_again.pressed.connect(_go_to_coop)
+		_main_menu.text = tr(&"coop.to_menu")
 	else:
 		_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
-	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
+	_main_menu.pressed.connect(_go_to_map)
 	_style_summary()
 	# The save has already added this run when the screen opens, so the balance and the best wave
 	# are the new ones.
@@ -226,6 +227,10 @@ func _hide_account() -> void:
 	_style_buttons()
 
 
+func _is_coop() -> bool:
+	return bool(GameState.last_run_summary.get("coop", false))
+
+
 ## Again with others: back to the rooms.
 func _go_to_coop() -> void:
 	if ScreenManager.is_fading():
@@ -258,6 +263,14 @@ func _go_to_shop() -> void:
 	_go(GameState.AppState.MAIN_MENU)
 	if GameState.current != GameState.AppState.MAIN_MENU:
 		GameState.open_shop_in_menu = false
+
+
+## Back to the map of the menu, where the run was chosen. A co-op run was chosen in a room: the menu alone.
+func _go_to_map() -> void:
+	GameState.open_map_in_menu = not _is_coop()
+	_go(GameState.AppState.MAIN_MENU)
+	if GameState.current != GameState.AppState.MAIN_MENU:
+		GameState.open_map_in_menu = false
 
 
 ## New record: gold box, "Wave N (old record: wave M)". Otherwise the current best.
@@ -462,9 +475,9 @@ func _input(event: InputEvent) -> void:
 		_finish_intro()
 
 
-## Esc goes to MainMenu.
+## Esc goes to the map as well.
 func go_back() -> void:
-	_go(GameState.AppState.MAIN_MENU)
+	_go_to_map()
 
 
 ## Accepts one press only and locks the buttons until the screen changes.

@@ -615,7 +615,7 @@ func _update_turn_walk() -> void:
 				anim_player.play(_idle_clip(), 0.25)
 		return
 	var base_speed: float = data.move_speed if data != null else 1.6
-	var speed := base_speed * speed_multiplier * get_slow_factor() * TURN_WALK_SPEED_MULT
+	var speed := base_speed * speed_multiplier * get_slow_factor() * TURN_WALK_SPEED_MULT * weather_mult(&"enemy_speed_mult")
 	var fwd := _combo_forward()
 	velocity.x = fwd.x * speed
 	velocity.z = fwd.z * speed
@@ -642,7 +642,7 @@ func _play_locomotion_anim() -> void:
 	var walk_clip: StringName = data.anim_walk if (data != null and not data.anim_walk.is_empty()) else &"move/Walking_A"
 	if anim_player.has_animation(walk_clip):
 		var base_speed: float = data.move_speed if data != null else 1.6
-		var target_speed: float = base_speed * speed_multiplier * get_slow_factor()
+		var target_speed: float = base_speed * speed_multiplier * get_slow_factor() * weather_mult(&"enemy_speed_mult")
 		anim_player.speed_scale = target_speed / WALK_ANIM_BASE_SPEED
 		anim_player.play(walk_clip)
 

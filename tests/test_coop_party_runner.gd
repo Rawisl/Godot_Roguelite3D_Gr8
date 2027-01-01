@@ -644,6 +644,8 @@ func test_results() -> void:
 		var shop := board.get_node("%MetaShop") as Control
 		assert_true((board.get_node("%StatsBar") as Control).is_visible_in_tree() and strip.visible != is_coop and shop.visible != is_coop,
 				"the results of a %s run show its numbers, %s the account's" % ["co-op" if is_coop else "normal", "without" if is_coop else "with"])
+		assert_true((board.get_node("%MainMenu") as Button).text == tr(&"coop.to_menu" if is_coop else &"run_end.main_menu"),
+				"and the way back names the %s" % ["menu" if is_coop else "map"])
 		board.queue_free()
 		await get_tree().process_frame
 	GameState.last_run_end_type = before[0]

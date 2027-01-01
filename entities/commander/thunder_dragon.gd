@@ -588,7 +588,7 @@ func _call_column(at: Vector3, radius: float, wait := 0.0) -> void:
 	if _called.any(func(other: Vector3) -> bool: return other.distance_to(at) < radius * 0.8):
 		return
 	_called.append(at)
-	_bolts.call_down(at, radius, _caster.get_attack() * _weapon.get_param(&"bolt_damage_pct"), _caster.get_sword_dealt_mult(),
+	_bolts.call_down(at, radius, _caster.get_sword_attack(_weapon) * _weapon.get_param(&"bolt_damage_pct"), _caster.get_sword_dealt_mult(),
 			_weapon.damage_type, _caster, _hurt, wait)
 
 

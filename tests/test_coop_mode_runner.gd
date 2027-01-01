@@ -646,6 +646,9 @@ func test_screens_over_a_run() -> void:
 	assert_true(TimeManager.is_screen_over_run() and not TimeManager.is_paused, "the choice of a skill to give up is one too")
 	TimeManager.release_pause(TimeManager.REASON_SKILL_SWAP)
 	assert_true(not TimeManager.is_screen_over_run(), "until it is made")
+	TimeManager.request_pause(TimeManager.REASON_SKILL_DETAIL)
+	assert_true(not TimeManager.is_paused, "and reading what a skill does stops nobody's fight")
+	TimeManager.release_pause(TimeManager.REASON_SKILL_DETAIL)
 	CoopMode.stop()
 
 

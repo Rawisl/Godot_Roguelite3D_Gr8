@@ -23,7 +23,11 @@ for (const name of ['createShader', 'shaderSource', 'compileShader', 'getShaderP
 }
 globalThis.WebGL2RenderingContext = WebGL2RenderingContext;
 globalThis.location = {search: ''};
-(0, eval)(readFileSync(new URL('./lazy_shaders.js', import.meta.url), 'utf8'));
+// With a number of its own for the fight, to tell it from the one behind a loading screen.
+const IN_USE = 5;
+const file = readFileSync(new URL('./lazy_shaders.js', import.meta.url), 'utf8');
+const source = file.replace(/const MOST_IN_USE = \d+;/, `const MOST_IN_USE = ${IN_USE};`);
+(0, eval)(source);
 
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); failed += ok ? 0 : 1; };
@@ -167,7 +171,9 @@ const crowd = Array.from({length: 40}, () => makeOf(SCENE));
 crowd.forEach(drawWith);
 calls.length = 0;
 const pending = globalThis.godotShadersPending;
-check(pending >= 40 && count('linkProgram') <= 24, 'no more than 24 programs compile at once');
+check(pending >= 40 && count('linkProgram') === 12, 'no more than 12 programs compile at once');
+const linked = () => calls.filter((c) => c[0] === 'linkProgram').map((c) => c[1]);
+check(linked().every((made, i) => made === crowd[i]), 'and they start in the order they were drawn');
 crowd.forEach((made) => many.deleteProgram(made));
 check(globalThis.godotShadersPending <= 1, 'a deleted program is waited for no more');
 globalThis.godotShadersBackground = 2;
@@ -213,6 +219,26 @@ check(drawWith(makeOf(SCENE)) === 1, 'the depth of a solid thing, drawn ahead of
 many.colorMask(true, true, true, true);
 many.viewport(0, 0, 61, 59);
 check(drawWith(makeOf(SCENE)) === 0, 'and so is what a hidden view draws during the fight');
+// What the checks above left waiting is finished first.
+const answer = returns.getProgramParameter;
+returns.getProgramParameter = () => true;
+while (globalThis.godotShadersPending) { /* each look takes over what is ready */ }
+returns.getProgramParameter = answer;
+const ahead = Array.from({length: 40}, () => makeOf(SCENE));
+ahead.forEach(drawWith);
+globalThis.godotShadersPending;
+many.viewport(0, 0, 1600, 900);
+many.enable(3042);
+many.depthMask(false);
+const seen = makeOf(SCENE);
+drawWith(seen);
+drawWith(ahead[39]);
+const during = ahead.filter((made) => made.gr8.started);
+check(during.length === IN_USE, 'fewer compile at once during the fight');
+during.forEach((made) => ready.add(made));
+calls.length = 0;
+globalThis.godotShadersPending;
+check(linked()[0] === seen && linked()[1] === ahead[39], 'what the player waits for goes before what a hidden view warms up');
 many.viewport(0, 0, 1600, 900);
 globalThis.godotShadersBackground = false;
 check(drawWith(makeOf(SCENE)) === 1, 'when nothing asks for it every draw is made');

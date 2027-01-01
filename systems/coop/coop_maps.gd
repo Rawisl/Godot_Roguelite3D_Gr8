@@ -1,12 +1,15 @@
 class_name CoopMaps
 extends RefCounted
-## The maps a co-op room can be opened on: the campaign's, each by the id of its mode. The run is main.tscn dressed
-## for the map before it enters the tree, on the server and on every player's machine alike.
+## The maps a co-op room can be opened on: the campaign's, each by the id of its mode. The run is main.tscn on the
+## first map and run_base.tscn dressed for the map on the others, before it enters the tree, on the server and on every
+## player's machine alike.
 
 const RUN_SCENE := "res://main.tscn"
+## main.tscn without the arena.
+const RUN_BASE := "res://run_base.tscn"
 ## In story order.
 const ALL: Array[StringName] = [GameModeData.CAMPAIGN, GameModeData.CAVE, GameModeData.INFERNO, GameModeData.DARK_POINT]
-## The scripts that swap the arena under main.tscn, loaded only for their own map.
+## The scripts that lay their level under run_base.tscn, loaded only for their own map.
 const CAVE_GAME := "res://levels/cave/cave_game.gd"
 const INFERNO_GAME := "res://levels/inferno/inferno_game.gd"
 const DARK_POINT_GAME := "res://levels/dark_point/dark_point_game.gd"
@@ -36,7 +39,9 @@ static func picture_of(map: StringName) -> Texture2D:
 ## The files a run of that map is made of, small ones first, for CoopLoader. Loading all of them loads the run.
 static func parts_of(map: StringName) -> Array[String]:
 	var parts: Array[String] = []
-	_add_scene(RUN_SCENE, parts)
+	_add_scene(RUN_BASE, parts)
+	if not LEVEL_PARTS.has(clean(map)):
+		_add_scene(RUN_SCENE, parts)
 	for part: String in LEVEL_PARTS.get(clean(map), []):
 		if part.ends_with("/"):
 			_add_folder(part, parts)
@@ -71,7 +76,7 @@ static func _add_folder(folder: String, parts: Array[String]) -> void:
 
 ## A run of that map, not in the tree yet.
 static func build_run(map: StringName) -> Node:
-	var run := (load(RUN_SCENE) as PackedScene).instantiate()
+	var run := (load(RUN_BASE if LEVEL_PARTS.has(map) else RUN_SCENE) as PackedScene).instantiate()
 	match map:
 		GameModeData.CAVE:
 			(load(CAVE_GAME) as GDScript).call(&"dress_run", run)

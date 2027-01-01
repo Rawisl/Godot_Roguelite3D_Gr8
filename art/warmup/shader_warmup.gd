@@ -195,7 +195,7 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 	for folder in warm_list.scene_folders:
 		scene_paths.append_array(_files_in(folder, ["tscn", "scn"]))
 	for path: String in scene_paths:
-		if warm_list.defers(path):
+		if warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		var packed := load(path) as PackedScene
 		if packed == null:
@@ -204,7 +204,7 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 		_collect_node(root, found, seen)
 		root.free()
 	for path: String in warm_list.code_built_scripts:
-		if warm_list.skips(path) or warm_list.defers(path):
+		if warm_list.skips(path) or warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		var script := load(path) as Script
 		if script == null or not script.can_instantiate():
@@ -220,7 +220,7 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
 	for path: String in shader_paths:
-		if warm_list.skips(path) or warm_list.defers(path):
+		if warm_list.skips(path) or warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		var resource := load(path)
 		var material := _material_from(resource, Shader.MODE_SPATIAL)

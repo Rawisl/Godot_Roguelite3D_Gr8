@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://hxx2xfw4iiqx"]
+
+[ext_resource type="Script" uid="uid://d2wpytxi22j76" path="res://tests/test_web_packs_runner.gd" id="1"]
+
+[node name="TestWebPacksRunner" type="Node" unique_id=783460365]
+script = ExtResource("1")

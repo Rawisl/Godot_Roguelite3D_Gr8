@@ -3,7 +3,8 @@
 itch.io refuses an HTML5 zip of more than 500 MB unpacked, and the zip holds two whole builds (pc/ and mobile/). They
 differ only in the 3D textures: more than half of each pack, and the engine, are the same bytes. This writes each pack
 again with the files both builds have first, laid out alike, so that stretch is one set of files in shared/ that both
-pages fetch. No file of the game changes, and each player still downloads one whole build.
+pages fetch. No file of the game changes, and each player still downloads one whole build. The music beside the pages
+(index.music_*.m4a) goes there too.
 
 A pack is now: its header (index.part0.pck) + shared/common*.pck + the rest and the file list (index.part1.pck...).
 The page already hands the engine the parts as one stream (addons/web_pck_split, export_templates/game_web.html).
@@ -127,6 +128,14 @@ def main(out: pathlib.Path) -> None:
     (shared / "index.wasm").write_bytes(engine)
     for index, part in enumerate(common_parts):
         (shared / f"common{index}.pck").write_bytes(part)
+    for track in sorted((out / "pc").glob("index.music_*.m4a")):
+        twin = out / "mobile" / track.name
+        if not twin.exists() or twin.read_bytes() != track.read_bytes():
+            continue
+        (shared / track.name).write_bytes(track.read_bytes())
+        for build in BUILDS:
+            pages[build] = pages[build].replace(f'"{track.name}"', f'"../{SHARED}/{track.name}"')
+            (out / build / track.name).unlink()
     for build, (head, tail_parts, total) in written.items():
         folder = out / build
         for part in splits[build]["parts"]:

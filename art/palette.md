@@ -901,6 +901,8 @@ Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weath
 | Kiểu | Hex | Dùng cho |
 |---|---|---|
 | weather_rain | `#7D8A99` | Ánh sáng xanh xám, sương và vệt mưa |
+| weather_tornado | `#C79C5E` | Lốc cát, `art/weather/hazards/tornado_sand_*.tres` |
+| weather_blood_aura | viền `#FF0A1A`, giữa `#4D0008`, lõi `#050003` | Lửa đỏ đen sau lưng quân và vòng lửa dưới chân dưới trăng máu: `art/weather/hazards/blood_aura.tres` và `blood_aura_ring.tres` (màu, độ sáng `glow`, cỡ `size_mult`) |
 | weather_fog | `#C9CED1` | Ánh sáng trắng sữa, màu sương |
 | weather_sandstorm | `#B8925A` | Cảnh vàng nâu, bụi bay |
 | weather_blood_moon | `#9E2B2B` | Đèn đỏ, trăng và trời |

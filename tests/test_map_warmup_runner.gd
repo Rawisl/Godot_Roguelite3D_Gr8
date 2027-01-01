@@ -4,10 +4,11 @@ extends Node3D
 ## that draw it, or listed in SHARED here, so a new map never makes the boot longer unnoticed.
 
 const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
-## Under res://levels/, yet drawn whatever the map: the spawn circles, the comics of the menu and the
-## bosses' armour breaks and entrances.
+## Under res://levels/, yet drawn whatever the map: the spawn circles, the comics of the menu, the play map in
+## its room and the bosses' armour breaks and entrances.
 const SHARED: Array[String] = [
 	"res://levels/arena/spawn_circle/", "res://levels/comic_filter.gdshader", "res://levels/cave/enemies/fx/break_",
+	"res://levels/menu_room/",
 ]
 
 var passes := 0
