@@ -42,10 +42,15 @@
    and the file system keeps that buffer. The packs of the maps (gr8Packs in export_templates/game_web.html)
    skip the last copy too.
 
-7. The end of a text is looked for by the browser. The engine's page code went through it byte by byte in JavaScript,
+7. With --max-pixel-ratio=<number> the canvas has at most that many pixels to a point of the page, and the
+   browser stretches it over the screen. A phone with three of them draws the interface at 2.25 times the pixels
+   of one with two, in every frame, which costs heat and shows little. The game reads the number back
+   (globalThis.gr8MaxPixelRatio) and keeps the 3D as sharp as before (QualitySettings.apply_render_scale).
+
+8. The end of a text is looked for by the browser. The engine's page code went through it byte by byte in JavaScript,
    and every shader Godot makes is a text of some hundred thousand.
 
-    python tools/web/patch_web_build.py [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
+    python tools/web/patch_web_build.py [--max-pixel-ratio=<number>] [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
 """
@@ -152,6 +157,11 @@ LAZY_MARK = "globalThis.gr8LazyShaders = function"
 # Option -> the number of lazy_shaders.js it sets.
 NUMBERS = {"--shaders-at-once": "MOST_AT_ONCE", "--shaders-in-use": "MOST_IN_USE"}
 MOST_SHADERS = 64
+RATIO_OPTION = "--max-pixel-ratio"
+RATIO_LINE = re.compile(r"^globalThis\.gr8MaxPixelRatio = [0-9.]+;\n", re.M)
+RATIO_PATCH = ("the canvas keeps to a highest pixel ratio",
+     "return GodotDisplayScreen.hidpi?window.devicePixelRatio||1:1}",
+     "return GodotDisplayScreen.hidpi?Math.min(window.devicePixelRatio||1,globalThis.gr8MaxPixelRatio||1/0):1}")
 LAZY_PATCHES = [
     ("programs compile when first drawn with",
      "registerContext:(ctx,webGLContextAttributes)=>{",
@@ -174,7 +184,7 @@ def compiles_in_background(folder: pathlib.Path) -> bool:
     return any(b"godotShadersPending" in text and LAZY_MARK.encode() not in text for text in texts)
 
 
-def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, int] | None = None) -> None:
+def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, int] | None = None, max_ratio: float = 0.0) -> None:
     script = folder / "index.js"
     text = script.read_text(encoding="utf-8")
     patches = list(PATCHES)
@@ -184,6 +194,9 @@ def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, in
             text = (pathlib.Path(__file__).parent / "lazy_shaders.js").read_text(encoding="utf-8") + text
     else:
         print(f"{script}: programs compile as Godot makes them")
+    if max_ratio:
+        patches.append(RATIO_PATCH)
+        text = f"globalThis.gr8MaxPixelRatio = {max_ratio:g};\n" + RATIO_LINE.sub("", text)
     for what, old, new in patches:
         if new in text:
             print(f"{script}: {what} (already)")
@@ -213,9 +226,20 @@ def numbers_of(args: list[str]) -> dict[str, int]:
     return numbers
 
 
+def max_ratio_of(args: list[str]) -> float:
+    """The number given for RATIO_OPTION, 0 for no limit."""
+    for arg in args:
+        option, _, value = arg.partition("=")
+        if option == RATIO_OPTION:
+            if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", value) or not 1 <= float(value) <= 4:
+                sys.exit(f"{RATIO_OPTION} takes a number from 1 to 4, not '{value}'")
+            return float(value)
+    return 0.0
+
+
 if __name__ == "__main__":
     folders = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     if not folders:
         sys.exit(__doc__)
     for arg in folders:
-        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv, numbers_of(sys.argv))
+        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv, numbers_of(sys.argv), max_ratio_of(sys.argv))
