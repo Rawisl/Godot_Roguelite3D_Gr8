@@ -181,6 +181,12 @@ var cues := {
 	# The ally heroes borrow sounds of the commander's skills.
 	&"ally_heal_field": [{"at": 0.0, "sounds": ["moon_mark.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.2}],
 	&"ally_life_wave": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 5.0, "pitch": 0.8}],
+	&"ally_blizzard": [{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 5.0}],
+	&"ally_element_ball": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 9.0}],
+	&"ally_element_meteor": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 7.0, "pitch": 0.7}],
+	&"ally_arrow_rain": [{"at": 0.0, "sounds": ["blade_rain_land.ogg"], "volume_db": VOLUME_DB - 7.0, "pitch": 1.2}],
+	&"ally_grenade": [],
+	&"ally_vortex_grenade": [],
 	&"ally_war_taunt": [{"at": 0.0, "sounds": ["moon_hit.ogg"], "volume_db": VOLUME_DB - 3.0, "pitch": 0.75}],
 }
 
@@ -233,6 +239,17 @@ var moment_cues := {
 	&"blood_pact": {
 		# The rock smash of Ground Pound, as that skill plays it, as the spikes thrust up. Nothing sounds after it.
 		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
+	},
+	&"ally_element_ball": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 5.0, "pitch": 1.1},
+		&"burst_ice": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB - 2.0},
+	},
+	&"ally_element_meteor": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "volume_db": VOLUME_DB - 2.0, "pitch": 0.8},
+		&"burst_ice": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB, "pitch": 0.75},
+	},
+	&"ally_grenade": {
+		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.5, "offsets": {"ground_pound_3.ogg": 0.1}},
 	},
 	&"ally_leap_slam": {
 		&"land": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},

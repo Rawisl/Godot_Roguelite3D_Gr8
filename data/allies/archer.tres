@@ -1,11 +1,14 @@
 [gd_resource type="Resource" script_class="AllyData" format=3 uid="uid://cojujnoa14uww"]
-; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested; its skill slots are still empty.
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
 
 [ext_resource type="Script" uid="uid://7jnnt6xvdy72" path="res://common/ally_data.gd" id="1_ally"]
 [ext_resource type="Texture2D" uid="uid://buc6335n4e207" path="res://art/ui/hud/allies/archer_avatar.png" id="2_avatar"]
 [ext_resource type="PackedScene" uid="uid://cm6nwprrbtqf1" path="res://entities/ally/archer.tscn" id="3_scene"]
 [ext_resource type="PackedScene" uid="uid://d3bl53fgo6uod" path="res://entities/projectile/ally_arrow.tscn" id="4_shot"]
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="5_4soqh"]
+[ext_resource type="Resource" path="res://data/allies/skills/arrow_rain.tres" id="6_arrow_rain"]
+[ext_resource type="Resource" path="res://data/allies/skills/grenade.tres" id="7_grenade"]
+[ext_resource type="Resource" path="res://data/allies/skills/vortex_grenade.tres" id="8_vortex_grenade"]
 
 [resource]
 script = ExtResource("1_ally")
@@ -24,3 +27,5 @@ attack_clips = Array[StringName]([&"ranged/Ranged_Bow_Release"])
 shot = ExtResource("4_shot")
 shot_speed = 26.0
 keep_away = 4.5
+skills = Array[ExtResource("5_4soqh")]([ExtResource("6_arrow_rain"), ExtResource("7_grenade"), ExtResource("8_vortex_grenade")])
+skill_cooldowns = PackedFloat32Array(11, 9, 15)

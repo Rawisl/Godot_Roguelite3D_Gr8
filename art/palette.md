@@ -960,6 +960,8 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | ally_track | đã đạt `#FFC83D`, chưa đạt `#6B5642`, cấp kế `#8DFF9E` | Thước cấp ở Sạp Đồng minh | `@export` của `ui/hud/parts/level_track.gd` |
 | ally_bolt | Pháp Sư `#6B8CFF`, Trị Liệu Sư `#73F299` | Đạn phép của đồng minh | `art/materials/ally_bolt_mage.tres`, `ally_bolt_healer.tres` |
 | ally_heal | `#5BE37A` (cùng `heal`), đỉnh sóng `#D9FFE0` | Vòng hồi máu và sóng đẩy lùi của Trị Liệu Sư | `art/materials/ally_heal_ring.tres`, `ally_heal_wave.tres` |
+| ally_mage_skills | bão `#6BCCFF`, tuyết `#F2FBFF`, băng `#8AD4FF`; cầu lửa `#FF6A1A` ruột `#FFE58C`; cầu băng `#6CCBFF` ruột `#EAFBFF` | Bão Tuyết, Cầu Nguyên Tố, Thiên Thạch của Pháp Sư | `art/materials/ally_blizzard_ring.tres`, `ally_fire_ball.tres`, `ally_frost_ball.tres`, `ally_meteor_ring.tres`; `blizzard_skill.gd`, `LOOKS` và `ICE` trong `thrown_bomb_skill.gd` |
+| ally_archer_skills | vòng `#FFC73D`; lựu đạn `#4A5C33`, nổ `#FFA53A`; lựu xoáy `#9A5CFF` (cùng đạn trọng trường của Pháo) | Mưa Tên, Lựu Đạn, Lựu Xoáy của Cung Thủ | `art/materials/ally_arrow_rain_ring.tres`, `ally_grenade.tres`; `LOOKS` trong `thrown_bomb_skill.gd` |
 | ally_stall_cloth | `#45266B` | Mái Sạp Đồng minh ở Vùng Tối; map khác giữ màu gốc của model | `art/materials/ally_stall_dark_cloth.tres` (`AllyStall.canopy_material`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
 | repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |

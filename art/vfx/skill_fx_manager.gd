@@ -42,6 +42,7 @@ const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const SKILL_DIR := "res://data/skills/%s.tres"
 const LEAP_SLAM: SkillData = preload("res://data/allies/skills/leap_slam.tres")
+const METEOR: SkillData = preload("res://data/allies/skills/element_meteor.tres")
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
 ## How far across the arc the spark points reach, as a part of its half width.
@@ -306,10 +307,12 @@ func _ready() -> void:
 	EventBus.commander_died.connect(clear)
 
 
-## The leap of the Tanker comes down with the slam of Ground Pound.
+## The leap of the Tanker and the meteor of the Mage come down with the slam of Ground Pound.
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
 	if skill_id == LEAP_SLAM.id and moment == &"land":
 		_area.play_ground_pound(point, LEAP_SLAM.get_value(&"radius", 1), palette, true)
+	elif skill_id == METEOR.id and moment in [&"burst", &"burst_ice"]:
+		_area.play_ground_pound(point, METEOR.get_value(&"radius", 1), palette, true)
 
 
 ## An ally casts at the low tier. Whatever is made now looks for the ally in the place of the commander, whose sword

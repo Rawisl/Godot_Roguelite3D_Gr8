@@ -111,8 +111,8 @@ ally.role.dps,Sát thương
 ally.role.support,Hỗ trợ
 ally.role.tank,Đỡ đòn
 ally.swordmaster.desc,"Chém tầm gần, một nhát trúng nhiều kẻ địch. Chạy nhanh và tự dùng kỹ năng khi giao tranh."
-ally.mage.desc,"Bắn đạn phép từ xa, đòn chậm nhưng nặng. Máu ít nên tự lùi lại khi địch áp sát."
-ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, nhịp bắn nhanh. Tự lùi lại khi địch áp sát."
+ally.mage.desc,"Gọi bão tuyết, ném cầu lửa hoặc cầu băng và gọi thiên thạch xuống đám đông. Máu ít nên tự lùi lại khi địch áp sát."
+ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, thả mưa tên và ném lựu đạn. Tự lùi lại khi địch áp sát."
 ally.healer.desc,"Hồi máu cho Cáo và đồng minh đứng gần, đẩy lùi kẻ địch. Đứng phía sau bắn đạn phép, sát thương thấp."
 ally.tanker.desc,"Máu nhiều nhất trong các đồng minh. Khiêu khích kẻ địch về phía mình và nhảy vào giữa đám đông. Di chuyển chậm nhất."
 skill.ally_heal_field.name,Vòng Sinh Mệnh
@@ -123,6 +123,18 @@ skill.ally_war_taunt.name,Khiêu Khích
 skill.ally_war_taunt.desc,"Buộc kẻ địch trong {radius} tấn công mình trong {taunt_time:num} giây. Trùm không bị khiêu khích."
 skill.ally_leap_slam.name,Nhảy Bổ
 skill.ally_leap_slam.desc,"Nhảy vào kẻ địch và đập xuống đất, gây {damage} sát thương trong {radius}, hất tung và làm choáng. Trùm chỉ chịu sát thương."
+skill.ally_blizzard.name,Bão Tuyết
+skill.ally_blizzard.desc,"Gọi bão tuyết rộng {radius} trong {duration}. Mỗi {interval:num} giây, kẻ địch trong bão chịu {damage} sát thương và bị làm chậm {slow:pct}."
+skill.ally_element_ball.name,Cầu Nguyên Tố
+skill.ally_element_ball.desc,"Ném một quả cầu lửa hoặc cầu băng ngẫu nhiên, nổ gây {damage} sát thương trong {radius}. Lửa thiêu đốt thêm {burn_damage} sát thương trong {burn_time:num} giây, băng đóng băng {freeze:num} giây. Trùm không bị đóng băng."
+skill.ally_element_meteor.name,Thiên Thạch
+skill.ally_element_meteor.desc,"Gọi một thiên thạch lửa hoặc băng khổng lồ rơi xuống, gây {damage} sát thương trong {radius}. Lửa thiêu đốt thêm {burn_damage} sát thương trong {burn_time:num} giây, băng đóng băng {freeze:num} giây. Trùm không bị đóng băng."
+skill.ally_arrow_rain.name,Mưa Tên
+skill.ally_arrow_rain.desc,"Mưa tên trút xuống vùng rộng {radius} trong {duration}, gây {damage} sát thương mỗi {interval:num} giây."
+skill.ally_grenade.name,Lựu Đạn
+skill.ally_grenade.desc,"Ném lựu đạn vào chỗ địch đông, gây {damage} sát thương trong {radius} và đẩy lùi {push}."
+skill.ally_vortex_grenade.name,Lựu Xoáy
+skill.ally_vortex_grenade.desc,"Ném lựu xoáy, hút kẻ địch trong {radius} vào giữa suốt {duration} và gây tổng cộng {damage} sát thương. Trùm không bị hút."
 allies.recruit,Chiêu mộ
 allies.purse,Danh vọng đang có
 allies.price,Một lượt chiêu mộ

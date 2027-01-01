@@ -24,6 +24,12 @@ const SKILL_CLIPS: Dictionary[StringName, StringName] = {
 	&"ally_life_wave": &"ranged/Ranged_Magic_Summon",
 	&"ally_war_taunt": &"melee/Melee_Block_Attack",
 	&"ally_leap_slam": &"melee/Melee_1H_Attack_Jump_Chop",
+	&"ally_blizzard": &"ranged/Ranged_Magic_Raise",
+	&"ally_element_ball": &"ranged/Ranged_Magic_Shoot",
+	&"ally_element_meteor": &"ranged/Ranged_Magic_Summon",
+	&"ally_arrow_rain": &"ranged/Ranged_Bow_Release_Up",
+	&"ally_grenade": &"general/Throw",
+	&"ally_vortex_grenade": &"general/Throw",
 }
 const BLEND := 0.15
 const TURN_RATE := 14.0
@@ -33,6 +39,8 @@ const LIE_TIME := 1.6
 ## Metres its model rises in the middle of a leap, and between two looks at the ground under its way.
 const LEAP_HEIGHT := 2.4
 const LEAP_STEP := 0.5
+## Game seconds of their walk a blizzard or an arrow rain comes down ahead of a crowd.
+const ZONE_LEAD := 0.9
 
 var data: AllyData
 var level := 1
@@ -127,8 +135,8 @@ func skill_reach(index: int) -> float:
 			return SwordWaveSkill.reach(skill.get_value(&"range", 1)) * RULES.around_share
 		&"spirit_shield":
 			return skill.get_value(&"burst_radius", 1) * RULES.around_share
-		&"ally_leap_slam":
-			return skill.get_value(&"range", 1)
+	if skill.values.has(&"range"):
+		return skill.get_value(&"range", 1)
 	return skill.get_value(&"radius", 1) * RULES.around_share
 
 
@@ -142,7 +150,54 @@ func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 			return get_tree().get_nodes_in_group(&"enemy").any(func(unit: Node3D) -> bool:
 				return AllyAutoFighter.is_fair_game(unit) and not (unit as Enemy).is_boss() and not (unit as Enemy).taunted_by_player \
 						and AllyAutoFighter._flat(unit.global_position, global_position) <= skill_reach(index))
+		&"ally_blizzard", &"ally_element_ball", &"ally_element_meteor", &"ally_arrow_rain", &"ally_grenade", &"ally_vortex_grenade":
+			return target != null and crowded_enemy(skill_reach(index), skill.get_value(&"radius", 1)) != null
 	return target != null and distance <= skill_reach(index)
+
+
+## The enemy on the ground within reach with the most others within radius of it, the nearest of those with as many; null
+## for none.
+func crowded_enemy(reach: float, radius: float) -> Enemy:
+	var near: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if AllyAutoFighter.is_fair_game(node) and not (node as Enemy).data.is_flying \
+				and AllyAutoFighter._flat(node.global_position, global_position) <= reach:
+			near.append(node)
+	var best: Enemy = null
+	var best_score := -INF
+	for unit in near:
+		var others := near.filter(func(other: Enemy) -> bool:
+			return AllyAutoFighter._flat(other.global_position, unit.global_position) <= radius).size()
+		var score := others - AllyAutoFighter._flat(unit.global_position, global_position) / (reach + 1.0)
+		if score > best_score:
+			best_score = score
+			best = unit
+	return best
+
+
+## Where a skill cast at a spot comes down: in the middle of the crowd, ahead of it by the flight of what is thrown or by
+## ZONE_LEAD. With nobody in reach it is half its reach ahead.
+func _spot_for(skill: SkillData) -> Vector3:
+	var reach := skill.get_value(&"range", 1)
+	var radius := skill.get_value(&"radius", 1)
+	var unit := crowded_enemy(reach, radius)
+	if unit == null:
+		return global_position + aim_dir * reach * 0.5
+	var at := Vector3.ZERO
+	var walk := Vector3.ZERO
+	var crowd := 0
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if AllyAutoFighter.is_fair_game(node) and AllyAutoFighter._flat(node.global_position, unit.global_position) <= radius:
+			at += node.global_position
+			walk += Vector3(node.velocity.x, 0.0, node.velocity.z)
+			crowd += 1
+	at /= crowd
+	var lead := ZONE_LEAD
+	if ThrownBombSkill.LOOKS.has(skill.id):
+		lead = ThrownBombSkill.time_to(skill.id, AllyAutoFighter._flat(at, global_position))
+	at += walk / crowd * lead
+	at.y = unit.global_position.y
+	return global_position + (at - global_position).limit_length(reach)
 
 
 ## True while enemies may go for it.
@@ -350,6 +405,9 @@ func cast(index: int) -> void:
 	_blow_left = -1.0
 	_cast_left = data.cast_time if skill.id != &"ally_leap_slam" else LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
 	is_using_skill = true
+	var spot := _spot_for(skill) if skill.values.has(&"range") and skill.id not in [&"sword_wave", &"ally_leap_slam"] else Vector3.INF
+	if spot.is_finite() and AllyAutoFighter._flat(spot, global_position) > 0.1:
+		aim_dir = Vector3(spot.x - global_position.x, 0.0, spot.z - global_position.z).normalized()
 	_swing_dir = aim_dir
 	_play(SKILL_CLIPS.get(skill.id, data.attack_clips[0]), _cast_left)
 	match skill.id:
@@ -368,6 +426,17 @@ func cast(index: int) -> void:
 		&"ally_leap_slam":
 			leap(aim_point if aim_point.is_finite() else global_position, LeapSlamSkill.AIR_TIME)
 			TimedSkill.spawn(LeapSlamSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_blizzard":
+			TimedSkill.spawn(BlizzardSkill.new(), self, skill, 1, 1.0, spot)
+		&"ally_arrow_rain":
+			TimedSkill.spawn(ArrowRainSkill.new(), self, skill, 1, 1.0, spot)
+		&"ally_element_ball", &"ally_element_meteor":
+			# Fire or ice, as it comes.
+			TimedSkill.spawn(ThrownBombSkill.new(randf() < 0.5), self, skill, 1, 1.0, spot)
+		&"ally_grenade":
+			TimedSkill.spawn(ThrownBombSkill.new(), self, skill, 1, 1.0, spot)
+		&"ally_vortex_grenade":
+			TimedSkill.spawn(VortexGrenadeSkill.new(), self, skill, 1, 1.0, spot)
 		_:
 			push_warning("AllyHero: no ally can cast %s yet" % skill.id)
 	EventBus.ally_skill_cast.emit(self, skill.id, 1, aim_dir)

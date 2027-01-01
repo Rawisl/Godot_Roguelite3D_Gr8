@@ -1,11 +1,14 @@
 [gd_resource type="Resource" script_class="AllyData" format=3 uid="uid://dyb5yndj0higi"]
-; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested; its skill slots are still empty.
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
 
 [ext_resource type="Script" uid="uid://7jnnt6xvdy72" path="res://common/ally_data.gd" id="1_ally"]
 [ext_resource type="Texture2D" uid="uid://crgpokmabubji" path="res://art/ui/hud/allies/mage_avatar.png" id="2_avatar"]
 [ext_resource type="PackedScene" uid="uid://b05wc1xvq5v4e" path="res://entities/ally/mage.tscn" id="3_scene"]
 [ext_resource type="PackedScene" uid="uid://bl2a7tdm2be3i" path="res://entities/projectile/ally_bolt_mage.tscn" id="4_shot"]
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="5_76p4s"]
+[ext_resource type="Resource" path="res://data/allies/skills/blizzard.tres" id="6_blizzard"]
+[ext_resource type="Resource" path="res://data/allies/skills/element_ball.tres" id="7_element_ball"]
+[ext_resource type="Resource" path="res://data/allies/skills/element_meteor.tres" id="8_element_meteor"]
 
 [resource]
 script = ExtResource("1_ally")
@@ -26,3 +29,5 @@ attack_clips = Array[StringName]([&"ranged/Ranged_Magic_Shoot"])
 shot = ExtResource("4_shot")
 shot_speed = 17.0
 keep_away = 4.0
+skills = Array[ExtResource("5_76p4s")]([ExtResource("6_blizzard"), ExtResource("7_element_ball"), ExtResource("8_element_meteor")])
+skill_cooldowns = PackedFloat32Array(12, 9, 18)
