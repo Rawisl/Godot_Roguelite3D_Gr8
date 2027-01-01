@@ -1329,6 +1329,10 @@ func test_boss_armor_card() -> void:
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
+	var tray := await _ask_for_slot()
+	await _wait_unpaused(1.5)
+	assert_true(not card.visible and tray._swap.is_asking(), "It waits while a skill is replaced")
+	tray._swap.cancel()
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card shows and the game freezes")
 	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar alone")
 	assert_true(int(card._shader.get_shader_parameter(&"shape_count")) == 1, "Nothing else is lit, no ring by the boss's name")
@@ -1556,6 +1560,19 @@ func _check_fourth_skill(how: String) -> void:
 	await _check_passive_slot(tray, how)
 
 
+## Opens the drawer and presses a card that needs the place of a held skill.
+func _ask_for_slot() -> RewardTray:
+	var ids := _active_ids(6)
+	_fill_slots(ids)
+	_gold.add(5000, true, false)
+	_offer([ids[3], ids[4], ids[5]])
+	await _frames(3)
+	var tray := _pointer().reward_pick as RewardTray
+	tray.expand()
+	tray._open_swap(0)
+	return tray
+
+
 ## Buys the card at index in place of the held skill in slot, as a player would.
 func _swap_in(tray: RewardTray, index: int, slot: int) -> void:
 	tray._open_swap(index)
@@ -1643,9 +1660,15 @@ func test_weapon_lesson_in_a_fight() -> void:
 	assert_true(_run.step == S.OFF and _rs.equipped_weapon == &"frost", "It makes room for a boss too, the sword in hand")
 	await _wait_unpaused(2.0)
 	assert_true(_run.step == S.OFF, "And stays away from it")
+	var tray := await _ask_for_slot()
 	_wm.wave_state = Enums.WaveState.COMBAT
 	_rs._current_state = &"COMBAT"
+	await _wait_unpaused(2.5)
+	assert_true(_run.step == S.OFF and tray._swap.is_asking(), "It waits while a skill is replaced out of the open drawer")
+	tray._swap.cancel()
 	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 3.0), "Back once it fell")
+	await _frames(2)
+	assert_true(not tray.opened, "With the drawer shut")
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return BeginnerRun.is_learned(S.LESSON_WEAPON) and not _run.is_active(), 8.0) and _rs.equipped_weapon == &"frost", "Changed once, it is learned")
 	await _close()

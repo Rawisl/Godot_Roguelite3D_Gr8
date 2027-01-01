@@ -441,6 +441,19 @@ func refresh() -> void:
 	_refresh_enabled()
 
 
+## A held skill is asked for in the drawer of this tree: what would light something or stop the fight waits.
+static func asks_for_slot(tree: SceneTree) -> bool:
+	var drawer := tree.get_first_node_in_group(&"reward_drawer") as RewardTray
+	return drawer != null and drawer._swap_index >= 0
+
+
+## Whoever shuts the drawer needs the screen: a choice that is up is dropped, with nothing paid.
+func collapse() -> void:
+	if _swap_index >= 0:
+		_swap.cancel()
+	super()
+
+
 ## Opening the drawer shows the real cards, so a card rising out of it goes away.
 func _toggle(value: bool) -> void:
 	if _swap_index >= 0:

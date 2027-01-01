@@ -606,7 +606,7 @@ static func notice_swap_shut(tree: SceneTree) -> void:
 ## The card about the smithy once few enemies of the wave are left, the scroll a moment after it, or at
 ## the end of the wave when there is no card.
 func _watch_broken_weapon() -> void:
-	var calm: bool = gift == &"" and not is_busy() and not TimeManager.is_paused and not ScreenManager.has_dialog()
+	var calm: bool = gift == &"" and not is_busy() and not _swapping and not TimeManager.is_paused and not ScreenManager.has_dialog()
 	if _card_due and calm:
 		var left := stage.living_enemies().size() + wave_manager.spawn_queue.size()
 		if left < data.card_foes or wave_manager.wave_state == Enums.WaveState.PREP:
@@ -1018,7 +1018,7 @@ func _can_teach() -> bool:
 	if _is_gone or is_busy() or (step != BeginnerSteps.FREE and not (step == BeginnerSteps.OFF and _is_over)):
 		return false
 	return hero != null and not hero.is_dead and not hero.is_in_hazard_room() \
-			and wave_manager.wave_state != Enums.WaveState.BOSS_INTRO and not TimeManager.is_paused
+			and wave_manager.wave_state != Enums.WaveState.BOSS_INTRO and not TimeManager.is_paused and not _swapping
 
 
 func _look_for_lesson() -> void:
@@ -1255,7 +1255,7 @@ func _can_trigger(at: StringName) -> bool:
 	var hero := stage.commander()
 	if hero == null or hero.get(&"is_dead") or hero.call(&"is_in_hazard_room"):
 		return false
-	if wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or TimeManager.is_paused or ScreenManager.has_dialog():
+	if wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or TimeManager.is_paused or ScreenManager.has_dialog() or _swapping:
 		return false
 	# The cards that rose for a quick buy leave first.
 	var drawer := _reward_drawer()
