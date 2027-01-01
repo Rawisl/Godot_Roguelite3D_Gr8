@@ -738,7 +738,7 @@ func _track_chase_block(before: Vector3, delta: float) -> void:
 
 
 func _walk_speed() -> float:
-	return data.move_speed * speed_multiplier * get_slow_factor()
+	return data.move_speed * speed_multiplier * get_slow_factor() * weather_mult(&"enemy_speed_mult")
 
 
 ## The first structure the last slide ran into that the boss may attack to clear its way.
@@ -1680,7 +1680,7 @@ func close_ribs(value: float) -> void:
 func _play_locomotion_anim() -> void:
 	if anim_player == null or cdata == null or not anim_player.has_animation(CLIP_WALK):
 		return
-	var ground_speed := cdata.move_speed * speed_multiplier * get_slow_factor()
+	var ground_speed := cdata.move_speed * speed_multiplier * get_slow_factor() * weather_mult(&"enemy_speed_mult")
 	anim_player.speed_scale = clampf(ground_speed / cdata.body(cdata.walk_anim_base_speed), 0.0, cdata.walk_anim_max_scale)
 	anim_player.play(CLIP_WALK)
 
@@ -2469,7 +2469,7 @@ func _roll_full_speed() -> float:
 
 ## The roll's top speed before a slow is applied; the speed lines are measured against it.
 func _roll_top_speed() -> float:
-	return minf(cdata.body(cdata.roll_speed), _roll_cap()) * speed_multiplier
+	return minf(cdata.body(cdata.roll_speed), _roll_cap()) * speed_multiplier * weather_mult(&"enemy_speed_mult")
 
 
 func _tick_roll(delta: float, step: float) -> void:

@@ -557,15 +557,13 @@ static func _world_values(page: String) -> Dictionary:
 		"weather":
 			values = {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval}
 			var rain := load("res://data/weather/rain.tres") as WeatherData
-			var fog := load("res://data/weather/fog.tres") as WeatherData
 			var sand := load("res://data/weather/sandstorm.tres") as WeatherData
 			var moon := load("res://data/weather/blood_moon.tres") as WeatherData
 			if rain != null:
 				values["burn"] = roundi(rain.burn_duration_mult*100.0)
-			if fog != null:
-				values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
+				values["bolt"] = roundi(rain.bolt_hp_share*100.0)
 			if sand != null:
-				values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
+				values["held"] = UiFormat.num(sand.tornado_blind_after)
 				values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
 			if moon != null:
 				values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)

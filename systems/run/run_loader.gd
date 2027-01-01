@@ -4,7 +4,7 @@ extends RefCounted
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
 # TODO(kiezroth): once a won ice map is kept in the save, open GameModeData.DARK_POINT in mode_unlocked() only after it
-# (and say so in mode.dark_point_locked).
+# (and say so in play_book.unlock).
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"

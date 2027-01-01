@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://vwj4dkn32i27"]
+
+[ext_resource type="Shader" uid="uid://c7iajjabm6nmn" path="res://art/weather/hazards/blood_aura_ring.gdshader" id="1_shader"]
+
+[resource]
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(0.02, 0, 0.01, 1)
+shader_parameter/edge_color = Color(1, 0.04, 0.1, 1)
+shader_parameter/glow = 2.0
+shader_parameter/core_strength = 0.75
+shader_parameter/edge_strength = 0.95
+shader_parameter/size_mult = 1.6
+shader_parameter/lift = 0.06
+shader_parameter/spin_speed = 0.9

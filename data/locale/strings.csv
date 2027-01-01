@@ -2,17 +2,23 @@ keys,vi
 hud.wave,Wave
 hud.gold,Vàng
 menu.play,Chơi
-mode.title,Chọn chế độ
 mode.campaign,Màn 1 · Trấn Môn Quan
 mode.endless,Thử thách vô tận
 mode.nightmare,Thảm họa ác mộng tử linh
 mode.campaign_page,Chiến dịch
 mode.cave,Màn 2 · Vực Băng
 mode.inferno,Màn 3 · Hỏa Ngục
-mode.dark_point,Màn 4 · Điểm hắc ám
-mode.dark_point_locked,Thắng Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
-mode.locked,Hoàn thành Màn 1 · Trấn Môn Quan (18 wave) để mở khóa.
-mode.cave_locked,Thủ được Trấn Môn Quan (18 wave) rồi mới xuống được Vực Băng.
+mode.dark_point,Màn 4 · Điểm Hắc Ám
+play_book.endless,Vô Tận
+play_book.nightmare,Ác Mộng
+play_book.start,Bắt đầu
+play_book.unlock,Thắng màn này để mở mọi nơi còn lại.
+play_book.campaign.text,"Xác sống đang từ bìa rừng kéo tới. Giữ cổng thành, đừng để chúng lọt vào trong."
+play_book.cave.text,"Lần theo linh hồn những người đã hy sinh, cả nhóm đi sâu vào lòng núi và dựng trại ngay trên đường ray."
+play_book.inferno.text,"Pháo đài của người lùn nằm giữa vùng đất lửa. Máy bắn đá vẫn dùng được, còn lũ quỷ đang lao tới."
+play_book.dark_point.text,"Bóng tối nuốt chửng cả rừng lẫn thành, mặt trời không mọc nữa. Đây là trận cuối để đưa mọi người về nhà."
+play_book.endless.text,Giữ Trấn Môn Quan được càng lâu càng tốt.
+play_book.nightmare.text,"Mọi quái đều là tinh anh, boss to và trâu hơn."
 menu.training,Phòng tập
 menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
@@ -84,7 +90,7 @@ dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
 run_end.play_again,Chơi lại
 run_end.next_map,Màn tiếp theo
-run_end.main_menu,Về menu chính
+run_end.main_menu,Về bản đồ
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
 run_end.type.abandoned,Đã bỏ cuộc
 settings.tab.gameplay,Điều khiển
@@ -1675,15 +1681,15 @@ bestiary.currency.shop.free_cards,"Vài thẻ bậc C và B đầu tiên của r
 bestiary.currency.shop.extra_towers,Tăng số lượt đặt trụ miễn phí ở đầu mỗi run. Lượt chưa dùng sẽ mất khi đợt 1 bắt đầu.
 bestiary.world.weather.intro.text,"Từ wave {start}, thời tiết đổi ngẫu nhiên mỗi {interval} wave và không lặp liên tiếp. Xem biểu tượng trên HUD."
 bestiary.world.weather.rain.title,Mưa
-bestiary.world.weather.rain.text,Thời gian thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%.
+bestiary.world.weather.rain.text,"Sát thương thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%. Sét đánh xuống chiến trường: vòng đỏ báo trước, trúng thì mất {bolt}% máu tối đa và choáng."
 bestiary.world.weather.fog.title,Sương mù
-bestiary.world.weather.fog.text,Tầm bắn của mọi tháp giảm {range}%.
+bestiary.world.weather.fog.text,"Quân thường ở xa chỉ huy bị ẩn trong sương. Tháp vẫn bắn được chúng."
 bestiary.world.weather.sandstorm.title,Bão cát
-bestiary.world.weather.sandstorm.text,Tầm Tháp cung giảm {arrow}%. Quân địch chậm đi {slow}%.
+bestiary.world.weather.sandstorm.text,"Quân địch chậm đi {slow}%. Lốc cát hút chỉ huy, bị giữ quá {held} giây thì mù; chạy ngang hoặc lướt để thoát."
 bestiary.world.weather.blood_moon.title,Trăng máu
-bestiary.world.weather.blood_moon.text,Quân địch nhanh hơn {fast}% và đánh mạnh hơn {damage}%.
+bestiary.world.weather.blood_moon.text,"Quân địch nhanh hơn {fast}% và đánh mạnh hơn {damage}%, quanh mình có khói đỏ sẫm."
 bestiary.world.weather.note.title,Lưu ý
-bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss. Trong Hazard Trial không có thời tiết."
+bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss; boss không bị ẩn hay choáng. Trong Hazard Trial không có thời tiết."
 bestiary.world.curse.intro.text,"Từ wave {min_wave}, wave thường có {chance}% cơ hội nhận thẻ nguyền rủa. Thẻ lật cuối, quái bị ảnh hưởng có hào quang dưới chân."
 bestiary.world.curse.swift.title,Linh hoạt
 bestiary.world.curse.swift.text,Quân của wave đó chạy nhanh hơn {speed}%.
@@ -1854,7 +1860,10 @@ weather.fx.enemy_speed,Tốc độ quân địch {value}%
 weather.fx.enemy_damage,Sát thương quân địch {value}%
 weather.fx.tower_range,Tầm bắn mọi tháp {value}%
 weather.fx.arrow_range,Tầm Tháp cung {value}%
-weather.fx.burn_duration,Thời gian thiêu đốt {value}%
+weather.fx.burn_duration,Sát thương thiêu đốt {value}%
+weather.fx.lightning,"Sét đánh, trúng thì choáng"
+weather.fx.tornado,"Lốc hút, bị giữ lâu thì mù"
+weather.fx.hidden,Quân địch ở xa bị ẩn
 weather.fx.scope,Áp lên cả boss. Không có trong Hazard Trial.
 boot.status.loading,Đang nạp tài nguyên
 boot.status.compiling,Đang biên dịch
@@ -2256,7 +2265,7 @@ chest.dark_point.name,Rương Hắc Ám
 chest.ash.tab,Trấn Môn Quan
 chest.cave.tab,Vực Băng
 chest.inferno.tab,Hỏa Ngục
-chest.dark_point.tab,Điểm hắc ám
+chest.dark_point.tab,Điểm Hắc Ám
 chest.rates,Tỉ lệ
 chest.tier_label,Thẻ bậc {tier}
 chest.left,Còn {n}

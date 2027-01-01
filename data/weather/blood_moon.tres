@@ -8,5 +8,6 @@ script = ExtResource("1_stats")
 id = &"blood_moon"
 name_key = &"weather.blood_moon"
 look = ExtResource("2_look")
-enemy_speed_mult = 1.1
+enemy_speed_mult = 1.25
 enemy_damage_mult = 1.1
+unit_aura = true
