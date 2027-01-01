@@ -1,0 +1,49 @@
+[gd_scene format=3 uid="uid://b5yo6bkaaq4vn"]
+
+[ext_resource type="Script" uid="uid://daol4m232gae4" path="res://ui/hud/parts/plate/ally_plate.gd" id="1_plate"]
+[ext_resource type="Script" uid="uid://dcau3i28uraa1" path="res://ui/hud/parts/plate/plate_hp_bar.gd" id="2_hp"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="3_font"]
+
+[node name="AllyPlate" type="Control"]
+custom_minimum_size = Vector2(112, 12)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 112.0
+offset_bottom = 12.0
+mouse_filter = 2
+script = ExtResource("1_plate")
+
+[node name="Hp" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 112.0
+offset_bottom = 12.0
+mouse_filter = 2
+script = ExtResource("2_hp")
+cells = 6
+track_color = Color(0.043, 0.157, 0.086, 0.94)
+line_color = Color(0.16, 0.42, 0.25, 0.8)
+top_color = Color(0.51, 0.94, 0.62, 1)
+bottom_color = Color(0.16, 0.62, 0.32, 1)
+piece_color = Color(0.31, 0.816, 0.478, 1)
+rim = 1.5
+corner = 4.0
+cell_gap = 1.5
+shake = 3.0
+
+[node name="Number" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -20.0
+offset_top = -7.0
+offset_right = 14.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.952941, 0.768627, 1)
+theme_override_colors/font_outline_color = Color(0.160784, 0.078431, 0.031373, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 13
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1

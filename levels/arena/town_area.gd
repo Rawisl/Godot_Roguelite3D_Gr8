@@ -9,6 +9,8 @@ const GROUP := &"town_area"
 const STALL_NONE := &""
 const STALL_SHOP := &"SHOP"
 const STALL_SMITHY := &"SMITHY"
+const STALL_ALLIES := &"ALLIES"
+const STALLS: Array[StringName] = [STALL_SHOP, STALL_SMITHY, STALL_ALLIES]
 
 ## Outline on the ground plane as world (x, z) points, in order around the area.
 @export var boundary: PackedVector2Array
@@ -32,9 +34,11 @@ const STALL_SMITHY := &"SMITHY"
 ## The models of each stall, the one its beacon floats over first. Left empty, the tallest mesh by the spot is taken for it.
 @export var shop_models: Array[GeometryInstance3D] = []
 @export var smithy_models: Array[GeometryInstance3D] = []
+## The stall for the allies of the run; it brings its own spot and models. Null on a map without one.
+@export var ally_stall: AllyStall
 @export var stall_range: float = 1.8
 ## Above 0, a stall is also in reach this far from any side of its building, so a wide one can be
-## used from wherever the commander stands against it.
+## used from wherever the commander stands against it. The allies' stall is small: its spot is enough.
 @export var stall_reach_around: float = 0.0
 
 var _footprints: Dictionary[StringName, Rect2] = {}
@@ -72,12 +76,19 @@ func get_stall_point(id: StringName) -> Marker3D:
 			return shop_point
 		STALL_SMITHY:
 			return smithy_point
+		STALL_ALLIES:
+			return ally_stall.spot() if ally_stall != null else null
 	return null
 
 
 ## The models of a stall that a click opens it by, empty when none stands there.
 func get_stall_models(id: StringName) -> Array[GeometryInstance3D]:
 	var models := shop_models if id == STALL_SHOP else smithy_models
+	if id == STALL_ALLIES:
+		models = []
+		if ally_stall != null:
+			models = ally_stall.models()
+		return models
 	if not models.is_empty():
 		return models
 	var spot := get_stall_point(id)
@@ -88,18 +99,31 @@ func get_stall_models(id: StringName) -> Array[GeometryInstance3D]:
 	return found
 
 
+## What stands inside the quarter and has to be walked round: the children of its Obstacles node, and the allies' stall.
+func obstacles() -> Array[CollisionShape3D]:
+	var found: Array[CollisionShape3D] = []
+	var solid := get_node_or_null(^"Obstacles")
+	if solid != null:
+		for shape in solid.get_children():
+			if shape is CollisionShape3D:
+				found.append(shape)
+	if ally_stall != null:
+		found.append(ally_stall.shape())
+	return found
+
+
 ## The nearest stall in reach of point, STALL_NONE when none is.
 func stall_at(point: Vector3) -> StringName:
 	var best := STALL_NONE
 	var nearest := INF
-	for id: StringName in [STALL_SHOP, STALL_SMITHY]:
+	for id in STALLS:
 		var marker := get_stall_point(id)
 		if marker == null:
 			continue
 		var offset := point - marker.global_position
 		var distance := Vector2(offset.x, offset.z).length()
 		var reached := distance <= stall_range
-		if stall_reach_around > 0.0:
+		if stall_reach_around > 0.0 and id != STALL_ALLIES:
 			var beside := _distance_to_building(id, Vector2(point.x, point.z))
 			reached = reached or beside <= stall_reach_around
 			distance = minf(distance, beside)

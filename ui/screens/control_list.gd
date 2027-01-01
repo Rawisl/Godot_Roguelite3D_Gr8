@@ -12,6 +12,7 @@ const GROUPS := {
 		["controls.skill_1", "skill_1"], ["controls.skill_2", "skill_2"], ["controls.skill_3", "skill_3"],
 		["controls.character_status", "character_status"],
 		["controls.weapon_swap", "weapon_swap"],
+		["controls.ally_1", "ally_1"], ["controls.ally_2", "ally_2"],
 		["controls.use_potion", "use_potion"], ["controls.use_scroll", "use_scroll"]],
 	"controls.group.build": [["controls.slot_highlight_toggle", "slot_highlight_toggle"], ["controls.emergency_repair", "emergency_repair"],
 		["controls.show_ranges", "show_ranges"]],

@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://bde31a6yna3k1"]
+
+[ext_resource type="Script" uid="uid://dxjsh4ah23mci" path="res://levels/menu_room/hero_arrival.gd" id="1_arrival"]
+[ext_resource type="Material" uid="uid://q3gjbaa3pua7" path="res://art/materials/hero_arrival.tres" id="2_light"]
+[ext_resource type="Material" uid="uid://djg046ohqi1a6" path="res://art/materials/hero_poster_flame.tres" id="3_spark"]
+[ext_resource type="Material" uid="uid://d0iexp2wnqp8j" path="res://art/materials/hero_arrival_beam.tres" id="4_beam"]
+
+[sub_resource type="CylinderMesh" id="Shaft"]
+material = ExtResource("4_beam")
+top_radius = 0.42
+bottom_radius = 0.55
+height = 2.6
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="TorusMesh" id="Ring"]
+material = ExtResource("2_light")
+inner_radius = 0.84
+outer_radius = 0.93
+rings = 40
+ring_segments = 6
+
+[sub_resource type="QuadMesh" id="Spark"]
+material = ExtResource("3_spark")
+size = Vector2(0.09, 0.09)
+
+[sub_resource type="Gradient" id="Glow"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 0.95, 0.75, 1, 1, 0.76, 0.3, 0.8, 1, 0.5, 0.1, 0)
+
+[node name="HeroArrival" type="Node3D"]
+script = ExtResource("1_arrival")
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+cast_shadow = 0
+mesh = SubResource("Shaft")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.1, 0, 0, 0, 1, 0, 0.04, 0)
+cast_shadow = 0
+mesh = SubResource("Ring")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+cast_shadow = 0
+emitting = false
+amount = 34
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.85
+randomness = 0.5
+mesh = SubResource("Spark")
+emission_shape = 3
+emission_box_extents = Vector3(0.4, 0.8, 0.3)
+direction = Vector3(0, 1, 0)
+spread = 40.0
+gravity = Vector3(0, 0.8, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 2.0
+scale_amount_min = 0.4
+color_ramp = SubResource("Glow")
+
+[node name="Light" type="OmniLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.6)
+light_color = Color(1, 0.8, 0.42, 1)
+light_energy = 0.0
+omni_range = 3.5

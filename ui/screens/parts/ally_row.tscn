@@ -1,0 +1,146 @@
+[gd_scene format=3 uid="uid://bnunb7pvymdwv"]
+
+[ext_resource type="Script" uid="uid://02ubg68ueiq2" path="res://ui/screens/parts/ally_row.gd" id="1_row"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="Script" uid="uid://cm8xkivmiv56f" path="res://ui/hud/parts/heart_glyph.gd" id="heart"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="semi"]
+
+[sub_resource type="StyleBoxFlat" id="normal"]
+bg_color = Color(0.165, 0.129, 0.106, 0.9)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.29, 0.227, 0.18, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.79, 0.67, 0.5, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="open"]
+bg_color = Color(0.36, 0.27, 0.19, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.784, 0.24, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="tag"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 0.784, 0.24, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="AllyRow" type="Button"]
+custom_minimum_size = Vector2(0, 100)
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("normal")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("open")
+theme_override_styles/hover_pressed = SubResource("open")
+theme_override_styles/focus = SubResource("hover")
+toggle_mode = true
+script = ExtResource("1_row")
+
+[node name="Body" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -16.0
+offset_bottom = -8.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Face" type="TextureRect" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="HeroName" type="Label" parent="Body/Words" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 30
+
+[node name="Role" type="Label" parent="Body/Words" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.74, 0.62, 1)
+theme_override_fonts/font = ExtResource("semi")
+theme_override_font_sizes/font_size = 22
+
+[node name="Side" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Picked" type="PanelContainer" parent="Body/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tag")
+
+[node name="PickedWords" type="Label" parent="Body/Side/Picked" groups=["keep_case"]]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.11, 0.063, 0.04, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 20
+text = "allies.in_party"
+
+[node name="Card" type="HBoxContainer" parent="Body/Side"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Heart" type="Control" parent="Body/Side/Card"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("heart")
+
+[node name="Lives" type="Label" parent="Body/Side/Card" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 24

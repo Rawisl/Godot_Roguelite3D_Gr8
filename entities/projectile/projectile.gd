@@ -82,7 +82,7 @@ func launch(
 	damage = p_damage
 	source = p_source
 	source_is_enemy = (p_source != null and is_instance_valid(p_source) and p_source.is_in_group(&"enemy"))
-	source_is_ally = BattleSide.is_ally(p_source)
+	source_is_ally = BattleSide.is_ally(p_source) or BattleSide.is_ally_hero(p_source)
 	unit_id = DamageInfo.enemy_id_of(p_source)
 	collision_mask = HitboxQuery.ENEMY_HURT_LAYER if source_is_ally else _own_mask
 	damage_type = p_damage_type
@@ -135,7 +135,7 @@ func _update_transform_at(t: float) -> void:
 	global_position = current_pos
  
 var source_is_enemy: bool = false
-## Shot by a unit that fights for the commander: it hits the wild units and nothing else.
+## Shot by a unit or a hero that fights for the commander: it hits the wild units and nothing else.
 var source_is_ally: bool = false
 
 

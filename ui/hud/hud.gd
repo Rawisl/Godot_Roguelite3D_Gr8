@@ -4,7 +4,7 @@ extends CanvasLayer
 const PhoneControls := preload("res://ui/mobile/phone_controls.gd")
 
 func _ready() -> void:
-	# F1 must still work while the run is paused, for screenshots.
+	# F10 must still work while the run is paused, for screenshots.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# First under Root, so the bars stay behind the rest of the HUD.
 	var tower_bars := TowerBarLayer.new()

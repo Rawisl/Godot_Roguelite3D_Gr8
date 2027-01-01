@@ -15,6 +15,8 @@ const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
 const CHEST_SCREEN := preload("res://ui/screens/chest_screen.tscn")
 const COLLECTION_SCREEN := preload("res://ui/screens/skill_collection_screen.tscn")
 const UPGRADE_SCREEN := preload("res://ui/screens/skill_upgrade_screen.tscn")
+## Loaded when it opens, and its class not named here: it brings every ally hero with it.
+const ALLY_SCREEN_PATH := "res://ui/screens/ally_screen.tscn"
 ## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
 const BOARD_LAYER := 40
 
@@ -38,6 +40,7 @@ var _chest_screen: ChestScreen
 var _book_screen: PlayBookScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
+var _ally_screen: Control
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
 ## first page must end inside the lettering, or it is not drawn.
@@ -59,6 +62,7 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _collection_row: Button = %Collection
 @onready var _chests_row: Button = %Chests
 @onready var _cards_row: Button = %Cards
+@onready var _allies_row: Button = %Allies
 @onready var _card_page: Control = %CardPage
 @onready var _upgrade_row: Button = %Upgrades
 @onready var _card_back: Button = %CardBack
@@ -83,13 +87,14 @@ func _ready() -> void:
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_collection_row.text = tr(&"menu.collection")
 	_cards_row.text = tr(&"menu.cards")
+	_allies_row.text = tr(&"menu.allies")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_name_corner_button(_leaderboard, &"menu.leaderboard")
 	_name_corner_button(_credits, &"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _settings, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _allies_row, _settings, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _allies_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_card_page()
@@ -100,6 +105,7 @@ func _ready() -> void:
 	_meta_shop.pressed.connect(_open_shop)
 	_collection_row.pressed.connect(_open_collection)
 	_cards_row.pressed.connect(_open_card_page)
+	_allies_row.pressed.connect(_open_allies)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
@@ -440,6 +446,45 @@ func _close_chests(layer: CanvasLayer) -> void:
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_leaving_menu = false
 	_chests_row.grab_focus()
+
+
+## The menu fades out and the room camera glides to the door, where the ally heroes stand about.
+func _open_allies() -> void:
+	if _ally_screen != null or _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	_ally_screen = (load(ALLY_SCREEN_PATH) as PackedScene).instantiate() as Control
+	_ally_screen.room = _room
+	layer.add_child(_ally_screen)
+	layer.hide()
+	add_child(layer)
+	_ally_screen.closed.connect(_close_allies.bind(layer))
+	await _room.go_to_view(_ally_screen.stage.lineup_camera)
+	layer.show()
+
+
+## Back from the ally heroes: the camera glides back and the menu returns.
+func _close_allies(layer: CanvasLayer) -> void:
+	_ally_screen = null
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	layer.hide()
+	await _room.return_from_view()
+	layer.queue_free()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
+	_allies_row.grab_focus()
 
 
 #region Cards page

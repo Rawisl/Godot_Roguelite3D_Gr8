@@ -6,6 +6,7 @@
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="4_bold"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="5_semi"]
 [ext_resource type="Script" path="res://ui/screens/parts/chest_tile.gd" id="7_tile"]
+[ext_resource type="Script" path="res://ui/hud/parts/level_track.gd" id="8_track"]
 
 [sub_resource type="StyleBox" id="normal"]
 script = ExtResource("7_tile")
@@ -40,6 +41,22 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="unlock"]
+content_margin_left = 12.0
+content_margin_top = 3.0
+content_margin_right = 12.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 0.784, 0.239, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.953, 0.769, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="bar_fill"]
 bg_color = Color(0.949, 0.9373, 0.902, 1)
@@ -179,12 +196,54 @@ theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("4_bold")
 theme_override_font_sizes/font_size = 18
 
+[node name="Track" type="Control" parent="Line/Info"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(380, 26)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("8_track")
+
 [node name="Details" type="Label" parent="Line/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 theme_type_variation = &"ChestDim"
+
+[node name="Gains" type="RichTextLabel" parent="Line/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.8157, 0.7373, 0.5922, 1)
+theme_override_colors/font_outline_color = Color(0.1137, 0.0627, 0.0392, 1)
+theme_override_constants/outline_size = 5
+theme_override_fonts/normal_font = ExtResource("5_semi")
+theme_override_fonts/bold_font = ExtResource("4_bold")
+theme_override_font_sizes/normal_font_size = 23
+theme_override_font_sizes/bold_font_size = 26
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Unlock" type="PanelContainer" parent="Line/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("unlock")
+
+[node name="UnlockLabel" type="Label" parent="Line/Info/Unlock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1137, 0.0627, 0.0392, 1)
+theme_override_constants/outline_size = 0
+theme_override_fonts/font = ExtResource("4_bold")
+theme_override_font_sizes/font_size = 24
 
 [node name="Durability" type="HBoxContainer" parent="Line/Info"]
 unique_name_in_owner = true

@@ -143,6 +143,9 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var rush_time := 1.1
 ## How close to the eye the rush ends, in metres.
 @export var rush_end_distance := 0.12
+@export_group("Quest board")
+## How much wider the quest board is than in the model. It grows to the right, away from the torch.
+@export var quest_board_stretch := 1.26
 @export_group("Skip")
 ## Index in Markers/WalkPath of the marker whose leg opens the skip: the walk can be skipped from
 ## the moment the fox sets off towards it (1 = the second one, CoinFlip).
@@ -302,6 +305,7 @@ func _ready() -> void:
 	$Vignette.add_child(_dip)
 	($WorldEnvironment as WorldEnvironment).environment = _env
 	_apply_materials(_room)
+	_stretch_quest_board()
 	_camera.current = true
 	_door_glow.light_energy = 0.0
 	_door_sun.light_energy = 0.0
@@ -573,6 +577,60 @@ func return_from_chests() -> void:
 	await glide.finished
 
 
+#region Views and door
+## Glides the camera to another view of the room, at full light. Returns once it has arrived.
+func go_to_view(view: Camera3D) -> void:
+	_menu_view = _camera.global_transform
+	_menu_fov = _camera.fov
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, view.global_transform), 0.0, 1.0, shop_travel_time)
+	glide.tween_property(_camera, "fov", view.fov, shop_travel_time)
+	glide.tween_method(_widen_vignette, 0.0, 1.0, shop_travel_time)
+	await glide.finished
+
+
+## Puts the camera at another view at once, while it is away from the menu.
+func cut_to_view(view: Camera3D) -> void:
+	_camera.global_transform = view.global_transform
+	_camera.fov = view.fov
+
+
+## Glides the camera back to where it stood before go_to_view().
+func return_from_view() -> void:
+	await return_from_shop()
+
+
+## Opens the door for somebody who comes in. Returns once the way is free.
+func open_for_guest() -> void:
+	await _open_door().finished
+
+
+## Shuts the door again, at once and with the light behind it.
+func shut_door() -> void:
+	_door_opened = false
+	_door_l.rotation.y = 0.0
+	_door_r.rotation.y = 0.0
+	_door_sun.light_energy = 0.0
+	_door_glow.light_energy = 0.0
+	_glare.set_shader_parameter(&"strength", 0.0)
+	_door_beam.set_shader_parameter(&"intensity", 0.0)
+
+
+## Takes the old notes off the quest board, while other sheets hang there, or puts them back.
+func show_notes(on: bool) -> void:
+	for note: Node3D in _room.find_children("Quest_Paper*", "MeshInstance3D"):
+		note.visible = on
+
+
+## Glides on to a view, while the camera is away from the menu.
+func glide_to_view(view: Camera3D, time: float) -> void:
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, view.global_transform), 0.0, 1.0, time)
+	glide.tween_property(_camera, "fov", view.fov, time)
+	await glide.finished
+#endregion
+
+
 ## 0 is the menu's vignette, 1 has its clear middle grown past every screen corner.
 func _widen_vignette(weight: float) -> void:
 	var shade := (%Shade as ColorRect).material as ShaderMaterial
@@ -784,6 +842,14 @@ func _apply_materials(node: Node) -> void:
 			var src := mi.mesh.surface_get_material(i)
 			if src and MATERIALS.has(src.resource_name):
 				mi.set_surface_override_material(i, load(ENV_DIR + MATERIALS[src.resource_name] + ".tres"))
+
+
+func _stretch_quest_board() -> void:
+	var left := (_room.find_child("QuestBoard_Roof") as MeshInstance3D)
+	var edge := (left.global_transform * left.get_aabb()).position.x
+	var wider := Transform3D(Basis.from_scale(Vector3(quest_board_stretch, 1.0, 1.0)), Vector3(edge * (1.0 - quest_board_stretch), 0.0, 0.0))
+	for part: Node3D in _room.find_children("Quest*", "MeshInstance3D"):
+		part.global_transform = wider * part.global_transform
 
 
 ## Gives every plain lit material in the room the two switches some of them need (glow, and both sides

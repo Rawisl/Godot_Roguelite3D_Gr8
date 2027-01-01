@@ -40,9 +40,9 @@ func _ready() -> void:
 	_show()
 
 
-## Holds the commander for so many game seconds.
+## Holds the commander for so many game seconds. Null for one that nothing can slow, an ally hero: the hand stays empty.
 func grip(status: StatusComponent, strength: float, seconds: float) -> void:
-	if not status.apply(StatusComponent.SLOW, strength, seconds, seconds):
+	if status == null or not status.apply(StatusComponent.SLOW, strength, seconds, seconds):
 		return
 	_held = status
 	_strength = strength

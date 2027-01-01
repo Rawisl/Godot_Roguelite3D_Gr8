@@ -2122,7 +2122,7 @@ Ngoài menu Pause, game chỉ dừng trong intro boss và khi panel vũ khí m�
 | HUD-09 | **Thanh máu quân:** chỉ hiện khi bị thương hoặc rê chuột, ẩn sau 3 s. Tối đa **40** thanh cùng lúc, ưu tiên quân gần chỉ huy và bị nhắm. Boss dùng thanh HUD. Object pool |
 | HUD-10 \[MVP rút gọn] | Chỉ báo ngoài màn hình ở mép khung: mũi tên boss chưa vào khung, mũi tên Fortress bị tấn công khi camera ở xa (Frontline bám nhân vật nên Fortress thường ngoài khung). Mũi tên có biểu tượng kèm màu (UI-05). \[Should] Bản đầy đủ: thêm quân lẻ sau 60 s |
 | HUD-11 | \[ĐÃ XÓA v1.9] Biểu tượng regen Commander mode. Regen 2%/s bị bỏ, thay bằng Trạm hồi phục (3.6.6) |
-| HUD-12 | F1 bật/tắt HUD (cho ảnh chụp), không ảnh hưởng gameplay |
+| HUD-12 | F10 bật/tắt HUD (cho ảnh chụp), không ảnh hưởng gameplay |
 | HUD-14 | **Nút tua** tròn 84×84 ở góc trên phải, chuyển vòng x1 → x2 → x3 → x1. Ký hiệu >, >>, >>> biểu thị tốc độ thực tế. Khóa khi Pause và trong intro boss; tooltip ghi lý do |
 | HUD-16 \[MVP] | **Ô skill chủ động:** ba ô hình thoi xếp nửa trên hình thoi ở góc dưới trái (phím 1 bên trái, 2 ở đỉnh, 3 bên phải), hai ô cạnh nhau dùng chung một cạnh. Ảnh skill cắt theo hình thoi, viền vàng cho skill thường, viền đỏ cho skill hợp nhất (UI-05: kèm chữ ở tab Kỹ năng). Khi dùng: icon tối đi, lớp tối hình quạt từ đỉnh theo chiều kim đồng hồ rút dần, số giây ở giữa (số nguyên trên 3 s, một chữ số thập phân dưới 3 s); hồi xong viền lóe sáng. Nhãn phím là số nhỏ trong ô tròn gần mép dưới, luôn hiện. Ô trống viền nét đứt. Ở Commander mode ô chủ động xám kèm khóa. Ba ô bị động nằm trong panel Nhân vật (PNL-22) |
 | HUD-17 \[MVP] | Biểu tượng Aura cạnh thanh HP chỉ huy khi Aura hoạt động, kèm tooltip "+20% sát thương tower trong 12 m" |
@@ -2201,7 +2201,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 | Wave kế tiếp, rời Hazard, chọn thẻ thưởng | Chuột trái vào nút hoặc thẻ (HUD-32, HUD-33, HUD-35) | Không có phím tắt |
 | Hủy, bỏ chọn | Chuột phải | Mọi lúc |
 | Đóng panel, Pause | Esc | Mọi lúc |
-| Ẩn HUD | F1 | Mọi lúc |
+| Ẩn HUD | F10 | Mọi lúc |
 
 | **ID** | **Luật input** |
 | --- | --- |
@@ -2209,7 +2209,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 | INP-02 | Ưu tiên khi nhiều phím cùng frame: **Dodge > Skill > Attack > Mode switch > Hồi máu (E)**; nhiều skill cùng frame thì ô số nhỏ trước. Pause và HUD xử lý độc lập |
 | INP-03 | **Esc theo chuỗi:** (1) đóng hộp thoại hoặc hộp xác nhận, (2) đóng vòng chọn, (3) đóng panel đang xem (từ panel vũ khí quay về panel Nhân vật, lần Esc kế tiếp đóng panel Nhân vật), (4) bỏ chọn, (5) mở Pause. Mỗi lần bấm một bước |
 | INP-04 | Vô hiệu ui_focus_next, ui_focus_prev trong Run. Space trong gameplay không kích hoạt nút UI còn focus: **giải phóng focus** sau mỗi lần bấm nút UI |
-| INP-05 | **\[Should] Rebind:** không trùng phím trong cùng ngữ cảnh: hộp thoại "Đã dùng cho \[Hành động], hoán đổi?". Không gán Esc và F1. Có "Khôi phục mặc định". **MVP:** phím cố định theo InputMap, bảng phím chỉ đọc ở tab Điều khiển (nút đổi phím chưa làm) |
+| INP-05 | **\[Should] Rebind:** không trùng phím trong cùng ngữ cảnh: hộp thoại "Đã dùng cho \[Hành động], hoán đổi?". Không gán Esc và F10. Có "Khôi phục mặc định". **MVP:** phím cố định theo InputMap, bảng phím chỉ đọc ở tab Điều khiển (nút đổi phím chưa làm) |
 | INP-06 | Tua tốc độ **không có phím tắt**. Phím số 1-3 là skill chủ động (SKL-05), không dùng để chọn thẻ thưởng |
 | INP-07 | Đổi ngữ cảnh (đổi chế độ, mở panel, mở vòng chọn, Pause, intro boss): xóa toàn bộ input đang giữ |
 | INP-08 | Mất focus cửa sổ: nhả phím ảo, tự Pause nếu bật. Lấy lại focus không tự tiếp tục |
@@ -3014,7 +3014,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 
 1. Esc theo chuỗi: hộp thoại, panel, hủy chọn, Pause (INP-03).
 2. Space khi nút UI còn focus: là Dodge, không kích hoạt nút (INP-04). Tab trong Run đổi chế độ (trừ trong Hazard Trial). E gần cổng Hazard vào phòng, gần trạm hồi là hold hồi máu, dùng được ở mọi lúc trong trận khi điều kiện đạt (HZT-18, HLT-20, HUD-37).
-3. WASD theo vị trí phím vật lý (physical_keycode trong InputMap), đúng trên bố cục AZERTY. Esc và F1 không gán được. Tab Điều khiển hiển thị bảng phím chỉ đọc. \[Should] Rebind trùng phím hiện hộp thoại hoán đổi.
+3. WASD theo vị trí phím vật lý (physical_keycode trong InputMap), đúng trên bố cục AZERTY. Esc và F10 không gán được. Tab Điều khiển hiển thị bảng phím chỉ đọc. \[Should] Rebind trùng phím hiện hộp thoại hoán đổi.
 4. Slot sau tường vẫn click được ở Commander, tường mờ khi chỉ huy đứng sau. Aim đúng ở địa hình cao.
 5. Ở x3 cảnh báo T1 hiện đủ thời gian thực. Tối đa 1 banner và 3 toast trong một cột ở góc dưới phải; toast sống 6.5 s, toast thứ tư đẩy toast cũ nhất ra, các toast không đè nhau (ALR-13, ALR-15).
 6. Thanh máu quân không vượt 40 với 70 quân. Nhạc không đổi pitch ở x3, SFX lặp bị giới hạn.

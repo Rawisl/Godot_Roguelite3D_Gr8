@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/ally_hawk_eye_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"ally_hawk_eye"
+name_key = &"skill.ally_hawk_eye.name"
+description_key = &"skill.ally_hawk_eye.desc"
+icon = ExtResource("2_icon")
+damage_type = 2
+single_tier = true
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cooldown_speed": PackedFloat32Array(1),
+&"damage_bonus": PackedFloat32Array(0.8),
+&"duration": PackedFloat32Array(8),
+&"lifesteal": PackedFloat32Array(0.25)
+})

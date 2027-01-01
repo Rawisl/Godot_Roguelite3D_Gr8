@@ -41,6 +41,8 @@ extends Node
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
 const COMMANDER := preload("res://entities/commander/commander.gd")
 const SKILL_DIR := "res://data/skills/%s.tres"
+const LEAP_SLAM: SkillData = preload("res://data/allies/skills/leap_slam.tres")
+const METEOR: SkillData = preload("res://data/allies/skills/element_meteor.tres")
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
 ## How far across the arc the spark points reach, as a part of its half width.
@@ -296,11 +298,39 @@ func _ready() -> void:
 	for recorder in get_tree().get_nodes_in_group(&"star_chart_recorder"):
 		_on_star_chart_recorder_changed(recorder)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.ally_skill_cast.connect(_on_ally_skill_cast)
+	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_release_requested.connect(_on_skill_release_requested)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
 	EventBus.commander_died.connect(clear)
+
+
+## The leap of the Tanker and the meteor of the Mage come down with the slam of Ground Pound.
+func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if skill_id == LEAP_SLAM.id and moment == &"land":
+		_area.play_ground_pound(point, LEAP_SLAM.get_value(&"radius", 1), palette, true)
+	elif skill_id == METEOR.id and moment in [&"burst", &"burst_ice"]:
+		_area.play_ground_pound(point, METEOR.get_value(&"radius", 1), palette, true)
+
+
+## An ally casts at the low tier. Whatever is made now looks for the ally in the place of the commander, whose sword
+## would lend it its colours and its turn.
+func _on_ally_skill_cast(caster: Node3D, skill_id: StringName, level: int, dir: Vector3) -> void:
+	var own := _get_commander()
+	_commander = caster
+	match skill_id:
+		&"whirlwind":
+			play_whirlwind(caster.global_position, _value(skill_id, &"radius", level, 5.0), dir)
+			_effects.back()["alone"] = true
+		&"sword_wave":
+			play_sword_wave(caster.global_position, dir, _value(skill_id, &"width", level, fallback_wave_width),
+				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance)), _wave_speed())
+		&"spirit_shield":
+			_shield.play(caster, roundi(_value(skill_id, &"hits", level, 3.0)), _value(skill_id, &"burst_radius", level, 6.0),
+				SpiritShieldSkill.DURATION, SkillRunner.REWARD_CONFIG.tier_of(skill_id))
+	_commander = own
 
 
 func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector3, radius: float) -> void:
@@ -648,7 +678,8 @@ func _swing_over(fx: Dictionary) -> bool:
 		return true
 	if fx.kind == &"tempest_blade":
 		return false
-	var c := _get_commander()
+	# An ally's turns on its own: what the commander is doing says nothing about it.
+	var c := _get_commander() if not fx.has("alone") else null
 	if c == null or not ("is_using_skill" in c):
 		return fx.elapsed >= fx.spin_time
 	return fx.elapsed > SWING_GRACE and not c.is_using_skill

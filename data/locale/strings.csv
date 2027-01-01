@@ -102,6 +102,75 @@ menu.build_version,Bản phát triển (v{version})
 menu.paused,Tạm dừng
 hud.fortress,Thành
 hud.commander,Chỉ huy
+ally.swordmaster.name,Kiếm Sư
+ally.mage.name,Pháp Sư
+ally.archer.name,Cung Thủ
+ally.healer.name,Trị Liệu Sư
+ally.tanker.name,Hộ Vệ
+ally.role.dps,Sát thương
+ally.role.support,Hỗ trợ
+ally.role.tank,Đỡ đòn
+ally.swordmaster.desc,"Chém tầm gần, một nhát trúng nhiều kẻ địch. Chạy nhanh và tự dùng kỹ năng khi giao tranh."
+ally.mage.desc,"Gọi bão tuyết, ném cầu lửa hoặc cầu băng và gọi thiên thạch xuống đám đông. Máu ít nên tự lùi lại khi địch áp sát."
+ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, thả mưa tên và bắn tên xuyên cả hàng địch. Tự lùi lại khi địch áp sát."
+ally.healer.desc,"Hồi máu, tăng sát thương và tạo giáp cho Cáo và đồng minh đứng gần. Đứng phía sau bắn đạn phép, sát thương thấp."
+ally.tanker.desc,"Máu nhiều nhất trong các đồng minh. Khiêu khích, nhảy vào giữa đám đông và hút kẻ địch lại một chỗ. Di chuyển chậm nhất."
+skill.ally_heal_field.name,Vòng Sinh Mệnh
+skill.ally_heal_field.desc,"Vòng xanh đi theo người trong {duration}. Mỗi giây, Cáo và mọi đồng minh đứng trong vòng hồi máu bằng {heal_share:pct} máu tối đa của Cáo."
+skill.ally_blessing.name,Vòng Chiến Ý
+skill.ally_blessing.desc,"Cáo và mọi đồng minh trong {radius} gây thêm {damage_bonus:pct} sát thương và nhận lớp giáp chặn sát thương bằng {ward:pct} máu tối đa của mình. Kéo dài {duration:num} giây."
+skill.ally_war_taunt.name,Khiêu Khích
+skill.ally_war_taunt.desc,"Buộc kẻ địch trong {radius} tấn công mình trong {taunt_time:num} giây. Trùm không bị khiêu khích."
+skill.ally_leap_slam.name,Nhảy Bổ
+skill.ally_leap_slam.desc,"Nhảy vào kẻ địch và đập xuống đất, gây {damage} sát thương trong {radius}, hất tung và làm choáng. Trùm chỉ chịu sát thương."
+skill.ally_revival.name,Vòng Hồi Sinh
+skill.ally_revival.desc,"Niệm ngay khi vừa mở kỹ năng. Mỗi đồng minh có thêm 1 mạng cho tới hết trận, khi gục sẽ đứng dậy tại chỗ với đầy máu. Chỉ dùng được {uses:num} lần mỗi trận."
+skill.ally_maelstrom.name,Vực Xoáy
+skill.ally_maelstrom.desc,"Cắm khiên đứng vững {duration:num} giây, hút kẻ địch trong {radius} về sát mình và gây tổng cộng {damage} sát thương, rồi dậm đất làm choáng {stun:num} giây. Trong lúc đó chỉ nhận {guard:pct} sát thương. Trùm không bị hút hay choáng."
+skill.ally_blizzard.name,Bão Tuyết
+skill.ally_blizzard.desc,"Gọi bão tuyết rộng {radius} trong {duration}. Mỗi {interval:num} giây, kẻ địch trong bão chịu {damage} sát thương và bị làm chậm {slow:pct}."
+skill.ally_element_ball.name,Cầu Nguyên Tố
+skill.ally_element_ball.desc,"Ném một quả cầu lửa hoặc cầu băng ngẫu nhiên, nổ gây {damage} sát thương trong {radius}. Lửa thiêu đốt thêm {burn_damage} sát thương trong {burn_time:num} giây, băng đóng băng {freeze:num} giây. Trùm không bị đóng băng."
+skill.ally_element_meteor.name,Thiên Thạch
+skill.ally_element_meteor.desc,"Gọi một thiên thạch lửa hoặc băng khổng lồ rơi xuống, gây {damage} sát thương trong {radius}. Lửa thiêu đốt thêm {burn_damage} sát thương trong {burn_time:num} giây, băng đóng băng {freeze:num} giây. Trùm không bị đóng băng."
+skill.ally_arrow_rain.name,Mưa Tên
+skill.ally_arrow_rain.desc,"Mưa tên trút xuống vùng rộng {radius} trong {duration}, gây {damage} sát thương mỗi {interval:num} giây."
+skill.ally_pierce_arrow.name,Tên Xuyên Phá
+skill.ally_pierce_arrow.desc,"Kéo căng cung rồi bắn một mũi tên lớn bay thẳng {range}, xuyên qua mọi kẻ địch trên đường và gây {damage} sát thương."
+skill.ally_hawk_eye.name,Mắt Ưng
+skill.ally_hawk_eye.desc,"Trong {duration:num} giây, sát thương tăng {damage_bonus:pct}, hút máu bằng {lifesteal:pct} sát thương gây ra và hai kỹ năng còn lại hồi nhanh hơn {cooldown_speed:pct}."
+allies.recruit,Chiêu mộ
+allies.purse,Danh vọng đang có
+allies.price,Một lượt chiêu mộ
+allies.short,Còn thiếu {count} danh vọng
+allies.party,Đội hình {count}/{max}
+allies.in_party,Trong đội
+allies.none,Chưa có
+allies.lives,{lives} mạng
+allies.join,Vào đội
+allies.leave,Rời đội
+allies.full,Đội đã đủ người
+allies.confirm,Xác nhận
+allies.stats,Chỉ số
+allies.skills,Kỹ năng
+allies.stat.hp,Máu
+allies.stat.attack,Tấn công
+allies.stat.rate,Tốc đánh
+allies.stat.range,Tầm đánh
+allies.stat.speed,Tốc độ di chuyển
+allies.skill_level,Mở ở cấp {level}
+allies.skill_empty,Ô kỹ năng còn trống
+hud.ally.tip,"{name}, cấp {level}, còn {lives} mạng
+Kéo thả hoặc {key}: chọn chỗ đứng
+Giữ ảnh hoặc {key}: xem hero"
+hud.ally.lost_tip,{name} đã hết mạng. Chiêu mộ lại ở mục Đồng minh.
+hud.ally.back_in,Trở lại sau {seconds} giây
+hud.ally.manual,Giữ vị trí
+hud.ally.manual_tip,"Chỉ đánh quanh chỗ đã chọn. Bấm: Tự động."
+hud.ally.rest,Nghỉ
+hud.ally.rest_tip,"Về thành, hồi {pct}% máu mỗi giây. Bấm: Tự động."
+hud.ally.auto,Tự động
+hud.ally.auto_tip,"Tự đi săn quái khắp bản đồ. Bấm: Nghỉ."
 hud.ratio,{value}/{max}
 hud.gold_gain,+{gold}
 hud.gold_loss,-{gold}
@@ -1038,6 +1107,8 @@ controls.use_scroll,Dùng cuộn dịch chuyển
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
+controls.ally_1,Chọn chỗ đồng minh 1 (giữ: xem)
+controls.ally_2,Chọn chỗ đồng minh 2 (giữ: xem)
 controls.rebind_wip,Đổi phím: đang làm
 encyclopedia.bach_khoa_toan_thu,Toàn tri thư
 encyclopedia.tien_te,Tiền tệ
@@ -1758,6 +1829,7 @@ hud.town.leave,Ra trận
 hud.town.locked,"Cổng thành vừa đóng, chờ vài giây để vào lại"
 hud.stall.shop,Cửa hàng
 hud.stall.smithy,Lò rèn
+hud.stall.allies,Sạp Đồng minh
 hud.stall.open,Mở
 hud.shop.potion,Bình máu
 hud.shop.potion_desc,Hồi {pct}% máu
@@ -1782,6 +1854,13 @@ hud.smithy.no_mithril,Không đủ Mithril
 hud.smithy.none_title,Chưa có vũ khí nào cần sửa
 hud.smithy.none,"Hạ boss để nhận vũ khí, chúng sẽ hiện ở đây."
 hud.stall.close_hint,để đóng
+hud.allies.level,Cấp {level}
+hud.allies.gain,"**+{hp} HP**, **+{attack} tấn công**"
+hud.allies.gain_skill,Mở kỹ năng {key}: {skill}
+hud.allies.gain_skill_empty,Mở ô kỹ năng {key}
+hud.allies.max,Cấp tối đa
+hud.allies.max_text,Đã đạt cấp cao nhất.
+hud.allies.lost,Đã hết mạng
 hud.revive.title,Hồi sinh sau {seconds} giây
 hud.revive.ask,Chọn một buff để mang theo khi trở lại
 hud.revive.value,+{pct}%
@@ -2256,6 +2335,7 @@ skill.celestial_rupture.desc,"Triệu hồi ma trận ma pháp và giáng xuốn
 bestiary.skill.celestial_rupture.notes,"Dựng ma trận ma pháp bán kính **{radius}** tại điểm ngắm, trong tầm **{cast_range}**. Một cột năng lượng giáng xuống tâm và phát nổ **3 lần** gây **{damage}** sát thương Phép cho mọi kẻ địch trong vòng."
 menu.chests,Rương
 menu.cards,Thẻ Bài
+menu.allies,Đồng minh
 menu.collection,Chọn thẻ bài
 menu.upgrades,Nâng cấp thẻ bài
 chest.ash.name,Rương Tro Tàn

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/tower_gravity_field.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "ally_maelstrom_field"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/pit_color = Color(0.16, 0.06, 0.02, 0.85)
+shader_parameter/arm_color = Color(1, 0.6, 0.24, 1)
+shader_parameter/rim_color = Color(1, 0.91, 0.77, 1)

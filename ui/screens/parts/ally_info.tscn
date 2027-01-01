@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://bhikplslg2lvy"]
+
+[ext_resource type="Script" uid="uid://ndkkygqh7wyw" path="res://ui/screens/parts/ally_info.gd" id="1_info"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="Script" uid="uid://cesw1vrf3nmxy" path="res://ui/screens/parts/stat_pentagon.gd" id="pentagon"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="semi"]
+
+[sub_resource type="StyleBoxFlat" id="board"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.247, 0.204, 0.173, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="AllyInfo" type="PanelContainer"]
+custom_minimum_size = Vector2(620, 0)
+theme_override_styles/panel = SubResource("board")
+script = ExtResource("1_info")
+
+[node name="List" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Head" type="HBoxContainer" parent="List"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Face" type="TextureRect" parent="List/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="List/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="HeroName" type="Label" parent="List/Head/Words" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 40
+
+[node name="Role" type="Label" parent="List/Head/Words" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.784, 0.24, 1)
+theme_override_fonts/font = ExtResource("semi")
+theme_override_font_sizes/font_size = 24
+
+[node name="About" type="Label" parent="List" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+custom_minimum_size = Vector2(570, 0)
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.91, 0.84, 0.72, 1)
+theme_override_fonts/font = ExtResource("semi")
+theme_override_font_sizes/font_size = 23
+
+[node name="StatsTitle" type="Label" parent="List" groups=["keep_case"]]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.969, 0.894, 0.749, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 26
+text = "allies.stats"
+
+[node name="Stats" type="Control" parent="List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(572, 292)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("pentagon")
+
+[node name="SkillsTitle" type="Label" parent="List" groups=["keep_case"]]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.969, 0.894, 0.749, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 26
+text = "allies.skills"
+
+[node name="Skills" type="VBoxContainer" parent="List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Join" type="Button" parent="List" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainSilver"

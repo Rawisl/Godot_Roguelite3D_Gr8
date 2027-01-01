@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1motgtbcag4v"]
+
+[ext_resource type="Shader" uid="uid://bq01iiy74yds1" path="res://art/shaders/recruit_board_glow.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "recruit_board_glow"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(1, 0.72, 0.28, 1)
+shader_parameter/strength = 1.0
+shader_parameter/quad_size = Vector2(3.4, 2.8)
+shader_parameter/half_size = Vector2(1.08, 0.74)
+shader_parameter/corner = 0.08
+shader_parameter/rim_width = 0.035
+shader_parameter/halo_width = 0.42
+shader_parameter/halo_strength = 0.6
+shader_parameter/breath_speed = 2.6
+shader_parameter/breath_depth = 0.35

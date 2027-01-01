@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://df8aqpfs554ik"]
+
+[ext_resource type="Shader" uid="uid://dc2r0waatnsyx" path="res://art/shaders/hero_poster.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://blx11tlk4nt6u" path="res://art/textures/hero_poster.png" id="2_picture"]
+[ext_resource type="Texture2D" uid="uid://dy6g04do7kgpj" path="res://art/textures/dragon_noise.png" id="3_grain"]
+
+[resource]
+resource_name = "hero_poster"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/picture = ExtResource("2_picture")
+shader_parameter/grain = ExtResource("3_grain")
+shader_parameter/burn = 0.0
+shader_parameter/shine = 0.0
+shader_parameter/ember_color = Color(1, 0.55, 0.12, 1)
+shader_parameter/scorch_color = Color(0.07, 0.035, 0.02, 1)
+shader_parameter/ember_strength = 4.0
+shader_parameter/ember_width = 0.035
+shader_parameter/scorch_width = 0.2
+shader_parameter/ragged = 0.22
+shader_parameter/grain_scale = 1.1

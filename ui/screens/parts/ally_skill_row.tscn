@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://g1ru6vtf8wdo"]
+
+[ext_resource type="Script" uid="uid://bg12du4b3k5f8" path="res://ui/screens/parts/ally_skill_row.gd" id="1_row"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="semi"]
+
+[sub_resource type="StyleBoxFlat" id="tile"]
+bg_color = Color(0.11, 0.086, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.33, 0.24, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="AllySkillRow" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 14
+script = ExtResource("1_row")
+
+[node name="Tile" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tile")
+
+[node name="Icon" type="TextureRect" parent="Tile"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Top" type="HBoxContainer" parent="Words"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SkillName" type="Label" parent="Words/Top" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 25
+
+[node name="Level" type="Label" parent="Words/Top" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.784, 0.24, 1)
+theme_override_fonts/font = ExtResource("semi")
+theme_override_font_sizes/font_size = 20
+
+[node name="About" type="Label" parent="Words" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+custom_minimum_size = Vector2(440, 0)
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.82, 0.74, 0.62, 1)
+theme_override_fonts/font = ExtResource("semi")
+theme_override_font_sizes/font_size = 20

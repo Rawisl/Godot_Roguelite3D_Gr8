@@ -1,0 +1,279 @@
+[gd_scene format=3 uid="uid://d2qtlslb03vix"]
+
+[ext_resource type="Script" uid="uid://gx8b6sjgoj5u" path="res://ui/screens/ally_screen.gd" id="1_ally"]
+[ext_resource type="PackedScene" path="res://ui/screens/parts/wood_back_button.tscn" id="back_button"]
+[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="bold"]
+[ext_resource type="Script" uid="uid://cm8xkivmiv56f" path="res://ui/hud/parts/heart_glyph.gd" id="heart"]
+[ext_resource type="PackedScene" uid="uid://bhikplslg2lvy" path="res://ui/screens/parts/ally_info.tscn" id="info"]
+[ext_resource type="Script" uid="uid://bpqthdbpctfhs" path="res://systems/ally/hero_recruiter.gd" id="recruiter"]
+[ext_resource type="FontFile" uid="uid://c04qod05v4yn2" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="text_font"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
+
+[sub_resource type="StyleBoxFlat" id="board"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.247, 0.204, 0.173, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="tag"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.247, 0.204, 0.173, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="board_tag"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 0.784, 0.239, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.953, 0.769, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="purse"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 14.0
+bg_color = Color(0.247, 0.204, 0.173, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.969, 0.894, 0.749, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[node name="AllyScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("wood")
+script = ExtResource("1_ally")
+
+[node name="Recruiter" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("recruiter")
+
+[node name="Side" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 56.0
+offset_top = 60.0
+offset_right = 1160.0
+offset_bottom = 900.0
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Board" type="PanelContainer" parent="Side"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("board")
+
+[node name="List" type="VBoxContainer" parent="Side/Board"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PartyTitle" type="Label" parent="Side/Board/List" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 32
+
+[node name="Rows" type="VBoxContainer" parent="Side/Board/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Confirm" type="Button" parent="Side/Board/List" groups=["keep_case"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ChestPlainGold"
+text = "allies.confirm"
+
+[node name="Info" parent="Side" instance=ExtResource("info")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Tag" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tag")
+
+[node name="Row" type="HBoxContainer" parent="Tag"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="TagName" type="Label" parent="Tag/Row" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 28
+
+[node name="Heart" type="Control" parent="Tag/Row"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("heart")
+
+[node name="TagLives" type="Label" parent="Tag/Row" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_colors/font_outline_color = Color(0.0706, 0.0392, 0.0235, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 28
+
+[node name="BoardTag" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("board_tag")
+
+[node name="BoardName" type="Label" parent="BoardTag" groups=["keep_case"]]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.114, 0.063, 0.039, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 28
+text = "allies.recruit"
+
+[node name="Balance" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -424.0
+offset_top = 34.0
+offset_right = -44.0
+offset_bottom = 34.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("purse")
+
+[node name="Lines" type="VBoxContainer" parent="Balance"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Grid" type="GridContainer" parent="Balance/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="PurseName" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 26
+text = "allies.purse"
+
+[node name="Purse" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.83, 0.47, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 2
+
+[node name="PriceName" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 26
+text = "allies.price"
+
+[node name="Price" type="Label" parent="Balance/Lines/Grid" groups=["keep_case"]]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.796, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 2
+
+[node name="Short" type="Label" parent="Balance/Lines" groups=["keep_case"]]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.416, 0.341, 1)
+theme_override_fonts/font = ExtResource("text_font")
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2
+
+[node name="Back" parent="." instance=ExtResource("back_button")]
+unique_name_in_owner = true
+layout_mode = 1
+focus_mode = 0
+
+[node name="Dark" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.016, 0.01, 0)

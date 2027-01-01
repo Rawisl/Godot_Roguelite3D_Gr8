@@ -1887,6 +1887,10 @@ func _check_charge_contacts() -> void:
 	for ally in allies:
 		if is_instance_valid(ally) and not ally.is_dead and _get_distance_to_target(ally, global_position) <= data.agent_radius + 0.3:
 			_hit_charge_commander(ally)
+	for hero_ally in BattleSide.ally_heroes:
+		if is_instance_valid(hero_ally) and hero_ally.can_be_fought() \
+				and _get_distance_to_target(hero_ally, global_position) <= data.agent_radius + 0.3:
+			_hit_charge_commander(hero_ally)
 
 
 func _hit_charge_tower(tower: Tower) -> void:
@@ -2865,10 +2869,12 @@ func _is_target_valid(t: Node3D) -> bool:
 		return false
 	# The decoy that taunted this unit is in no group, but it is a target as long as the taunt holds.
 	if taunted_by_decoy and t == taunt_anchor:
-		return true
+		return not BattleSide.is_ally_hero(t) or (t as AllyHero).can_be_fought()
 	if _is_skipped_full_target(t):
 		return false
 
+	if BattleSide.is_ally_hero(t):
+		return not is_ally and not in_hazard_room and (t as AllyHero).can_be_fought()
 	if is_ally or t.is_in_group(BattleSide.ALLY_GROUP):
 		return _is_unit_valid(t as Enemy)
  
@@ -2925,7 +2931,7 @@ func _is_unit_valid(unit: Enemy) -> bool:
 ## Whom this unit fights the way units fight the commander: the commander, or one of its allies when that one is
 ## nearer. An ally goes for the nearest wild unit. Null when there is nobody.
 func _get_valid_commander() -> Node3D:
-	if not is_ally and allies.is_empty():
+	if not is_ally and allies.is_empty() and BattleSide.ally_heroes.is_empty():
 		return _get_valid_hero()
 	if is_instance_valid(_foe) and life_timer < _foe_until and _is_target_valid(_foe):
 		return _foe
@@ -2961,6 +2967,7 @@ func _nearest_foe() -> Node3D:
 	else:
 		pool.append(_get_valid_hero())
 		pool.append_array(allies)
+		pool.append_array(BattleSide.ally_heroes)
 	var best: Node3D = null
 	var best_distance := INF
 	for foe in pool:
@@ -2982,11 +2989,12 @@ func _clear_taunt_flags() -> void:
 
 
 ## The node a taunted unit goes for: the decoy that taunted it while that stays, else the commander.
-## A decoy that is gone ends the taunt (null).
+## A decoy that is gone, or an ally hero that fell or went to rest, ends the taunt (null).
 func _taunt_target() -> Node3D:
 	if not taunted_by_decoy:
 		return _get_valid_hero()
-	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion():
+	if is_instance_valid(taunt_anchor) and not taunt_anchor.is_queued_for_deletion() \
+			and (not BattleSide.is_ally_hero(taunt_anchor) or (taunt_anchor as AllyHero).can_be_fought()):
 		return taunt_anchor
 	taunt_anchor = null
 	taunted_by_decoy = false
@@ -3628,7 +3636,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 
 ## What an ally hits or kills counts as the commander's.
 func _credit_ally_hit(info: DamageInfo) -> void:
-	if not is_ally and BattleSide.is_ally(info.source):
+	if not is_ally and (BattleSide.is_ally(info.source) or BattleSide.is_ally_hero(info.source)):
 		info.hit_by_commander = true
 
 

@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://cb4me7o6tvu1l"]
+
+[ext_resource type="Script" uid="uid://bnvqtvfo3usal" path="res://levels/menu_room/hero_poster.gd" id="1_poster"]
+[ext_resource type="Material" uid="uid://df8aqpfs554ik" path="res://art/materials/hero_poster.tres" id="2_paper"]
+[ext_resource type="Material" uid="uid://djg046ohqi1a6" path="res://art/materials/hero_poster_flame.tres" id="3_flame"]
+[ext_resource type="Material" path="res://contents/assets/environment/menu_room/mat_pin.tres" id="4_pin"]
+
+[sub_resource type="QuadMesh" id="Sheet"]
+size = Vector2(1, 1.5)
+
+[sub_resource type="SphereMesh" id="Pin"]
+material = ExtResource("4_pin")
+radius = 0.05
+height = 0.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="QuadMesh" id="Flame"]
+material = ExtResource("3_flame")
+size = Vector2(0.34, 0.5)
+
+[sub_resource type="Curve" id="Shrink"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Heat"]
+offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
+colors = PackedColorArray(1, 0.86, 0.45, 0.85, 1, 0.52, 0.12, 0.7, 0.8, 0.16, 0.04, 0.35, 0.3, 0.05, 0.02, 0)
+
+[sub_resource type="QuadMesh" id="Spark"]
+material = ExtResource("3_flame")
+size = Vector2(0.05, 0.05)
+
+[node name="HeroPoster" type="Node3D"]
+script = ExtResource("1_poster")
+
+[node name="Sheet" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Paper" type="MeshInstance3D" parent="Sheet"]
+unique_name_in_owner = true
+cast_shadow = 0
+mesh = SubResource("Sheet")
+surface_material_override/0 = ExtResource("2_paper")
+
+[node name="Pin" type="MeshInstance3D" parent="Sheet"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0.03)
+cast_shadow = 0
+mesh = SubResource("Pin")
+
+[node name="Fire" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Flames" type="CPUParticles3D" parent="Fire"]
+unique_name_in_owner = true
+cast_shadow = 0
+emitting = false
+amount = 46
+lifetime = 0.5
+randomness = 0.4
+local_coords = true
+mesh = SubResource("Flame")
+emission_shape = 3
+emission_box_extents = Vector3(0.42, 0.05, 0.02)
+direction = Vector3(0, 1, 0)
+spread = 14.0
+gravity = Vector3(0, 1.2, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 1.1
+scale_amount_min = 0.6
+scale_amount_max = 1.1
+scale_amount_curve = SubResource("Shrink")
+color_ramp = SubResource("Heat")
+
+[node name="Sparks" type="CPUParticles3D" parent="Fire"]
+unique_name_in_owner = true
+cast_shadow = 0
+emitting = false
+amount = 26
+lifetime = 1.1
+randomness = 0.6
+local_coords = true
+mesh = SubResource("Spark")
+emission_shape = 3
+emission_box_extents = Vector3(0.42, 0.05, 0.02)
+direction = Vector3(0, 1, 0)
+spread = 32.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 0.7
+initial_velocity_max = 1.9
+color_ramp = SubResource("Heat")
+
+[node name="Light" type="OmniLight3D" parent="Fire"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.5)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 0.0
+omni_range = 3.5

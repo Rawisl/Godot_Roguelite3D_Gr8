@@ -181,7 +181,10 @@ func _nung_dat() -> void:
 			if _hero != null and (_hero.global_position - to).length() < 1.25 and _strike_them(5, 0.0):
 				layers += 1
 				_layer_left = LAYER_LASTS
-				_hero.status.apply(StatusComponent.SLOW, LAYER_SLOW * layers, LAYER_LASTS, LAYER_LASTS)
+				# An ally hero cannot be slowed.
+				var status := _hero.get(&"status") as StatusComponent
+				if status != null:
+					status.apply(StatusComponent.SLOW, LAYER_SLOW * layers, LAYER_LASTS, LAYER_LASTS)
 				break
 		if not await _until(from + 2.75):
 			return

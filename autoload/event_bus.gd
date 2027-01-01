@@ -95,7 +95,7 @@ signal tower_destroyed(slot_id: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)  # damage_type is empty for a tower shot (no type)
-signal ward_soaked(target: Node3D, amount: int)  # Commander -> damage numbers: a skill's ward (Eclipse) took amount points of a hit, once per hit
+signal ward_soaked(target: Node3D, amount: int)  # Commander, AllyHero -> damage numbers: a skill's ward (Eclipse, the Healer's blessing) took amount points of a hit, once per hit
 signal commander_hit_by_enemy(is_boss: bool)
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
 #------------------------------------------------------#
@@ -142,6 +142,30 @@ signal sync_state_changed(state: StringName, detail: String)  # SyncService -> U
 signal save_completed
 signal save_failed(reason: StringName)
 signal settings_changed(section: StringName, key: StringName, value: Variant)
+#------------------------------------------------------#
+
+
+#-----------------------Ally heroes-----------------------#
+# slot: the ally's place in the run, 0 first
+signal ally_joined(slot: int, data: AllyData)  # AllySquad -> HUD: an ally is on the field, at the start of a run
+signal ally_hp_changed(slot: int, hp: int, max_hp: int)  # AllySquad -> HUD
+signal ally_fell(slot: int, seconds: float)  # AllySquad -> HUD: struck down, back in that many game seconds; -1 when it is gone for good
+signal ally_lives_changed(slot: int, lives: int)  # AllySquad -> HUD: the lives left on its card
+signal ally_returned(slot: int)  # AllySquad -> HUD: back on its feet
+signal ally_upgraded(slot: int, level: int, next_cost: int)  # AllySquad -> HUD: its level now, and the gold for the next one, -1 at the highest
+signal ally_upgrade_requested(slot: int)  # HUD -> AllySquad: buy its next level (the allies' stall)
+signal ally_move_dragged(slot: int, screen_position: Vector2)  # HUD -> AllySquad: its icon is held over this place, show the zone there
+signal ally_move_requested(slot: int, screen_position: Vector2)  # HUD -> AllySquad: its icon was dropped there, send it
+signal ally_move_cancelled  # HUD -> AllySquad: the drag was given up
+signal ally_auto_requested(slot: int, on: bool)  # HUD -> AllySquad: hunt all over the map, or keep to its zone
+signal ally_auto_changed(slot: int, on: bool)  # AllySquad -> HUD
+signal ally_rest_requested(slot: int, on: bool)  # HUD -> AllySquad: go and rest in the fortress quarter, or come back out
+signal ally_rest_changed(slot: int, on: bool)  # AllySquad -> HUD: whether it is told to rest
+signal ally_key_pressed(slot: int)  # AllySquad -> HUD: the key of this ally went down; held on, the HUD asks for the view
+signal ally_view_requested(slot: int, by_key: bool)  # HUD -> AllySquad: look at this ally, or at the commander again when it is looked at already; by key for as long as the key is down
+signal ally_view_changed(slot: int, hero: Node3D)  # AllySquad -> Camera, HUD: whom the camera follows now; -1 and null for the commander
+signal ally_placing_changed(slot: int)  # AllySquad -> HUD: the ally whose spot is being chosen with the mouse; -1 for none
+signal ally_skill_cast(caster: Node3D, skill_id: StringName, level: int, direction: Vector3)  # AllyHero -> VFX, audio: once per cast
 #------------------------------------------------------#
 
 

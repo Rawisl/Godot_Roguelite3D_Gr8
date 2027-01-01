@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cul8nlrpddbvu"]
+
+[ext_resource type="Script" uid="uid://v3xfvmqrvs1v" path="res://tests/test_ally_hero_runner.gd" id="1_test"]
+
+[node name="Test" type="Node3D"]
+script = ExtResource("1_test")

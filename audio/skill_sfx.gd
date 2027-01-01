@@ -178,6 +178,18 @@ var cues := {
 	# its effects (star_chart_fx.gd, star_chart_motes_fx.gd).
 	&"star_chart": [],
 	&"lightning_strike": [{"at": 0.0, "sounds": ["gravity_well_burst.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 4.0}],
+	# The ally heroes borrow sounds of the commander's skills.
+	&"ally_heal_field": [{"at": 0.0, "sounds": ["moon_mark.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.2}],
+	&"ally_blessing": [{"at": 0.0, "sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.15}],
+	&"ally_revival": [{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 4.0}],
+	&"ally_maelstrom": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": 2.6, "volume_db": VOLUME_DB - 5.0, "pitch": 0.85}],
+	&"ally_blizzard": [{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 5.0}],
+	&"ally_element_ball": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 9.0}],
+	&"ally_element_meteor": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 1.2, "volume_db": VOLUME_DB - 7.0, "pitch": 0.7}],
+	&"ally_arrow_rain": [{"at": 0.0, "sounds": ["blade_rain_land.ogg"], "volume_db": VOLUME_DB - 7.0, "pitch": 1.2}],
+	&"ally_pierce_arrow": [],
+	&"ally_hawk_eye": [{"at": 0.0, "sounds": ["pact_burst.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.3}],
+	&"ally_war_taunt": [{"at": 0.0, "sounds": ["moon_hit.ogg"], "volume_db": VOLUME_DB - 3.0, "pitch": 0.75}],
 }
 
 ## skill id -> moment -> cue, played when the skill reports that moment (EventBus.skill_moment).
@@ -229,6 +241,26 @@ var moment_cues := {
 	&"blood_pact": {
 		# The rock smash of Ground Pound, as that skill plays it, as the spikes thrust up. Nothing sounds after it.
 		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
+	},
+	&"ally_revival": {
+		&"rise": {"sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 2.0},
+	},
+	&"ally_element_ball": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 5.0, "pitch": 1.1},
+		&"burst_ice": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB - 2.0},
+	},
+	&"ally_element_meteor": {
+		&"burst": {"sounds": ["gravity_well_burst.ogg"], "volume_db": VOLUME_DB - 2.0, "pitch": 0.8},
+		&"burst_ice": {"sounds": ["ice_burst.ogg"], "volume_db": VOLUME_DB, "pitch": 0.75},
+	},
+	&"ally_pierce_arrow": {
+		&"loose": {"sounds": ["sword_wave.ogg"], "volume_db": VOLUME_DB - 3.0, "pitch": 1.35},
+	},
+	&"ally_maelstrom": {
+		&"stamp": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
+	},
+	&"ally_leap_slam": {
+		&"land": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
 	},
 	&"spirit_line": {
 		&"end": {"sounds": ["line_break.ogg"], "volume_db": VOLUME_DB - 5.0},
@@ -311,6 +343,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.ally_skill_cast.connect(func(caster: Node3D, id: StringName, level: int, _dir: Vector3) -> void:
+		_on_skill_cast(id, 0, level, caster.global_position, 0.0))
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)

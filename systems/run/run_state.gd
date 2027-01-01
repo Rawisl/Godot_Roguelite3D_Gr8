@@ -230,6 +230,12 @@ func get_skill_meta_levels() -> Dictionary[StringName, int]:
 	return _config.skill_meta_levels if _config != null else {}
 
 
+## The ally heroes that came along, from the run config; empty without one.
+func get_allies() -> Array[StringName]:
+	var none: Array[StringName] = []
+	return _config.allies if _config != null else none
+
+
 ## Gold a run starts with: the loaded run config (meta upgrades), else the game default.
 func get_starting_gold() -> int:
 	return _config.starting_gold if _config != null else GameConfig.starting_gold

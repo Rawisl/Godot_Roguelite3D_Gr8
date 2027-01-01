@@ -405,6 +405,8 @@ var skill_runner: SkillRunner
 var passive_runner: PassiveRunner
 ## The shield layer Spirit Shield puts up.
 var shield := CommanderShield.new()
+## What the blessing of the Healer ally does for the commander.
+var blessing := Blessing.new()
 ## Damage points a skill's ward still soaks (Eclipse) and the game seconds it has left; true damage goes past it.
 var _ward_left := 0
 var _ward_time := 0.0
@@ -703,9 +705,9 @@ func is_management_locked() -> bool:
 	return is_dead or (is_in_town() and not town_state.can_manage())
 
 
-## Factor of the revive buff on this commander's damage, read by DamageCalc.
+## Factor of the revive buff and of the Healer's blessing on this commander's damage, read by DamageCalc.
 func get_buff_dealt_mult(is_boss: bool) -> float:
-	return revive_state.get_dealt_mult(is_boss) if revive_state != null else 1.0
+	return (revive_state.get_dealt_mult(is_boss) if revive_state != null else 1.0) * blessing.dealt_mult()
 
 
 ## Ends every action in progress, its effects and its push, without spending anything.
@@ -3176,6 +3178,10 @@ func take_damage(damage_input: Variant) -> void:
 		_ward_left -= soaked
 		final_amount -= soaked
 		EventBus.ward_soaked.emit(self, soaked)
+		if final_amount <= 0:
+			return
+	if not info.is_true and final_amount > 0:
+		final_amount = blessing.soak(final_amount, self)
 		if final_amount <= 0:
 			return
 

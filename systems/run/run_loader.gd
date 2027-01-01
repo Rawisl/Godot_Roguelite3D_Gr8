@@ -210,12 +210,14 @@ static func build_player_config() -> RunConfig:
 	if config.training or config.tutorial:
 		return config
 	snapshot_skill_collection(config)
+	config.allies = HeroCollection.party(SaveManager.get_section(&"meta"))
 	config.mode = GameModeData.load_mode(mode_id)
 	config.start_mult *= config.mode.prestige_mult
 	config.late_lessons = true
 	if beginner_done() or not config.mode.has_tutorial:
 		return config
 	config.beginner = true
+	config.allies.clear()
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
 	return config
