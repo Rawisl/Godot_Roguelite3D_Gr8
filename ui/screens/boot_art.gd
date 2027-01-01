@@ -9,6 +9,8 @@ const SPLASH := Color(0.14, 0.14, 0.14)
 const ENTER := 117
 const STRIDE := 20
 const RUN := ENTER + STRIDE * 4
+## Poses before the fox runs in at which the web's warm-up stops to rest, so what it began is done by then.
+const REST_AHEAD := 6
 const SLIDE_SECONDS := 0.42
 const HOME := preload("res://contents/branding/runner/homecoming.png")
 const HOME_FRAMES := preload("res://contents/branding/runner/homecoming_frames.gd").FRAMES
@@ -57,6 +59,10 @@ var _house_ticks := 0
 var _cover := Color.BLACK
 
 
+func _exit_tree() -> void:
+	ShaderWarmup.resting = false
+
+
 func begin_arrival() -> void:
 	_released = true
 
@@ -73,6 +79,8 @@ func _process(delta: float) -> void:
 		_elapsed -= 1.0 / FPS
 		if _intro < RUN:
 			_intro += 1
+			if OS.has_feature("web"):
+				ShaderWarmup.resting = _intro >= ENTER - REST_AHEAD and _intro < RUN
 		elif _outro < IMPACT:
 			# Lock the whole panorama on contact. The kick and flight use _outro.
 			_frame = (_frame + 1) % FRAMES

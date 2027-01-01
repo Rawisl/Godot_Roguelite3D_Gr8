@@ -1082,6 +1082,9 @@ func test_late_warmup() -> void:
 	late.queue_free()
 	await test_late_queue(list)
 	await test_taken_skill()
+	await test_folders_read_once()
+	await test_gentle_collect()
+	await test_gentle_rests()
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
@@ -1112,6 +1115,67 @@ func test_late_queue(list: ShaderWarmupList) -> void:
 	_check(drawn.size() == count, "late_queue: the next run draws none again, though new files came")
 	late.queue_free()
 	list.passive_files = {}
+
+
+## A gentle warm-up reads its files over several frames and finds the same as one that reads them at once.
+func test_gentle_collect() -> void:
+	var list := WEB_LIST.skill_list([&"eclipse", &"ice_lotus", &"soul_lantern"])
+	var at_once := ShaderWarmup.collect(list)
+	var warmup := ShaderWarmup.new()
+	warmup.list = list
+	warmup.gentle = true
+	warmup.items_per_frame = 4
+	var most := [0]
+	var before := [0]
+	warmup.progress.connect(func(done: int, _total: int) -> void:
+		most[0] = maxi(most[0], done - before[0])
+		before[0] = done)
+	add_child(warmup)
+	var shader_of := func(material: Material) -> String: return (material as ShaderMaterial).shader.resource_path if material is ShaderMaterial else material.resource_path
+	var in_steps: Dictionary = await warmup._collect_in_steps()
+	_check(in_steps["materials"].map(shader_of) == at_once["materials"].map(shader_of) and in_steps["meshes"].size() == at_once["meshes"].size(), "gentle: finds the same files")
+	if before[0] < in_steps["materials"].size():
+		await warmup.finished
+	_check(before[0] >= at_once["materials"].size() and most[0] <= 4, "gentle: draws them all, no more than 4 at a time (%d)" % most[0])
+
+
+## While the boot's fox runs in, a gentle warm-up draws nothing and no file is read; then it goes on to its end.
+func test_gentle_rests() -> void:
+	var warmup := ShaderWarmup.new()
+	warmup.list = WEB_LIST.skill_list([&"ice_lotus"])
+	warmup.gentle = true
+	warmup.items_per_frame = 4
+	var drawn := [0]
+	warmup.progress.connect(func(done: int, _total: int) -> void: drawn[0] = done)
+	var was_booting := ScreenManager.booting
+	ScreenManager.booting = true
+	ShaderWarmup.resting = true
+	add_child(warmup)
+	for i in 30:
+		await get_tree().process_frame
+	_check(drawn[0] == 0 and is_instance_valid(warmup) and not ScreenManager._may_work(), "gentle: rests while the fox runs in")
+	ShaderWarmup.resting = false
+	_check(ScreenManager._may_work(), "gentle: the other boot work goes on after it")
+	ScreenManager.booting = was_booting
+	await warmup.finished
+	_check(drawn[0] > 0, "gentle: goes on after the rest")
+
+
+## The folders are read once, a few a frame, until new files come in; the lists made from them stay the same.
+func test_folders_read_once() -> void:
+	ShaderWarmup.forget_folders()
+	var fresh := WEB_LIST._listed_files()
+	_check(fresh[0].all(ResourceLoader.exists) and fresh[1].all(ResourceLoader.exists), "folders: all that is listed is there")
+	ShaderWarmup.forget_folders()
+	var frames := Engine.get_process_frames()
+	await ShaderWarmup.read_folders(get_tree(), Array(WEB_LIST.scene_folders + WEB_LIST.shader_folders))
+	_check(Engine.get_process_frames() > frames, "folders: read over several frames")
+	var folders := ShaderWarmup._listings.size()
+	_check(WEB_LIST._listed_files() == fresh and ShaderWarmup._listings.size() == folders, "folders: the same files, and no folder left to read")
+	ShaderWarmup._listings["res://art/vfx"] = PackedStringArray(["made_up.tscn"])
+	_check(ShaderWarmup._files_in("res://art/vfx", ["tscn"]) == ["res://art/vfx/made_up.tscn"], "folders: not read again")
+	ShaderWarmup.forget_folders()
+	_check(WEB_LIST._listed_files() == fresh, "folders: read anew after new files came in")
 
 
 ## A skill the player takes is drawn at once, before what the fight had waiting, and only once.
