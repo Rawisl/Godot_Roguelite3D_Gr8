@@ -9,10 +9,11 @@ const OUT := "res://levels/cave/enemies/textures/skeleton_%s.png"
 const PALETTES := {
 	# Miner.
 	"tho_mo": {Vector2i(5, 0): ["2f7378", "173a44"], Vector2i(6, 0): ["4d5f86", "262f4a"],
-		Vector2i(7, 0): ["6e5a48", "3b2e28"], Vector2i(7, 3): ["ffb52e", "ffb52e"]},
-	# Miner's helmet.
-	"mu": {Vector2i(6, 2): ["ffcb3d", "b9730f"], Vector2i(4, 0): ["ffcb3d", "b9730f"],
-		Vector2i(3, 0): ["8a6630", "3d2a14"]},
+		Vector2i(7, 0): ["6e5a48", "3b2e28"], Vector2i(7, 3): ["ffb52e", "ffb52e"],
+		# Its helmet (skeleton_dress.gd, HELMET_CELLS), then the pick's wood and iron, the lamp and its light.
+		Vector2i(4, 3): ["ffcb3d", "b9730f"], Vector2i(6, 3): ["ffcb3d", "b9730f"], Vector2i(5, 3): ["8a6630", "3d2a14"],
+		Vector2i(0, 3): ["784c2b", "784c2b"], Vector2i(1, 3): ["70777f", "70777f"],
+		Vector2i(2, 3): ["36364c", "36364c"], Vector2i(3, 3): ["a6853b", "a6853b"]},
 	# Frost archer.
 	"cung_bang": {Vector2i(2, 2): ["2b93a6", "0f3048"], Vector2i(2, 0): ["2b93a6", "0f3048"],
 		Vector2i(1, 1): ["eefaff", "6ea6c8"], Vector2i(7, 0): ["43557c", "1d2542"],
@@ -22,7 +23,9 @@ const PALETTES := {
 	"thuoc_no": {Vector2i(2, 2): ["ee6a2a", "77190c"], Vector2i(2, 0): ["ee6a2a", "77190c"],
 		Vector2i(1, 1): ["ecdcc4", "86644c"], Vector2i(7, 0): ["463a3e", "1b1418"],
 		Vector2i(3, 0): ["8b817c", "363030"], Vector2i(6, 0): ["5a3a2c", "281a16"],
-		Vector2i(7, 3): ["ff7a18", "ff7a18"]},
+		Vector2i(7, 3): ["ff7a18", "ff7a18"],
+		# The fuse and its spark.
+		Vector2i(0, 3): ["362b17", "362b17"], Vector2i(3, 3): ["2a0400", "2a0400"]},
 	# Jade guard.
 	"ve_ngoc": {Vector2i(3, 0): ["7a859b", "343b50"], Vector2i(3, 1): ["7a859b", "343b50"],
 		Vector2i(6, 2): ["7a859b", "343b50"], Vector2i(4, 0): ["474e62", "1d2130"],
