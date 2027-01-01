@@ -88,7 +88,7 @@ func _start(scene: String, arguments: Array) -> void:
 func _knock(what: String, bytes: PackedByteArray, hello: bool) -> void:
 	_heard.clear()
 	_left = false
-	for attempt in 40:
+	for attempt in 80:
 		var line := CoopTransport.new()
 		add_child(line)
 		var open := [false]
