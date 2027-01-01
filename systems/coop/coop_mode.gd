@@ -22,6 +22,10 @@ static func is_client() -> bool:
 	return role == Role.CLIENT
 
 
+static func is_server() -> bool:
+	return role == Role.SERVER
+
+
 static func start(p_role: Role, p_link: Node = null) -> void:
 	role = p_role
 	link = p_link

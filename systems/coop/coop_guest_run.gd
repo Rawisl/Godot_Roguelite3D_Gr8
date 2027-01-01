@@ -61,6 +61,10 @@ var _refused: Dictionary[StringName, int] = {}
 var _zones: Array[Dictionary] = []
 ## Where the commander has been in the last SEEN_AGO seconds, oldest first: [time, position].
 var _places: Array[Array] = []
+## Null on a map without weather.
+var _weather: WeatherController
+## The last wave whose weather was asked for.
+var _weather_wave := 0
 ## The moment of the server's last blow of a demon that drew no blood here.
 var _spared_at := -INF
 var _clock := 0.0
@@ -91,7 +95,9 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 	for path in NOT_HERE:
 		CoopHostRun._drop(_run, path)
 	EventBus.telegraph_started.connect(func(kind: StringName, at: Vector3, radius: float, seconds: float) -> void:
-		_lay(kind, at, Vector3.ZERO, radius, 360.0, 0.0, 0.0, seconds))
+		# A bolt of the weather is judged where it is drawn: leaving its ring saves nobody from a unit's blow.
+		if kind != WeatherHazards.TELEGRAPH:
+			_lay(kind, at, Vector3.ZERO, radius, 360.0, 0.0, 0.0, seconds))
 	EventBus.band_telegraph_started.connect(func(kind: StringName, at: Vector3, inner: float, radius: float, seconds: float) -> void:
 		_lay(kind, at, Vector3.ZERO, radius, 360.0, 0.0, inner, seconds))
 	EventBus.melee_telegraph_started.connect(_lay_swing)
@@ -120,6 +126,7 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 	commander.global_position += place_beside(slot)
 	post = commander.global_position
 	waves = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	_weather = get_tree().get_first_node_in_group(&"weather") as WeatherController
 	_fortress = get_tree().get_first_node_in_group(&"fortress") as Fortress
 	_builds = get_tree().get_first_node_in_group(&"build_service") as BuildService
 	_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
@@ -168,6 +175,9 @@ func _tell_cards(delta: float) -> void:
 func follow(state: Dictionary) -> void:
 	world = state
 	waves.follow(state["waves"])
+	if _weather != null and int(state["waves"]["started"]) > _weather_wave:
+		_weather_wave = state["waves"]["started"]
+		_weather.follow_wave(_weather_wave)
 	# Somebody who comes in late hears of the phase first; later changes come as signals.
 	if GameState.wave_state != state["phase"] and (GameState.wave_state == &"" or GameState.wave_state == &"PREP" and state["started"]):
 		EventBus.state_changed.emit(state["phase"], GameState.wave_state)
@@ -269,6 +279,12 @@ func show(what: Array) -> void:
 				_on_refused(what[2])
 		"bonus":
 			_take_bonus(what[1], what[2])
+		WeatherHazards.BOLT:
+			if _weather != null:
+				_weather.hazards.show_bolt(what[1])
+		WeatherHazards.TORNADO:
+			if _weather != null:
+				_weather.hazards.show_tornado(what[1], what[2], what[3])
 		_:
 			scenery.show(what)
 

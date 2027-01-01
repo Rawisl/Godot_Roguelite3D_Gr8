@@ -346,6 +346,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
+	follow_wave(wave_index)
+
+
+## The weather that wave brings, unless it is on already. Also for a player who comes into a co-op run in the middle.
+func follow_wave(wave_index: int) -> void:
 	var id := weather_for_wave(wave_index, _run_seed())
 	if id != current:
 		set_weather(id, false, wave_index)

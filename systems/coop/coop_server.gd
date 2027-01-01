@@ -103,7 +103,7 @@ const STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 const LEVEL_EXTRAS: Array[NodePath] = [^"OcclusionManager", ^"BuildFxManager", ^"HitFxManager", ^"AuraFxManager",
 	^"TowerBuffFxManager", ^"DestroyFxManager", ^"HitReactionManager", ^"SupplyFxManager", ^"TelegraphFxManager",
 	^"SkillFxManager", ^"EnemyExplosionFxManager", ^"BossSlamFxManager", ^"NecromancerSfx", ^"BossFxManager",
-	^"ImmuneFxManager", ^"Weather", ^"SummonFxManager", ^"WeaponFxManager", ^"LaneWarning"]
+	^"ImmuneFxManager", ^"SummonFxManager", ^"WeaponFxManager", ^"LaneWarning"]
 
 @export var port := 8770
 ## Below 0 for a real run.
