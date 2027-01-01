@@ -1,0 +1,158 @@
+class_name LevelPacks
+extends Node
+## The packs a web build keeps outside its first download: one for each map, one for what the maps share, one for the
+## encyclopedia's clips. The export makes them (addons/web_pck_split, level_pack_list.gd says of what) and lists them in a file
+## of the main pack. A build without that file, a PC one or a run from the editor, holds everything and nothing here does anything.
+## A pack comes once a session, when a run asks for it (ScreenManager.bring_run_packs); from then on its files are read like any
+## other.
+
+## A pack came in.
+signal arrived(pack: StringName)
+## A pack came in or was given up.
+signal settled
+
+const List := preload("res://systems/run/level_pack_list.gd")
+const SHARED := List.SHARED
+const CLIPS := List.CLIPS
+
+enum State { AWAY, COMING, HERE, FAILED }
+
+## Pack -> {"file": its name beside the page, "size": bytes}.
+var listed: Dictionary[StringName, Dictionary] = {}
+## Gets the packs: start(pack, file, size), state(pack) as [State, bytes so far, path once here], and open(pack) right
+## before the game reads one that is here. Tests bring their own.
+var source: RefCounted
+## Whether a pack may be opened now; empty for always. Opening one takes a long frame, so it waits for a loading screen
+## (ScreenManager.is_covered) while the download goes on at any time. The clips are opened at once, on their own page.
+var may_open := Callable()
+
+var _states: Dictionary[StringName, State] = {}
+var _bytes: Dictionary[StringName, int] = {}
+
+
+## The browser downloads: the page keeps count, starts a broken download again and writes the file (game_web.html).
+class PageSource:
+	extends RefCounted
+
+	func start(pack: StringName, file: String, size: int) -> void:
+		JavaScriptBridge.eval("window.gr8Packs.start(%s, %s, %d)" % [JSON.stringify(pack), JSON.stringify(file), size], true)
+
+	func state(pack: StringName) -> Array:
+		var told := str(JavaScriptBridge.eval("window.gr8Packs.state(%s)" % JSON.stringify(pack), true)).split(" ")
+		match told[0]:
+			"here":
+				return [State.HERE, 0, "/level_packs/%s.pck" % pack]
+			"failed":
+				return [State.FAILED, 0, ""]
+		return [State.COMING, int(told[1]) if told.size() > 1 else 0, ""]
+
+	func open(pack: StringName) -> void:
+		JavaScriptBridge.eval("window.gr8Packs.open(%s)" % JSON.stringify(pack), true)
+
+
+## The packs lie beside the program: a web build opened with a PC engine, to look at it without a browser.
+class FolderSource:
+	extends RefCounted
+
+	var files: Dictionary[StringName, String] = {}
+
+	func start(pack: StringName, file: String, _size: int) -> void:
+		files[pack] = OS.get_executable_path().get_base_dir().path_join(file)
+
+	func state(pack: StringName) -> Array:
+		return [State.HERE if FileAccess.file_exists(files[pack]) else State.FAILED, 0, files[pack]]
+
+	func open(_pack: StringName) -> void:
+		pass
+
+
+func _init() -> void:
+	name = "LevelPacks"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if FileAccess.file_exists(List.LIST):
+		var packs: Variant = JSON.parse_string(FileAccess.get_file_as_string(List.LIST))
+		if packs is Dictionary:
+			for pack: String in packs:
+				listed[StringName(pack)] = packs[pack]
+	source = PageSource.new() if OS.has_feature("web") else FolderSource.new()
+	set_process(false)
+
+
+## Whether this build keeps anything outside its first download.
+func is_split() -> bool:
+	return not listed.is_empty()
+
+
+func is_here(pack: StringName) -> bool:
+	return not listed.has(pack) or _states.get(pack, State.AWAY) == State.HERE
+
+
+## The packs a run scene needs that are not here yet.
+func missing(scene_path: String) -> Array[StringName]:
+	var packs: Array[StringName] = [SHARED, RunLoader.map_of(scene_path)]
+	return packs.filter(func(pack: StringName) -> bool: return not is_here(pack))
+
+
+func holds(scene_path: String) -> bool:
+	return missing(scene_path).is_empty()
+
+
+## Starts what is neither here nor on its way.
+func want(packs: Array[StringName]) -> void:
+	for pack in packs:
+		if is_here(pack) or _states.get(pack, State.AWAY) == State.COMING:
+			continue
+		_states[pack] = State.COMING
+		_bytes[pack] = 0
+		source.start(pack, listed[pack]["file"], int(listed[pack]["size"]))
+		set_process(true)
+
+
+## Waits for these packs; false when one of them could not be had. Asking again tries again.
+func bring(packs: Array[StringName]) -> bool:
+	want(packs)
+	while packs.any(func(pack: StringName) -> bool: return _states.get(pack, State.HERE) == State.COMING):
+		await settled
+	return packs.all(is_here)
+
+
+## [bytes in, bytes in all] of these packs.
+func progress(packs: Array[StringName]) -> Array[int]:
+	var done := 0
+	var total := 0
+	for pack in packs:
+		if listed.has(pack):
+			var size := int(listed[pack]["size"])
+			total += size
+			done += size if is_here(pack) else mini(_bytes.get(pack, 0), size)
+	return [done, total]
+
+
+func _process(_delta: float) -> void:
+	var coming := 0
+	var opened := false
+	# A copy: who hears of one may ask for another.
+	for pack: StringName in _states.keys():
+		if _states[pack] != State.COMING:
+			continue
+		var told: Array = source.state(pack)
+		if told[0] == State.COMING:
+			_bytes[pack] = told[1]
+			coming += 1
+			continue
+		if told[0] == State.HERE:
+			# One a frame.
+			if opened or pack != CLIPS and may_open.is_valid() and not may_open.call():
+				_bytes[pack] = int(listed[pack]["size"])
+				coming += 1
+				continue
+			opened = true
+			source.open(pack)
+		if told[0] == State.HERE and ProjectSettings.load_resource_pack(told[2]):
+			_states[pack] = State.HERE
+			arrived.emit(pack)
+		else:
+			push_warning("LevelPacks: could not get %s" % listed[pack]["file"])
+			_states[pack] = State.FAILED
+		settled.emit()
+	set_process(coming > 0 or _states.values().has(State.COMING))

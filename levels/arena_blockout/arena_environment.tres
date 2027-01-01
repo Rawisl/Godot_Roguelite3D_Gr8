@@ -1,0 +1,35 @@
+[gd_resource type="Environment" format=3 uid="uid://jla7jg4yk3fv"]
+
+[ext_resource type="Texture2D" uid="uid://c6m764dqiirxk" path="res://contents/assets/environment/sky/arena_cloud_panorama.png" id="arena_cloud_panorama"]
+[ext_resource type="Shader" uid="uid://cviw5eeqifgfc" path="res://levels/arena_blockout/arena_sky.gdshader" id="arena_sky"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
+shader = ExtResource("arena_sky")
+shader_parameter/panorama = ExtResource("arena_cloud_panorama")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/moon = 0.0
+shader_parameter/moon_color = Color(1, 0.25, 0.2, 1)
+shader_parameter/moon_direction = Vector3(0.55, 0.32, 0.77)
+shader_parameter/flash = 0.0
+shader_parameter/overcast = 0.0
+shader_parameter/overcast_top = Color(0.66, 0.69, 0.73, 1)
+shader_parameter/overcast_horizon = Color(0.8, 0.82, 0.84, 1)
+
+[sub_resource type="Sky" id="Sky_mountains"]
+sky_material = SubResource("ShaderMaterial_clouds")
+
+[resource]
+background_mode = 2
+background_color = Color(0.09, 0.13, 0.135, 1)
+sky = SubResource("Sky_mountains")
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.82, 0.86, 1)
+ambient_light_energy = 0.52
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.57, 0.665, 0.69, 1)
+fog_density = 0.48
+fog_sky_affect = 0.0
+fog_depth_curve = 1.35
+fog_depth_begin = 74.0
+fog_depth_end = 170.0

@@ -837,6 +837,15 @@ credits.role.dev,Developer
 credits.role.ui,UI / UX
 credits.role.art,Art & Asset
 credits.thanks,Cảm ơn bạn đã chơi!
+loading.download,"Đang tải màn chơi {percent}% ({done} / {total} MB)"
+loading.reading,Đang nạp màn chơi {percent}%
+loading.effects,Đang chuẩn bị hiệu ứng {percent}%
+loading.offline.title,Chưa tải được màn chơi
+loading.offline.line1,Kết nối mạng bị ngắt giữa chừng.
+loading.offline.line2,Hãy kiểm tra mạng rồi thử lại.
+loading.offline.note,Phần đã tải được giữ lại nên lần sau không phải tải từ đầu.
+loading.offline.retry,Thử lại
+loading.offline.back,Về menu
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
 shop.price,{cost} danh vọng

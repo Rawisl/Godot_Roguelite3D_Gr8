@@ -35,6 +35,7 @@ const VICTORY := &"VICTORY"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
+const DEFEAT_OUTRO := "res://ui/screens/defeat_outro.gd"
 ## Meta of a run scene: the script of its own film of a lost run, played as DefeatOutro is.
 const DEFEAT_FILM := &"defeat_film"
 ## Meta of a run scene: the scene of its own film of a won run, played by the wave manager as WinningOutro is.
@@ -78,18 +79,36 @@ var _run_load_requested := false
 ## finished the tutorial (RunLoader.scene_path).
 var _run_load_path := ""
 
-## Starts loading the next run's scene; a load of the other run scene is dropped first.
-func warm_run_scene() -> void:
+## On while the packs of that scene are on their way (LevelPacks), or its files are still being read (RunPreload).
+var _run_files_coming := false
+
+## Starts loading the next run's scene; a load of the other run scene is dropped first. On the web only fetch does, once
+## the player has picked the map: its pack may not be there yet, and with no loading thread the menu would stand still.
+func warm_run_scene(fetch := false) -> void:
 	# The single-file build releases the menu before loading the arena in RunLoading.
 	if OS.has_feature("phone_hud_preview"):
 		return
 	if _run_load_requested and _run_load_path != RunLoader.scene_path():
 		take_warmed_run()
-	if not _run_load_requested:
+	if not _run_load_requested and not _run_files_coming:
 		_run_load_path = RunLoader.scene_path()
+		if not fetch and not (OS.has_feature("threads") and ScreenManager.level_packs.holds(_run_load_path)):
+			return
+		if not ScreenManager.is_run_ready(_run_load_path):
+			_bring_run_files()
+			return
 		_run_load_requested = ResourceLoader.load_threaded_request(_run_load_path, "PackedScene") == OK
 
+func _bring_run_files() -> void:
+	_run_files_coming = true
+	var is_here: bool = await ScreenManager.bring_run_packs(_run_load_path)
+	_run_files_coming = false
+	if is_here:
+		warm_run_scene(true)
+
 func run_load_status() -> ResourceLoader.ThreadLoadStatus:
+	if _run_files_coming:
+		return ResourceLoader.THREAD_LOAD_IN_PROGRESS
 	if not _run_load_requested:
 		return ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
 	return ResourceLoader.load_threaded_get_status(_run_load_path)
@@ -269,7 +288,7 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		resume()
 		ScreenManager.close_all_dialogs()
 		if fortress_falls:
-			var film: GDScript = own_film if own_film != null else preload("res://ui/screens/defeat_outro.gd")
+			var film: GDScript = own_film if own_film != null else load(DEFEAT_OUTRO)
 			var fall: CanvasLayer = film.new()
 			fall.set(&"ends_black", not has_summary)
 			battlefield.add_child(fall)

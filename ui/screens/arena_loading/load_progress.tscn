@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://bqmju67flt87m"]
+
+[ext_resource type="Script" uid="uid://g5u7448j17tf" path="res://ui/screens/arena_loading/load_progress.gd" id="1"]
+[ext_resource type="FontFile" uid="uid://ba6867t0wt701" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.29, 0.17, 0.115, 0.25)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+bg_color = Color(0.537, 0.294, 0.22, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="LoadProgress" type="Control" unique_id=320602376]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Text" type="Label" parent="." unique_id=844945532]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.077
+anchor_top = 0.905
+anchor_right = 0.72
+anchor_bottom = 0.945
+theme_override_colors/font_color = Color(0.29, 0.17, 0.115, 1)
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 28
+vertical_alignment = 2
+
+[node name="Bar" type="ProgressBar" parent="." unique_id=26675268]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.077
+anchor_top = 0.955
+anchor_right = 0.72
+anchor_bottom = 0.968
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Fill")
+step = 0.1
+show_percentage = false

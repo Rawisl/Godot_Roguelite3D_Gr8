@@ -60,10 +60,14 @@ var _level := Label.new()
 var _shards := Label.new()
 var _text := VBoxContainer.new()
 var _clip_holder := VBoxContainer.new()
+## What the clip in _clip_holder was filled for.
+var _clip_data: SkillData
+var _clip_tier := 0
 var _zoom := PHONE_SCALE if PhoneInput.enabled else 1.0
 
 
 func _ready() -> void:
+	ScreenManager.level_packs.arrived.connect(_on_pack_arrived)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
 	dim.color = dim_color
@@ -413,8 +417,16 @@ func _with_unit(key: StringName, value: float) -> String:
 	return SkillText.value_text(key, value)
 
 
+## The clips came in after the card was shown with an icon in place of its own.
+func _on_pack_arrived(pack: StringName) -> void:
+	if pack == LevelPacks.CLIPS and _clip_data != null:
+		_fill_clip(_clip_data, _clip_tier)
+
+
 ## The clip of the skill at the tier of the card when one was recorded, else its icon big.
 func _fill_clip(data: SkillData, tier: int) -> void:
+	_clip_data = data
+	_clip_tier = tier
 	for child in _clip_holder.get_children():
 		child.queue_free()
 	if data == null:
