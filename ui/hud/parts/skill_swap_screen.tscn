@@ -31,12 +31,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.035, 0.022, 0.015, 0.9)
 
 [node name="Swap" parent="Root" instance=ExtResource("3_swap")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
+takes_focus = false
 
 [node name="Orb" parent="Root" instance=ExtResource("4_orb")]
 unique_name_in_owner = true

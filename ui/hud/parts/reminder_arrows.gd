@@ -113,6 +113,11 @@ static func holds_alerts(tree: SceneTree) -> bool:
 	return false
 
 
+## True while a reminder is up, also one an urgent alert hides for a moment: no cards rise over it (RewardTray).
+func holds_cards() -> bool:
+	return showing() != &"" and not _aside
+
+
 ## The queue of this run, null where no reminder is wanted.
 func reminders() -> PlayReminders:
 	return _reminders
@@ -140,8 +145,9 @@ func _process(_delta: float) -> void:
 			and (_wave_manager.current_wave > 1 or _wave_manager.waves_cleared > 0) \
 			and (_run == null or not _run.expects_weapon_lesson())
 	shown[PlayReminders.WEATHER] = not _aside and _shown(chip)
-	# BeginnerViewToast says it, in the middle of the screen; a phone has no other view.
-	shown[PlayReminders.VIEW] = not PhoneInput.enabled and rig != null and rig.corridor_chase != null \
+	# BeginnerViewToast says it, in the middle of the screen, once no card lies there; a phone has no other view.
+	var covered := RewardTray.covers_screen(get_tree())
+	shown[PlayReminders.VIEW] = not PhoneInput.enabled and not covered and rig != null and rig.corridor_chase != null \
 			and _wave_manager.current_wave >= VIEW_FROM_WAVE and (_run == null or not _run.locks_view(true)) \
 			and not _in_town()
 	var used := _used_now
@@ -162,7 +168,8 @@ func _process(_delta: float) -> void:
 	_in_break = in_break
 	_clock_ran = runs
 	var before := _reminders.showing()
-	if _aside and WORDS.has(before):
+	# So does the note about the view while cards lie where it stands.
+	if (_aside and WORDS.has(before)) or (before == PlayReminders.VIEW and covered):
 		_reminders.step_aside(used)
 		if _reminders.showing() != &"" and _wave_manager.wave_state != Enums.WaveState.PREP:
 			_reminders.put_back()
@@ -172,7 +179,7 @@ func _process(_delta: float) -> void:
 		_reminders.end_showing()
 	elif in_break and _is_teaching():
 		_reminders.give_way()
-	_reminders.update(shown, used, runs and _is_free())
+	_reminders.update(shown, used, runs and _is_free(), RewardTray.shows_cards(get_tree()))
 	var is_call := _reminders.showing() == PlayReminders.CALL
 	if before == &"" and _reminders.showing() != &"" and not (is_call and _raised_for_call):
 		_raised_for_call = _raised_for_call or is_call

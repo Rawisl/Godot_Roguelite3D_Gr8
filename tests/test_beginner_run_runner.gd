@@ -1229,10 +1229,21 @@ func _check_wave_three_view() -> void:
 	_kill_all()
 	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.PREP)
 	await _wait_unpaused(0.6)
+	if not PhoneInput.enabled:
+		# The cards that rise for a quick buy go first.
+		await _until(func() -> bool: return toast.visible, 8.0)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(toast.visible != PhoneInput.enabled and _run.step == S.FREE, "The break after wave 3 shows the camera note on a computer only")
 	if PhoneInput.enabled:
 		return
+	var tray := _pointer().reward_pick as RewardTray
+	tray.expand()
+	await _frames(2)
+	assert_true(tray.opened and not toast.visible, "It is gone at once while the drawer is open")
+	await _wait_unpaused(0.4)
+	tray.collapse()
+	await _wait_unpaused(0.6)
+	assert_true(toast.visible and _arrows().showing() == PlayReminders.VIEW, "And back once it is shut")
 	_play(S.VIEW)
 	await _frames(3)
 	assert_true(rig.is_third_person_chosen() and BeginnerRun.is_learned(BeginnerViewToast.LESSON), "Trying the view once is enough")
@@ -1318,6 +1329,10 @@ func test_boss_armor_card() -> void:
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
 	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
+	var tray := await _ask_for_slot()
+	await _wait_unpaused(1.5)
+	assert_true(not card.visible and tray._swap.is_asking(), "It waits while a skill is replaced")
+	tray._swap.cancel()
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card shows and the game freezes")
 	assert_true(not card._asking and card._notice.modulate.a < 0.5, "It first lights the armour bar alone")
 	assert_true(int(card._shader.get_shader_parameter(&"shape_count")) == 1, "Nothing else is lit, no ring by the boss's name")
@@ -1400,6 +1415,7 @@ func test_camera_after_town() -> void:
 	_gate()
 	_arrows().reminders().end_gap()
 	await _wait_unpaused(0.6)
+	await _until(func() -> bool: return toast.visible, 8.0)
 	RunLoader.beginner_data().remind_after = after
 	assert_true(_wm.current_wave == 3 and toast.visible, "Leaving town after the third wave shows the note")
 	_play(S.VIEW)
@@ -1530,33 +1546,31 @@ func _check_fourth_skill(how: String) -> void:
 	await _frames(3)
 	var tray := _pointer().reward_pick as RewardTray
 	var before := _run.step
-	var gold := _gold.gold
+	var held := _run.stage.rewards().state.active.duplicate()
 	tray._open_swap(0)
-	assert_true(TimeManager.is_paused and _run.step == before, "%s: the fourth skill freezes the game, over whatever the run is at" % how)
-	assert_true(await _until(func() -> bool: return tray._swap._hand.point_at.is_finite(), 3.0), "%s: a hand shows what to press the first time" % how)
-	var pointed: Array[int] = []
-	await _until(func() -> bool:
-		for i in 3:
-			if i not in pointed and absf(tray._swap._hand.point_at.x - tray.get_swap_choices()[i].icon_centre().x) < 2.0:
-				pointed.append(i)
-		return pointed.size() == 3, 4.0)
-	assert_true(pointed == [0, 1, 2], "%s: it goes through all three of them, got %s" % [how, pointed])
-	assert_true(tray._swap._swap._note.visible and _gold.gold == gold, "The words say so too, before any gold is spent")
+	assert_true(not TimeManager.is_paused and _run.step == before, "%s: the fourth skill asks while the game goes on" % how)
+	await _until(func() -> bool: return tray._swap._swap.is_waiting(), 3.0)
 	assert_true(tray.get_swap_choices().size() == 3 and not tray.get_swap_choices()[1].disabled, "%s: choose a replacement directly" % how)
-	tray._swap.choose(-1)
-	assert_true(await _until(func() -> bool: return not TimeManager.is_paused, 3.0) and not BeginnerRun.is_learned(S.LESSON_SWAP) and _gold.gold == gold, "%s: closed without a choice, it is not learned" % how)
+	tray._swap.cancel()
+	assert_true(not tray._swap.is_asking() and not BeginnerRun.is_learned(S.LESSON_SWAP) and _run.stage.rewards().state.active == held, "%s: closed without a choice, it is not learned" % how)
 	await _swap_in(tray, 0, 1)
 	assert_true(_run.stage.rewards().state.active[1] == ids[3] and _run.step == before and not TimeManager.is_paused, "%s: the new skill takes its place and the fight goes on" % how)
 	assert_true(BeginnerRun.is_learned(S.LESSON_SWAP), "%s: done once, learned" % how)
-	_offer([ids[4], ids[5], ids[1]])
 	await _until(func() -> bool: return tray._picking < 0)
-	tray._open_swap(0)
-	await _until(func() -> bool: return tray._swap._swap.is_waiting())
-	await _frames(2)
-	assert_true(not tray._swap._swap._note.visible and not tray._swap._hand.point_at.is_finite(), "%s: the next time is a normal one" % how)
-	tray._close_swap()
-	assert_true(not TimeManager.is_paused, "%s: shut, nothing stays frozen" % how)
 	await _check_passive_slot(tray, how)
+
+
+## Opens the drawer and presses a card that needs the place of a held skill.
+func _ask_for_slot() -> RewardTray:
+	var ids := _active_ids(6)
+	_fill_slots(ids)
+	_gold.add(5000, true, false)
+	_offer([ids[3], ids[4], ids[5]])
+	await _frames(3)
+	var tray := _pointer().reward_pick as RewardTray
+	tray.expand()
+	tray._open_swap(0)
+	return tray
 
 
 ## Buys the card at index in place of the held skill in slot, as a player would.
@@ -1564,7 +1578,7 @@ func _swap_in(tray: RewardTray, index: int, slot: int) -> void:
 	tray._open_swap(index)
 	await _until(func() -> bool: return tray._swap._swap.is_waiting(), 3.0)
 	tray.get_swap_choices()[slot].pressed.emit()
-	await _until(func() -> bool: return not TimeManager.is_paused, 3.0)
+	await _until(func() -> bool: return not tray._swap.is_asking(), 3.0)
 	await _frames(2)
 
 
@@ -1587,7 +1601,7 @@ func _check_passive_slot(tray: RewardTray, how: String) -> void:
 	await _frames(2)
 	assert_true(tray._offer[0]["needs_slot"], "%s: another one needs its place" % how)
 	tray._open_swap(0)
-	assert_true(tray.get_swap_choices().size() == 1 and tray._swap._swap._note.visible, "%s: the held one is shown, with the words that there is one slot" % how)
+	assert_true(tray.get_swap_choices().size() == 1, "%s: the held one is shown" % how)
 	tray._close_swap()
 	await _swap_in(tray, 0, 0)
 	assert_true(state.passive[0] == &"aftershock" and cell.skill.id == &"aftershock", "%s: the new passive takes the place" % how)
@@ -1646,9 +1660,15 @@ func test_weapon_lesson_in_a_fight() -> void:
 	assert_true(_run.step == S.OFF and _rs.equipped_weapon == &"frost", "It makes room for a boss too, the sword in hand")
 	await _wait_unpaused(2.0)
 	assert_true(_run.step == S.OFF, "And stays away from it")
+	var tray := await _ask_for_slot()
 	_wm.wave_state = Enums.WaveState.COMBAT
 	_rs._current_state = &"COMBAT"
+	await _wait_unpaused(2.5)
+	assert_true(_run.step == S.OFF and tray._swap.is_asking(), "It waits while a skill is replaced out of the open drawer")
+	tray._swap.cancel()
 	assert_true(await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 3.0), "Back once it fell")
+	await _frames(2)
+	assert_true(not tray.opened, "With the drawer shut")
 	_play(S.WHEEL_SWAP)
 	assert_true(await _until(func() -> bool: return BeginnerRun.is_learned(S.LESSON_WEAPON) and not _run.is_active(), 8.0) and _rs.equipped_weapon == &"frost", "Changed once, it is learned")
 	await _close()
@@ -1799,7 +1819,7 @@ func test_one_lesson_at_a_time() -> void:
 	var tray := _pointer().reward_pick as RewardTray
 	tray._open_swap(0)
 	await _frames(3)
-	assert_true(_run.step == S.FREE and TimeManager.is_paused, "Everything waits as a skill is replaced")
+	assert_true(_run.step == S.FREE and tray._swap.is_asking() and not TimeManager.is_paused, "No lesson comes as a skill is replaced")
 	tray._close_swap()
 	_fall()
 	await _frames(3)
@@ -2189,10 +2209,11 @@ func test_chapter_replays() -> void:
 				hazard_intro.close()
 				continue
 			if TimeManager.is_paused:
-				# The screen of the swap has the game frozen until a skill is given up.
-				var swap := tray.get(&"_swap") as SkillSwapScreen
-				if swap.is_asking():
-					swap.choose(1)
+				continue
+			var swap := tray.get(&"_swap") as SkillSwapScreen
+			if swap.is_asking():
+				# Heard once the skills are up.
+				swap.choose(1)
 				continue
 			match _run.step:
 				S.WALL_DAMAGE, S.PARTIAL_DAMAGE:

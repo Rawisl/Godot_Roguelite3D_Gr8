@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 		_follow()
 		return
 	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()) \
-			or ReminderArrows.is_up(get_tree()):
+			or ReminderArrows.is_up(get_tree()) or RewardTray.asks_for_slot(get_tree()):
 		return
 	var hero := get_tree().get_first_node_in_group(&"commander") as COMMANDER
 	if hero == null or hero.is_dead or hero.is_in_hazard_room():

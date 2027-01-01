@@ -26,9 +26,11 @@ func _ready() -> void:
 	await test_when_they_rise()
 	await test_only_in_breaks()
 	await test_gap()
+	await test_tab_shake()
 	await test_times()
 	await test_buying()
 	await test_swap()
+	await test_swap_without_moves()
 	await test_what_takes_them_away()
 	await test_third_person_cursor()
 	print("QUICK BUY TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -155,7 +157,7 @@ func test_when_they_rise() -> void:
 	_set_gold(0)
 	_set_gold(PLENTY)
 	await _frames(2)
-	assert_true(not _risen.is_out(), "only once for the same set")
+	assert_true(not _risen.is_out(), "only once in a break for the same set")
 	_put_on_table(&"star_shower")
 	await _frames(2)
 	assert_true(not _risen.is_out(), "a new set the gold covers already is not news")
@@ -180,7 +182,7 @@ func test_when_they_rise() -> void:
 	_set_gold(PLENTY)
 	_tray.collapse()
 	await _frames(3)
-	assert_true(not _risen.is_out(), "seen in the open drawer, they do not rise again")
+	assert_true(not _risen.is_out(), "seen in the open drawer, they do not rise again in this break")
 	_service.refresh_offer()
 	_tray.expand()
 	_tray.collapse()
@@ -215,7 +217,17 @@ func test_only_in_breaks() -> void:
 	await _clear_and_rest()
 	EventBus.state_changed.emit(&"PREP", &"COMBAT")
 	await _frames(3)
-	assert_true(not _risen.is_out(), "They had their turn: the next break does not bring them again")
+	assert_true(_risen.is_out(), "left alone, they rise again in the next break")
+	await _clear_and_rest()
+	assert_true(_tray.rises_per_set == 3, "three times in all")
+	await _next_break()
+	assert_true(_risen.is_out(), "the third time")
+	await _clear_and_rest()
+	await _next_break()
+	_set_gold(0)
+	_set_gold(PLENTY)
+	await _frames(3)
+	assert_true(not _risen.is_out(), "then the same set stays down, whatever the gold does")
 	EventBus.state_changed.emit(&"COMBAT", &"PREP")
 	_service.refresh_offer()
 	await _frames(1)
@@ -235,7 +247,47 @@ func test_only_in_breaks() -> void:
 	wheel._wave = 0
 	await _frames(2)
 	assert_true(_risen.is_out(), "then the cards")
+	await _clear_and_rest()
+	var arrows := ReminderArrows.new()
+	_world.add_child(arrows)
+	arrows._reminders = PlayReminders.new(RunLoader.beginner_data())
+	arrows._reminders._showing = PlayReminders.CALL
+	arrows.set_process(false)
+	await _next_break()
+	assert_true(not _risen.is_out(), "a reminder that shows comes first")
+	arrows._reminders._showing = &""
+	await _frames(2)
+	assert_true(_risen.is_out() and RewardTray.shows_cards(get_tree()), "then the cards")
+	var reminders := arrows._reminders
+	reminders.new_break()
+	reminders._call_waited = INF
+	reminders.update({PlayReminders.CALL: true}, {}, true, RewardTray.shows_cards(get_tree()))
+	assert_true(reminders.showing() == &"", "no reminder starts over them")
+	await _clear_and_rest()
+	reminders.update({PlayReminders.CALL: true}, {}, true, RewardTray.shows_cards(get_tree()))
+	assert_true(reminders.showing() == PlayReminders.CALL, "it comes once they are gone")
+	reminders._showing = &""
+	var run := BeginnerRun.new()
+	run.stage = BeginnerStage.new()
+	run.add_child(run.stage)
+	run.run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
+	run.add_to_group(BeginnerRun.GROUP)
+	run.step = BeginnerSteps.WHEEL_SWAP
+	_world.add_child(run)
+	run.set_process(false)
+	await _next_break()
+	assert_true(not _risen.is_out(), "nor do they rise in a lesson")
+	run.step = BeginnerSteps.FREE
+	await _frames(2)
+	assert_true(_risen.is_out(), "they do once it is over, and the wait cost them none of their three times")
 	await _close()
+
+
+func _next_break() -> void:
+	EventBus.state_changed.emit(&"COMBAT", &"PREP")
+	await _frames(1)
+	EventBus.state_changed.emit(&"PREP", &"COMBAT")
+	await _frames(3)
 
 
 func test_gap() -> void:
@@ -277,6 +329,38 @@ func test_gap() -> void:
 	_tray._rest_left = 0.0
 	await _frames(3)
 	assert_true(not _risen.is_out(), "gold spent before its end: it stays down")
+	await _close()
+
+
+func test_tab_shake() -> void:
+	print("\n[GROUP 2c] The tab shakes")
+	await _open()
+	assert_true(_tray.nag_after == 8.0 and _tray.hop_period == 4.0, "after eight seconds, then every four")
+	_tray.rises_per_set = 0
+	_put_on_table(&"spirit_line")
+	await _frames(1)
+	_set_gold(_dearest() - 1)
+	await _frames(1)
+	_tray._shut_since -= 60.0
+	await _frames(2)
+	assert_true(_tray.available and _tray._nag_from == INF, "not while the gold covers only some of the cards")
+	_set_gold(PLENTY)
+	await _frames(2)
+	assert_true(_tray._nag_from == INF, "the wait starts when it covers all of them")
+	_tray._shut_since -= _tray.nag_after - 0.3
+	await _frames(1)
+	assert_true(_tray._nag_from == INF, "not before its end")
+	_tray._shut_since -= 0.3
+	await _frames(1)
+	assert_true(_tray._nag_from != INF, "then it shakes")
+	_tray.expand()
+	_tray.collapse()
+	await _frames(2)
+	assert_true(_tray._nag_from == INF, "a look into the drawer starts the wait anew")
+	_set_gold(_dearest() - 1)
+	_tray.nag_now()
+	await _frames(2)
+	assert_true(_tray._nag_from != INF, "a lesson has it shake at once, for one card too")
 	await _close()
 
 
@@ -377,6 +461,21 @@ func _press_key(code: Key) -> void:
 	get_viewport().push_input(event)
 
 
+func _until_waiting() -> void:
+	for i in 300:
+		if _tray._swap._swap.is_waiting():
+			return
+		await _frames(1)
+
+
+func _until_closed() -> void:
+	for i in 300:
+		if not _tray._swap.is_asking():
+			break
+		await _frames(1)
+	await _frames(3)
+
+
 func test_swap() -> void:
 	print("\n[GROUP 5] A card that needs a slot")
 	await _open()
@@ -396,33 +495,58 @@ func test_swap() -> void:
 	await _frames(2)
 	assert_true(card.get("needs_slot", false) and _tray._swap_index == 0 and _tray.get_swap_choices().size() == _service.state.active.size(), "the held skills are shown to give one up")
 	var before := _risen.moment
-	await _wait_for_choice()
-	assert_true(_risen.moment == before and TimeManager.is_paused, "the game and the cards wait until one is chosen")
+	await _until_waiting()
+	assert_true(_risen.moment == before and not TimeManager.is_paused, "the cards wait until one is chosen, the game goes on")
+	assert_true(is_equal_approx(Engine.time_scale, 0.75), "a little slower")
+	TimeManager.set_time_scale(2)
+	assert_true(is_equal_approx(Engine.time_scale, 0.75), "at any speed the player chose")
+	TimeManager.set_time_scale(1)
 	_tray._swap.choose(-1)
-	await _wait_for_game()
+	await _until_closed()
+	assert_true(is_equal_approx(Engine.time_scale, 1.0), "and back at its speed after it")
 	assert_true(_risen.moment > before and _risen.can_choose() and _picked.is_empty(), "dropping the choice leaves the cards up")
 	_click(_tray.risen_rects()[0].get_center())
-	await _wait_for_choice()
+	await _frames(2)
+	_set_gold(0)
+	await _frames(2)
+	assert_true(_tray._swap_index < 0 and _picked.is_empty(), "gold spent elsewhere drops the choice")
+	_set_gold(PLENTY)
+	await _frames(2)
+	_click(_tray.risen_rects()[0].get_center())
+	await _frames(2)
+	await _until_waiting()
 	_tray._swap.choose(1)
-	assert_true(_picked.is_empty(), "the card is taken once the icons are back")
-	await _wait_for_game()
+	assert_true(_picked.is_empty(), "the card is taken once the skill has turned over")
+	await _until_closed()
 	assert_true(_picked == [&"spirit_line"] and is_equal_approx(Engine.time_scale, 1.0), "choosing a slot buys the card")
 	await _close()
 
 
-func _wait_for_choice() -> void:
-	for i in 300:
-		if _tray._swap._swap.is_waiting():
-			return
-		await _frames(1)
-
-
-func _wait_for_game() -> void:
-	for i in 300:
-		if not TimeManager.is_paused:
-			break
-		await _frames(1)
+func test_swap_without_moves() -> void:
+	print("\n[GROUP 5a] The same with reduced motion, out of the open drawer")
+	await _open()
+	_tray.reduced_motion = true
+	var held: Array[StringName] = [&"torrent", &"whirlwind", &"firebomb"]
+	for i in held.size():
+		_service.state.active[i] = held[i]
+		_service.state.levels[held[i]] = 1
+	EventBus.skill_slots_changed.emit(_service.state.active, _service.state.passive, _service.state.levels)
+	_put_on_table(&"spirit_line")
+	_set_gold(PLENTY)
+	_tray.expand()
+	await _frames(1)
+	_tray._open_swap(0)
+	assert_true(_tray._swap._swap.is_waiting() and _tray._swap._sizes == [1.0, 1.0, 1.0], "the skills are there at once, each at its own size")
 	await _frames(3)
+	assert_true(_tray.get_swap_choices().all(func(choice: BossWheelChoice) -> bool: return is_equal_approx(choice._body.scale.x, 1.0)), "and stay so")
+	_tray.collapse()
+	assert_true(not _tray._swap.is_asking() and not _tray.opened and _picked.is_empty() and is_equal_approx(Engine.time_scale, 1.0), "whoever shuts the drawer drops the choice too, with nothing paid")
+	_tray.expand()
+	_tray._open_swap(0)
+	_tray._swap.choose(1)
+	await _until_closed()
+	assert_true(_picked == [&"spirit_line"], "a slot can be chosen")
+	await _close()
 
 
 func test_what_takes_them_away() -> void:

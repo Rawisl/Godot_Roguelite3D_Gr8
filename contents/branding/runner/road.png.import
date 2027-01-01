@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rtihavvunu1l"
-path="res://.godot/imported/skeleton_mu.png-95b60235989ce3bba3355638e0070310.ctex"
+uid="uid://cl0k5pw8qn0it"
+path="res://.godot/imported/road.png-7420e51a4141fab01663f2c339bcb3ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://levels/cave/enemies/textures/skeleton_mu.png"
-dest_files=["res://.godot/imported/skeleton_mu.png-95b60235989ce3bba3355638e0070310.ctex"]
+source_file="res://contents/branding/runner/road.png"
+dest_files=["res://.godot/imported/road.png-7420e51a4141fab01663f2c339bcb3ac.ctex"]
 
 [params]
 
