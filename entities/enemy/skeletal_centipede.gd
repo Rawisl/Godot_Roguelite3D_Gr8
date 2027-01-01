@@ -1722,9 +1722,9 @@ func _show_dazed(dazed: bool) -> void:
 
 
 ## A co-op player's copy: the plates fly there too.
-func _show_broken() -> void:
+func _show_broken(quiet := false) -> void:
 	if flair.is_inside_tree():
-		flair.break_armor()
+		flair.break_armor(quiet)
 
 
 func close_ribs(value: float) -> void:

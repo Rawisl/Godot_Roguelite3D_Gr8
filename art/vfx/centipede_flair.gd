@@ -205,13 +205,15 @@ func strike(origin: Vector3, forward: Vector3, reach: float, heavy: bool) -> voi
 
 
 ## The armour gives way: plates fly, a ring runs out, and the body smoulders from then on.
-func break_armor() -> void:
+func break_armor(quiet := false) -> void:
+	_embers.emitting = true
+	if quiet:
+		return
 	var centre := global_position + Vector3.UP * 1.4
 	_shards(centre, 16, Vector3(0.55, 0.12, 0.4), BONE * (VARIANTS[variant].body as Color), 6.0)
 	_burst(centre, 30, DUST, 1.8, Vector2(3.0, 7.0), Vector3(0, -3, 0), 180.0, 1.0)
 	_burst(centre, 30, VARIANTS[variant].aura, 0.3, Vector2(4.0, 9.0), Vector3(0, -8, 0), 180.0, 0.6)
 	_ring(global_position + Vector3.UP * 0.2, _length * 1.3, Color(VARIANTS[variant].aura, 0.9), 0.55)
-	_embers.emitting = true
 
 
 func enrage() -> void:

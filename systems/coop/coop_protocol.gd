@@ -6,7 +6,7 @@ extends RefCounted
 ## Times are game seconds on the server's clock.
 
 ## Both sides refuse to play with another version. Raise it whenever a packet changes.
-const VERSION := 21
+const VERSION := 22
 ## A client never sends a packet longer than this.
 const MAX_CLIENT_PACKET := 256
 const NAME_MAX := 16
@@ -927,6 +927,7 @@ static func _put_unit(w: StreamPeerBuffer, unit: Dictionary) -> void:
 	w.put_u16(int(unit["wave"]))
 	w.put_float(unit["size"])
 	w.put_u8(int(unit["look"]))
+	w.put_u8(int(unit["armour"]))
 	# Above 1 for a boss, so no shares.
 	for i in 4:
 		w.put_float((unit["pays"] as Vector4)[i])
@@ -934,8 +935,8 @@ static func _put_unit(w: StreamPeerBuffer, unit: Dictionary) -> void:
 
 static func _get_unit(r: Reader) -> Dictionary:
 	var unit := {"id": r.u16(), "type": r.u8(), "pos": r.flat(), "yaw": r.yaw(), "hp": r.share(), "max_hp": r.u32(),
-		"wave": r.u16(), "size": r.number(), "look": r.u8(), "pays": Vector4(r.number(), r.number(), r.number(), r.number())}
-	if int(unit["type"]) >= UNIT_SCENES.size():
+		"wave": r.u16(), "size": r.number(), "look": r.u8(), "armour": r.u8(), "pays": Vector4(r.number(), r.number(), r.number(), r.number())}
+	if int(unit["type"]) >= UNIT_SCENES.size() or int(unit["armour"]) >= Enums.BossPhase.size():
 		r.failed = true
 	return unit
 

@@ -485,16 +485,25 @@ func _on_transition_finished() -> void:
 
 
 ## Co-op client: the look and the resists of the phase the server's boss is in. Its clip comes with the snapshots.
-func follow_phase(phase: StringName) -> void:
+func follow_phase(phase: StringName, quiet := false) -> void:
 	var before := current_phase
 	current_phase = Enums.BossPhase.get(String(phase), current_phase)
 	phase_broken = current_phase != Enums.BossPhase.ARMORED
 	if before == Enums.BossPhase.ARMORED and phase_broken:
-		_show_broken()
+		_show_broken(quiet)
 
 
-## The armour gone from the model, for a boss that wears any. Override.
-func _show_broken() -> void:
+## Co-op: a copy made in the middle of the fight starts with the armour and the share of health the boss has left.
+func take_over(phase: Enums.BossPhase, share: float) -> void:
+	follow_phase(Enums.BossPhase.find_key(phase), true)
+	var left := roundi(share * (max_armor_hp + max_core_hp))
+	current_armor_hp = clampi(left - max_core_hp, 0, max_armor_hp) if phase == Enums.BossPhase.ARMORED else 0
+	current_core_hp = clampi(left - current_armor_hp, 1, max_core_hp)
+	_tell_hp(current_armor_hp, current_core_hp, _get_phase_name())
+
+
+## The armour gone from the model, for a boss that wears any; quiet leaves out the pieces that fly off. Override.
+func _show_broken(_quiet := false) -> void:
 	pass
 
 

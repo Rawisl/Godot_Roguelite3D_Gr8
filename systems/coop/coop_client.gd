@@ -1021,6 +1021,7 @@ func _add_unit(row: Dictionary) -> void:
 	var boss := unit as BossEnemy
 	if boss != null:
 		boss.scale_hp(float(row["max_hp"]) / maxf(1.0, boss.max_armor_hp + boss.max_core_hp))
+		boss.take_over(row["armour"], row["hp"])
 	unit.health.restore_state(float(row["hp"]) * int(row["max_hp"]), row["max_hp"], 0.0)
 	var puppet := CoopPuppet.new()
 	puppet.setup(unit, row["id"], self)

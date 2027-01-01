@@ -412,11 +412,11 @@ func _break_gear(keep_in_hand: bool = false) -> void:
 	EventBus.bulwark_sfx.emit(get_instance_id(), &"shield_break" if style == Style.SHIELD else &"axe_throw")
 
 
-func _show_broken() -> void:
+func _show_broken(quiet := false) -> void:
 	if _gear_broken or style == Style.MACE or _gear == null:
 		return
 	_gear_broken = true
-	_gear.break_off(self)
+	_gear.break_off(self, quiet)
 
 
 func enter_enrage() -> void:

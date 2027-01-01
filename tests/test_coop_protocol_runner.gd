@@ -47,7 +47,7 @@ func _pose() -> Dictionary:
 
 func _unit(id: int) -> Dictionary:
 	return {"id": id, "type": 1, "pos": Vector3(id * 0.5, 0.0, -3.0), "yaw": 3.0, "clip": 4, "phase": 0.25, "speed": 1.5, "hp": 0.5, "status": 5,
-		"max_hp": 90, "wave": 12, "size": 1.3, "look": 3, "pays": Vector4(1.0, 0.5, 1.0, 0.0)}
+		"max_hp": 90, "wave": 12, "size": 1.3, "look": 3, "armour": Enums.BossPhase.EXPOSED, "pays": Vector4(1.0, 0.5, 1.0, 0.0)}
 
 
 func _hit() -> DamageInfo:
@@ -99,6 +99,7 @@ func test_round_trips() -> void:
 			and absf(hit["yaw"] - PI / 2.0) < 0.02, "a hit keeps its target, damage, poise, push and direction")
 	var boss: Dictionary = CoopProtocol.decode(CoopProtocol.spawn(1, 1.0, _unit(1).merged({"pays": Vector4(2.5, 3.45, 1.0, 0.25)}, true)))["unit"]
 	assert_true((boss["pays"] as Vector4).is_equal_approx(Vector4(2.5, 3.45, 1.0, 0.25)), "a boss pays more than a whole share")
+	assert_true(boss["armour"] == Enums.BossPhase.EXPOSED, "and how its armour stands is told with it")
 	assert_true(CoopProtocol.decode(CoopProtocol.taunt(3, 4.0))["lure"] == null
 			and (CoopProtocol.decode(CoopProtocol.taunt(3, 4.0, Vector3(2.0, 0.0, -5.0)))["lure"] as Vector3).is_equal_approx(Vector3(2.0, 0.0, -5.0)),
 			"a taunt tells a decoy from the player")
@@ -194,7 +195,7 @@ func test_sword_packets() -> void:
 	assert_true(CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARD_MOVE, past, 0])).is_empty()
 			and CoopProtocol.decode(PackedByteArray([CoopProtocol.Kind.CARDS, 1, past, 1])).is_empty(), "a place past the last is refused")
 	assert_true(CoopProtocol.decode(CoopProtocol.card_move(&"burn", &"lay", [Vector3.ZERO, NAN, 1.0])).is_empty(), "and a way that makes no sense")
-	assert_true(CoopProtocol.VERSION == 21, "the two ends have to agree on all of it")
+	assert_true(CoopProtocol.VERSION == 22, "the two ends have to agree on all of it")
 
 
 func test_snapshot_size() -> void:

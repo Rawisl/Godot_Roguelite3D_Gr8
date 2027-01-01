@@ -62,6 +62,7 @@ func _ready() -> void:
 	await test_viem_long()
 	await test_dark_point_bodies()
 	await test_dark_point_things()
+	await test_late_player()
 	await test_cave()
 	await test_centipede()
 	await test_centipede_shows()
@@ -646,6 +647,56 @@ func _move(of: Enemy, id: StringName) -> DemonBossMove:
 
 func _body_of(unit: Enemy) -> Node:
 	return unit.get_node(^"Model").get_child(0)
+#endregion
+
+
+#region Somebody who comes late
+## A client without its line: it only builds what it is told of.
+class Newcomer extends CoopClient:
+	func _ready() -> void:
+		set_physics_process(false)
+
+
+## A boss whose armour has gone stands without it for a player who comes in afterwards, and nothing flies off again.
+func test_late_player() -> void:
+	for path: String in ["res://entities/enemy/bulwark.tscn", "res://entities/enemy/skeletal_centipede.tscn"]:
+		var pair := _pair(path)
+		var boss := pair[0] as BossEnemy
+		var bulwark := boss as Bulwark
+		if bulwark != null:
+			# The wave tells both sides which Bulwark it is: here one with armour, and a weapon that goes with it.
+			bulwark.spawn_wave = GameConfig.armorless_boss_last_wave + 1
+			while bulwark._pick_style() == Bulwark.Style.MACE:
+				bulwark.spawn_wave += 1
+			bulwark._set_style(bulwark._pick_style())
+		boss.current_phase = Enums.BossPhase.EXPOSED
+		boss.phase_broken = true
+		boss.current_armor_hp = 0
+		boss.current_core_hp = roundi(boss.max_core_hp * 0.5)
+		boss.health.hp = boss.current_core_hp
+		var server := CoopServer.new()
+		server._units[1] = boss
+		server._types[1] = CoopProtocol.UNIT_SCENES.find(path)
+		var row: Dictionary = CoopProtocol.decode(CoopProtocol.spawn(1, 0.0, server._unit_row(1)))["unit"]
+		server.free()
+		_as(CoopMode.Role.CLIENT)
+		var bar: Array = []
+		var note := func(armour: int, core: int, _phase: StringName) -> void: bar.assign([armour, core])
+		EventBus.boss_hp_changed.connect(note)
+		var newcomer := Newcomer.new()
+		add_child(newcomer)
+		newcomer._add_unit(row)
+		EventBus.boss_hp_changed.disconnect(note)
+		var copy := newcomer.units[1].enemy as BossEnemy
+		var who := path.get_file().get_basename()
+		assert_true(copy.current_phase == Enums.BossPhase.EXPOSED and copy.phase_broken, "%s: its armour is gone for who comes late" % who)
+		assert_true(is_equal_approx(copy.get_resist(Enums.DamageType.MAGIC), boss.get_resist(Enums.DamageType.MAGIC)), "%s: and it is hurt as on the server" % who)
+		assert_true(bar.size() == 2 and bar[0] == 0 and absi(bar[1] - boss.current_core_hp) <= boss.max_core_hp / 100, "%s: its bar shows what is left (%s of %d)" % [who, bar, boss.current_core_hp])
+		if copy is Bulwark:
+			var bare := newcomer.get_child_count()
+			assert_true((copy as Bulwark)._gear_broken and not (copy as Bulwark)._gear.held_visible() and bare == 1, "%s: its weapon is off it, with no pieces flying" % who)
+		newcomer.queue_free()
+		await _done(pair)
 #endregion
 
 

@@ -313,7 +313,7 @@ func _at_results() -> bool:
 ## A boss that has just died and an effect, as they lie on the field the moment the run is won.
 func _litter(client: CoopClient) -> Array[Node3D]:
 	client._add_unit({"id": 1, "type": CoopProtocol.UNIT_SCENES.find(FALLEN_BOSS), "pos": Vector3(-11.0, 0.0, 0.0),
-			"yaw": 0.0, "wave": 1, "pays": Vector4.ONE, "look": 0, "size": 1.0, "max_hp": 100, "hp": 1.0})
+			"yaw": 0.0, "wave": 1, "pays": Vector4.ONE, "look": 0, "armour": Enums.BossPhase.ARMORED, "size": 1.0, "max_hp": 100, "hp": 1.0})
 	var boss: Node3D = client.units[1].enemy
 	client._kill_unit({"id": 1, "killer": 1, "how": 0, "by_hero": false, "by_sword": false})
 	var effect := Node3D.new()

@@ -1174,7 +1174,8 @@ func _unit_row(id: int) -> Dictionary:
 	var curse := run.waves.curse_cards.find(unit.curse) + 1 if run != null and unit.curse != null else 0
 	return {"id": id, "type": _types[id], "pos": unit.global_position, "yaw": unit.rotation.y, "hp": unit.health.get_health_ratio(),
 		"max_hp": unit.health.max_hp, "wave": unit.spawn_wave, "size": unit.scale.x,
-		"look": int(unit.is_elite) * CoopProtocol.LOOK_ELITE | curse * CoopProtocol.LOOK_CURSE, "pays": unit.reward_scale}
+		"look": int(unit.is_elite) * CoopProtocol.LOOK_ELITE | curse * CoopProtocol.LOOK_CURSE, "pays": unit.reward_scale,
+		"armour": (unit as BossEnemy).current_phase if unit is BossEnemy else Enums.BossPhase.ARMORED}
 
 
 func _on_unit_died(id: int, unit: Enemy) -> void:

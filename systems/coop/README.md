@@ -114,7 +114,7 @@ Thêm hay sửa quái, chiêu, hiệu ứng thì đọc [EFFECTS.md](EFFECTS.md)
 
 ## Chưa có
 
-- Boss ẩn sau wave 30 và phòng Hazard Trial.
+- Boss ẩn sau wave 18 và phòng Hazard Trial.
 - Hiệu ứng của thẻ bị động bên đồng đội.
 - Ma Kiếm không đổi phe được quái của server. Quái không đánh lại quân nó gọi lên.
 - Quân gọi lên chạy trên máy người cầm kiếm; máy khác chỉ thấy bản chiếu (`CoopHostCopies`): không ai đánh được, không gây sát thương. Chủ gục hay vào thành thì chúng tan. Chủ mất mạng quá 1 giây cũng tính là vắng, nên máy khác cho quân tan còn máy của chủ thì không.
