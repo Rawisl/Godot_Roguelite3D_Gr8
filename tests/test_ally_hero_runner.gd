@@ -463,10 +463,10 @@ func test_skills() -> void:
 		knight.set_level(level)
 		open.append([0, 1, 2].filter(func(i: int) -> bool: return knight._busy_left(SkillRunner.SLOT_IDS[i]) != INF).size())
 	assert_true(open == [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], "the second opens at level 5 and the third at 10 (%s)" % [open])
-	var archer := await _fresh(Vector3.ZERO, Vector3(-100, 0, 0), ARCHER)
-	archer.set_level(10)
-	archer.cast(0)
-	assert_true(archer._busy_left(&"skill_1") == INF and not archer.is_using_skill, "an empty slot does nothing")
+	var healer := await _fresh(Vector3.ZERO, Vector3(-100, 0, 0), &"ally_healer")
+	healer.set_level(10)
+	healer.cast(2)
+	assert_true(healer._busy_left(&"skill_3") == INF and not healer.is_using_skill, "an empty slot does nothing")
 
 
 func test_heroes() -> void:

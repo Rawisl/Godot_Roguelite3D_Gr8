@@ -1,16 +1,19 @@
 extends Node3D
-## Ally lab. Run with F6. The commander with a Healer and a Tanker at the highest level, on grunts that fight back and come
-## again once they are all dead. WASD moves, the left button attacks, the wheel zooms. Keys 5 to 8 and the buttons cast the
-## skills of the two heroes at once; the rest of the time they fight by themselves.
+## Ally lab. Run with F6. The commander with two allies at the highest level, on grunts that fight back and come again
+## once they are all dead. WASD moves, the left button attacks, the wheel zooms, N brings the other pair. Keys 5 to 0 and the
+## buttons cast the skills of the two heroes at once; the rest of the time they fight by themselves.
 ## The commander cannot die here and nothing is written to disk. "-- --shot <file>" saves a picture and quits.
 
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
-const PARTY: Array[StringName] = [&"ally_healer", &"ally_tanker"]
+const PAIRS := [[&"ally_mage", &"ally_archer"], [&"ally_healer", &"ally_tanker"]]
+const KEYS: Array[Key] = [KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0]
 const CROWD := 8
 const CROWD_HP := 220
 const RETURN_TIME := 2.0
 const VIEW := Vector3(0, 13, 11)
 
+var _party: Array[StringName] = []
+var _pair := 0
 var _crowd: Array[Enemy] = []
 var _return_left := 0.0
 var _zoom := 1.0
@@ -42,14 +45,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_commander.health.min_hp = 1
-	for slot in PARTY.size():
-		for index in 2:
-			var skill := AllyRoster.find(PARTY[slot]).skill_at(index)
-			_add_button("%s (%d)" % [tr(skill.name_key), 5 + slot * 2 + index], _cast.bind(slot, index))
-	_add_button("Cáo còn 50% máu", _hurt_commander)
-	_add_button("Thả lại quái (B)", _spawn_crowd)
-	_add_button("Hồi sinh đồng minh", _bring)
-	_bring()
+	_bring_pair()
 	_spawn_crowd()
 	var args := OS.get_cmdline_user_args()
 	if args.has("--shot"):
@@ -58,6 +54,24 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args[args.find("--shot") + 1])
 		get_tree().quit()
+
+
+## The next pair, with its buttons.
+func _bring_pair() -> void:
+	_party.assign(PAIRS[_pair])
+	_pair = (_pair + 1) % PAIRS.size()
+	for button in _buttons.get_children():
+		button.queue_free()
+	for slot in _party.size():
+		for index in 3:
+			var skill := AllyRoster.find(_party[slot]).skill_at(index)
+			if skill != null:
+				_add_button("%s (%s)" % [tr(skill.name_key), OS.get_keycode_string(KEYS[slot * 3 + index])], _cast.bind(slot, index))
+	_add_button("Đổi cặp đồng minh (N)", _bring_pair)
+	_add_button("Cáo còn 50% máu", _hurt_commander)
+	_add_button("Thả lại quái (B)", _spawn_crowd)
+	_add_button("Hồi sinh đồng minh", _bring)
+	_bring()
 
 
 func _add_button(words: String, does: Callable) -> void:
@@ -69,10 +83,10 @@ func _add_button(words: String, does: Callable) -> void:
 
 
 func _bring() -> void:
-	for id in PARTY:
+	for id in _party:
 		SaveManager.get_section(SaveManager.META)["heroes"][String(id)] = 99
-	_squad.bring(PARTY)
-	for slot in PARTY.size():
+	_squad.bring(_party)
+	for slot in _party.size():
 		var ally := _squad.allies[slot]
 		ally.set_level(ally.data.max_level())
 		EventBus.ally_upgraded.emit(slot, ally.level, -1)
@@ -81,7 +95,7 @@ func _bring() -> void:
 ## Casts whatever is left of the cooldown.
 func _cast(slot: int, index: int) -> void:
 	var ally := _squad.allies[slot]
-	if ally.can_be_fought() and not ally.is_leaping():
+	if ally.data.skill_at(index) != null and ally.can_be_fought() and not ally.is_leaping():
 		ally.cast(index)
 
 
@@ -115,8 +129,8 @@ func _process(delta: float) -> void:
 			_spawn_crowd()
 	var lines := PackedStringArray(["Cáo %d/%d máu. Quái còn %d." % [_commander.health.hp, _commander.health.max_hp, standing]])
 	for ally in _squad.allies:
-		lines.append("%s %d/%d máu, hồi chiêu %.0f s và %.0f s" % [tr(ally.data.name_key), ally.health.hp, ally.health.max_hp,
-				ally.cooldown_left(0), ally.cooldown_left(1)])
+		lines.append("%s %d/%d máu, hồi chiêu %.0f / %.0f / %.0f s" % [tr(ally.data.name_key), ally.health.hp, ally.health.max_hp,
+				ally.cooldown_left(0), ally.cooldown_left(1), ally.cooldown_left(2)])
 	_state.text = "\n".join(lines)
 
 
@@ -128,7 +142,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.keycode:
-		KEY_5, KEY_6, KEY_7, KEY_8:
-			_cast((key.keycode - KEY_5) / 2, (key.keycode - KEY_5) % 2)
+		KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0:
+			var place := KEYS.find(key.keycode)
+			_cast(place / 3, place % 3)
+		KEY_N:
+			_bring_pair()
 		KEY_B:
 			_spawn_crowd()

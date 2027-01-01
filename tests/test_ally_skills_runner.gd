@@ -1,12 +1,15 @@
 extends Node3D
 ## Run headless: godot --headless res://tests/test_ally_skills_runner.tscn
-## The skills of the Healer (the healing circle and the pushing wave) and of the Tanker (the taunt and the leap), and when
-## a hero casts them by itself. Nothing is written to disk.
+## The skills of the Healer (the healing circle and the pushing wave), of the Tanker (the taunt and the leap), of the Mage
+## (the blizzard, the ball and the meteor of fire or ice) and of the Archer (the arrow rain, the grenade and the vortex grenade),
+## and when a hero casts them by itself. Nothing is written to disk.
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
 const HEALER := &"ally_healer"
 const TANKER := &"ally_tanker"
+const MAGE := &"ally_mage"
+const ARCHER := &"ally_archer"
 const KNIGHT := &"ally_swordmaster"
 const FAR := Vector3(-100, 0, 0)
 
@@ -52,6 +55,11 @@ func _ready() -> void:
 	await test_taunt()
 	await test_leap()
 	await test_leap_by_itself()
+	await test_zones()
+	await test_balls()
+	await test_vortex()
+	await test_aim()
+	await test_throwers_by_themselves()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -108,9 +116,9 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 func test_data() -> void:
 	print("\n--- What the cards say ---")
-	for id: StringName in [HEALER, TANKER]:
+	for id: StringName in [HEALER, TANKER, MAGE, ARCHER]:
 		var hero := AllyRoster.find(id)
-		for index in 2:
+		for index in 2 if id in [HEALER, TANKER] else 3:
 			var skill := hero.skill_at(index)
 			var about := SkillText.description(skill)
 			assert_true(skill.icon != null and tr(skill.name_key) != String(skill.name_key) and not about.contains("{") and about != "",
@@ -175,6 +183,7 @@ func test_life_wave() -> void:
 	var tough := _grunt(Vector3(-2, 0, 0), false)
 	tough.data = tough.data.duplicate()
 	tough.data.knockback_immune = true
+	tough.data.move_speed = 0.01
 	await _wait(0.05)
 	var far_hp := far.health.hp
 	healer.cast(1)
@@ -261,3 +270,128 @@ func test_leap_by_itself() -> void:
 	var near := _grunt(Vector3(6, 0, 0), false)
 	await _wait(3.0)
 	assert_true(_cast.has(&"ally_war_taunt") and _cast.has(&"ally_leap_slam") and near.health.hp < near.health.max_hp, "at a high level it does both (%s)" % [_cast])
+
+
+## Casts a skill of a hero that stands still at units that hardly walk.
+func _throw(id: StringName, index: int, enemies: Array[Vector3]) -> Array[Enemy]:
+	var hero := await _fresh([id])
+	hero.set_physics_process(false)
+	var units: Array[Enemy] = []
+	for at in enemies:
+		var unit := _grunt(at, false)
+		# Before its first step: the throw leads a unit that walks.
+		unit.data = unit.data.duplicate()
+		unit.data.move_speed = 0.01
+		units.append(unit)
+	await _wait(0.05)
+	hero.cast(index)
+	return units
+
+
+func _lost(unit: Enemy) -> int:
+	return unit.health.max_hp - unit.health.hp
+
+
+func test_zones() -> void:
+	print("\n--- The blizzard and the arrow rain ---")
+	for id: StringName in [MAGE, ARCHER]:
+		var units := await _throw(id, 0, [Vector3(6, 0, 0), Vector3(-9, 0, 0)])
+		var skill := _squad.allies[0].data.skill_at(0)
+		await _wait(0.2)
+		assert_true(_lost(units[0]) == 0, "%s: nobody is hit before it comes down" % tr(skill.name_key))
+		await _wait(0.4)
+		var one := _lost(units[0])
+		assert_true(one > 0 and units[0].has_slow(&"ally_blizzard") if id == MAGE else one > 0, "then the first hit lands (%d)" % one)
+		await _wait(skill.get_value(&"duration", 1) + 0.6)
+		var hits := roundi(skill.get_value(&"duration", 1) / skill.get_value(&"interval", 1))
+		assert_true(absi(_lost(units[0]) - one * hits) <= hits, "and %d in all (%d)" % [hits, _lost(units[0])])
+		assert_true(_lost(units[1]) == 0 and get_tree().get_nodes_in_group(TimedSkill.GROUP).is_empty(), "one outside is left alone, and it is gone after")
+
+
+func test_balls() -> void:
+	print("\n--- The balls that go off ---")
+	var spots: Array[Vector3] = [Vector3(6, 0, 0), Vector3(6, 0, 1.5), Vector3(-9, 0, 0)]
+	for entry: Array in [[MAGE, 1, false], [MAGE, 1, true], [MAGE, 2, false], [MAGE, 2, true], [ARCHER, 1, false]]:
+		var units := await _throw(entry[0], entry[1], spots)
+		var skill := _squad.allies[0].data.skill_at(entry[1])
+		var icy: bool = entry[2]
+		if entry[0] == MAGE:
+			# The element is drawn at the cast; here it is the one to look at.
+			var drawn := get_tree().get_first_node_in_group(TimedSkill.GROUP) as ThrownBombSkill
+			var at := drawn.global_position
+			drawn.free()
+			TimedSkill.spawn(ThrownBombSkill.new(icy), _squad.allies[0], skill, 1, 1.0, at)
+		var falls := ThrownBombSkill.time_to(skill.id, 6.0)
+		await _wait(falls - 0.25)
+		assert_true(_lost(units[0]) == 0, "%s%s: in the air it hits nobody" % [tr(skill.name_key), " of ice" if icy else ""])
+		await _wait(0.45)
+		assert_true(_lost(units[0]) > 0 and _lost(units[1]) > 0 and _lost(units[2]) == 0, "it goes off on those round the spot")
+		match skill.id:
+			&"ally_element_ball", &"ally_element_meteor":
+				var hp := units[0].health.hp
+				assert_true((units[0].frozen_timer > 0.0) == icy and units[2].frozen_timer <= 0.0, "ice freezes them, fire does not")
+				await _wait(1.5)
+				assert_true((units[0].health.hp < hp) != icy, "fire burns on, ice does not")
+			&"ally_grenade":
+				await _wait(0.1)
+				assert_true(_flat(units[0].global_position, units[1].global_position) > 2.5, "and drives them apart")
+		await _wait(1.5)
+		assert_true(get_tree().get_nodes_in_group(TimedSkill.GROUP).is_empty(), "then it is gone")
+	var drawn: Dictionary[bool, int] = {false: 0, true: 0}
+	var mage := await _fresh([MAGE])
+	for i in 40:
+		mage.cast(1 + i % 2)
+		var ball := get_tree().get_first_node_in_group(TimedSkill.GROUP) as ThrownBombSkill
+		drawn[ball.icy] += 1
+		ball.free()
+	assert_true(drawn[false] > 5 and drawn[true] > 5, "fire and ice come as they like (%d and %d of 40)" % [drawn[false], drawn[true]])
+	var units := await _throw(MAGE, 1, spots)
+	await _wait(0.05)
+	_squad.allies[0].take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
+	await _wait(1.0)
+	assert_true(_squad.allies[0].is_dead and _lost(units[0]) == 0, "a Mage struck down before it leaves the hand throws nothing")
+
+
+func test_vortex() -> void:
+	print("\n--- The vortex grenade ---")
+	var units := await _throw(ARCHER, 2, [Vector3(4, 0, 0), Vector3(8, 0, 0), Vector3(-9, 0, 0)])
+	var skill := _squad.allies[0].data.skill_at(2)
+	var apart := _flat(units[0].global_position, units[1].global_position)
+	await _wait(0.9)
+	assert_true(_squad.allies[0].get_parent().get_children().any(func(node: Node) -> bool: return node is VortexGrenadeSkill and node.landed), "it lands and stays")
+	await _wait(1.2)
+	var near := _flat(units[0].global_position, units[1].global_position)
+	assert_true(near < apart * 0.6, "it drags the enemies together (%.1f m apart, then %.1f m)" % [apart, near])
+	await _wait(1.0)
+	var want := _squad.allies[0].get_attack() * skill.get_value(&"damage", 1) / 100.0
+	assert_true(absf(_lost(units[0]) - want) < want * 0.25 and _lost(units[2]) == 0, "its parts add up to its damage (%d of %d)" % [_lost(units[0]), want])
+	assert_true(get_tree().get_nodes_in_group(TimedSkill.GROUP).is_empty(), "then it is gone")
+
+
+func test_aim() -> void:
+	print("\n--- Where they throw ---")
+	var mage := await _fresh([MAGE])
+	mage.set_physics_process(false)
+	_grunt(Vector3(-3, 0, 0))
+	for z in 3:
+		_grunt(Vector3(7, 0, z - 1))
+	_grunt(Vector3(0, 0, 20))
+	await _wait(0.05)
+	var spot := mage._spot_for(mage.data.skill_at(1))
+	assert_true(_flat(spot, Vector3(7, 0, 0)) < 0.5, "in the middle of the crowd, not at the nearest one (%s)" % spot)
+	assert_true(mage.crowded_enemy(2.0, 3.0) == null, "nobody in reach, nobody to throw at")
+
+
+func test_throwers_by_themselves() -> void:
+	print("\n--- When the Mage and the Archer cast ---")
+	for id: StringName in [MAGE, ARCHER]:
+		var hero := await _fresh([id])
+		await _wait(0.5)
+		assert_true(_cast.is_empty(), "with no enemy near they save them")
+		_grunt(Vector3(6, 0, 0))
+		await _wait(4.0)
+		var all := hero.data.skills.map(func(skill: SkillData) -> StringName: return skill.id)
+		assert_true(all.all(func(skill: StringName) -> bool: return _cast.has(skill)), "at a high level all three come (%s)" % [_cast])
+		hero = await _fresh([id])
+		hero.set_level(1)
+		assert_true(hero.can_cast(0) and not hero.can_cast(1) and not hero.can_cast(2), "at level 1 only the first")
