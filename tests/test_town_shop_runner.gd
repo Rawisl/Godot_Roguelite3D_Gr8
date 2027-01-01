@@ -34,6 +34,7 @@ func _ready() -> void:
 	GameConfig.recall_scroll_enabled = false
 	test_scroll_off()
 	GameConfig.recall_scroll_enabled = was_enabled
+	test_start_potions()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -162,6 +163,34 @@ func test_scroll_off() -> void:
 	var labels := keys.find_children("*", "Label", true, false).map(func(label: Node) -> String: return (label as Label).text)
 	assert_true(not labels.has(tr(&"controls.use_scroll")) and labels.has(tr(&"controls.use_potion")), "the key list leaves it out")
 	keys.free()
+
+
+## Potions bought in the meta shop are in the bag from the start and are not counted as bought in the run.
+func test_start_potions() -> void:
+	var recorder := RunStatsRecorder.new()
+	recorder.write_log = false
+	add_child(recorder)
+	# The second pass lets the recorder hear the start of the run before the bag is filled.
+	for bag_last in [false, true]:
+		if bag_last:
+			EventBus.run_started.disconnect(_supplies.reset)
+			EventBus.run_started.connect(_supplies.reset)
+		for level in 3:
+			_run.init_from_config(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_POTIONS": level})))
+			EventBus.run_started.emit()
+			EventBus.wave_started.emit(1, false)
+			var order := "bag filled %s" % ("last" if bag_last else "first")
+			assert_true(_supplies.potions == level, "level %d starts with %d potions, %s" % [level, level, order])
+			var row: Dictionary = recorder.get_waves()[0]
+			assert_true(int(row["potions_bought"]) == 0, "none of them counts as bought, %s" % order)
+	_go_inside()
+	_gold.gold = 5000
+	assert_true(_supplies.buy(TownSupplies.POTION) and int(recorder.get_waves()[0]["potions_bought"]) == 1, "one bought in the run does")
+	_go_outside()
+	recorder.free()
+	_run.init_from_config(RunConfig.create_default(1))
+	_supplies.reset()
+	assert_true(_supplies.potions == 0, "a run without the item starts with none")
 
 
 func test_locked_in_hazard_room() -> void:

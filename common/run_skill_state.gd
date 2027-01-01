@@ -19,6 +19,8 @@ var free_picks_used: int = 0
 ## Reward cards of a low enough tier that still cost nothing.
 var free_picks_left: int:
 	get: return maxi(0, free_picks_granted - free_picks_used)
+## Rerolls of the run that cost nothing, counted against rerolls_used. Set and kept like free_picks_granted.
+var free_rerolls_granted: int = 0
 ## Rarity tier (RewardConfig.Tier) of each skill in a slot and each stat card taken, fixed from the
 ## card that brought it.
 var tiers: Dictionary[StringName, int] = {}
@@ -46,6 +48,9 @@ func reset() -> void:
 	picks_used = 0
 	rerolls_used = 0
 	free_picks_used = 0
+
+func free_rerolls_left() -> int:
+	return maxi(0, free_rerolls_granted - rerolls_used)
 
 func get_level(id: StringName) -> int:
 	return levels.get(id, 0)

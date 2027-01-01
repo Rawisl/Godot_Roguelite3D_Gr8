@@ -30,6 +30,7 @@ func _ready() -> void:
 	test_random_pick()
 	await test_countdown_pause()
 	test_buff()
+	test_meta_items()
 	test_town_rules()
 	_area.free()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -199,6 +200,25 @@ func _hit_mult(is_boss: bool) -> int:
 	var amount := DamageCalc.resolve(DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.PHYSICAL, _commander), target)
 	target.free()
 	return amount
+
+
+## The two meta items: the Fortress pays less for a fall and the buff lasts longer.
+func test_meta_items() -> void:
+	_setup()
+	var run := RunState.new()
+	add_child(run)
+	run.init_from_config(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"FALL_COST": 3, "REVIVE_BUFF": 3})))
+	var max_hp := _fortress.health.max_hp
+	var cost := GameModeData.of_run(get_tree()).get_fall_cost()
+	var price := roundi(max_hp * cost * 0.55)
+	var before := _fortress.health.hp
+	_revive_with(CommanderRevive.BUFF_NORMAL)
+	assert_true(price < roundi(max_hp * cost) and before - _fortress.health.hp == price,
+			"level 3 pays 55%% of the price of a fall: %d" % price)
+	assert_true(is_equal_approx(_commander.revive_state.buff_left, GameConfig.revive_buff_duration + 10.0),
+			"and the buff lasts 10 seconds longer (%.1f)" % _commander.revive_state.buff_left)
+	run.free()
+	_teardown()
 
 
 func _revive_with(id: StringName) -> void:

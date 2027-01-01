@@ -60,7 +60,8 @@ func _set_level(id: String, level: int) -> void:
 	_shop.refresh()
 
 func _reset_levels() -> void:
-	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR", "CMD_LEVEL_CAP"]:
+	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR", "CMD_LEVEL_CAP", "START_POTIONS", "FREE_REROLLS",
+			"SWAP_COOLDOWN", "FALL_COST", "REVIVE_BUFF"]:
 		SaveManager.get_section(&"meta")["levels"][id] = 0
 	_shop.refresh()
 
@@ -87,7 +88,7 @@ func _run_checks() -> void:
 	_shop.get_node("%StallButton").pressed.emit()
 	_check(_shop.get_node("%Panel").visible, "stall opens counter")
 	var rows := _shop.get_node("%Rows").get_children()
-	_check(rows.size() == 9 and _row(0).visible and not _row(2).visible, "first two crates on the table")
+	_check(rows.size() == 14 and _row(0).visible and not _row(2).visible, "first two crates on the table")
 	_check((_shop.get_node("%Balance") as Label).text.contains("100"), "balance shows")
 	_check(not _buy_button(0).disabled and _row(0).get_node("%Price").text.contains("40"), "first upgrade price")
 	_check(_row(0).tooltip_text.contains("5%"), "next effect in tooltip")
@@ -155,6 +156,14 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(popup.visible and _shop.get_node("%ResultTitle").text == "Mua thành công" and _shop.get_level(&"FORT_HP") == 2, "the next good purchase clears the error")
+	_shop.go_back()
+	var next := _shop.get_node("%Next") as BaseButton
+	for i in 6:
+		next.pressed.emit()
+	await get_tree().process_frame
+	_check(_row(13).get_node("%NameLabel").text == tr("shop.revive_buff.name") and _row(13).is_visible_in_tree()
+			and _shop.get_viewport_rect().encloses(_buy_button(13).get_global_rect()), "the last page shows the revive buff crate within the viewport")
+	_check(next.disabled, "and there is no page after it")
 	print("test_meta_shop: %d passed, %d failed" % [_passed, _failed])
 
 	if DisplayServer.get_name() == "headless":

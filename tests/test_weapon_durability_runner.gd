@@ -55,6 +55,7 @@ func _ready() -> void:
 	test_break_mid_attack()
 	test_repair()
 	test_cooldown_clock()
+	test_swap_cooldown_item()
 	await test_boss_drop()
 	await test_boss_drop_lost_run()
 	test_hazard()
@@ -291,6 +292,24 @@ func test_cooldown_clock() -> void:
 	rs._process(5.0)
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	assert_true(rs.weapon_swap_cd == 25.0, "it stands still in Pause")
+	rs.free()
+
+
+## The meta item shortens the wait between two changes, and the HUD is told the shorter one.
+func test_swap_cooldown_item() -> void:
+	print("\n[CASE] the swap cooldown item")
+	var rs := _new_run()
+	rs.init_from_config(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"SWAP_COOLDOWN": 3})))
+	rs.grant_weapon(&"swift")
+	var totals: Array[float] = []
+	var on_cooldown := func(id: StringName, _left: float, total: float) -> void:
+		if id == RunState.SWAP_COOLDOWN_ID:
+			totals.append(total)
+	EventBus.skill_cooldown_changed.connect(on_cooldown)
+	assert_true(rs.equip_weapon(&"swift") and rs.weapon_swap_cd == 15.0, "level 3 makes a change wait 15 seconds")
+	rs.clear_weapon_swap_cooldown()
+	assert_true(totals.size() == 2 and totals[0] == 15.0 and totals[1] == 15.0, "the HUD reads the 15 second cooldown (%s)" % str(totals))
+	EventBus.skill_cooldown_changed.disconnect(on_cooldown)
 	rs.free()
 
 

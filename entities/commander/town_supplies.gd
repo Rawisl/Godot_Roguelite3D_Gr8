@@ -49,7 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func reset() -> void:
 	cancel_cast()
-	potions = 0
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	potions = mini(run.start_potions, GameConfig.potion_max_carry) if run != null else 0
 	scrolls = 0
 	repair_used = false
 	_changed()

@@ -56,8 +56,10 @@ func get_level() -> int:
 func get_odds() -> PackedFloat32Array:
 	return config.odds_at(get_level()) if config != null else PackedFloat32Array()
 
-## The reroll price of the commander level.
+## The reroll price of the commander level; 0 while the run still has a free reroll.
 func get_reroll_price() -> int:
+	if state.free_rerolls_left() > 0:
+		return 0
 	return config.reroll_price(get_level()) if config != null and not free_practice else 0
 
 ## Shows these sets one after the other, then goes back to the usual draw.

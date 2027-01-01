@@ -20,6 +20,11 @@
 [ext_resource type="Resource" path="res://data/config/meta_shop/start_gold.tres" id="9_i6"]
 [ext_resource type="Resource" path="res://data/config/meta_shop/start_level.tres" id="10_i7"]
 [ext_resource type="Resource" path="res://data/config/meta_shop/free_cards.tres" id="11_i8"]
+[ext_resource type="Resource" uid="uid://cjakdh5uibjct" path="res://data/config/meta_shop/start_potions.tres" id="12_i9"]
+[ext_resource type="Resource" uid="uid://b4vwt2cgl88bk" path="res://data/config/meta_shop/free_rerolls.tres" id="13_i10"]
+[ext_resource type="Resource" uid="uid://rvcju7l5fld" path="res://data/config/meta_shop/swap_cooldown.tres" id="14_i11"]
+[ext_resource type="Resource" uid="uid://6wsttseuedpq" path="res://data/config/meta_shop/fall_cost.tres" id="15_i12"]
+[ext_resource type="Resource" uid="uid://db5yicwiuv745" path="res://data/config/meta_shop/revive_buff.tres" id="16_i13"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 [ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="frame"]
 [ext_resource type="Script" uid="uid://bn2xn25tjibhx" path="res://systems/economy/meta_shop_service.gd" id="10_service"]
@@ -55,7 +60,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("wood")
 script = ExtResource("1_8sgkt")
-items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5"), ExtResource("9_i6"), ExtResource("10_i7"), ExtResource("11_i8")])
+items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5"), ExtResource("9_i6"), ExtResource("10_i7"), ExtResource("11_i8"), ExtResource("12_i9"), ExtResource("13_i10"), ExtResource("14_i11"), ExtResource("15_i12"), ExtResource("16_i13")])
 
 [node name="Background" type="Control" parent="."]
 unique_name_in_owner = true
@@ -250,6 +255,21 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="Row9" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300024 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row10" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1626611425 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row11" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1076810480 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row12" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=847954672 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row13" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1381006430 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row14" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1184481692 instance=ExtResource("2_row")]
 layout_mode = 2
 
 [node name="BackCorner" type="Control" parent="."]

@@ -16,6 +16,11 @@ const ITEMS: Array[ShopItem] = [
 	preload("res://data/config/meta_shop/start_gold.tres"),
 	preload("res://data/config/meta_shop/start_level.tres"),
 	preload("res://data/config/meta_shop/free_cards.tres"),
+	preload("res://data/config/meta_shop/start_potions.tres"),
+	preload("res://data/config/meta_shop/free_rerolls.tres"),
+	preload("res://data/config/meta_shop/swap_cooldown.tres"),
+	preload("res://data/config/meta_shop/fall_cost.tres"),
+	preload("res://data/config/meta_shop/revive_buff.tres"),
 ]
 const FORTRESS_STATS: FortressStats = preload("res://data/config/fortress_stats.tres")
 const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -63,6 +68,14 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 		# Commander level the run starts at, and the first reward cards that cost nothing.
 		"start_level": roundi(_effect_added(&"START_LEVEL", levels)),
 		"free_cards": roundi(_effect_added(&"FREE_CARDS", levels)),
+		# Healing potions carried into the run and the first rerolls that cost nothing.
+		"start_potions": roundi(_effect_added(&"START_POTIONS", levels)),
+		"free_rerolls": roundi(_effect_added(&"FREE_REROLLS", levels)),
+		# The shop data lists the seconds of the cooldown, so what it adds is below 0.
+		"weapon_swap_cooldown": maxf(0.0, GameConfig.weapon_swap_cooldown + _effect_added(&"SWAP_COOLDOWN", levels)),
+		# Share of the Fortress's price for a fall that is still paid, and seconds on top of the revive buff.
+		"fall_cost_mult": 1.0 - _effect_added(&"FALL_COST", levels) / 100.0,
+		"revive_buff_add": _effect_added(&"REVIVE_BUFF", levels),
 	}
 
 ## What the saved level of an item adds on top of level 0, in the item's display unit.

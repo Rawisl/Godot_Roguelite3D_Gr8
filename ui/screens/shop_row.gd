@@ -10,6 +10,11 @@ const ART_OVERRIDES := {
 	&"START_GOLD": "gold_pct",
 	&"START_LEVEL": "run_xp",
 	&"FREE_CARDS": "fox_head_start",
+	&"START_POTIONS": "cmd_hp",
+	&"FREE_REROLLS": "fox_head_start",
+	&"SWAP_COOLDOWN": "run_xp",
+	&"FALL_COST": "fort_hp",
+	&"REVIVE_BUFF": "emg_repair",
 }
 
 ## Pixels from the cursor to the corner of the detail panel.
