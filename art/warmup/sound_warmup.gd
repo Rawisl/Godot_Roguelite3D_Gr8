@@ -5,7 +5,7 @@ extends Node
 ## the blow or the skill it belongs to lands. Started at boot; it works through a little of them each frame in
 ## the menu, more behind the run's loading screen, and finish() does the rest there.
 ## A decoded sound stays in memory (about 0.4 MB a second), so a phone only gets the short ones of the library, which
-## nearly every run plays, and bosses' own sounds are left out everywhere. The library's sounds of a single map wait until
+## nearly every run plays, and those of a skill once the player takes it (add_soon); bosses' own sounds are left out everywhere. The library's sounds of a single map wait until
 ## a run opens on it (open_map).
 
 ## Folders decoded besides the library, on a desktop only.
@@ -25,6 +25,8 @@ const MENU_SECONDS := 0.4
 const COVERED_SECONDS := 3.0
 ## What a sound counts at the least, for the reading of its file.
 const LEAST_SECONDS := 0.1
+## Real seconds between two sounds decoded while the fight goes on (add_soon).
+const SOON_GAP := 0.1
 
 var library: SfxLibrary
 ## True while a loading screen covers the game.
@@ -39,6 +41,9 @@ var decode := func(sound: AudioStream) -> void: AudioServer.register_stream_as_s
 var _left: Array = []
 ## Sounds that wait for their map: map -> its sounds. A map opened has none left here.
 var _of_maps: Dictionary[StringName, Array] = {}
+## Sounds wanted in a moment, taken from the front, and the real time the next one may be decoded at.
+var _soon: Array[AudioStream] = []
+var _soon_at := 0.0
 ## Files of the folders already in _left once: path -> true.
 var _swept := {}
 ## Decoded sounds: a browser drops the copy of one nothing holds.
@@ -68,7 +73,20 @@ func add_new_files() -> void:
 	set_process(not is_done())
 
 
+## Sounds the player may hear in a moment, those of a skill just taken: decoded one at a time, also in the fight.
+func add_soon(sounds: Array[AudioStream]) -> void:
+	for sound in sounds:
+		if sound != null and not sound in _soon and not sound in _held and sound.can_be_sampled() and sound.get_length() <= LONGEST:
+			_soon.append(sound)
+	set_process(true)
+
+
 func _process(_delta: float) -> void:
+	if not _soon.is_empty():
+		if TimeManager.real_time >= _soon_at:
+			_soon_at = TimeManager.real_time + SOON_GAP
+			_decode(_soon.pop_front())
+		return
 	if may_decode.is_valid() and not may_decode.call():
 		return
 	var allowed := COVERED_SECONDS if covered else MENU_SECONDS
@@ -126,8 +144,14 @@ func _next() -> float:
 		return 0.0
 	if sound.get_length() > (LONGEST_ON_PHONE if on_phone else LONGEST):
 		return 0.0
+	_decode(sound)
+	return sound.get_length()
+
+
+func _decode(sound: AudioStream) -> void:
 	if sound.resource_path.get_file().get_basename() in LOOPED:
 		sound = WebAudio.looped(sound)
+	if sound in _held:
+		return
 	decode.call(sound)
 	_held.append(sound)
-	return sound.get_length()

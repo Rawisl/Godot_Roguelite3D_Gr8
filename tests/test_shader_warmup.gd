@@ -55,6 +55,7 @@ func _ready() -> void:
 	test_library_sounds()
 	await test_sounds_decoded_ahead()
 	test_sounds_of_one_map()
+	await test_sounds_of_taken_skill()
 	test_looping_sound_is_shared()
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
@@ -537,6 +538,36 @@ func test_sounds_of_one_map() -> void:
 	decoded.clear()
 	warmup.open_map(&"inferno")
 	_check(warmup.is_done(), "sounds_of_one_map: once a launch")
+	warmup.free()
+
+
+## The sounds of a skill just taken are decoded during the fight too, one at a time and each once.
+func test_sounds_of_taken_skill() -> void:
+	var decoded: Array[String] = []
+	var warmup := SoundWarmup.new()
+	warmup.on_phone = true
+	warmup.may_decode = func() -> bool: return false
+	warmup.decode = func(sound: AudioStream) -> void: decoded.append(sound.resource_path.get_file())
+	add_child(warmup)
+	var sfx := preload("res://audio/skill_sfx.gd").new()
+	add_child(sfx)
+	var was: SoundWarmup = ScreenManager.sound_warmup
+	ScreenManager.sound_warmup = warmup
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 1, 0)
+	EventBus.reward_picked.emit(&"eclipse", &"ACTIVE", 1)
+	await get_tree().process_frame
+	_check(decoded.size() <= 1, "sounds_of_taken_skill: not all in one frame")
+	var give_up := Time.get_ticks_msec() + 5000
+	while not warmup._soon.is_empty() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	decoded.sort()
+	_check(decoded == ["eclipse_burst.ogg", "eclipse_charged.ogg", "eclipse_close.ogg", "eclipse_hit.ogg"],
+			"sounds_of_taken_skill: each once, in the fight (%s)" % [decoded])
+	for id: StringName in WEB_LIST.skill_files:
+		sfx.sounds_of(id)
+	_check(sfx.sounds_of(&"no_such_skill").is_empty(), "sounds_of_taken_skill: a card without sounds has none")
+	ScreenManager.sound_warmup = was
+	sfx.free()
 	warmup.free()
 
 
@@ -1050,6 +1081,7 @@ func test_late_warmup() -> void:
 	_check(drawn.size() == count, "late_warmup: a second run draws nothing again")
 	late.queue_free()
 	await test_late_queue(list)
+	await test_taken_skill()
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
@@ -1080,6 +1112,33 @@ func test_late_queue(list: ShaderWarmupList) -> void:
 	_check(drawn.size() == count, "late_queue: the next run draws none again, though new files came")
 	late.queue_free()
 	list.passive_files = {}
+
+
+## A skill the player takes is drawn at once, before what the fight had waiting, and only once.
+func test_taken_skill() -> void:
+	var late := AheadLateWarmup.new()
+	late.list = WEB_LIST
+	late.view_parent = self
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	var wanted := Array(WEB_LIST.skill_list([&"eclipse"]).shader_files)
+	var waiting := ShaderWarmupList.new()
+	waiting.shader_files = PackedStringArray(["res://art/materials/passive_halo.tres"])
+	late._draw_later(waiting)
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 1, 0)
+	EventBus.reward_picked.emit(&"eclipse", &"ACTIVE", 1)
+	var give_up := Time.get_ticks_msec() + 30000
+	while drawn.size() <= wanted.size() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	_check(wanted.size() > 5 and drawn.slice(0, wanted.size()) == wanted and drawn.back() == waiting.shader_files[0],
+			"taken_skill: its %d files go before what was waiting" % wanted.size())
+	EventBus.skill_granted.emit(&"eclipse", &"ACTIVE", 2, 0)
+	EventBus.skill_granted.emit(&"bounty", &"STAT", 1, -1)
+	for i in 10:
+		await get_tree().process_frame
+	_check(drawn.size() == wanted.size() + 1 and not late._draws_taken, "taken_skill: taken again it draws nothing")
+	late.queue_free()
 
 
 ## Cards by tier and enemies by the first wave that sends them.

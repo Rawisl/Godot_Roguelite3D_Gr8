@@ -314,6 +314,29 @@ func _ready() -> void:
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.skill_moment.connect(_on_skill_moment)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)
+	EventBus.reward_picked.connect(func(id: StringName, _kind: StringName, _level: int) -> void: _on_skill_taken(id))
+	EventBus.skill_granted.connect(func(id: StringName, _kind: StringName, _level: int, _slot: int) -> void: _on_skill_taken(id))
+
+
+## On the web a sound is decoded in the frame it first plays, right as the skill goes off: those of a skill just taken are
+## decoded before its first cast (SoundWarmup; a desktop browser did it behind the loading screen).
+func _on_skill_taken(skill_id: StringName) -> void:
+	if ScreenManager.sound_warmup != null:
+		ScreenManager.sound_warmup.add_soon(sounds_of(skill_id))
+
+
+## The sounds the cues of a skill can play, each once.
+func sounds_of(skill_id: StringName) -> Array[AudioStream]:
+	var list: Variant = cues.get(skill_id, [])
+	if list is StringName:
+		list = call(list, true)
+	var found: Array[AudioStream] = []
+	for cue: Dictionary in list + moment_cues.get(skill_id, {}).values():
+		for file: String in cue.get("sounds", []):
+			var sound := _stream(file)
+			if sound != null and not sound in found:
+				found.append(sound)
+	return found
 
 
 func _on_app_state_changed(state: int, _previous: int) -> void:

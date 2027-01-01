@@ -532,6 +532,10 @@ func _skills_to_warm(skills: Array[StringName]) -> Array[StringName]:
 	return left
 
 
+func is_skill_warmed(id: StringName) -> bool:
+	return _warmed_skills.has(id)
+
+
 ## Draws the shaders of the skills this run can offer (every skill when none is named), while the fade still covers the screen. Every
 ## run asks, since the player can change the pool between two; a skill drawn once is done.
 func _warm_skills(scene_path: String, skills: Array[StringName]) -> void:
