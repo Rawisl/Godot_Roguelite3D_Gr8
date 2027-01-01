@@ -202,13 +202,13 @@ theme_override_font_sizes/font_size = 35
 text = "menu.meta_shop"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Training")
-focus_neighbor_bottom = NodePath("../Chests")
+focus_neighbor_bottom = NodePath("../Collection")
 
-[node name="Chests" type="Button" parent="Interface/Layout/Menu/Rows"]
+[node name="Collection" type="Button" parent="Interface/Layout/Menu/Rows"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
-text = "menu.chests"
+text = "menu.collection"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../MetaShop")
 focus_neighbor_bottom = NodePath("../Cards")
@@ -219,7 +219,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.cards"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Chests")
+focus_neighbor_top = NodePath("../Collection")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu/Rows"]
@@ -240,109 +240,6 @@ script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Settings")
 focus_neighbor_bottom = NodePath("../../../AccountCorner/Actions/Account")
 
-[node name="Modes" type="Control" parent="Interface/Layout/Menu"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Campaign" type="Button" parent="Interface/Layout/Menu/Modes"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.campaign_page"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../ModeBack")
-focus_neighbor_bottom = NodePath("../Endless")
-
-[node name="Endless" type="Button" parent="Interface/Layout/Menu/Modes"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.endless"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Campaign")
-focus_neighbor_bottom = NodePath("../Nightmare")
-
-[node name="Nightmare" type="Button" parent="Interface/Layout/Menu/Modes"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.nightmare"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Endless")
-focus_neighbor_bottom = NodePath("../ModeBack")
-
-[node name="ModeBack" type="Button" parent="Interface/Layout/Menu/Modes"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "menu.back"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Nightmare")
-focus_neighbor_bottom = NodePath("../Campaign")
-
-[node name="CampaignMaps" type="Control" parent="Interface/Layout/Menu"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="CitadelMap" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.campaign"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../CampaignBack")
-focus_neighbor_bottom = NodePath("../Cave")
-
-[node name="Cave" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.cave"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../CitadelMap")
-focus_neighbor_bottom = NodePath("../InfernoMap")
-
-[node name="InfernoMap" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.inferno"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Cave")
-focus_neighbor_bottom = NodePath("../DarkPointMap")
-
-[node name="DarkPointMap" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "mode.dark_point"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../InfernoMap")
-focus_neighbor_bottom = NodePath("../CampaignBack")
-
-[node name="CampaignBack" type="Button" parent="Interface/Layout/Menu/CampaignMaps"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "menu.back"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../DarkPointMap")
-focus_neighbor_bottom = NodePath("../CitadelMap")
-
 [node name="CardPage" type="Control" parent="Interface/Layout/Menu"]
 unique_name_in_owner = true
 visible = false
@@ -354,11 +251,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Collection" type="Button" parent="Interface/Layout/Menu/CardPage"]
+[node name="Chests" type="Button" parent="Interface/Layout/Menu/CardPage"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
-text = "menu.collection"
+text = "menu.chests"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../CardBack")
 focus_neighbor_bottom = NodePath("../Upgrades")
@@ -369,7 +266,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.upgrades"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Collection")
+focus_neighbor_top = NodePath("../Chests")
 focus_neighbor_bottom = NodePath("../CardBack")
 
 [node name="CardBack" type="Button" parent="Interface/Layout/Menu/CardPage"]
@@ -379,7 +276,7 @@ theme_override_font_sizes/font_size = 35
 text = "menu.back"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Upgrades")
-focus_neighbor_bottom = NodePath("../Collection")
+focus_neighbor_bottom = NodePath("../Chests")
 
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
 anchor_top = 1.0

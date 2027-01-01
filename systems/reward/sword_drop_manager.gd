@@ -70,12 +70,18 @@ func _process(_delta: float) -> void:
 	if _swords.is_empty() or is_drawing():
 		return
 	var hero := _commander()
-	if hero == null or TimeManager.is_paused or ScreenManager.has_dialog() or not hero.can_draw_sword():
+	if hero == null or TimeManager.is_paused or ScreenManager.has_dialog() or not hero.can_draw_sword() or _is_win_showing():
 		return
 	for sword in _swords:
 		if sword.has_stood(view_rest + view_time) and _flat(sword.global_position - hero.global_position) <= reach:
 			_draw(sword, hero)
 			return
+
+
+## The win comes first: a sword the last boss left stands until its screen is closed.
+func _is_win_showing() -> bool:
+	var waves := get_parent() as WaveManager
+	return waves != null and waves.is_showing_victory()
 
 
 func _on_sword_dropped(weapon_id: StringName) -> void:

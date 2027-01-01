@@ -32,13 +32,16 @@
 5. Shader programs compile when they are first drawn with (lazy_shaders.js, which says why). More than
    half of what Godot makes is never drawn with, and behind a loading screen the browser compiles many
    at once. Left out for a build of the patched template that compiles in the background, which does its
-   own waiting, and with --no-lazy-shaders.
+   own waiting, and with --no-lazy-shaders. --shaders-at-once=<number> sets how many the browser compiles
+   at the same time behind a loading screen, --shaders-in-use=<number> how many while the player is in the
+   menu or a fight (MOST_AT_ONCE and MOST_IN_USE in lazy_shaders.js), also in a build patched before.
 
-    python tools/web/patch_web_build.py [--no-lazy-shaders] <build folder>...
+    python tools/web/patch_web_build.py [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
 """
 import pathlib
+import re
 import sys
 
 PATCHES = [
@@ -96,6 +99,9 @@ PATCHES = [
 
 # Applied together with lazy_shaders.js at the top of index.js.
 LAZY_MARK = "globalThis.gr8LazyShaders = function"
+# Option -> the number of lazy_shaders.js it sets.
+NUMBERS = {"--shaders-at-once": "MOST_AT_ONCE", "--shaders-in-use": "MOST_IN_USE"}
+MOST_SHADERS = 64
 LAZY_PATCHES = [
     ("programs compile when first drawn with",
      "registerContext:(ctx,webGLContextAttributes)=>{",
@@ -118,7 +124,7 @@ def compiles_in_background(folder: pathlib.Path) -> bool:
     return any(b"godotShadersPending" in text and LAZY_MARK.encode() not in text for text in texts)
 
 
-def patch(folder: pathlib.Path, lazy_shaders: bool = True) -> None:
+def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, int] | None = None) -> None:
     script = folder / "index.js"
     text = script.read_text(encoding="utf-8")
     patches = list(PATCHES)
@@ -136,7 +142,25 @@ def patch(folder: pathlib.Path, lazy_shaders: bool = True) -> None:
             sys.exit(f"{script}: cannot apply '{what}'; check the engine version")
         text = text.replace(old, new)
         print(f"{script}: {what}")
+    for name, number in (numbers or {}).items() if LAZY_MARK in text else ():
+        text, found = re.subn(rf"const {name} = \d+;", f"const {name} = {number};", text)
+        if found != 1:
+            sys.exit(f"{script}: cannot set {name}; check lazy_shaders.js")
+        print(f"{script}: {name} is {number}")
     script.write_text(text, encoding="utf-8", newline="\n")
+
+
+def numbers_of(args: list[str]) -> dict[str, int]:
+    """The numbers given for NUMBERS, by their name in lazy_shaders.js."""
+    numbers = {}
+    for arg in args:
+        option, _, value = arg.partition("=")
+        if option not in NUMBERS:
+            continue
+        if not re.fullmatch(r"[0-9]+", value) or not 1 <= int(value) <= MOST_SHADERS:
+            sys.exit(f"{option} takes a number from 1 to {MOST_SHADERS}, not '{value}'")
+        numbers[NUMBERS[option]] = int(value)
+    return numbers
 
 
 if __name__ == "__main__":
@@ -144,4 +168,4 @@ if __name__ == "__main__":
     if not folders:
         sys.exit(__doc__)
     for arg in folders:
-        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv)
+        patch(pathlib.Path(arg), "--no-lazy-shaders" not in sys.argv, numbers_of(sys.argv))

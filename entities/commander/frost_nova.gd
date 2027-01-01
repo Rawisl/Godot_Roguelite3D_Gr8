@@ -1,12 +1,14 @@
 class_name FrostNova
 extends Node3D
 ## The cold the ice sword's last blow sends out round the commander. It runs outward as the crystals come up
-## (FrostBurst), and every enemy whose hurt box it reaches is frozen for the weapon's freeze_duration seconds
-## (Enemy.apply_freeze_anew: bosses are not; no freeze or stun before it keeps it off, so every last blow freezes) and stands in a block of ice
-## until it thaws or dies. The ground it ran over stays iced for floor_duration seconds more and slows whatever stands
-## on it, but no boss, the way a hit of the sword does. It does no damage; the blow itself hits what it always did.
-## The numbers are WeaponData params: freeze_radius, freeze_duration, floor_duration, and the sword's frost_slow_pct and
-## frost_duration.
+## (FrostBurst), and every enemy whose hurt box it reaches is hurt for freeze_damage_pct of the Attack, bosses too, and
+## frozen for the weapon's freeze_duration seconds
+## (Enemy.apply_freeze_anew: bosses are not; no freeze or stun before it keeps it off, so every last blow freezes) and
+## stands in a block of ice until it thaws or dies. The ground it ran over stays iced for floor_duration seconds more and slows whatever stands
+## on it, but no boss, the way a hit of the sword does. The iced ground does no damage. The damage
+## counts as an effect of the sword.
+## The numbers are WeaponData params: freeze_radius, freeze_duration, freeze_damage_pct, floor_duration, and the sword's
+## frost_slow_pct and frost_duration.
 
 ## Seconds the cold takes to its rim at the plain attack speed.
 const SPREAD_TIME := 0.45
@@ -30,9 +32,10 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-## Sends the cold out from a point. rate is the attack speed against the plain one; damage_type is what the sword's hits
-## are, which an enemy may resist (Enums.DamageType).
-func spread(from: Vector3, weapon: WeaponData, rate := 1.0, damage_type := -1) -> void:
+## Sends the cold out from a point; attack and dealt_mult are those of the commander, its parent, at the blow. rate is
+## the attack speed against the plain one; damage_type is what the sword's hits are, which an enemy may resist (Enums.DamageType).
+func spread(from: Vector3, weapon: WeaponData, attack: float, dealt_mult: float, rate := 1.0,
+		damage_type := -1) -> void:
 	var wave := Wave.new()
 	wave.middle = from
 	wave.radius = weapon.get_param(&"freeze_radius")
@@ -42,6 +45,8 @@ func spread(from: Vector3, weapon: WeaponData, rate := 1.0, damage_type := -1) -
 	wave.slow = weapon.get_param(&"frost_slow_pct")
 	wave.slow_time = weapon.get_param(&"frost_duration")
 	wave.damage_type = damage_type
+	wave.raw = attack * weapon.get_param(&"freeze_damage_pct")
+	wave.dealt_mult = dealt_mult
 	if wave.radius <= 0.0 or wave.freeze <= 0.0:
 		return
 	_waves.append(wave)
@@ -68,7 +73,7 @@ func tick(delta: float) -> void:
 		set_physics_process(false)
 
 
-## Freezes what the cold has only now reached, slows what is on the ice.
+## Hurts and freezes what the cold has only now reached, slows what is on the ice.
 func _chill(wave: Wave, freezes: bool, slows: bool) -> void:
 	var world := get_world_3d()
 	if world == null:
@@ -85,8 +90,18 @@ func _chill(wave: Wave, freezes: bool, slows: bool) -> void:
 		if not freezes or wave.reached.has(enemy.get_instance_id()):
 			continue
 		wave.reached[enemy.get_instance_id()] = true
-		if enemy.apply_freeze_anew(wave.freeze):
+		_hurt(wave, enemy)
+		if not enemy.is_dead and enemy.apply_freeze_anew(wave.freeze):
 			_blocks.wrap(enemy)
+
+
+func _hurt(wave: Wave, enemy: Enemy) -> void:
+	if wave.raw <= 0.0:
+		return
+	var info := DamageInfo.outgoing(wave.raw, wave.dealt_mult, wave.damage_type as Enums.DamageType, get_parent())
+	info.is_weapon_effect = true
+	info.is_area = true
+	enemy.take_damage(info)
 
 
 ## Patches of iced ground there are now.
@@ -111,5 +126,7 @@ class Wave:
 	var slow := 0.0
 	var slow_time := 0.0
 	var damage_type := -1
+	var raw := 0.0
+	var dealt_mult := 1.0
 	## Instance ids of the enemies it has passed.
 	var reached: Dictionary[int, bool] = {}

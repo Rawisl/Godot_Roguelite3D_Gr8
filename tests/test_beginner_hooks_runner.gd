@@ -392,9 +392,9 @@ func test_guided_offers() -> void:
 	assert_true(not service.can_reroll() and not service.reroll() and _gold.gold == before, "A second reroll is refused and costs nothing")
 	assert_true(service.pick(second[1]) and service.state.active.has(second[1]), "Any of them can be taken")
 	var third := _ids(service)
-	assert_true(third.size() == 3 and third[2] == &"kill_streak" and service.find_card_data(&"kill_streak").kind == SkillData.Kind.PASSIVE and not service.can_reroll(), "Then three cards with one passive skill")
+	assert_true(third.size() == 3 and third[2] == &"aftershock" and service.find_card_data(&"aftershock").kind == SkillData.Kind.PASSIVE and not service.can_reroll(), "Then three cards with one passive skill")
 	assert_true(not service.pick(third[0]), "Only the passive can be taken")
-	assert_true(service.guided_left() == 2 and service.pick(&"kill_streak") and service.state.passive.has(&"kill_streak"), "It is held")
+	assert_true(service.guided_left() == 2 and service.pick(&"aftershock") and service.state.passive.has(&"aftershock"), "It is held")
 	assert_true(_ids(service).size() == 3 and _ids(service)[2] == &"tower_upgrade_arrow", "Then one tower upgrade")
 	assert_true(service.pick(&"tower_upgrade_arrow"), "It is taken")
 	assert_true(service.guided_left() == 0 and service.can_reroll(), "The guide is over")
@@ -514,8 +514,8 @@ func test_weapon_durability() -> void:
 	var told: Array = []
 	var listen := func(id: StringName, value: int, max_value: int) -> void: told.append([id, value, max_value])
 	EventBus.weapon_durability_changed.connect(listen)
-	rs.set_weapon_durability(&"burn", 5)
+	rs.set_weapon_durability(&"burn", 20)
 	EventBus.weapon_durability_changed.disconnect(listen)
-	assert_true(rs.get_durability(&"burn") == 5 and told == [[&"burn", 5, 20]], "The weapon is worn to 5/20 and the HUD is told")
+	assert_true(rs.get_durability(&"burn") == 20 and told == [[&"burn", 20, 40]], "The weapon is worn to 20/40 and the HUD is told")
 	rs.free()
 #endregion

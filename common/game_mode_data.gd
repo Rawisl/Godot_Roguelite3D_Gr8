@@ -10,13 +10,13 @@ const CAVE := &"cave"
 const INFERNO := &"inferno"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
+## The maps of the campaign in story order.
+const CAMPAIGN_MAPS: Array[StringName] = [CAMPAIGN, CAVE, INFERNO, DARK_POINT]
 
 @export var id: StringName = ENDLESS
 @export var name_key: StringName = &"mode.endless"
 ## Locked until the campaign was won once.
 @export var needs_campaign: bool = false
-## What the menu says while it is locked.
-@export var locked_key: StringName = &"mode.locked"
 ## One of the maps of the campaign. Its waves are not numbered for the player: the HUD shows how far the map has come
 ## and the end of the run leaves out the waves and the best wave.
 @export var campaign_map: bool = false
@@ -74,6 +74,9 @@ const PATH := "res://data/config/game_modes/%s.tres"
 @export var last_boss_sword: bool = false
 ## Swords last for ever: they do not wear, so nothing has to be mended.
 @export var swords_never_wear: bool = false
+## Damage of the swords the bosses leave, their blows and all their effects, next to their usual one, wherever they last
+## for ever (RunState.swords_last). The plain sword keeps its own.
+@export var boss_sword_damage_mult: float = 1.0
 
 @export_group("Enemies")
 @export var enemy_hp_mult: float = 1.0
@@ -139,6 +142,12 @@ static func load_mode(mode_id: StringName) -> GameModeData:
 		if mode != null:
 			_loaded[mode_id] = mode
 	return mode
+
+
+## The map that comes after this one in the campaign; empty after the last one and for a mode that is no map of it.
+static func next_map(mode_id: StringName) -> StringName:
+	var at := CAMPAIGN_MAPS.find(mode_id)
+	return CAMPAIGN_MAPS[at + 1] if at >= 0 and at + 1 < CAMPAIGN_MAPS.size() else &""
 
 
 ## The mode of the run being played in this tree; the plain rules when there is none.

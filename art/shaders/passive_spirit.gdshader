@@ -20,12 +20,14 @@ uniform float heat : hint_range(0.0, 1.0) = 0.0;
 uniform float seed = 0.0;
 uniform float game_time = 0.0;
 
-// Drawn from a PassiveBatch each piece adds its own: INSTANCE_CUSTOM y to seed.
+// Drawn from a PassiveBatch each piece adds its own: INSTANCE_CUSTOM y to seed, z the bend of the body along its turn (one over the
+// radius, in its own size).
 varying float v_seed;
 
 void vertex() {
 	v_seed = seed + INSTANCE_CUSTOM.y;
 	float back = smoothstep(torn_from * 0.6, 1.0, UV.y);
+	VERTEX.x += INSTANCE_CUSTOM.z * VERTEX.z * VERTEX.z * 0.5;
 	VERTEX.x += sin(UV.y * 7.0 - game_time * 7.0 + v_seed) * sway * back;
 	VERTEX.y += cos(UV.y * 6.0 - game_time * 5.0 + v_seed) * sway * 0.5 * back;
 }

@@ -5,10 +5,15 @@ extends Node
 ## the blow or the skill it belongs to lands. Started at boot; it works through a little of them each frame in
 ## the menu, more behind the run's loading screen, and finish() does the rest there.
 ## A decoded sound stays in memory (about 0.4 MB a second), so a phone only gets the short ones of the library, which
-## nearly every run plays, and bosses' own sounds are left out everywhere.
+## nearly every run plays, and bosses' own sounds are left out everywhere. The library's sounds of a single map wait until
+## a run opens on it (open_map).
 
 ## Folders decoded besides the library, on a desktop only.
 const FOLDERS: Array[String] = ["res://audio/sfx/combat", "res://audio/sfx/enemy", "res://audio/sfx/skills"]
+## Folders of the library's sounds that only one map plays, by map (RunLoader.map_of).
+const MAP_FOLDERS: Dictionary[StringName, Array] = {
+	&"inferno": ["res://audio/sfx/inferno/", "res://audio/sfx/siege/"],
+}
 ## Files a skill plays round and round, from the copy WebAudio.looped makes.
 const LOOPED: Array[String] = ["ice_idle", "soul_hum", "tails_burn", "talisman_idle"]
 const EXTENSIONS := ["wav", "ogg", "mp3"]
@@ -24,30 +29,71 @@ const LEAST_SECONDS := 0.1
 var library: SfxLibrary
 ## True while a loading screen covers the game.
 var covered := false
+## Whether sounds may be decoded now; empty for always.
+var may_decode := Callable()
 var on_phone := RunPreload.is_phone_web()
 ## Decodes one sound; for tests.
 var decode := func(sound: AudioStream) -> void: AudioServer.register_stream_as_sample(sound)
 
 ## Sounds left, taken from the end: the library first. Paths of the folders' files are only loaded in their turn.
 var _left: Array = []
+## Sounds that wait for their map: map -> its sounds. A map opened has none left here.
+var _of_maps: Dictionary[StringName, Array] = {}
+## Files of the folders already in _left once: path -> true.
+var _swept := {}
 ## Decoded sounds: a browser drops the copy of one nothing holds.
 var _held: Array[AudioStream] = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_left = library_sounds(library)
-	if not on_phone:
-		for folder in FOLDERS:
-			_left = ShaderWarmup._files_in(folder, EXTENSIONS) + _left
+	for sound: AudioStream in library_sounds(library):
+		var map := _map_of(sound)
+		if map == &"":
+			_left.append(sound)
+		else:
+			_of_maps.get_or_add(map, []).append(sound)
+	add_new_files()
+
+
+## The files of the folders, and again those a pack that has just come in brought there (LevelPacks).
+func add_new_files() -> void:
+	if on_phone:
+		return
+	for folder in FOLDERS:
+		var fresh := ShaderWarmup._files_in(folder, EXTENSIONS).filter(func(path: String) -> bool: return not _swept.has(path))
+		for path: String in fresh:
+			_swept[path] = true
+		_left = fresh + _left
+	set_process(not is_done())
 
 
 func _process(_delta: float) -> void:
+	if may_decode.is_valid() and not may_decode.call():
+		return
 	var allowed := COVERED_SECONDS if covered else MENU_SECONDS
 	while not is_done() and allowed > 0.0:
 		allowed -= maxf(_next(), LEAST_SECONDS)
 	if is_done():
 		set_process(false)
+
+
+## A run opens on this map: its own sounds are next, once a launch.
+func open_map(map: StringName) -> void:
+	if not _of_maps.has(map):
+		return
+	_left.append_array(_of_maps[map])
+	_of_maps.erase(map)
+	set_process(true)
+
+
+## The one map that plays a sound, empty when more do.
+static func _map_of(sound: AudioStream) -> StringName:
+	for map in MAP_FOLDERS:
+		for folder: String in MAP_FOLDERS[map]:
+			if sound.resource_path.begins_with(folder):
+				return map
+	return &""
 
 
 ## Decodes what is left right now.

@@ -4,7 +4,7 @@ shader_type spatial;
 // same uneven shape and sits on the same line as the foam at the front of skill_water_surge, so the
 // rings ride on the spilled water. progress is the radius of the front as a share of that edge;
 // strength dims the whole ring.
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 core_color : source_color = vec4(0.88, 0.96, 1.0, 1.0);
 uniform vec4 glow_color : source_color = vec4(0.3, 0.62, 1.0, 1.0);
@@ -27,7 +27,7 @@ void fragment() {
 	float front = exp(-pow(d / ring_width, 2.0));
 	float second = exp(-pow((d + ring_gap) / ring_width, 2.0)) * 0.5;
 	float third = exp(-pow((d + ring_gap * 2.0) / ring_width, 2.0)) * 0.25;
-	float a = (front + second + third) * strength * fade * (1.0 - smoothstep(0.9, 1.0, r));
+	float a = clamp(front + second + third, 0.0, 1.0) * strength * fade * (1.0 - smoothstep(0.9, 1.0, r));
 	ALBEDO = mix(glow_color.rgb, core_color.rgb, front) * a;
 	ALPHA = clamp(a, 0.0, 1.0);
 }

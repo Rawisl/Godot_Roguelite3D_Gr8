@@ -454,19 +454,31 @@ func test_drawer_follows_the_set() -> void:
 		cards[index].pressed.emit()
 		await get_tree().process_frame
 		var canvas := tray.get_node("SwapChoice") as CanvasLayer
-		var row := canvas.get_node("Catcher").get_child(0)
-		assert_true(canvas.layer > 10 and (canvas.get_node("Catcher") as Control).visible, "the swap choice shows on a layer above the HUD")
-		assert_true(row.get_child_count() == 3, "one choice per held active skill")
-		var choice := row.get_child(1) as Button
-		var name_label := choice.get_child(1) as Label
-		assert_true(name_label.text == tr(&"skill.sword_wave.name"), "each choice names its skill over the icon")
-		assert_true((choice.get_child(0) as TextureRect).self_modulate.v < 1.0, "the icon is darkened under the name")
-		choice.pressed.emit()
-		await get_tree().process_frame
+		assert_true(canvas.layer > 10 and canvas.visible and TimeManager.is_paused, "the swap choice shows on a layer above the HUD, the game frozen")
+		assert_true(tray.get_swap_choices().size() == 3, "one choice per held active skill")
+		assert_true(tray.get_swap_choices()[1].skill_name == tr(&"skill.sword_wave.name"), "each choice names its skill")
+		await _until_choice(tray)
+		tray.get_swap_choices()[1].pressed.emit()
+		await _until_running()
 		assert_true(env.service.state.active[1] == swap_card["id"], "a click on a choice swaps that slot")
 	else:
 		assert_true(false, "a card that needs a slot shows up in the drawer")
 	await _teardown(env)
+
+func _until_choice(tray: RewardTray) -> void:
+	for i in 300:
+		if tray._swap._swap.is_waiting():
+			return
+		await get_tree().process_frame
+
+
+func _until_running() -> void:
+	for i in 300:
+		if not TimeManager.is_paused:
+			break
+		await get_tree().process_frame
+	await get_tree().process_frame
+
 
 ## Presses a number key the way a player does; true when the drawer took it, so no skill is cast by it.
 func _press_number(index: int, ctrl: bool) -> bool:
@@ -500,14 +512,16 @@ func test_swap_by_keyboard() -> void:
 	env.world.add_child(effect)
 	env.runner._effects[held[slot]] = effect
 	var gold := env.gold.gold
-	var catcher := tray.get_node("SwapChoice").get_node("Catcher") as Control
-	assert_true(_press_number(index, true) and catcher.visible, "Ctrl+number on the card opens the swap choice")
-	assert_true(not (tray.get_swap_choices()[slot] as Button).disabled, "a skill whose effect runs can be chosen")
-	assert_true(not _press_number(slot, false) and catcher.visible, "a plain number is left to the skills and the choice stays")
+	var screen := tray.get_node("SwapChoice") as SkillSwapScreen
+	assert_true(_press_number(index, true) and screen.visible, "Ctrl+number on the card opens the swap choice")
+	await _until_choice(tray)
+	assert_true(not tray.get_swap_choices()[slot].disabled, "a skill whose effect runs can be chosen")
+	assert_true(not _press_number(slot, false) and screen.visible, "a plain number is left to the skills and the choice stays")
 	await get_tree().process_frame
 	assert_true(env.service.state.active == held and env.gold.gold == gold and env.picked.is_empty(), "nothing is swapped or paid so far")
-	assert_true(_press_number(slot, true) and not catcher.visible, "Ctrl+number on the running skill closes the choice")
-	await get_tree().process_frame
+	assert_true(_press_number(slot, true), "Ctrl+number on the running skill takes its place")
+	await _until_running()
+	assert_true(not screen.visible, "and the choice is gone")
 	var want := held.duplicate()
 	want[slot] = card["id"]
 	assert_true(env.service.state.active == want, "the new skill takes that slot and the other two stay")

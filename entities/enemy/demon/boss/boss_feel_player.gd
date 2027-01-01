@@ -57,7 +57,7 @@ func _move_camera(cue: BossFeelCue, force: float, pulse_share: float, way: Vecto
 	for i in cue.shakes.size():
 		_shake_after(cue.shake_times[i] if i < cue.shake_times.size() else 0.0, cue.shakes[i] * force, HEAVY if cue.heavy else LIGHT, i == 0)
 	if cue.push != 0.0 or cue.lift != 0.0:
-		EventBus.camera_kick_requested.emit((way.normalized() * cue.push + Vector3.UP * cue.lift) * force)
+		_shove((way.normalized() * cue.push + Vector3.UP * cue.lift) * force)
 	if cue.pulse_for > 0.0:
 		_start_pulses(cue, cue.pulse_gap, pulse_share)
 
@@ -133,6 +133,10 @@ func _shake_after(seconds: float, trauma: float, source: StringName, is_first: b
 		_shake(trauma, source, is_first)
 	else:
 		_due.append([seconds, trauma, source, is_first])
+
+
+func _shove(push: Vector3) -> void:
+	EventBus.camera_kick_requested.emit(push)
 
 
 ## The camera adds up what it is sent: the first shake of a cue only gets what it has over what is left of the last one.

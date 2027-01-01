@@ -12,13 +12,12 @@ extends Node
 ## is gathered is told to the HUD (tell_steps).
 ## When a card answers what an enemy was about to do, counter() shows the same sign for all ten of them.
 ## Small lights are sprites from one SkillSprites pool (one draw call for every card); the blade light, the
-## cracks and the beat ring are one mesh each; the frost crystals are one multimesh. Time is game time: it holds on Pause and runs faster at x2
+## cracks and the beat ring are one mesh each. Time is game time: it holds on Pause and runs faster at x2
 ## and x3. PassiveRunner makes one and the cards call it.
 
 const BLADE_MATERIAL := preload("res://art/materials/passive_blade_glow.tres")
 const CRACK_MATERIAL := preload("res://art/materials/passive_crack.tres")
 const CUE_MATERIAL := preload("res://art/materials/passive_cue_ring.tres")
-const CRYSTAL_MATERIAL := preload("res://art/materials/passive_frost_crystal.tres")
 const PARRY_MATERIAL := preload("res://art/materials/passive_parry_ring.tres")
 const PARRY_CUT := preload("res://art/materials/passive_parry_cut.tres")
 const PARRY_SPARK := preload("res://art/materials/passive_parry_spark.tres")
@@ -30,15 +29,17 @@ const STEEL: SkillPalette = preload("res://art/materials/palettes/skill_palette.
 const SHOCK := preload("res://art/materials/passive_shock.tres")
 const PETAL := preload("res://art/materials/passive_petal.tres")
 const ROCK := preload("res://art/materials/passive_rock.tres")
-## Seconds between two sounds of the counter sign, and most rock slabs in a ring.
+## Seconds between two sounds of the counter sign.
 const COUNTER_GAP := 0.15
-const SLABS := 12
 ## How heavy a blow feels (impact): a small bite, a card going off, a parry or the ground breaking.
 enum Weight { LIGHT, MEDIUM, HEAVY }
 ## Inner edge of a shock ring, as a share of its radius.
 const SHOCK_INNER := 0.55
-## Most frost crystals shown at once, over every enemy.
-const MAX_CRYSTALS := 96
+## The slabs of rock that break out, ring after ring: {how many, how far out (a share of the radius), size, seconds after the blow}.
+const SLAB_RINGS: Array[Dictionary] = [{"count": 3, "out": 0.24, "size": 0.6, "wait": 0.0}, {"count": 4, "out": 0.52, "size": 0.9, "wait": 0.045},
+		{"count": 5, "out": 0.82, "size": 1.25, "wait": 0.09}]
+## Stones thrown up with them.
+const CHIPS := 8
 ## Most enemies that get their own hit flash from one blast.
 const MAX_HIT_FLASHES := 6
 
@@ -79,6 +80,8 @@ const MAX_HIT_FLASHES := 6
 @export var blade_radius := 0.045
 ## Seconds a swing light takes to fade after its hold.
 @export var blade_fade := 0.25
+## Glints a second that run up a blade that is ready to let go (Guard Breaker).
+@export var glint_rate := 1.3
 ## Seconds between two corpse sparks running up the blade while Corpse Blast is held.
 @export var corpse_spark_gap := 0.1
 
@@ -93,6 +96,8 @@ const MAX_HIT_FLASHES := 6
 ## Metres across and seconds of the sparks of a parry.
 @export var parry_spark_size := 5.0
 @export var parry_spark_life := 0.4
+## Seconds the ring takes to spring open once a blow was turned back.
+@export var parry_open_time := 0.32
 ## Seconds the beat ring takes to fade after its window, and its size in metres.
 @export var cue_fade := 0.12
 @export var cue_size := 0.45
@@ -101,7 +106,11 @@ const MAX_HIT_FLASHES := 6
 @export var crack_life := 0.7
 ## Size in metres of the cracks that gather at the feet, and of the ring that closes before a blow at its widest.
 @export var feet_crack_size := 3.2
+## Metres the commander walks off the cracks before they close and open anew under its feet.
+@export var feet_crack_leash := 0.8
 @export var parry_ring_size := 2.8
+## Metres of the closed bud Corpse Blast's flower opens from.
+@export var bud_size := 1.5
 ## Seconds between the hit flashes of enemies struck by the same blast, so they do not all light up as one.
 @export var flash_step := 0.02
 
@@ -110,7 +119,8 @@ var _sprites: SkillSprites
 var _blade: MeshInstance3D
 var _blade_mat: ShaderMaterial
 var _mount: Node3D
-var _crystals: MultiMeshInstance3D
+## The skeleton the blade hangs on: it moves the blade after every _process, so the light is laid on it once more then.
+var _skeleton: Skeleton3D
 var _cue: MeshInstance3D
 var _cue_mat: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
@@ -129,15 +139,18 @@ var _felt := {"at": -INF, "weight": -1}
 ## What tell_steps said last, by card, so the HUD only hears of changes.
 var _told: Dictionary[StringName, Array] = {}
 var _counter_at := -INF
-## How much longer than the blade its light is (Guard Breaker).
-var _growth := 0.0
+## How much longer than the blade its light is and should be (Guard Breaker); x of the spring.
+var _growth := PassiveSpring.new()
+var _growth_goal := 0.0
+var _ready_to_go := false
 ## Aftershock's cracks at the commander's feet, and how far they reach now and should.
 var _feet_crack: MeshInstance3D
 var _feet_mat: ShaderMaterial
 var _feet_share := 0.0
 var _feet_target := 0.0
-## The ring that closes before a blow: {left, time}.
-var _parry := {"left": 0.0, "time": 1.0}
+var _feet_at := Vector3.ZERO
+## The ring that closes before a blow: {left, time, over (seconds since it closed or was answered, -1 before), answered}.
+var _parry := {"left": 0.0, "time": 1.0, "over": -1.0, "answered": false}
 var _parry_ring: MeshInstance3D
 var _spark_mesh: QuadMesh
 var _parry_feel := BossFeelPlayer.new(PARRY_FEEL)
@@ -151,8 +164,6 @@ var _cracks: Array[Dictionary] = []
 var _gathers: Array[Dictionary] = []
 ## The beat ring: {start, beat, end} on this node's clock, and how it ended; empty when none.
 var _cue_state := {}
-## Frost crystals per enemy (instance id): {target, layers, need, flash (seconds left of the freeze flash)}.
-var _frost: Dictionary[int, Dictionary] = {}
 
 
 func _ready() -> void:
@@ -169,22 +180,12 @@ func _ready() -> void:
 	quad.size = Vector2.ONE * 2.0
 	_cue = _mesh_node(quad, _cue_mat)
 	_cue.visible = false
-	_crystals = MultiMeshInstance3D.new()
-	_crystals.top_level = true
-	_crystals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_crystals.material_override = CRYSTAL_MATERIAL
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = _crystal_mesh()
-	mm.instance_count = MAX_CRYSTALS
-	mm.visible_instance_count = 0
-	_crystals.multimesh = mm
-	add_child(_crystals)
 	props = PassiveProps.new()
 	props.name = "Props"
 	props.caster = caster
 	add_child(props)
+	props.souls.joined.connect(func(point: Vector3) -> void:
+		_sprites.spawn(SkillSprites.KIND_RING, point, Vector3.ZERO, 1.1, 0.25, soul_color))
 	bursts = PassiveBursts.new()
 	bursts.name = "Bursts"
 	add_child(bursts)
@@ -249,9 +250,10 @@ func blade_pulse(color: Color, strength: float, run: float, hold: float) -> void
 	_swing = {"color": color, "strength": strength, "run": run, "hold": hold, "age": 0.0}
 
 
-## Lets the blade light reach share of the blade past its tip.
-func set_blade_growth(share: float) -> void:
-	_growth = share
+## Lets the blade light swell share of the blade past its tip. is_ready: the next swing lets it go, glints run up it.
+func set_blade_growth(share: float, is_ready := false) -> void:
+	_growth_goal = share
+	_ready_to_go = is_ready
 
 
 ## The lasting glow with the highest priority, empty when none.
@@ -289,13 +291,13 @@ func _update_blade(delta: float) -> void:
 		if float(_swing.age) < 0.0:
 			color = aura.color
 			run = 1.0
+	_growth.pull(Vector3.RIGHT * _growth_goal, 18.0, 0.4, delta)
 	if _mount == null or strength <= 0.0:
 		_blade.visible = false
 		return
 	var axis := _mount.global_basis.y.normalized()
-	var length := 1.0 + _growth
-	_blade.global_transform = Transform3D(_basis_along(axis).scaled_local(Vector3(1.0 + _growth * 0.5, length, 1.0 + _growth * 0.5)),
-			_mount.global_position + axis * blade_length * length * 0.5)
+	_lay_blade()
+	_blade_mat.set_shader_parameter(&"glint", fposmod(_time * glint_rate, 1.0) * 1.6 - 0.2 if _ready_to_go else -1.0)
 	_blade_mat.set_shader_parameter(&"glow_color", color)
 	_blade_mat.set_shader_parameter(&"strength", strength)
 	_blade_mat.set_shader_parameter(&"run", run)
@@ -308,6 +310,38 @@ func _update_blade(delta: float) -> void:
 					aura.spark_color, 1.5)
 
 
+## Lays the light on the blade as it is this moment.
+func _lay_blade() -> void:
+	if not is_instance_valid(_mount) or not _mount.is_inside_tree():
+		return
+	var axis := _mount.global_basis.y.normalized()
+	var length := maxf(1.0 + _growth.at.x, 0.5)
+	var wide := 1.0 + _growth.at.x * 0.5
+	_blade.global_transform = Transform3D(_basis_along(axis).scaled_local(Vector3(wide, length, wide)),
+			_mount.global_position + axis * blade_length * length * 0.5)
+
+
+## The pose of the frame is final only now: what hangs on the blade is put back on it, or it lags a frame behind every swing.
+func _on_skeleton_updated() -> void:
+	if _blade.visible:
+		_lay_blade()
+	if _cue.visible and is_instance_valid(_mount):
+		_cue.global_position = _mount.global_position
+
+
+func _follow_skeleton(mount: Node3D) -> void:
+	var node := mount.get_parent()
+	while node != null and not node is Skeleton3D:
+		node = node.get_parent()
+	if node == _skeleton:
+		return
+	if is_instance_valid(_skeleton):
+		_skeleton.skeleton_updated.disconnect(_on_skeleton_updated)
+	_skeleton = node as Skeleton3D
+	if _skeleton != null:
+		_skeleton.skeleton_updated.connect(_on_skeleton_updated)
+
+
 ## The hand's sword mount of the commander, where the blade starts; its Y axis runs along the blade.
 func _find_mount() -> Node3D:
 	if is_instance_valid(_mount) and _mount.is_inside_tree():
@@ -316,6 +350,7 @@ func _find_mount() -> Node3D:
 		return null
 	for node in get_tree().get_nodes_in_group(&"weapon_mount"):
 		if node is Node3D and caster.is_ancestor_of(node):
+			_follow_skeleton(node)
 			return node
 	return null
 
@@ -458,57 +493,86 @@ func guard_shatter(target: Node3D) -> void:
 
 # --- Aftershock ---
 
-## How far the cracks at the feet have gathered, 0 to 1.
-func set_quake_charge(share: float) -> void:
-	_feet_target = share
+## steps of need blows gathered: cracks open at the feet and stones work loose.
+func set_quake_charge(steps: int, need: int) -> void:
+	_feet_target = float(steps) / maxi(need, 1)
+	props.stones.hold(steps, need)
 
 
+## The cracks stay where the ground broke. Once the commander has walked off they close, and open anew under its feet.
 func _update_feet(delta: float) -> void:
-	_feet_share = move_toward(_feet_share, _feet_target, delta * 5.0)
-	_feet_crack.visible = _feet_share > 0.01 and caster != null
+	if caster == null:
+		_feet_crack.visible = false
+		return
+	var here := caster.global_position
+	if _feet_share <= 0.01:
+		_feet_at = here
+		_feet_mat.set_shader_parameter(&"seed", _rng.randf())
+	var left := Vector2(here.x - _feet_at.x, here.z - _feet_at.z).length() > feet_crack_leash
+	_feet_share = move_toward(_feet_share, 0.0 if left else _feet_target, delta * (9.0 if left else 5.0))
+	_feet_crack.visible = _feet_share > 0.01
 	if not _feet_crack.visible:
 		return
-	_feet_crack.global_position = caster.global_position + Vector3.UP * 0.04
+	_feet_crack.global_position = _feet_at + Vector3.UP * 0.04
 	_feet_mat.set_shader_parameter(&"reveal", _feet_share)
 	# It beats faster the nearer it is to breaking.
 	_feet_mat.set_shader_parameter(&"fade", 0.7 + 0.25 * sin(_time * lerpf(5.0, 14.0, _feet_share)) * _flicker)
 
 
-## Slabs of rock break out in two rings round centre, the inner one first, their seams glowing; they cool, then sink.
-func _slab_ring(centre: Vector3, radius: float) -> void:
-	for i in SLABS:
-		var inner := i % 3 == 0
-		var turn := TAU * float(i) / SLABS + _rng.randf_range(-0.12, 0.12)
-		var out := Vector3(sin(turn), 0.0, cos(turn))
-		# Each leans away from the middle, the way the ground was thrown.
-		var pose := Basis(Vector3.UP, turn) * Basis.from_euler(Vector3(_rng.randf_range(0.35, 0.65), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.3, 0.3)))
-		var size := _rng.randf_range(0.65, 0.9) if inner else _rng.randf_range(0.95, 1.4)
-		var spot := centre + out * radius * (0.36 if inner else 0.74)
-		var wait := 0.0 if inner else 0.05 + _rng.randf_range(0.0, 0.03)
-		bursts.after(wait, func() -> void:
-			var kind := i % 3
-			bursts.throw(StringName("rock%d" % kind), PassiveShapes.rock(kind), ROCK, Transform3D(pose.scaled_local(Vector3.ONE * size), spot),
-					0.95, 1.0, 1.0, Color.WHITE, _raise_rock, inner))
+## Slabs of rock break out ring after ring as the shock runs out under them, each thrown up leaning away from the middle.
+func _slab_rings(centre: Vector3, radius: float) -> void:
+	var nth := 0
+	for ring in SLAB_RINGS:
+		var start := _rng.randf() * TAU
+		for i: int in ring.count:
+			var turn := start + TAU * (float(i) + _rng.randf_range(-0.18, 0.18)) / float(ring.count)
+			var out := Vector3(sin(turn), 0.0, cos(turn))
+			var pose := Basis(Vector3.UP, turn) * Basis.from_euler(Vector3(_rng.randf_range(0.35, 0.65), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.25, 0.25)))
+			var size := float(ring.size) * _rng.randf_range(0.85, 1.15)
+			var spot := centre + out * radius * float(ring.out)
+			var kind := nth % 3
+			nth += 1
+			bursts.after(float(ring.wait) + _rng.randf_range(0.0, 0.02), func() -> void:
+				bursts.throw(StringName("rock%d" % kind), PassiveShapes.rock(kind), ROCK, Transform3D(pose.scaled_local(Vector3.ONE * size), spot),
+						1.0, 1.0, 1.0, Color.WHITE, _raise_rock.bind(out)))
 
 
-## Up in a blink and a little over, standing, then down into the ground as it goes dark.
-func _raise_rock(place: Transform3D, share: float) -> Array:
-	var up := minf(share / 0.07, 1.0)
-	var over := sin(clampf((share - 0.07) / 0.12, 0.0, 1.0) * PI) * 0.12
-	var down := smoothstep(0.6, 1.0, share)
-	var height := -1.5 * (1.0 - up) + over - 1.7 * down
-	return [Transform3D(place.basis, place.origin + Vector3.UP * height), 1.0 - smoothstep(0.12, 0.7, share)]
+## Punched up out of the ground and tipped outwards with it, a little too far and back; it stands, shudders, then goes down on its side.
+func _raise_rock(place: Transform3D, share: float, out: Vector3) -> Array:
+	var up := PassivePart.springy(share / 0.17)
+	var down := smoothstep(0.62, 1.0, share)
+	var shudder := sin(share * 160.0) * 0.035 * smoothstep(0.5, 0.62, share) * (1.0 - down)
+	var tip := out.cross(Vector3.UP)
+	var pose := Basis(tip, 0.75 * (1.0 - up) - 0.5 * down + shudder) * place.basis
+	return [Transform3D(pose, place.origin + out * (0.25 * up - 0.25) + Vector3.UP * (-1.5 * (1.0 - up) - 1.5 * down * down)),
+			1.0 - smoothstep(0.12, 0.7, share)]
 
 
-## The ground breaks at centre: the cracks open and a white-hot front runs out with the inner slabs, then the outer slabs, dust rolling
-## after them and clods that fall back.
+## Stones hurled up from centre that tumble and fall back.
+func _throw_chips(centre: Vector3) -> void:
+	for i in CHIPS:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * (float(i) + _rng.randf_range(-0.3, 0.3)) / CHIPS)
+		var speed := out * _rng.randf_range(2.5, 5.5) + Vector3.UP * _rng.randf_range(5.0, 8.0)
+		bursts.throw(&"rock1", PassiveShapes.rock(1), ROCK, Transform3D(Basis.from_euler(out * 2.0).scaled_local(PassiveStones.LUMP * _rng.randf_range(0.2, 0.36)),
+				centre + out * 0.5), 0.85, 1.0, 1.0, Color.WHITE, _fly_chip.bind(speed, _rng.randf_range(7.0, 14.0)))
+
+
+func _fly_chip(place: Transform3D, share: float, speed: Vector3, spin: float) -> Array:
+	var time := share * 0.85
+	var at := place.origin + speed * time + Vector3.DOWN * 9.5 * time * time
+	return [Transform3D(Basis(speed.cross(Vector3.UP).normalized(), -spin * time) * place.basis, at), 1.0 - share]
+
+
+## The ground breaks at centre: the loose stones slam into it, the cracks open, a white-hot front runs out and the slabs break out behind
+## it ring after ring, dust rolling after them and stones that fall back.
 func quake(centre: Vector3, radius: float, hit: Array[Node3D]) -> void:
+	props.stones.dive(centre)
 	_add_crack(centre, radius)
-	_slab_ring(centre, radius)
+	_slab_rings(centre, radius)
 	shock(centre, radius * 1.05, quake_color, 0.45)
 	_sprites.spawn(SkillSprites.KIND_BURST, centre + Vector3.UP * 0.4, Vector3.ZERO, radius * 0.6, 0.16, quake_color)
 	impact(Weight.HEAVY)
-	_scatter(SkillSprites.KIND_FRAGMENT, centre + Vector3.UP * 0.3, 9, 4.0, 6.5, 0.2, 0.65, quake_color, 0.6, 15.0)
+	_throw_chips(centre)
 	bursts.after(0.06, func() -> void:
 		_scatter(SkillSprites.KIND_GLOW, centre + Vector3.UP * 0.25, 10, radius * 1.1, 0.8, 1.3, 0.7, quake_dust_color, 2.8, 0.0))
 	_flash_bodies(hit, quake_color, 0.2, 1.0)
@@ -567,26 +631,46 @@ func rhythm_impact(point: Vector3) -> void:
 func parry_cue(time: float) -> void:
 	if float(_parry.left) > 0.0 and float(_parry.left) < time:
 		return
-	_parry = {"left": time, "time": time}
+	_parry = {"left": time, "time": time, "over": -1.0, "answered": false}
 
 
 func _update_parry(delta: float) -> void:
-	_parry.left = float(_parry.left) - delta
-	_parry_ring.visible = float(_parry.left) > 0.0 and caster != null
+	if float(_parry.left) > 0.0:
+		_parry.left = float(_parry.left) - delta
+		if float(_parry.left) <= 0.0:
+			_parry.over = 0.0
+	elif float(_parry.over) >= 0.0:
+		_parry.over = float(_parry.over) + delta
+	var over := float(_parry.over)
+	var lasts := parry_open_time if bool(_parry.answered) else cue_fade
+	_parry_ring.visible = caster != null and (float(_parry.left) > 0.0 or (over >= 0.0 and over < lasts))
 	if not _parry_ring.visible:
 		return
 	var share := float(_parry.left) / maxf(float(_parry.time), 0.001)
 	# It closes slowly, then snaps shut: the last moment is the one to swing in.
-	var size := lerpf(0.7, parry_ring_size, pow(share, 0.6))
-	_parry_ring.global_transform = Transform3D(Basis(Vector3.UP, share * 1.5).scaled(Vector3(size, 1.0, size)),
-			caster.global_position + Vector3.UP * 0.12)
-	ShaderParams.set_param(_parry_ring, &"brightness", lerpf(1.6, 0.35, share))
+	var size := lerpf(0.7, parry_ring_size, pow(maxf(share, 0.0), 0.6))
+	var bright := lerpf(1.6, 0.35, share)
+	var high := 0.12
+	if over >= 0.0:
+		var gone := over / lasts
+		bright = 1.6 * (1.0 - gone) * (1.0 - gone)
+		if bool(_parry.answered):
+			# Answered it springs open again, off the floor.
+			size = lerpf(0.7, parry_ring_size * 1.25, 1.0 - pow(1.0 - gone, 3.0))
+			high = lerpf(0.12, 1.0, sqrt(gone))
+			bright *= 1.5
+	# Slow at first, it spins up as it closes.
+	var turn := 1.5 * share + 2.5 * (1.0 - share) * (1.0 - share)
+	_parry_ring.global_transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, 1.0, size)), caster.global_position + Vector3.UP * high)
+	ShaderParams.set_param(_parry_ring, &"brightness", bright)
 	ShaderParams.set_param(_parry_ring, &"game_time", _time)
 
 
 ## The commander turned a blow back: a burst of sparks where the blades met, felt as the last blow of a combo is (parry.tres), then a gold cut crosses the attacker, a second one against it a moment later.
 func riposte(from: Vector3, at: Vector3, way: Vector3) -> void:
 	_parry.left = 0.0
+	_parry.over = 0.0
+	_parry.answered = true
 	var gap := Vector2(at.x - from.x, at.z - from.z).length()
 	var guard := from + way * clampf(gap * 0.5, 0.5, 1.0) + Vector3.UP * 1.1
 	bursts.play(&"parry_spark", _spark_quad(), PARRY_SPARK, Transform3D(Basis.IDENTITY, guard), parry_spark_life,
@@ -599,9 +683,9 @@ func riposte(from: Vector3, at: Vector3, way: Vector3) -> void:
 				_rng.randf_range(0.35, 0.6), rhythm_color, 2.0, 12.0)
 	var middle := at + Vector3.UP * 1.05
 	var reach := 2.3
-	cut(&"parry_cut", PARRY_CUT, middle - way * reach * 0.75, way, reach, 150.0, 24.0, 0.3)
-	bursts.after(0.06, func() -> void:
-		cut(&"parry_cut", PARRY_CUT, middle - way * reach * 0.7, way, reach * 0.85, 130.0, 152.0, 0.26, true))
+	# The two cuts come out of the flash one after the other, so each is seen to run.
+	bursts.after(0.03, func() -> void: cut(&"parry_cut", PARRY_CUT, middle - way * reach * 0.75, way, reach, 150.0, 24.0, 0.36))
+	bursts.after(0.13, func() -> void: cut(&"parry_cut", PARRY_CUT, middle - way * reach * 0.7, way, reach * 0.95, 140.0, 152.0, 0.36, true))
 
 
 func _spark_quad() -> QuadMesh:
@@ -632,9 +716,13 @@ func _update_cue() -> void:
 		flash = 1.0
 		fade = 1.0 - k
 	else:
-		radius = lerpf(0.9, 0.25, clampf((_time - start) / maxf(beat - start, 0.001), 0.0, 1.0))
+		# It falls shut like a hammer, bounces off the beat and throbs while it can still be taken.
+		var closed := clampf((_time - start) / maxf(beat - start, 0.001), 0.0, 1.0)
+		radius = lerpf(0.9, 0.25, closed * closed)
 		if _time >= beat:
-			flash = 1.0 - clampf((_time - beat) / 0.1, 0.0, 1.0)
+			var since := _time - beat
+			flash = 1.0 - clampf(since / 0.1, 0.0, 1.0)
+			radius += 0.16 * exp(-since * 9.0) * absf(sin(since * 24.0))
 		if _time > end:
 			fade = 1.0 - (_time - end) / maxf(cue_fade, 0.001)
 	if fade <= 0.0:
@@ -651,109 +739,52 @@ func _update_cue() -> void:
 
 # --- Frost Edge ---
 
-## A cold layer landed on target: a small blue light where the blade cut, and its crystals (one per layer,
-## out of need) brighten.
-func frost_layer(target: Node3D, layers: int, need: int) -> void:
+## A cold layer landed on target: a blue light where the blade cut, and a crystal more turns round it.
+func frost_layer(target: Node3D, layers: int) -> void:
 	if not is_instance_valid(target):
 		return
 	_sprites.spawn(SkillSprites.KIND_GLOW, target.global_position + Vector3.UP * 1.1, Vector3.ZERO, 0.7, 0.2, frost_color)
-	var key := target.get_instance_id()
-	var entry: Dictionary = _frost.get(key, {"target": target, "flash": 0.0})
-	entry.layers = layers
-	entry.need = need
-	_frost[key] = entry
+	props.shards.chill(target, layers)
 
 
-## target froze: its crystals flash together, then frost bursts off the body.
-func frost_freeze(target: Node3D) -> void:
+## target froze for seconds: its crystals drive home, and frost bursts off the body as they do.
+func frost_freeze(target: Node3D, seconds: float) -> void:
 	if not is_instance_valid(target):
 		return
-	var key := target.get_instance_id()
-	var entry: Dictionary = _frost.get(key, {"target": target, "need": 3})
-	entry.layers = int(entry.get("need", 3))
-	entry.flash = 0.2
-	_frost[key] = entry
-	var at := target.global_position + Vector3.UP * 1.0
-	_sprites.spawn(SkillSprites.KIND_BURST, at, Vector3.ZERO, 1.7, 0.18, frost_color)
-	shock(target.global_position, 1.5, frost_color, 0.35, true)
-	_scatter(SkillSprites.KIND_FRAGMENT, at, 7, 2.8, 2.2, 0.18, 0.5, frost_color, 1.0, 7.0)
+	props.shards.freeze(target, seconds)
+	var foot := target.global_position
+	bursts.after(PassiveShards.SLAM_TIME, func() -> void:
+		_sprites.spawn(SkillSprites.KIND_BURST, foot + Vector3.UP, Vector3.ZERO, 1.7, 0.18, frost_color)
+		shock(foot, 1.5, frost_color, 0.35, true)
+		_scatter(SkillSprites.KIND_FRAGMENT, foot + Vector3.UP, 7, 2.8, 2.2, 0.18, 0.5, frost_color, 1.0, 7.0))
 
 
 ## target's layers ran out (or the card left): its crystals melt into small blue lights.
 func frost_clear(target: Node3D) -> void:
 	if not is_instance_valid(target):
 		return
-	var key := target.get_instance_id()
-	var entry: Dictionary = _frost.get(key, {})
-	if entry.is_empty():
-		return
-	_frost.erase(key)
-	for i in int(entry.get("layers", 0)):
-		_sprites.spawn(SkillSprites.KIND_SPARK, _crystal_point(target, i, int(entry.need)), Vector3.UP * 0.8, 0.1, 0.4, frost_color, 1.0)
+	for point in props.shards.thaw(target):
+		_sprites.spawn(SkillSprites.KIND_SPARK, point, Vector3.UP * 0.8, 0.1, 0.4, frost_color, 1.0)
 
 
-func _update_crystals(delta: float) -> void:
-	var mm := _crystals.multimesh
-	var n := 0
-	for key in _frost.keys():
-		var entry: Dictionary = _frost[key]
-		# Untyped: the enemy may have been freed since.
-		var target = entry.target
-		if not is_instance_valid(target) or target.get("is_dead") == true:
-			_frost.erase(key)
-			continue
-		var flash := float(entry.get("flash", 0.0))
-		if flash > 0.0:
-			entry.flash = flash - delta
-			if float(entry.flash) <= 0.0:
-				_frost.erase(key)
-				continue
-		var need := maxi(int(entry.need), 1)
-		var layers := int(entry.layers)
-		var bright := 0.4 + 0.6 * float(layers) / float(need)
-		if flash > 0.0:
-			bright = 2.5
-		for i in layers:
-			if n >= MAX_CRYSTALS:
-				break
-			var spin := Basis(Vector3.UP, _time * 1.5 + TAU * float(i) / float(need))
-			var size := 1.4 if flash > 0.0 else 1.0
-			mm.set_instance_transform(n, Transform3D(spin.scaled(Vector3.ONE * size), _crystal_point(target, i, need)))
-			mm.set_instance_color(n, Color(frost_color.r * bright, frost_color.g * bright, frost_color.b * bright, 1.0))
-			n += 1
-	mm.visible_instance_count = n
-
-
-## Where the i-th of need crystals floats round target's upper body, turning slowly.
-func _crystal_point(target: Node3D, i: int, need: int) -> Vector3:
-	var angle := _time * 1.5 + TAU * float(i) / float(maxi(need, 1))
-	return target.global_position + Vector3(cos(angle) * 0.55, 1.35 + 0.08 * sin(_time * 3.0 + float(i)), sin(angle) * 0.55)
-
-
-## A shard shoots from from into enemy, which stops dead in the middle of its lunge; rime runs out from under it.
-func frost_guard(from: Vector3, enemy: Node3D) -> void:
+## A shard leaves the commander's side for enemy, which stops dead in the middle of its lunge as it strikes; rime runs out from under it.
+func frost_guard(enemy: Node3D, seconds: float) -> void:
+	props.shards.throw_at(enemy)
 	var middle := enemy.global_position + Vector3.UP * 1.0
-	var way := middle - from
-	var pose := Basis.IDENTITY
-	if not way.is_zero_approx():
-		pose = _basis_along(way.normalized())
-	var fly := func(node: MeshInstance3D, share: float) -> void:
-		node.global_position = from.lerp(middle, minf(share * 1.4, 1.0))
-		ShaderParams.set_param(node, &"dissolve", smoothstep(0.7, 1.0, share))
-	bursts.play(&"shard", PassiveShapes.shard(), PassiveProps.ICE, Transform3D(pose, from), 0.16, 0.9, 1.3, {}, fly)
-	frost_freeze(enemy)
 	impact(Weight.MEDIUM)
-	bursts.after(0.07, func() -> void:
+	bursts.after(PassiveShards.DRAW_TIME + PassiveShards.FLY_TIME, func() -> void:
+		frost_freeze(enemy, seconds)
 		_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, 2.2, 0.16, frost_color)
 		shock(middle - Vector3.UP, 2.2, frost_color, 0.45))
 
 
 # --- Corpse Blast ---
 
-## The dead enemy at centre is about to burn: over time seconds light is drawn into it from all round, faster and faster, and what is
-## left of it shrinks to a small hot flame.
+## The dead enemy at centre is about to burn: over time seconds light is drawn into it from all round, faster and faster, and a bud
+## of fire rises out of it, turning, that swells and then holds its breath.
 func corpse_gather(centre: Vector3, time: float) -> void:
 	var middle := centre + Vector3.UP * 0.7
+	bursts.throw(&"petal", PassiveShapes.petals(), PETAL, Transform3D(Basis.IDENTITY, centre), time, 1.0, 1.0, Color.WHITE, _swell_bud)
 	_sprites.spawn(SkillSprites.KIND_GLOW, middle, Vector3.ZERO, 0.9, time, corpse_color)
 	for i in 8:
 		_sprites.spawn_spiral(SkillSprites.KIND_SPARK, middle, null, 1.5, TAU * float(i) / 8.0, 5.0, -1.5, -12.0, 0.0, 0.0, 0.16, time,
@@ -761,10 +792,17 @@ func corpse_gather(centre: Vector3, time: float) -> void:
 	bursts.after(time * 0.7, func() -> void: _sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, 0.7, time * 0.3, corpse_hot_color))
 
 
-## The flame opens at centre into a flower of fox fire as wide as the blast, a ring of light under it; embers rise when it has burned.
+func _swell_bud(place: Transform3D, share: float) -> Array:
+	var size := bud_size * (PassivePart.springy(share / 0.65) - 0.3 * smoothstep(0.72, 1.0, share))
+	var wide := 1.0 + 0.12 * sin(share * 40.0) * smoothstep(0.5, 1.0, share)
+	return [Transform3D(Basis(Vector3.UP, 7.0 * (1.0 - share) * (1.0 - share)).scaled_local(Vector3(wide, 1.0 / wide, wide) * maxf(size, 0.02)),
+			place.origin + Vector3.UP * lerpf(-0.2, 0.3, sqrt(share))), 0.0, 0.002]
+
+
+## The bud opens at centre into a flower of fox fire as wide as the blast, a ring of light under it; embers rise when it has burned.
 func corpse_blast(centre: Vector3, radius: float, hit: Array[Node3D]) -> void:
 	bursts.throw(&"petal", PassiveShapes.petals(), PETAL,
-			Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), centre + Vector3.UP * 0.12), 0.55, radius * 0.55, radius * 0.95)
+			Transform3D(Basis.IDENTITY, centre + Vector3.UP * 0.2), 0.62, bud_size * 0.7, radius * 0.95)
 	shock(centre, radius, corpse_color, 0.38)
 	_sprites.spawn(SkillSprites.KIND_BURST, centre + Vector3.UP * 0.6, Vector3.ZERO, radius * 0.55, 0.14, corpse_hot_color)
 	impact(Weight.LIGHT)
@@ -791,28 +829,9 @@ func fox_bite(point: Vector3, way: Vector3) -> void:
 
 ## A soul leaves the body at point and winds its way to the commander, where it joins the others.
 func soul_fly(point: Vector3) -> void:
-	if caster == null:
-		return
 	_sprites.spawn(SkillSprites.KIND_BURST, point, Vector3.ZERO, 1.7, 0.2, soul_core_color)
 	_sprites.spawn(SkillSprites.KIND_RING, point, Vector3.ZERO, 1.6, 0.3, soul_color)
-	var side := 1.0 if _rng.randf() < 0.5 else -1.0
-	var master := caster
-	var fly := func(node: MeshInstance3D, share: float) -> void:
-		if not is_instance_valid(master):
-			return
-		var gone := share * share
-		var to := master.global_position + Vector3.UP * 1.2
-		var across := (to - point).cross(Vector3.UP).normalized() * side
-		var here := point.lerp(to, gone) + (across * 0.9 + Vector3.UP * 0.5) * sin(gone * PI)
-		var step := here - node.global_position
-		var look := Basis.looking_at(step.normalized()) if step.length_squared() > 0.0001 else node.global_basis.orthonormalized()
-		node.global_transform = Transform3D(look.scaled_local(Vector3.ONE * lerpf(1.5, 0.9, gone)), here)
-	var soul := bursts.play(&"soul", PassiveShapes.soul(), PassiveProps.SOUL, Transform3D(Basis.IDENTITY, point), 0.42, 0.9, 0.9,
-			{&"seed": _rng.randf()}, fly)
-	if soul != null:
-		bursts.after(0.42, func() -> void:
-			if is_instance_valid(master):
-				_sprites.spawn(SkillSprites.KIND_RING, master.global_position + Vector3.UP * 1.1, Vector3.ZERO, 1.5, 0.3, soul_color))
+	props.souls.come(point)
 
 
 ## Every soul leaves the commander at from at once: a wave of soul light over the floor, a second one behind it, and wisps
@@ -882,9 +901,10 @@ func cast_shatter(target: Node3D) -> void:
 ## A sword hit at point drove the nth ghost sword in: a flash that is stronger with each, and a light flies from the hit
 ## back to the hilt, which flashes.
 func spirit_step(point: Vector3, nth: int) -> void:
-	_sprites.spawn(SkillSprites.KIND_BURST, point, Vector3.ZERO, 0.9 + 0.3 * nth, 0.15, charge_color)
-	_sprites.spawn(SkillSprites.KIND_RING, point, Vector3.ZERO, 0.9 + 0.4 * nth, 0.25, charge_color)
-	_scatter(SkillSprites.KIND_SPARK, point, 3 + nth, 4.0, 2.5, 0.13, 0.25, charge_color, 3.0, 5.0)
+	bursts.after(PassiveStuckSwords.DIVE_TIME, func() -> void:
+		_sprites.spawn(SkillSprites.KIND_BURST, point, Vector3.ZERO, 0.9 + 0.3 * nth, 0.15, charge_color)
+		_sprites.spawn(SkillSprites.KIND_RING, point, Vector3.ZERO, 0.9 + 0.4 * nth, 0.25, charge_color)
+		_scatter(SkillSprites.KIND_SPARK, point, 3 + nth, 4.0, 2.5, 0.13, 0.25, charge_color, 3.0, 5.0))
 	if _mount == null:
 		_mount = _find_mount()
 	var to := (_mount.global_position if _mount != null else point) - point
@@ -893,13 +913,13 @@ func spirit_step(point: Vector3, nth: int) -> void:
 		_sprites.spawn(SkillSprites.KIND_BURST, _mount.global_position, Vector3.ZERO, 0.35, 0.12, charge_color)
 
 
-## count ghost swords burst in an enemy whose middle is at point, seen along way: they pull out as light gathers, and stab
+## count ghost swords burst in an enemy whose middle is at point, seen along way: they whirl round it as light gathers, and stab
 ## home time seconds later, each with a cut of light across the body, over waves that run out on the floor.
 func spirit_burst(point: Vector3, count: int, time: float, way: Vector3) -> void:
 	for i in count * 2:
 		_sprites.spawn_spiral(SkillSprites.KIND_SPARK, point, null, 1.3, TAU * float(i) / float(count * 2), 7.0, -1.3 / time, 0.0, 0.0, 0.0,
 				0.14, time, charge_color, 0.05)
-	bursts.after(time * 0.72, func() -> void:
+	bursts.after(time * 0.88, func() -> void:
 		var foot := point - Vector3.UP * 0.95
 		_sprites.spawn(SkillSprites.KIND_BURST, point, Vector3.ZERO, 1.4 + 0.8 * count, 0.2, charge_color)
 		shock(foot, 1.3 + 0.8 * count, charge_color, 0.42)
@@ -916,7 +936,8 @@ func spirit_burst(point: Vector3, count: int, time: float, way: Vector3) -> void
 ## The two orbs race together (PassiveProps); as they meet, a wave of each colour runs out, one behind the other, and light climbs the
 ## commander.
 func resonance_start(centre: Vector3) -> void:
-	bursts.after(0.16, func() -> void:
+	var meet := props.orbs.join_time
+	bursts.after(meet, func() -> void:
 		var at := caster.global_position if is_instance_valid(caster) else centre
 		shock(at, 3.0, resonance_physical_color, 0.45)
 		_sprites.spawn(SkillSprites.KIND_BURST, at + Vector3.UP * 1.3, Vector3.ZERO, 2.6, 0.2, resonance_core_color)
@@ -924,12 +945,13 @@ func resonance_start(centre: Vector3) -> void:
 		for i in 8:
 			_sprites.spawn_spiral(SkillSprites.KIND_SPARK, Vector3.ZERO, caster, 0.75, TAU * float(i) / 8.0, 6.0, -0.2, 0.0, 0.1, 3.2, 0.13, 0.65,
 					resonance_physical_color if i % 2 == 0 else resonance_magic_color))
-	bursts.after(0.24, func() -> void:
+	bursts.after(meet + 0.08, func() -> void:
 		shock(caster.global_position if is_instance_valid(caster) else centre, 2.4, resonance_magic_color, 0.45))
 
 
 ## A swing of the resonance bursts at centre: the steel wave, the arcane one after it. The swing itself stays the main thing: no jolt.
 func resonance_burst(centre: Vector3, radius: float, hit: Array[Node3D]) -> void:
+	props.orbs.jolt()
 	var middle := centre + Vector3.UP * 1.1
 	_sprites.spawn(SkillSprites.KIND_BURST, middle, Vector3.ZERO, radius * 0.45, 0.16, resonance_core_color)
 	shock(centre, radius, resonance_physical_color, 0.32)
@@ -966,7 +988,6 @@ func _process(delta: float) -> void:
 	_update_blade(delta)
 	_update_cue()
 	_update_cracks(delta)
-	_update_crystals(delta)
 	_update_feet(delta)
 	_update_parry(delta)
 	_sprites.advance(delta)
@@ -989,15 +1010,6 @@ func _capsule() -> CapsuleMesh:
 	capsule.radial_segments = 8
 	capsule.rings = 4
 	return capsule
-
-
-func _crystal_mesh() -> Mesh:
-	var gem := SphereMesh.new()
-	gem.radius = 0.06
-	gem.height = 0.24
-	gem.radial_segments = 4
-	gem.rings = 2
-	return gem
 
 
 ## A basis whose Y axis is axis.

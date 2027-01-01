@@ -2,8 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/abandoned_relics.res" id="abandoned_relics"]
 [ext_resource type="Script" uid="uid://bpoo2ndso8fgd" path="res://levels/arena_blockout/arena_blockout.gd" id="arena"]
-[ext_resource type="Texture2D" uid="uid://c6m764dqiirxk" path="res://contents/assets/environment/sky/arena_cloud_panorama.png" id="arena_cloud_panorama"]
-[ext_resource type="Shader" uid="uid://cviw5eeqifgfc" path="res://levels/arena_blockout/arena_sky.gdshader" id="arena_sky"]
+[ext_resource type="Environment" uid="uid://jla7jg4yk3fv" path="res://levels/arena_blockout/arena_environment.tres" id="arena_environment"]
 [ext_resource type="Texture2D" uid="uid://c5ey7768e3vt2" path="res://contents/assets/characters/enemy and boss/textures/skeleton_texture_A.png" id="bone_atlas"]
 [ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
 [ext_resource type="PackedScene" uid="uid://cdtvsi2horm8n" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="bush3"]
@@ -58,37 +57,6 @@
 [ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
 [ext_resource type="Script" uid="uid://dqr1nb4xu71f5" path="res://levels/arena_blockout/wall_slot_plinths.gd" id="wall_slot_plinths"]
 [ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/wrecked_cart.res" id="wrecked_cart"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
-shader = ExtResource("arena_sky")
-shader_parameter/panorama = ExtResource("arena_cloud_panorama")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/moon = 0.0
-shader_parameter/moon_color = Color(1, 0.25, 0.2, 1)
-shader_parameter/moon_direction = Vector3(0.55, 0.32, 0.77)
-shader_parameter/flash = 0.0
-shader_parameter/overcast = 0.0
-shader_parameter/overcast_top = Color(0.66, 0.69, 0.73, 1)
-shader_parameter/overcast_horizon = Color(0.8, 0.82, 0.84, 1)
-
-[sub_resource type="Sky" id="Sky_mountains"]
-sky_material = SubResource("ShaderMaterial_clouds")
-
-[sub_resource type="Environment" id="Environment_arena"]
-background_mode = 2
-background_color = Color(0.09, 0.13, 0.135, 1)
-sky = SubResource("Sky_mountains")
-ambient_light_source = 2
-ambient_light_color = Color(0.72, 0.82, 0.86, 1)
-ambient_light_energy = 0.52
-fog_enabled = true
-fog_mode = 1
-fog_light_color = Color(0.57, 0.665, 0.69, 1)
-fog_density = 0.48
-fog_sky_affect = 0.0
-fog_depth_curve = 1.35
-fog_depth_begin = 74.0
-fog_depth_end = 170.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
 render_priority = 0
@@ -251,7 +219,7 @@ corner_radius_top_right = 5
 script = ExtResource("arena")
 
 [node name="Environment" type="WorldEnvironment" parent="." unique_id=2075148746]
-environment = SubResource("Environment_arena")
+environment = ExtResource("arena_environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1980291090]
 transform = Transform3D(0.7866973, 0.5121828, -0.34463918, -0.104683675, 0.6608595, 0.74317294, 0.60839844, -0.5485741, 0.5735136, 0, 0, 0)

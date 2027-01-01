@@ -14,6 +14,7 @@ extends Control
 var _slide: Tween
 
 func _ready() -> void:
+	add_to_group(&"panel_host")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_panel.visible = false
@@ -48,7 +49,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"character_status") and _toggle_character():
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"pause") and _any_open():
+	if event.is_action_pressed(&"pause") and is_any_open():
 		close_all()
 		get_viewport().set_input_as_handled()
 
@@ -75,7 +76,7 @@ func _release_weapon_pause() -> void:
 func _toggle_character() -> bool:
 	if not is_visible_in_tree() or ScreenManager.has_dialog() or TimeManager.has_pause_reason(TimeManager.REASON_USER):
 		return false
-	if GameState.wave_state not in [&"PREP", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]:
+	if GameState.wave_state not in [&"PREP", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"] or BeginnerRun.holds_panels(get_tree()):
 		return false
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	if commander != null and commander.get(&"is_dead") == true:
@@ -104,7 +105,8 @@ func _hide_panels() -> void:
 		TimeManager.release_pause(TimeManager.REASON_WEAPON_PICK)
 	_ring.hide_ring()
 
-func _any_open() -> bool:
+## The character, build, Fortress or weapon panel is open.
+func is_any_open() -> bool:
 	return _character.visible or _build_panel.visible or _fortress_panel.visible or _weapon_panel.visible
 
 func _show_build(slot_id: StringName) -> void:
@@ -117,6 +119,9 @@ func _on_slot_selected(slot_id: StringName) -> void:
 	if _selection.selected_slot != slot_id:
 		return
 	if _build_panel.visible and _build_panel.slot_id == slot_id:
+		close_all()
+		return
+	if BeginnerRun.holds_panels(get_tree()):
 		close_all()
 		return
 	_show_build(slot_id)
@@ -138,7 +143,7 @@ func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService
 
 func _show_fortress() -> void:
-	if _fortress_panel.visible:
+	if _fortress_panel.visible or BeginnerRun.holds_panels(get_tree()):
 		close_all()
 		return
 	_hide_panels()

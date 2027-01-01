@@ -6,20 +6,14 @@ extends PassiveEffect
 ## for `soul_damage` percent of the skill base damage each. Within `seal_radius` of the commander no enemy can be
 ## healed; a heal kept off gives a soul too, once every `seal_gap` seconds. A unit that would hand its life on as it
 ## dies in there gives it to nobody. Nothing here heals the commander.
-## Looks: soul lights with fox ears turn round the commander and burst out of a ring of light when they are sent.
+## Looks: souls with fox ears swim round the commander and hunt down who they are sent at (PassiveSouls).
 
 ## Seconds between two looks for enemies to seal, and how long a seal holds.
 const SEAL_INTERVAL := 0.2
 const SEAL_HOLD := 0.4
 const SOUL_SPEED := 16.0
 const SOUL_RADIUS := 0.5
-const SOUL_MATERIAL := preload("res://art/materials/passive_soul_body.tres")
 const RING := preload("res://art/materials/passive_soul_ring.tres")
-const TRAIL := preload("res://art/materials/passive_trail_soul.tres")
-const TRAIL_WIDTH := 0.85
-const TRAIL_LIFE := 0.45
-## Size of a soul in flight.
-const SOUL_SIZE := 1.7
 
 var souls := 0
 var _hits := 0
@@ -72,12 +66,11 @@ func release() -> bool:
 	var near := seen_foes(value(&"range"))
 	if near.is_empty():
 		return false
-	var mesh := PassiveShapes.soul()
 	for i in souls:
 		var target := near[i % near.size()]
 		var way := (target.global_position - who.global_position).normalized()
 		var bolt := PassiveBolt.send(who, skill_hit_info(value(&"soul_damage"), Enums.DamageType.MAGIC, way),
-				who.global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / souls) * 0.8, way, mesh, SOUL_MATERIAL)
+				who.global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / souls) * 0.8, way, null, null)
 		if bolt == null:
 			continue
 		bolt.target = target
@@ -85,9 +78,9 @@ func release() -> bool:
 		bolt.speed = SOUL_SPEED + 2.0 * i
 		bolt.distance = value(&"range") * 2.0
 		bolt.radius = SOUL_RADIUS
-		bolt.look.scale = Vector3.ONE * SOUL_SIZE
 		bolt.struck.connect(_on_struck)
-		PassiveRibbon.follow(who.get_parent(), bolt, TRAIL, TRAIL_WIDTH, TRAIL_LIFE)
+		if fx() != null:
+			fx().props.souls.send(bolt, who.get_parent())
 	if fx() != null:
 		fx().soul_release(who.global_position)
 	souls = 0
@@ -128,7 +121,7 @@ func _show() -> void:
 	var look := fx()
 	if look == null:
 		return
-	look.props.orbit(data.id, PassiveProps.Shape.SOUL, int(value(&"souls")), souls)
+	look.props.souls.hold(souls)
 	look.tell_steps(data.id, souls, int(value(&"souls")), -1.0, look.soul_color)
 
 

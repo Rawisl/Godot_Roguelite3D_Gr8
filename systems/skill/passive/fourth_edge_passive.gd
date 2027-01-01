@@ -88,7 +88,7 @@ func _show() -> void:
 		return
 	var need := maxi(int(value(&"swings")), 1)
 	var steps := need - 1 if primed else mini(count, need - 1)
-	look.set_blade_growth(0.35 * steps)
+	look.set_blade_growth(0.35 * steps, _is_due())
 	look.set_aura_source(data.id, look.slash_palette().rim, 0.3 + 0.3 * steps, 40)
 	look.tell_steps(data.id, steps, need, -1.0, look.edge_color)
 

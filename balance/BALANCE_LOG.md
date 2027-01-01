@@ -1564,3 +1564,223 @@ Số quân thật ra trận (sau `enemy_count_mult` 1.4), wave không có boss:
 - Vô tận và Ác mộng dùng chung danh sách wave 1-18 nên cũng đổi theo; Vô tận từ wave 19 có thể đông tới 35 con. Vực Băng, Hỏa Ngục và Điểm hắc ám giữ nguyên.
 - Độ khó model ước lượng không còn tăng đều: wave 4-5 (109, 137) khó hơn wave 6-10 (91-109).
 - Chưa chơi thử, chưa chạy lại bot.
+
+## 2026-12-27: Hồ Linh Săn Mồi lên hạng A
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hạng thẻ | `data/config/reward_config.tres`, `card_tiers` | C | A |
+| Sát thương mỗi cú vồ | `data/skills/kill_streak.tres`, `bite_damage` | 150% | 130% |
+| Hồi của từng con | như trên, `fox_rest` | 1.5 giây | 2 giây |
+| Số hồ linh | như trên, `foxes` | 3 | 2 |
+
+- Hai con vẫn thay nhau vồ, cách nhau 0.5 giây. Với một mục tiêu, sát thương tối đa còn khoảng 130% sát thương kiếm mỗi giây (cũ: 300%), chưa tính phần hồi rút ngắn khi hạ quân.
+- Thẻ hạng A nên ra ít hơn và đắt hơn trong run. Run hướng dẫn vẫn tặng thẻ này ở lượt chọn thứ hai.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-27: Rồng của Lôi Kiếm hiện theo từng nhát chém sau đòn cuối
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Đòn cuối của Lôi Kiếm | `entities/commander/dragon_swings.gd` | thả một con rồng tự săn mục tiêu | tung ra một con rồng lao tới táp phía trước, rồi mở 15 giây mà mỗi nhát chém tung ra một con rồng chạy theo đường kiếm rồi tan |
+| `dragon_time` | `balance.xlsx`, sheet `weapons`, `chain_lightning` | 15 s rồng ở lại | 15 s các nhát chém ra rồng |
+| Lúc phóng sóng điện | như trên, `shock_every` | mỗi giây khi rồng còn trên sân | bỏ, mỗi con rồng phóng một sóng ngay lúc hiện |
+| Ở trong rồng bao lâu thì bị giáng thêm cột nữa | như trên, `bolt_again` | 1 s | bỏ, mỗi con rồng gọi cột sét một lần lên mỗi quân |
+| Tầm săn | như trên, `dragon_range` | 14 m | bỏ, rồng quét theo đường kiếm, khoảng 3.5 m quanh Chỉ huy; ở đòn cuối táp thẳng tới trước, tới khoảng 8 m |
+
+- Hồi 20 giây, tốn 3 độ bền, sát thương và bán kính của cột sét (120%, 3 m) và của sóng (240%, 8.6 m, 3 chuỗi sét) không đổi.
+- Đòn cuối mở 15 giây đó cũng có rồng và một sóng. Đòn cuối đánh lúc đang hồi thì không có.
+- Chém liên tục thì 15 giây có khoảng 34 nhát, tức 34 sóng, thêm một sóng của đòn cuối mở đầu (cũ: 14). Ước tính với một mục tiêu đứng cạnh Chỉ huy, rồng và sóng gây khoảng 350% Tấn công mỗi giây tính cả lúc hồi (cũ: khoảng 130%). Ngừng chém thì không có thêm.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: trả độ bền kiếm boss về 40
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Độ bền tối đa của năm kiếm boss | `balance.xlsx`, sheet `weapons`, `max_durability` | 20 | 40 |
+| Độ bền kiếm trong bài học lò rèn | `data/config/beginner_run.tres`, `weapon_durability` | 10 | 20 |
+
+- Bỏ lần giảm một nửa ngày 26/12, vì nó cũng làm tiền sửa đầy một cây kiếm giảm một nửa.
+- Giá sửa không đổi: 1 Mithril cho 10 độ bền. Sửa đầy một cây kiếm hỏng giờ lại tốn 4 Mithril (cũ: 2).
+- Chiến dịch không bị ảnh hưởng, kiếm ở đó không mòn.
+
+## 2026-12-30: Hồ Linh Săn Mồi đánh theo Chỉ huy và vồ nhanh hơn
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hồi của mỗi con | `data/skills/kill_streak.tres`, `fox_rest` | 2 s | 1 s |
+| Hai con cách nhau ít nhất | như trên, `hunt_time` | 0.5 s | 0.35 s |
+| Sát thương mỗi cú vồ | như trên, `bite_damage` | 130% | 125% |
+| Thời gian đánh theo | như trên, `rouse_time` (mới) | luôn tự săn | 3 giây sau lần cuối Chỉ huy đánh trúng quân |
+
+- Vẫn 2 con, hạng A. Cú vồ bay nhanh hơn (32 m/s, cũ 24), lấy đà ngắn hơn.
+- Đòn kiếm và kỹ năng chủ động trúng quân mới tính. Sát thương cháy theo giây và đòn của thẻ bị động thì không, để hồ linh không tự kéo dài lượt của mình.
+- Ngoài lúc đó hồ linh chỉ chạy vòng quanh, nhưng vẫn hồi. Vồ xong hồ linh tan đi, hồi xong mới hiện lại; đây chỉ là hình ảnh.
+- Chỉ huy đánh liên tục thì tối đa khoảng 2 cú mỗi giây, 250% sát thương kiếm mỗi giây (cũ: 130%), chưa tính phần hồi rút ngắn khi hạ quân.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: đòn cuối của Lôi Kiếm không còn hồi chiêu
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Hồi chiêu sau 15 giây chém ra rồng | `balance.xlsx`, sheet `weapons`, `dragon_cooldown` | 20 s | bỏ |
+
+- Hết 15 giây thì đòn cuối kế tiếp gọi lại được ngay. Mỗi lần gọi vẫn tốn 3 độ bền, đòn cuối trong lúc 15 giây còn chạy thì không tốn thêm và không cộng giờ.
+- Chém liên tục thì gần như lúc nào cũng có rồng. Ước tính với một mục tiêu đứng cạnh Chỉ huy, rồng và sóng gây khoảng 700% đến 800% Tấn công mỗi giây (cũ: khoảng 350%, vì hơn nửa thời gian là hồi).
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: đòn cuối của Lôi Kiếm hóa kiếm thành trọng kiếm
+
+Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đòn cuối đó hóa nó thành trọng kiếm (`data/weapons/thunder_greatsword.tres`, sheet `weapons`) thay cho 15 giây các nhát chém ra rồng.
+
+| Tham số | Kiếm dài khi có rồng (cũ) | Trọng kiếm (mới) |
+| --- | --- | --- |
+| Thời gian (`dragon_time` của `chain_lightning`) | 15 s | 22 s |
+| Tốc độ đánh (`attack_speed_mult`) | 1 | 0.7 |
+| Tầm đánh (`range_mult`), góc chém, số quân mỗi nhát | 1, như kiếm thường | 1.35, 150 độ, 8 (như Hàn Sương) |
+| Nhát 1, 2, 4, 5 (`swing_mult`) | 2.05 | 2.3 (như Hàn Sương), kèm rồng, cột sét và sóng 8.6 m, 240% như cũ |
+| Nhát 3, 6 (`slam_mult`, `slam_radius`, `slam_damage_pct`) | 2.05, sóng 8.6 m, 240% | 5.5, sóng 11 m, 600%, không có rồng |
+| Đòn cuối (`last_blow_mult`, `heaven_radius`, `heaven_damage_pct`) | 3.7, sóng 8.6 m, 240% | 9, sóng 14 m, 1200%, cột sét 120% lên tối đa 10 quân trong vùng |
+
+- Một combo trọng kiếm mất khoảng 8 giây, nên 22 giây đủ hai combo và còn dư khoảng 6 giây.
+- Từ lúc bắt đầu tụ lực 1 giây tới lúc kiếm chạm đất, Chỉ huy không trúng đòn, không bị choáng hay đẩy lùi, nên không mất đòn này. Bấm lướt trong lúc đó không ngắt đòn.
+- Đòn cuối kéo mây giông tới, camera lùi ra; Chỉ huy treo trên không gần 0.8 giây (vẫn không trúng đòn) cho rồng chui ra khỏi mây rồi cùng rơi. Rồng chui thẳng xuống đất, để lại hố nứt; sát thương vẫn do sóng và cột sét gây.
+- Từ đòn cuối thứ hai đánh trúng đất trong cùng một lần hóa kiếm: hai con rồng, một bên trái một bên phải (con thứ hai chỉ là hình), và 10 tia sét lớn (`storm_bolts`), mỗi tia 250% Tấn công (`storm_bolt_damage_pct`) lên mọi quân trong 3.5 m (`storm_bolt_radius`). Các tia chia đều cho quân trong 14 m, một quân đứng một mình nhận đủ 10 tia (2500%). Đòn bị ngắt giữa chừng không được tính. Trước khi có phần này đo được 958 và 5480.
+- Đo 21 giây chém liên tục trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây:
+
+| | Một quân | Mười quân |
+| --- | --- | --- |
+| Kiếm dài, không rồng | 624 | 1843 |
+| Kiếm dài khi có rồng (cũ) | 1276 | 6574 |
+| Trọng kiếm (mới) | 1077 | 5790 |
+| Hàn Sương Trọng Kiếm | 405 | 811 |
+
+- Trọng kiếm mạnh hơn hẳn từng nhát, nhưng chém chậm nên mỗi giây thấp hơn bản có rồng cũ khoảng 12% đến 16%. Bù lại thời gian dài hơn 7 giây.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-30: Lôi Kiếm phải sạc hai lần, hạ sát thương trọng kiếm
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số nhát trước đòn cuối của kiếm dài | `balance.xlsx`, sheet `weapons`, `chain_lightning`, `combo_swings` | 6 | 4 |
+| Số đòn cuối để hóa trọng kiếm | như trên, `dragon_charges` (mới) | 1 | 2 |
+| Tia sét giáng xuống Chỉ huy lúc hóa kiếm | như trên, `turn_damage_pct`, `turn_radius` (mới) | không có | 300% Tấn công, 3.5 m |
+| Sóng của nhát 1, 2, 4, 5 trọng kiếm | `thunder_greatsword`, `shock_damage_pct` | 240% | 120% |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 600% | 300% |
+| Sóng của đòn cuối, một rồng | như trên, `heaven_damage_pct` | 1200% | 900% |
+| Sóng của đòn cuối, hai rồng | như trên, `twin_damage_pct`, `twin_radius` (mới) | một sóng 1200% | mỗi con một sóng 1000%, 14 m |
+
+- Sóng của đòn cuối kiếm dài giữ 240%.
+- Đòn cuối nào cũng sạc, kể cả khi không trúng quân nào. Đang là trọng kiếm thì không sạc thêm; hết giờ phải sạc lại từ đầu. Đổi sang kiếm khác thì phần đã sạc còn nguyên.
+- Lúc sét giáng xuống có 0.5 giây biến hình: không nhận phím, không trúng đòn, không bị choáng. 22 giây chỉ bắt đầu chạy từ lúc sét đánh. Độ bền vẫn mất 3 cho mỗi lần hóa kiếm, đòn chỉ để sạc thì không mất.
+- Đo 21 giây chém liên tục bằng trọng kiếm trong cảnh thử, quân đứng yên, tính theo % Tấn công mỗi giây: một quân 962 (trước khi hạ: 1077), mười quân 4549 (trước khi hạ: 5790). Số trước khi hạ có cả hai rồng và 10 tia sét.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-31: Kiếm Vũ trên điện thoại luôn tự nhắm và bay lâu hơn (Khang)
+
+- Góp ý chơi thử: trong run trên điện thoại, triệu hồi xong thì kiếm đứng yên rồi mất. Nguyên nhân là một ngón tay đặt ở chỗ trống trên sân (lệch
+  cần di chuyển một chút, kéo góc nhìn) tắt phần tự nhắm suốt chiêu.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Ngắm trên điện thoại | `art/vfx/skill_fx_manager.gd` (`_rain_aim`) | ngón tay trên sân luôn thắng, không có quân thì đứng ở chỗ triệu hồi | tự nhắm quân trong 12 m; ngón tay chỉ dẫn kiếm khi có quân trong 3 m quanh nó; không có quân thì theo Chỉ huy |
+| `CHASE_TIME` (rank A) | `systems/skill/blade_rain_skill.gd` | 5 s | 8 s |
+| `HIGH_CHASE_TIME` (rank S) | `systems/skill/blade_rain_skill.gd` | 8 s | 11 s |
+
+- Thời gian mới tính cho cả PC. Mô hình (`skill_model.py`, hồi chiêu chạy sau khi kiếm hết bay): rank A 65.6 lên 76.1 dps, rank S 57.0 lên 62.1 dps.
+- Trên màn chơi thật giả lập điện thoại, một ngón để yên cạnh cần di chuyển suốt chiêu: kiếm rank A trúng 311 lần.
+
+## 2026-12-31: run hướng dẫn tặng Dư Chấn thay Hồ Linh Săn Mồi (Khang)
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Thẻ bị động tặng ở lượt chọn thứ hai | `data/config/beginner_run.tres`, `card_offers` | `kill_streak` | `aftershock` |
+
+- Hồ Linh Săn Mồi đã lên rank A, run thường chỉ ra từ cấp chỉ huy 20. Dư Chấn là thẻ bị động rank C, đúng với thứ người chơi gặp ở đầu run.
+
+## 2026-12-31: hạ sát thương đám đông của Lôi Trọng Kiếm, Ma Kiếm không tích nộ bằng kỹ năng (Khang)
+
+- Đo cả sáu kiếm trong cảnh thử: Lôi Kiếm đánh mười quân dồn trước mặt gấp khoảng 2.4 lần kiếm đứng thứ hai. Mục tiêu là 4500 đến 4800% Tấn công mỗi giây.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số quân mỗi nhát | `balance.xlsx`, sheet `weapons`, `thunder_greatsword`, `swing_targets` | 8 | 5 |
+| Sóng của nhát 1, 2, 4, 5 | như trên, `shock_damage_pct` | 120% | 80% |
+| Cột sét của rồng | như trên, `bolt_damage_pct` | 120% | 60% |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 300% | 150% |
+| Sóng của đòn cuối, một rồng | như trên, `heaven_damage_pct` | 900% | 600% |
+| Sóng của đòn cuối, hai rồng (mỗi con) | như trên, `twin_damage_pct` | 1000% | 600% |
+| Mỗi tia sét lớn của đòn hai rồng | như trên, `storm_bolt_damage_pct` | 250% | 100% |
+| Nộ của Ma Kiếm | `entities/commander/commander.gd` | 1 cho mỗi quân trúng đòn đánh thường hoặc kỹ năng chủ động | 1 cho mỗi quân trúng đòn đánh thường, thêm 1 nếu đòn đó hạ nó; kỹ năng không cho nộ |
+
+- Kiếm dài, thời gian 22 giây, cách sạc và sát thương từng nhát chém không đổi.
+
+Đo 58 giây chém liên tục, quân đứng yên, tính cả lúc sạc, theo % Tấn công mỗi giây:
+
+| Lôi Kiếm | Một quân | Mười quân dồn trước mặt | Mười quân đứng quanh |
+| --- | --- | --- | --- |
+| Trước | 920 | 7772 | 4202 |
+| Sau | 713 | 4743 | 2888 |
+
+- Các kiếm khác, mười quân dồn trước mặt: Hàn Sương 3238, Ma Kiếm 3051, Xích Tiêu 2375, Song Đao 1210, kiếm thường 636.
+- Chưa đo bằng bot và chưa chơi thử.
+
+## 2026-12-31: Lôi Trọng Kiếm mạnh lại một phần, hóa kiếm không tốn độ bền (Khang)
+
+- Mức 4743 ở mục trên hơi thấp. Mục tiêu mới là 5300 đến 5500% Tấn công mỗi giây với mười quân dồn trước mặt.
+
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Số quân mỗi nhát | `balance.xlsx`, sheet `weapons`, `thunder_greatsword`, `swing_targets` | 5 | 6 |
+| Sóng của nhát 3, 6 | như trên, `slam_damage_pct` | 150% | 200% |
+| Sóng của đòn cuối, hai rồng (mỗi con) | như trên, `twin_damage_pct` | 600% | 800% |
+| Độ bền mất mỗi lần hóa kiếm | như trên, `chain_lightning`, `dragon_wear` | 3 | bỏ |
+
+- Đo như mục trên: một quân 744, mười quân dồn trước mặt 5378.
+- Lôi Kiếm giờ chỉ mòn khi hạ quân, như các kiếm khác. Bot chơi endless wave 4 đến 14 (3 seed, kiếm ở mức 4743) hạ khoảng 17 quân mỗi wave bằng Lôi Kiếm, nên 40 độ bền dùng được khoảng 2.3 wave (khi còn tốn 3 mỗi lần hóa kiếm: 1.9 wave).
+- Độ bền hao mỗi wave của các kiếm khác, cùng cách đo: Ma Kiếm 19.8, Xích Tiêu 13.3, Hàn Sương 11.5, Song Đao 8.4.
+
+## 2026-12-31: Xếp lại sát thương năm kiếm của boss theo đơn mục tiêu (Khang)
+
+### Nguyên tắc
+- Chỉ xét một kẻ địch. Cao: Lôi Kiếm ngang Xích Tiêu Kiếm. Vừa: Hàn Sương Trọng Kiếm ngang Song Đao Phong Ba. Thấp: Ma Kiếm.
+- Lôi Kiếm dồn sát thương vào nhát chém, giảm mạnh phần của hiệu ứng.
+- Độ bền không đổi. Mục này thay nguyên tắc "mỗi nhát ít nhất 1.5 lần kiếm thường" của 2026-12-26 cho riêng Ma Kiếm, và thay mục tiêu 5300 đến 5500% của mục trên.
+
+### Thay đổi
+`balance.xlsx`, sheet `weapons`:
+
+| Kiếm | Tham số | Cũ | Mới |
+| --- | --- | --- | --- |
+| Lôi Trọng Kiếm (`thunder_greatsword`) | Nhát 1, 2, 4, 5 (`swing_mult`) | 2.3 | 2.7 |
+| | Nhát 3, 6 (`slam_mult`) | 5.5 | 6.2 |
+| | Đòn cuối (`last_blow_mult`) | 9 | 10.5 |
+| | Sóng của nhát 1, 2, 4, 5 (`shock_damage_pct`) | 80% | 25% |
+| | Cột sét của rồng (`bolt_damage_pct`) | 60% | 20% |
+| | Sóng của nhát 3, 6 (`slam_damage_pct`) | 200% | 60% |
+| | Sóng của đòn cuối, một rồng (`heaven_damage_pct`) | 600% | 200% |
+| | Sóng của đòn cuối, hai rồng, mỗi con (`twin_damage_pct`) | 800% | 250% |
+| | Mỗi tia sét lớn (`storm_bolt_damage_pct`) | 100% | 25% |
+| Lôi Kiếm (`chain_lightning`) | Sóng của đòn cuối (`shock_damage_pct`) | 240% | 60% |
+| | Tia sét giáng xuống Chỉ huy (`turn_damage_pct`) | 300% | 100% |
+| Hàn Sương Trọng Kiếm (`frost`) | Hơi lạnh lúc đóng băng (`freeze_damage_pct`, mới), trúng cả boss | không có | 100% |
+| Song Đao Phong Ba (`swift`) | `swing_mult` | 1.5 | 1.65 |
+| | `last_blow_mult` | 2.5 | 2.6 |
+| Ma Kiếm (`rampage`) | `swing_mult` | 1.64 | 1.1 |
+| | `last_blow_mult` | 3 | 2.5 |
+| | Sát thương quân gọi lên và quân đổi phe (`ally_damage_mult`) | 2 | 1 |
+
+### Số liệu
+Đo như mục trên, % Tấn công mỗi giây, trước -> sau:
+
+| Kiếm | Một quân | Mười quân dồn trước mặt |
+| --- | --- | --- |
+| Lôi Kiếm | 744 -> 594 | 5378 -> 3683 |
+| Xích Tiêu Kiếm | 588 | 2375 |
+| Song Đao Phong Ba | 403 -> 434 | 1210 -> 1303 |
+| Hàn Sương Trọng Kiếm | 405 -> 431 | 3238 -> 3491 |
+| Ma Kiếm | 593 -> 368 | 3051 -> 1760 |
+| Kiếm thường | 212 | 636 |
+
+- Quân trong cảnh đo không kháng phép. Boss kháng phép vẫn giảm sát thương của mọi kiếm trừ kiếm thường và nửa vật lý của Ma Kiếm.
+- Chưa chạy bot sau đổi.
