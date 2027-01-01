@@ -36,6 +36,15 @@
    at the same time behind a loading screen, --shaders-in-use=<number> how many while the player is in the
    menu or a fight (MOST_AT_ONCE and MOST_IN_USE in lazy_shaders.js), also in a build patched before.
 
+6. The pack is held once while it loads. The engine's page code collects the download in pieces, joins them
+   into one buffer, and its file system copies that again: two to three times the pack at once, at the moment
+   a phone is closest to its limit. The download now goes straight into a buffer of the size the page names,
+   and the file system keeps that buffer. The packs of the maps (gr8Packs in export_templates/game_web.html)
+   skip the last copy too.
+
+7. The end of a text is looked for by the browser. The engine's page code went through it byte by byte in JavaScript,
+   and every shader Godot makes is a text of some hundred thousand.
+
     python tools/web/patch_web_build.py [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
@@ -44,7 +53,48 @@ import pathlib
 import re
 import sys
 
+# Reads a download into one buffer of the size the page gives. That size is exact for the packs; should it ever be
+# wrong, the buffer grows or is cut, and the file still comes out whole.
+READ_INTO = """function gr8ReadInto(response, status, size) {
+		let bytes = new Uint8Array(size);
+		let at = 0;
+		const reader = response.body.getReader();
+		const next = () => reader.read().then(({ done, value }) => {
+			if (done) {
+				status.done = true;
+				return at === bytes.length ? bytes.buffer : bytes.slice(0, at).buffer;
+			}
+			if (at + value.length > bytes.length) {
+				const longer = new Uint8Array(Math.max(at + value.length, Math.ceil(bytes.length * 1.25)));
+				longer.set(bytes.subarray(0, at));
+				bytes = longer;
+			}
+			bytes.set(value, at);
+			at += value.length;
+			status.loaded = at;
+			return next();
+		});
+		return next();
+	}
+
+	"""
+
 PATCHES = [
+    ("a download goes into one buffer",
+     "function loadFetch(file, tracker, fileSize, raw) {",
+     READ_INTO + "function loadFetch(file, tracker, fileSize, raw) {"),
+    ("the pack is read that way",
+     "const tr = getTrackedResponse(response, tracker[file]);",
+     "if (!raw && fileSize > 0 && response.body) {\n\t\t\t\treturn gr8ReadInto(response, tracker[file], fileSize);\n\t\t\t}\n"
+     "\t\t\tconst tr = getTrackedResponse(response, tracker[file]);"),
+    # Whoever hands a buffer over (the preloader, gr8Packs, dropped files) lets go of it right after.
+    ("the file system keeps the buffer it is given",
+     "FS.writeFile(path,new Uint8Array(buffer))",
+     "FS.writeFile(path,new Uint8Array(buffer),{canOwn:true})"),
+    ("the browser looks for the end of a text",
+     "if(ignoreNul)return maxIdx;while(",
+     "if(ignoreNul)return maxIdx;if(maxBytesToRead===undefined&&heapOrArray.buffer){var gr8End=heapOrArray.indexOf(0,idx);"
+     "return gr8End<0?Math.max(idx,heapOrArray.length):gr8End}while("),
     ("sounds share their decoded buffer",
      "getAudioBuffer(){return this._duplicateAudioBuffer()}",
      "getAudioBuffer(){return this._audioBuffer}"),
