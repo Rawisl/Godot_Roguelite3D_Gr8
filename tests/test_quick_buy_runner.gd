@@ -30,6 +30,7 @@ func _ready() -> void:
 	await test_times()
 	await test_buying()
 	await test_swap()
+	await test_swap_without_moves()
 	await test_what_takes_them_away()
 	await test_third_person_cursor()
 	print("QUICK BUY TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -518,6 +519,33 @@ func test_swap() -> void:
 	assert_true(_picked.is_empty(), "the card is taken once the skill has turned over")
 	await _until_closed()
 	assert_true(_picked == [&"spirit_line"] and is_equal_approx(Engine.time_scale, 1.0), "choosing a slot buys the card")
+	await _close()
+
+
+func test_swap_without_moves() -> void:
+	print("\n[GROUP 5a] The same with reduced motion, out of the open drawer")
+	await _open()
+	_tray.reduced_motion = true
+	var held: Array[StringName] = [&"torrent", &"whirlwind", &"firebomb"]
+	for i in held.size():
+		_service.state.active[i] = held[i]
+		_service.state.levels[held[i]] = 1
+	EventBus.skill_slots_changed.emit(_service.state.active, _service.state.passive, _service.state.levels)
+	_put_on_table(&"spirit_line")
+	_set_gold(PLENTY)
+	_tray.expand()
+	await _frames(1)
+	_tray._open_swap(0)
+	assert_true(_tray._swap._swap.is_waiting() and _tray._swap._sizes == [1.0, 1.0, 1.0], "the skills are there at once, each at its own size")
+	await _frames(3)
+	assert_true(_tray.get_swap_choices().all(func(choice: BossWheelChoice) -> bool: return is_equal_approx(choice._body.scale.x, 1.0)), "and stay so")
+	_tray.collapse()
+	assert_true(not _tray._swap.is_asking() and not _tray.opened and _picked.is_empty() and is_equal_approx(Engine.time_scale, 1.0), "whoever shuts the drawer drops the choice too, with nothing paid")
+	_tray.expand()
+	_tray._open_swap(0)
+	_tray._swap.choose(1)
+	await _until_closed()
+	assert_true(_picked == [&"spirit_line"], "a slot can be chosen")
 	await _close()
 
 

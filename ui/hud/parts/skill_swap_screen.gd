@@ -69,7 +69,11 @@ func ask(held: Array[StringName], won: StringName, skills: Dictionary[StringName
 	TimeManager.hold_speed(SLOW_HOLD, game_speed)
 	_dim.visible = true
 	_swap.open(held, won, skills, row, still)
-	_swell_hovered(0.0)
+	_hovered = -1
+	_sizes.clear()
+	for choice in choices():
+		_sizes.append(1.0)
+		choice.swell(1.0)
 	set_process(true)
 
 
@@ -134,14 +138,9 @@ func _input(event: InputEvent) -> void:
 
 ## Once all are up and until one is chosen, the skill under the pointer swells and goes back, again and again.
 func _swell_hovered(delta: float) -> void:
-	var shown := choices()
 	if not _swap.is_waiting():
-		if not _swap.is_leaving():
-			_hovered = -1
-			_sizes.assign(shown.map(func(_choice: BossWheelChoice) -> float: return 1.0))
-			for choice in shown:
-				choice.swell(1.0)
 		return
+	var shown := choices()
 	var hovered := -1
 	for i in shown.size():
 		# On a phone the pointer is only where the last finger was.
