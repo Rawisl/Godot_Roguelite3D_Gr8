@@ -5,6 +5,9 @@ extends "res://levels/cave/enemies/two_head_boss.gd"
 ## charge spent it leaps, shields first, onto where the commander stands.
 
 const Pillar := preload("res://levels/cave/enemies/rock_pillar.gd")
+const BossFx := preload("res://levels/cave/enemies/boss_fx.gd")
+## Seconds between two throws of stones off its feet as it charges.
+const KICK_GAP := 0.14
 
 const BASH := &"shield_bash"
 const CHARGE := &"shield_charge"
@@ -23,6 +26,8 @@ var _spark_left := 0.0
 var _aim := Vector3.FORWARD
 var _struck := false
 var _ran := Vector3.ZERO
+## What it wears while it charges (BossFx.run).
+var _trail: Node3D
 
 static var _shield_data_defaults: CaveShieldBossData
 
@@ -133,7 +138,10 @@ func _tick_move(delta: float) -> void:
 			if _strikes == 0 and move_time >= _shield_data().shield_bash_warning:
 				_strikes = 1
 				var reach := _shield_data().shield_bash_reach * _size()
-				Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, reach, Fx.PALE, _shield_data().shield_bash_arc)
+				Fx.arc(get_parent(), global_position + Vector3.UP * 1.3, rotation.y, reach, BossFx.GOLD, _shield_data().shield_bash_arc)
+				Fx.flash(get_parent(), _ahead(reach * 0.6) + Vector3.UP * 1.3, BossFx.GOLD, reach * 0.8, 0.2)
+				BossFx.sparks(get_parent(), _ahead(reach * 0.5) + Vector3.UP * 1.2, 14, 1.6, _facing() * reach * 0.6, BossFx.GOLD)
+				Fx.cloud(get_parent(), _ahead(reach * 0.6) + Vector3.UP * 0.3, reach * 0.35, 10, 0.9, BossFx.DUST)
 				_strike_hero_arc(_facing(), reach, _shield_data().shield_bash_arc, _shield_data().shield_bash_damage, 14.0)
 				if not _at_hero:
 					_execute_melee_strike()
@@ -152,9 +160,7 @@ func _tick_move(delta: float) -> void:
 				_quake_left = _shield_data().quake_cooldown
 				_sound(&"impact")
 				var radius := _shield_data().quake_radius * _size()
-				Fx.ring(get_parent(), global_position, radius * 1.15, Fx.PALE, 0.45)
-				Fx.cracks(get_parent(), global_position, radius, 2.0)
-				Fx.spikes(get_parent(), global_position, radius * 0.8, 14, 1.4, 0.04)
+				BossFx.tomb_blow(get_parent(), global_position, radius)
 				_strike_hero(global_position, radius, 1.2, 8.0)
 			if move_time >= _shield_data().quake_warning + 0.8:
 				_end_move()
@@ -176,8 +182,12 @@ func _tick_charge(delta: float) -> void:
 		_strikes = 1
 		_charge_left = _shield_data().shield_charge_cooldown
 		play_anim(&"move/Running_A", 1.3)
+		_trail = BossFx.run(self, _size())
+		Fx.cloud(get_parent(), global_position + Vector3.UP * 0.3, 1.6, 12, 1.2, BossFx.DUST)
 	var run := move_time - _shield_data().shield_charge_warning
 	var step := _shield_data().shield_charge_speed * delta
+	if fmod(run, KICK_GAP) < delta:
+		BossFx.stones(get_parent(), _ahead(-0.6) + Vector3.UP * 0.2, 3, 1.6, 0.17, -_aim * 1.2)
 	# Held up short of its step, it has run into the wall.
 	var moved := Vector2(global_position.x - _ran.x, global_position.z - _ran.z).length()
 	_ran = global_position
@@ -233,11 +243,7 @@ func _tick_leap() -> void:
 			_settling = true
 			var radius := _shield_data().leap_radius * _size()
 			_sound(&"impact")
-			Fx.flash(get_parent(), _spot + Vector3.UP * 0.5, Fx.PALE, radius * 1.3, 0.2)
-			Fx.ring(get_parent(), _spot, radius * 1.15, Fx.PALE, 0.45)
-			Fx.cracks(get_parent(), _spot, radius, 2.0)
-			Fx.spikes(get_parent(), _spot, radius * 0.8, 12, 1.3, 0.03)
-			Fx.shards(get_parent(), _spot + Vector3.UP * 0.3, 14, 3.0, 0.35, 0.65)
+			BossFx.tomb_blow(get_parent(), _spot, radius)
 			EventBus.screen_shake_requested.emit(0.55, &"cave_boss")
 			_strike_hero(_spot, radius, _shield_data().leap_damage, _shield_data().leap_knockback)
 	if move_time >= _shield_data().leap_crouch + _shield_data().leap_flight + 0.7:
@@ -250,8 +256,11 @@ func _crash(pillar: Node3D) -> void:
 		pillars.erase(pillar)
 		pillar.call(&"shatter")
 	var at := _ahead(1.2) + Vector3.UP
-	Fx.flash(get_parent(), at, Fx.PALE, 4.0, 0.25)
-	Fx.shards(get_parent(), at, 18, 3.4, 0.4, 0.7)
+	Fx.flash(get_parent(), at, BossFx.GOLD, 4.4, 0.25)
+	BossFx.stones(get_parent(), at, 16, 3.4, 0.3, -_aim * 1.5)
+	BossFx.sparks(get_parent(), at, 18, 2.6, -_aim, BossFx.GOLD)
+	Fx.cloud(get_parent(), at, 1.8, 14, 1.3, BossFx.DUST)
+	_drop_trail()
 	EventBus.screen_shake_requested.emit(0.7, &"cave_boss")
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -294,7 +303,13 @@ func _raise_pillars() -> void:
 
 func _clear_move() -> void:
 	super()
+	_drop_trail()
 	_show_stun_stars(false)
+
+
+func _drop_trail() -> void:
+	BossFx.end_run(_trail)
+	_trail = null
 
 
 func _on_cut(id: StringName) -> void:

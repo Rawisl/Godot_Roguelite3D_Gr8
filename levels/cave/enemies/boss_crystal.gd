@@ -6,6 +6,8 @@ extends "res://levels/cave/enemies/ice_golem.gd"
 const ANCHOR := preload("res://levels/cave/enemies/cave_anchor.tscn")
 const ANCHOR_DATA := preload("res://levels/cave/enemies/anchor_data.tres")
 
+const BossFx := preload("res://levels/cave/enemies/boss_fx.gd")
+
 const PLANT := &"golem_plant"
 
 var crystals: Array[Node3D] = []
@@ -83,8 +85,8 @@ func _plant() -> void:
 			free_towers.append(tower)
 	for at in _plant_spots:
 		_strike_hero(at, _crystal_data().plant_radius, 1.0, 7.0)
-		Fx.ring(get_parent(), at, _crystal_data().plant_radius * 1.3, Fx.FROST, 0.4)
-		Fx.shards(get_parent(), at + Vector3.UP * 0.3, 10, 2.6, 0.3, 0.5)
+		Fx.ring(get_parent(), at, _crystal_data().plant_radius * 1.3, BossFx.CYAN, 0.4)
+		BossFx.bloom(get_parent(), at, _crystal_data().plant_radius * 0.75, 7, 0.8, 0.05, 0.35)
 		var crystal := ANCHOR.instantiate() as Enemy
 		crystal.set(&"kind", &"crystal")
 		crystal.set(&"owner_boss", self)
@@ -105,12 +107,40 @@ func _plant() -> void:
 			crystal.call(&"hold", held)
 
 
+func _show_slam(radius: float, size: float) -> void:
+	BossFx.crystal_blow(get_parent(), _spot, radius)
+	Rubble.burst(get_parent(), _spot, 6, 4.5, 0.2 * size)
+
+
+func _show_sweep(reach: float) -> void:
+	BossFx.crystal_sweep(get_parent(), global_position, rotation.y, reach, _golem_data().sweep_arc)
+
+
+func _show_landing(radius: float) -> void:
+	BossFx.crystal_blow(get_parent(), _spot, radius)
+
+
+func _show_ring(index: int, middle: float, outer: float) -> void:
+	BossFx.bloom(get_parent(), global_position, middle, 8 + index * 5, 1.35, 0.02, 0.4)
+	Fx.ring(get_parent(), global_position, outer, BossFx.CYAN, 0.5)
+	Fx.cracks(get_parent(), global_position, outer, 1.6)
+
+
+## What it throws bristles with its own crystals in place of the cave's ice.
+func _make_rock(size: float) -> void:
+	super(size)
+	for shard: MeshInstance3D in _rock.get_children():
+		shard.mesh = BossFx.crystal_mesh()
+		shard.material_override = BossFx.body()
+		shard.scale *= 1.5
+
+
 ## The shell goes with the last crystal.
 func _break_ward() -> void:
 	var middle := global_position + Vector3.UP * _ward.position.y
-	Fx.flash(get_parent(), middle, Fx.PALE, 5.0, 0.25)
-	Fx.shards(get_parent(), middle, 18, 3.6, 0.35, 0.7)
-	Fx.ring(get_parent(), global_position, 3.4, Fx.FROST, 0.45)
+	Fx.flash(get_parent(), middle, BossFx.CYAN, 5.0, 0.25)
+	BossFx.glints(get_parent(), middle, 40, 4.0, 0.0)
+	Fx.ring(get_parent(), global_position, 3.4, BossFx.CYAN, 0.45)
 	_sound(&"impact")
 
 

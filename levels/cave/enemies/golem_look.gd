@@ -1,13 +1,11 @@
 extends Node3D
-## Look of the ice golem. The model is a bought Unity Asset Store one (git-ignored: its licence
-## forbids sharing the files), so it is loaded when the boss is made and an ice block stands in on a
-## machine without it. It comes with a rig and no animation or ice colours: the clips are built here
-## and its small palette texture is recoloured in memory (no copy of it is ever written to disk).
-## It is the pack's low-poly version with flat patches of colour, drawn with the cast's toon shader.
+## Look of the ice golem. The model is our own, built by tools/art/build_cave_monsters.py. It comes with
+## a rig, no animation and a small palette of greys: the clips are built here, and the palette is
+## recoloured in memory for each form. It is drawn with the cast's toon shader.
 
 const Clips := preload("res://levels/cave/enemies/golem_clips.gd")
 const TOON := preload("res://art/shaders/toon.gdshader")
-const DIR := "res://contents/assets/characters/enemy and boss/golem/"
+const MODEL := "res://contents/assets/characters/cave_monsters/Cave_Golem.glb"
 const HEIGHT := 3.4
 ## Rock, by how light the palette's colour is (0..1): [light, colour].
 const RAMP: Array = [
@@ -48,11 +46,10 @@ var _head := -1
 
 
 func _ready() -> void:
-	var path := DIR + "golem_flat.fbx"
-	if not ResourceLoader.exists(path):
+	if not ResourceLoader.exists(MODEL):
 		_build_stand_in()
 		return
-	var model := (load(path) as PackedScene).instantiate() as Node3D
+	var model := (load(MODEL) as PackedScene).instantiate() as Node3D
 	model.name = "Pack"
 	add_child(model)
 	_skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
@@ -62,7 +59,7 @@ func _ready() -> void:
 		height = maxf(height, mesh.get_aabb().end.y)
 	var factor := HEIGHT / height
 	model.scale = Vector3.ONE * factor
-	_material = _make_material()
+	_material = _make_material((meshes[0] as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D)
 	for mesh: MeshInstance3D in meshes:
 		mesh.material_override = _material
 	_head = _skeleton.find_bone("B-head")
@@ -132,10 +129,10 @@ func blaze(on: bool = true) -> void:
 	tween.tween_property(_eyes, "emission_energy_multiplier", 6.0 if on and form.eyes > 0.0 else (4.0 if on else form.eyes), 0.5)
 
 
-func _make_material() -> ShaderMaterial:
+func _make_material(source: BaseMaterial3D) -> ShaderMaterial:
 	var form: Dictionary = FORMS[variant]
 	if not _paint.has(variant):
-		_paint[variant] = _repaint(form.ramp)
+		_paint[variant] = _repaint(source.albedo_texture, form.ramp)
 	var material := ShaderMaterial.new()
 	material.shader = TOON
 	material.set_shader_parameter(&"albedo_texture", _paint[variant][0])
@@ -149,10 +146,10 @@ func _make_material() -> ShaderMaterial:
 	return material
 
 
-## The pack's palette mapped by its own light and dark onto the rock ramp, and the mask of what
+## The model's palette mapped by its own light and dark onto the rock ramp, and the mask of what
 ## glows once the armour breaks.
-static func _repaint(rock: Array) -> Array[ImageTexture]:
-	var skin := (load(DIR + "golem_flat_01.png") as Texture2D).get_image()
+static func _repaint(palette: Texture2D, rock: Array) -> Array[ImageTexture]:
+	var skin := palette.get_image()
 	if skin.is_compressed():
 		skin.decompress()
 	skin.convert(Image.FORMAT_RGB8)
@@ -200,7 +197,7 @@ func _add_eyes() -> void:
 
 
 ## Right eye in the model's rest pose.
-const EYE := Vector3(0.084, 2.546, 0.295)
+const EYE := Vector3(0.115, 2.525, 0.34)
 
 
 func _build_stand_in() -> void:
