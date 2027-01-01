@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://iua3syws3ss3"]
+
+[ext_resource type="Script" path="res://tests/test_map_rosters_runner.gd" id="1_runner"]
+
+[node name="TestMapRostersRunner" type="Node3D"]
+script = ExtResource("1_runner")

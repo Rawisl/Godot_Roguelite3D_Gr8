@@ -24,39 +24,37 @@ ROWS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult", "structure_dmg_mu
 TOUGHNESS = {
     "ice_bat": 90, "frost_slime": 420, "haunted_armour": 300, "snow_troll": 340, "spider_rider": 184,
 }
-# The units of each wave, counted by hand on the campaign's own waves (data/waves/wave_script.tres):
-# grunts are miners, archers frost archers, the suicide squad bombers, the undead ice bones, the
-# riders spiders, the assassins bats, knights and captains jade guards and armour, snipers mages,
-# brutes trolls. Four or five types a wave (five at most), the ranged ones (archers, mages, spider riders) about a
-# third of it at most: no wave is one type poured out. Spider riders, the hardest to put down, come
-# two or three at a time. No wave sends more than MOST_UNITS (model.fit_units). The
-# chapters' events are in levels/cave/cave_events.gd.
+# The units of each wave, written as they are meant (the game sends ScaleConfig.enemy_count_mult times as many).
+# Each block of three waves leans on one kind of monster with a plain weakness, and the next block on another; the
+# last wave of a block shows one or two of what comes next. Grunts are miners, archers frost archers, the suicide squad
+# bombers, the undead ice bones, the riders spiders, the assassins bats, knights and captains jade guards and armour,
+# snipers mages, brutes trolls. Five types a wave at most, and no wave sends more than MOST_UNITS (model.fit_units).
+# The chapters' events are in levels/cave/cave_events.gd.
 WAVES = {
-    # The cave mouth.
-    1: {"bone_miner": 8},
-    2: {"bone_miner": 6, "ice_spider": 2},
-    3: {"bone_miner": 6, "frost_archer": 2, "ice_spider": 2},
-    # The spiders' nest: bones that freeze while spiders close round.
-    4: {"ice_bat": 3, "ice_bones": 3, "bone_miner": 4, "frost_archer": 2},
-    5: {"spider_rider": 1, "ice_bones": 4, "ice_spider": 4, "bone_miner": 4, "frost_archer": 3},
-    6: {"spider_rider": 2, "ice_bones": 4, "ice_spider": 3, "bone_miner": 3, "frost_archer": 3},
-    # The shield company: armour walks in front of mages and archers.
-    # From here to the hunt the waves lean on the heavier monsters (playtest: the middle of the map was too easy).
-    7: {"jade_guard": 2, "frost_mage": 1, "frost_archer": 3, "bone_miner": 5, "ice_bones": 5},
-    8: {"haunted_armour": 2, "frost_mage": 1, "ice_bat": 4, "bone_miner": 5, "frost_archer": 2},
-    9: {"jade_guard": 3, "frost_archer": 4, "bone_miner": 5, "frost_mage": 2, "ice_bones": 4},
-    # The blasting pit: slimes slow, bombers come in.
-    10: {"frost_slime": 1, "bone_bomber": 3, "haunted_armour": 2, "bone_miner": 6, "frost_archer": 3},
-    11: {"frost_slime": 1, "bone_bomber": 3, "bone_miner": 6, "frost_archer": 3, "jade_guard": 3},
-    12: {"frost_slime": 2, "bone_bomber": 3, "ice_bones": 5, "frost_archer": 3, "jade_guard": 1},
-    # The hunt.
-    13: {"snow_troll": 1, "fallen_barbarian": 3, "frost_mage": 2, "bone_miner": 8, "frost_archer": 4},
-    14: {"snow_troll": 2, "fallen_barbarian": 3, "ice_bat": 5, "frost_archer": 3},
-    15: {"snow_troll": 2, "fallen_barbarian": 3, "spider_rider": 2, "bone_miner": 6, "frost_archer": 3},
-    # The bottom of the abyss: the earlier companies again.
-    16: {"haunted_armour": 2, "frost_mage": 2, "ice_bones": 9, "frost_archer": 4, "bone_miner": 8},
-    17: {"jade_guard": 3, "ice_bat": 4, "spider_rider": 2, "ice_bones": 7, "bone_miner": 8},
-    18: {"fallen_barbarian": 4, "spider_rider": 3, "frost_mage": 2, "bone_miner": 9, "ice_spider": 4},
+    # The cave mouth: a swarm of miners.
+    1: {"bone_miner": 10},
+    2: {"bone_miner": 13, "ice_spider": 2},
+    3: {"bone_miner": 14, "ice_spider": 3, "frost_archer": 2},
+    # The spiders' nest: a rush of spiders and bats.
+    4: {"ice_spider": 9, "ice_bat": 3, "ice_bones": 3, "bone_miner": 2},
+    5: {"ice_spider": 12, "ice_bones": 4, "spider_rider": 1, "bone_miner": 2},
+    6: {"ice_spider": 11, "ice_bat": 4, "ice_bones": 4, "frost_mage": 1},
+    # The shooting gallery: archers, mages and riders.
+    7: {"frost_archer": 6, "frost_mage": 2, "spider_rider": 2, "bone_miner": 9},
+    8: {"frost_archer": 6, "frost_mage": 4, "ice_bat": 3, "spider_rider": 2, "bone_miner": 5},
+    9: {"frost_archer": 6, "frost_mage": 4, "spider_rider": 3, "bone_miner": 6, "frost_slime": 1},
+    # The blasting pit: what hurts as it dies.
+    10: {"frost_slime": 3, "bone_bomber": 5, "bone_miner": 7, "jade_guard": 1},
+    11: {"frost_slime": 3, "bone_bomber": 4, "ice_bones": 5, "jade_guard": 2, "bone_miner": 2},
+    12: {"frost_slime": 4, "bone_bomber": 6, "ice_bones": 6, "jade_guard": 1, "haunted_armour": 1},
+    # The guard post: armour and shields.
+    13: {"jade_guard": 5, "haunted_armour": 3, "frost_archer": 3, "bone_miner": 8},
+    14: {"jade_guard": 5, "haunted_armour": 4, "ice_bat": 4, "snow_troll": 1, "bone_miner": 6},
+    15: {"jade_guard": 5, "haunted_armour": 5, "frost_mage": 2, "fallen_barbarian": 1, "bone_miner": 7},
+    # The bottom of the abyss: trolls and barbarians.
+    16: {"snow_troll": 3, "fallen_barbarian": 3, "ice_bones": 7, "bone_miner": 8},
+    17: {"snow_troll": 4, "fallen_barbarian": 4, "spider_rider": 2, "ice_bones": 10},
+    18: {"snow_troll": 4, "fallen_barbarian": 6, "haunted_armour": 2, "frost_mage": 2, "bone_miner": 7},
 }
 # Units an event adds to its wave (levels/cave/cave_events.gd): they count against MOST_UNITS too.
 EVENT_UNITS = {11: 7}
@@ -99,10 +97,9 @@ def read_source():
     return list(zip(waves, ids, counts, escorts)), rows
 
 
-# Every plain wave's count times DENSITY (playtest: the hand counts above cleared too easily), the
-# archers and the riders still held to their caps.
-DENSITY = 1.3
-CAPS = {"frost_archer": 4, "spider_rider": 3}
+# Every plain wave's count times DENSITY; the archers and the riders are held to their caps.
+DENSITY = 1.0
+CAPS = {"frost_archer": 6, "spider_rider": 3}
 
 
 def denser(counts: dict) -> dict:
@@ -130,6 +127,30 @@ def fitted(waves: dict, event_units: dict, tough=toughness, paid=None) -> list:
     return entries
 
 
+# Gold and XP the roster before this one paid on each wave at 1x, children and dropped riders counted: the script's
+# gold_share and xp_share keep a wave worth that much.
+PAID = [(90, 10), (96, 14), (126, 20), (147, 27), (202, 40), (239, 51), (253, 52), (299, 58), (281, 64), (344, 66), (281, 66), (308, 72), (347, 73), (348, 80), (439, 94), (438, 95), (337, 79), (392, 95)]
+
+
+def xp_paid(unit: str) -> float:
+    worth = xp(unit)
+    if unit == "frost_slime":
+        worth += 2 * xp("frost_slime_medium") + 4 * xp("frost_slime_small")
+    if unit == "spider_rider":
+        worth += xp("frost_archer")
+    return worth
+
+
+def shares(entries: list, paid: list) -> dict:
+    """The gold_share and xp_share rows that leave each wave paying what it paid before."""
+    rows = {"gold_share": [], "xp_share": []}
+    for wave, (old_gold, old_xp) in enumerate(paid, 1):
+        counts = [(unit, n) for at, unit, n, _ in entries if at == wave]
+        rows["gold_share"].append(round(old_gold / sum(n * gold(unit) for unit, n in counts), 4))
+        rows["xp_share"].append(round(old_xp / sum(n * xp_paid(unit) for unit, n in counts), 4))
+    return rows
+
+
 def total(counts: dict, worth) -> float:
     return sum(n * worth(unit) for unit, n in counts.items())
 
@@ -140,7 +161,7 @@ def xp(unit: str) -> float:
 
 def main() -> None:
     entries = fitted({wave: denser(counts) for wave, counts in WAVES.items()}, EVENT_UNITS)
-    write_script(entries, OUT / "cave_wave_script.tres", HEAD, rows=own_rows())
+    write_script(entries, OUT / "cave_wave_script.tres", HEAD, rows=own_rows(), paid=PAID)
     write_table()
 
 
@@ -156,7 +177,8 @@ def gold(unit: str) -> float:
 HEAD = "; AUTO-GENERATED by tools/cave/gen_waves.py. Edit the script, not this file.\n"
 
 
-def write_script(entries: list, path: Path, head: str, uid: str = "", rows: dict | None = None) -> None:
+def write_script(entries: list, path: Path, head: str, uid: str = "", rows: dict | None = None,
+        paid: list | None = None) -> None:
     rows = rows or read_source()[1]
     ids = ", ".join(f'&"{e[1]}"' for e in entries)
     text = (
@@ -169,6 +191,8 @@ def write_script(entries: list, path: Path, head: str, uid: str = "", rows: dict
         + f"escorts = PackedByteArray({', '.join(str(e[3]) for e in entries)})\n"
         + "".join(rows[name] + "\n" for name in ROWS)
     )
+    for name, values in (shares(entries, paid) if paid else {}).items():
+        text += f"{name} = PackedFloat32Array({', '.join(map(str, values))})\n"
     path.write_text(text, encoding="utf-8", newline="\n")
 
 

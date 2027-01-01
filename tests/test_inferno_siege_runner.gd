@@ -383,7 +383,7 @@ func test_cheat() -> void:
 	ScreenManager.close_all_dialogs()
 	await cheat._fight_first()
 	await _frames(3)
-	check(waves.current_wave == 10 and waves.wave_state == Enums.WaveState.COMBAT,
+	check(waves.current_wave == 9 and waves.wave_state == Enums.WaveState.COMBAT,
 			"It fights the first wave with the chosen monster (wave %d, state %d)" % [waves.current_wave, waves.wave_state])
 	panel.toggle_panel()
 	check(not cheat._page.visible and not cheat._page.is_in_group(&"frees_cursor"), "Closed, the cursor is the game's")
