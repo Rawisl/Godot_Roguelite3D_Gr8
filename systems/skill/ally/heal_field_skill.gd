@@ -1,7 +1,7 @@
 class_name HealFieldSkill
 extends TimedSkill
 ## The Healer's green circle: for duration seconds it follows the caster, and once every PULSE the commander and every
-## ally standing in it get back heal_share of the HP the commander has left at that moment, the same amount for each.
+## ally standing in it get back heal_share of the commander's full HP, the same amount for each.
 
 ## Game seconds between two pulses; the first comes with the cast.
 const PULSE := 1.0
@@ -29,11 +29,11 @@ static func friends_in(tree: SceneTree, centre: Vector3, radius: float) -> Array
 		return hp != null and hp.is_alive() and Vector2(offset.x, offset.z).length() <= radius)
 
 
-## HP one pulse gives to each: a share of what the commander has left, 0 when it is down.
+## HP one pulse gives to each: a share of the commander's full HP, 0 when it is down.
 static func pulse_amount(tree: SceneTree, share: float) -> float:
 	var hero := tree.get_first_node_in_group(&"commander")
 	var hp := hero.get(&"health") as HealthComponent if hero != null else null
-	return hp.get_precise_hp() * share if hp != null else 0.0
+	return hp.max_hp * share if hp != null and hp.is_alive() else 0.0
 
 
 ## True when someone within radius of centre is hurt and the commander is there to draw from.

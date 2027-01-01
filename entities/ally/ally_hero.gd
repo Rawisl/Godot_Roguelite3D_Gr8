@@ -7,6 +7,8 @@ extends CharacterBody3D
 
 signal fell
 signal returned
+## The Healer gave it a life (lend_life).
+signal life_lent
 ## It took up its rest or gave it up, on its own when it falls on the way.
 signal rest_changed(on: bool)
 
@@ -21,17 +23,17 @@ const SKILL_CLIPS: Dictionary[StringName, StringName] = {
 	&"sword_wave": &"melee/Melee_2H_Attack_Slice",
 	&"spirit_shield": &"melee/Melee_Block",
 	&"ally_heal_field": &"ranged/Ranged_Magic_Raise",
-	&"ally_life_wave": &"ranged/Ranged_Magic_Summon",
+	&"ally_blessing": &"ranged/Ranged_Magic_Summon",
 	&"ally_war_taunt": &"melee/Melee_Block_Attack",
 	&"ally_leap_slam": &"melee/Melee_1H_Attack_Jump_Chop",
 	&"ally_revival": &"ranged/Ranged_Magic_Spellcasting_Long",
-	&"ally_rage": &"ranged/Ranged_Magic_Raise",
+	&"ally_maelstrom": &"melee/Melee_Blocking",
 	&"ally_blizzard": &"ranged/Ranged_Magic_Raise",
 	&"ally_element_ball": &"ranged/Ranged_Magic_Shoot",
 	&"ally_element_meteor": &"ranged/Ranged_Magic_Summon",
 	&"ally_arrow_rain": &"ranged/Ranged_Bow_Release_Up",
-	&"ally_grenade": &"general/Throw",
-	&"ally_vortex_grenade": &"general/Throw",
+	&"ally_pierce_arrow": &"ranged/Ranged_Bow_Draw",
+	&"ally_hawk_eye": &"ranged/Ranged_Bow_Draw_Up",
 }
 const BLEND := 0.15
 const TURN_RATE := 14.0
@@ -43,8 +45,8 @@ const LEAP_HEIGHT := 2.4
 const LEAP_STEP := 0.5
 ## Game seconds of their walk a blizzard or an arrow rain comes down ahead of a crowd.
 const ZONE_LEAD := 0.9
-## Metres before the Healer its circle of revival opens.
-const REVIVAL_AHEAD := 2.2
+## Game seconds it lies there before it rises with a life the Healer lent.
+const LENT_RISE_TIME := 1.5
 
 var data: AllyData
 var level := 1
@@ -52,10 +54,16 @@ var is_dead := false
 var respawn_left := 0.0
 ## Lives left on its card. AllySquad takes one as it falls; at 0 it stays down.
 var lives := 1
-## Its last life came from the Healer (revive) and is not one of its card.
+## One of its lives came from the Healer (lend_life): the next fall takes that one and none of its card.
 var has_lent_life := false
-## How much faster it strikes, and the share of the damage it deals that it gets back as HP (RageSkill).
-var haste := 1.0
+## What the Healer's blessing does for it.
+var blessing := Blessing.new()
+## Share of a blow it takes while it is braced (MaelstromSkill), 1 when it is not. Braced it cannot be pushed or stunned.
+var braced := 1.0
+## What the hawk eye gives it (HawkEyeSkill): how much harder it hits, how much faster its skills are ready again, and the
+## share of the damage it deals that it gets back as HP.
+var power := 1.0
+var recharge := 1.0
 var lifesteal := 0.0
 ## Spirit Shield works on this, as on the commander's.
 var shield := CommanderShield.new()
@@ -81,6 +89,8 @@ var _stun_left := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
 var _down_for := 0.0
+## Where it rises with a lent life; INF when it comes back to its zone.
+var _rise_at := Vector3.INF
 var _leap_left := 0.0
 var _leap_time := 0.0
 var _leap_to := Vector3.ZERO
@@ -122,6 +132,11 @@ func _exit_tree() -> void:
 func set_level(value: int) -> void:
 	level = value
 	health.set_max_hp(data.hp_at(level), true)
+
+
+## Factor of the Healer's blessing and of the hawk eye on its damage, read by DamageCalc.
+func get_buff_dealt_mult(_is_boss: bool) -> float:
+	return blessing.dealt_mult() * power
 
 
 ## The Attack its damage percents are read against (DamageInfo.attack_of).
@@ -168,18 +183,60 @@ func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 	var skill := data.skills[index]
 	match skill.id:
 		&"ally_revival":
-			return RevivalSkill.lost_ally(get_tree()) != null
-		&"ally_rage":
-			return target != null and health.get_health_ratio() < skill.get_value(&"below", 1)
+			return true
+		&"ally_blessing", &"ally_hawk_eye":
+			return target != null and distance <= data.attack_range
+		&"ally_maelstrom":
+			return get_tree().get_nodes_in_group(&"enemy").filter(func(unit: Node3D) -> bool:
+				return _is_on_ground(unit) and AllyAutoFighter._flat(unit.global_position, global_position) <= skill_reach(index)
+						).size() >= int(skill.get_value(&"crowd", 1))
 		&"ally_heal_field":
 			return HealFieldSkill.is_needed(get_tree(), global_position, skill.get_value(&"radius", 1))
 		&"ally_war_taunt":
 			return get_tree().get_nodes_in_group(&"enemy").any(func(unit: Node3D) -> bool:
 				return AllyAutoFighter.is_fair_game(unit) and not (unit as Enemy).is_boss() and not (unit as Enemy).taunted_by_player \
 						and AllyAutoFighter._flat(unit.global_position, global_position) <= skill_reach(index))
-		&"ally_blizzard", &"ally_element_ball", &"ally_element_meteor", &"ally_arrow_rain", &"ally_grenade", &"ally_vortex_grenade":
+		&"ally_blizzard", &"ally_element_ball", &"ally_element_meteor", &"ally_arrow_rain":
 			return target != null and crowded_enemy(skill_reach(index), skill.get_value(&"radius", 1)) != null
+		&"ally_pierce_arrow":
+			return target != null and _longest_line(skill).is_finite()
 	return target != null and distance <= skill_reach(index)
+
+
+## Its skills in the order it looks at them: the hawk eye first, so the other two gain by it.
+func skill_order() -> Array:
+	var order := range(data.skills.size())
+	for index in data.skills.size():
+		var skill := data.skill_at(index)
+		if skill != null and skill.id == &"ally_hawk_eye":
+			order.erase(index)
+			order.push_front(index)
+	return order
+
+
+## The way in which a piercing arrow hits the most enemies on the ground, where they will be once the bow is drawn; of ways
+## with as many, the one at the nearest enemy. INF with nobody in range.
+func _longest_line(skill: SkillData) -> Vector3:
+	var reach := skill.get_value(&"range", 1)
+	var width := skill.get_value(&"width", 1)
+	var spots: Array[Vector3] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if not _is_on_ground(node):
+			continue
+		var at: Vector3 = node.global_position - global_position + node.velocity * PierceArrowSkill.DRAW_TIME
+		at.y = 0.0
+		if at.length() <= reach and not at.is_zero_approx():
+			spots.append(at)
+	var best := Vector3.INF
+	var best_score := -INF
+	for spot in spots:
+		var way := spot.normalized()
+		var on_line := spots.filter(func(at: Vector3) -> bool: return at.dot(way) > 0.0 and absf(at.cross(way).y) <= width).size()
+		var score := on_line - spot.length() / (reach + 1.0)
+		if score > best_score:
+			best_score = score
+			best = way
+	return best
 
 
 ## The enemy on the ground within reach with the most others within radius of it, the nearest of those with as many; null
@@ -345,7 +402,10 @@ func _may_act() -> bool:
 
 func _tick(delta: float) -> void:
 	for index in _cooldowns.size():
-		_cooldowns[index] = maxf(0.0, _cooldowns[index] - delta)
+		# The hawk eye itself is not ready any sooner.
+		var skill := data.skill_at(index)
+		var faster := recharge if skill != null and not skill.values.has(&"cooldown_speed") else 1.0
+		_cooldowns[index] = maxf(0.0, _cooldowns[index] - delta * faster)
 	_stun_left = maxf(0.0, _stun_left - delta)
 	_knock_left = maxf(0.0, _knock_left - delta)
 	_cast_left = maxf(0.0, _cast_left - delta)
@@ -386,9 +446,9 @@ func _run_command(command: StringName) -> void:
 
 func _start_swing() -> void:
 	_swing_dir = aim_dir
-	_swing_left = data.attack_interval / haste
-	_blow_left = data.attack_windup / haste
-	_play(data.attack_clips[_swing], data.attack_interval / haste)
+	_swing_left = data.attack_interval
+	_blow_left = data.attack_windup
+	_play(data.attack_clips[_swing], data.attack_interval)
 	_swing = (_swing + 1) % data.attack_clips.size()
 
 
@@ -446,8 +506,15 @@ func cast(index: int) -> void:
 		_cast_left = LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
 	elif skill.id == &"ally_revival":
 		_cast_left = RevivalSkill.CHANNEL
+	elif skill.id == &"ally_maelstrom":
+		_cast_left = skill.get_value(&"duration", 1)
+	elif skill.id == &"ally_pierce_arrow":
+		_cast_left = PierceArrowSkill.DRAW_TIME
+		var line := _longest_line(skill)
+		if line.is_finite():
+			aim_dir = line
 	is_using_skill = true
-	var spot := _spot_for(skill) if skill.values.has(&"range") and skill.id not in [&"sword_wave", &"ally_leap_slam"] else Vector3.INF
+	var spot := _spot_for(skill) if skill.values.has(&"range") and skill.id not in [&"sword_wave", &"ally_leap_slam", &"ally_pierce_arrow"] else Vector3.INF
 	if spot.is_finite() and AllyAutoFighter._flat(spot, global_position) > 0.1:
 		aim_dir = Vector3(spot.x - global_position.x, 0.0, spot.z - global_position.z).normalized()
 	_swing_dir = aim_dir
@@ -461,20 +528,19 @@ func cast(index: int) -> void:
 			TimedSkill.spawn(SpiritShieldSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_heal_field":
 			TimedSkill.spawn(HealFieldSkill.new(), self, skill, 1, 1.0, global_position)
-		&"ally_life_wave":
-			TimedSkill.spawn(LifeWaveSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_blessing":
+			TimedSkill.spawn(BlessingSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_war_taunt":
 			_taunt(skill)
 		&"ally_leap_slam":
 			leap(aim_point if aim_point.is_finite() else global_position, LeapSlamSkill.AIR_TIME)
 			TimedSkill.spawn(LeapSlamSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_revival":
-			var ahead := global_position + aim_dir * REVIVAL_AHEAD
-			TimedSkill.spawn(RevivalSkill.new(), self, skill, 1, 1.0,
-					ahead if fighter.is_walkable(ahead) and not _in_closed_zone(ahead) else global_position)
-		&"ally_rage":
-			use_up(skill.id)
-			TimedSkill.spawn(RageSkill.new(), self, skill, 1, 1.0, global_position)
+			TimedSkill.spawn(RevivalSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_maelstrom":
+			TimedSkill.spawn(MaelstromSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_hawk_eye":
+			TimedSkill.spawn(HawkEyeSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_blizzard":
 			TimedSkill.spawn(BlizzardSkill.new(), self, skill, 1, 1.0, spot)
 		&"ally_arrow_rain":
@@ -482,10 +548,8 @@ func cast(index: int) -> void:
 		&"ally_element_ball", &"ally_element_meteor":
 			# Fire or ice, as it comes.
 			TimedSkill.spawn(ThrownBombSkill.new(randf() < 0.5), self, skill, 1, 1.0, spot)
-		&"ally_grenade":
-			TimedSkill.spawn(ThrownBombSkill.new(), self, skill, 1, 1.0, spot)
-		&"ally_vortex_grenade":
-			TimedSkill.spawn(VortexGrenadeSkill.new(), self, skill, 1, 1.0, spot)
+		&"ally_pierce_arrow":
+			TimedSkill.spawn(PierceArrowSkill.new(aim_dir), self, skill, 1, 1.0, global_position)
 		_:
 			push_warning("AllyHero: no ally can cast %s yet" % skill.id)
 	EventBus.ally_skill_cast.emit(self, skill.id, 1, aim_dir)
@@ -552,12 +616,17 @@ func take_damage(damage_input: Variant) -> void:
 		amount = maxi(1, roundi(amount * (info.source as Enemy).get_weaken_mult()))
 	if info.hp_share > 0.0 and amount > 0:
 		amount = maxi(1, roundi(health.max_hp * info.hp_share))
+	if not info.is_true and amount > 0:
+		amount = maxi(1, roundi(amount * braced))
+		amount = blessing.soak(amount, self)
+		if amount <= 0:
+			return
 	health.take_damage(DamageInfo.new(amount, info.damage_type, info.source, info.knockback_force, info.hit_direction).caused_by(info.cause))
 	if is_dead:
 		return
 	var push := info.hit_direction
 	push.y = 0.0
-	if info.knockback_force > 0.0 and not is_leaping() and not push.is_zero_approx():
+	if info.knockback_force > 0.0 and not is_leaping() and braced == 1.0 and not push.is_zero_approx():
 		_knock = push.normalized() * info.knockback_force / KNOCKBACK_TIME
 		_knock_left = KNOCKBACK_TIME
 	if _swing_left <= 0.0 and _cast_left <= 0.0:
@@ -565,7 +634,7 @@ func take_damage(damage_input: Variant) -> void:
 
 
 func apply_stun(duration: float = 1.0) -> bool:
-	if is_untouchable() or is_leaping() or shield.guards_control():
+	if is_untouchable() or is_leaping() or braced < 1.0 or shield.guards_control():
 		return false
 	_stun_left = maxf(_stun_left, duration)
 	_blow_left = -1.0
@@ -581,7 +650,9 @@ func _fall() -> void:
 	_pivot.position.y = 0.0
 	_end_taunt()
 	end_rest()
-	respawn_left = RULES.revive_time
+	blessing.end()
+	_rise_at = global_position if has_lent_life and lives > 1 else Vector3.INF
+	respawn_left = LENT_RISE_TIME if _rise_at.is_finite() else RULES.revive_time
 	_down_for = 0.0
 	shield.end()
 	_leave_side()
@@ -604,16 +675,21 @@ func _lie(delta: float) -> void:
 		return
 	respawn_left = maxf(0.0, respawn_left - delta)
 	if respawn_left <= 0.0:
-		_come_back(fighter.home)
+		_come_back(_rise_at if _rise_at.is_finite() else fighter.home)
+		if _rise_at.is_finite():
+			RevivalLight.shine_on(self)
 
 
-## Brings it back at a spot after its last life, with one more that is not on its card: when it falls again it is gone.
-func revive(at: Vector3) -> void:
-	if not is_dead or lives > 0:
-		return
-	lives = 1
+## One life more for the rest of the run, not on its card. The next time it falls it rises where it lies. One that had no
+## life left rises with it now, at a spot.
+func lend_life(at: Vector3) -> void:
+	lives += 1
 	has_lent_life = true
-	_come_back(at)
+	life_lent.emit()
+	if is_dead and lives == 1:
+		_come_back(at)
+	if can_be_fought():
+		RevivalLight.shine_on(self)
 
 
 func _come_back(at: Vector3) -> void:

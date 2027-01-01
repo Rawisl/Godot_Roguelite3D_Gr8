@@ -1,15 +1,14 @@
 class_name ThrownBombSkill
 extends TimedSkill
-## A ball an ally throws at a spot, where it goes off once: the ball and the meteor of the Mage and the grenade of the
-## Archer. Every enemy within radius is hit with damage, and with push it slides away. Those of the Mage are of fire or of ice
+## A ball an ally throws at a spot, where it goes off once: the ball and the meteor of the Mage.
+## Every enemy within radius is hit with damage. They are of fire or of ice
 ## (icy), which the caster draws: fire sets on fire for burn_damage, ice freezes for freeze seconds. Bosses are only hit, and burn.
 ## The meteor comes down from the sky, with a ring on the floor while it falls.
-## It sits on the spot from the start. VortexGrenadeSkill does something else once the ball is down.
+## It sits on the spot from the start.
 
 ## Game seconds of the cast before the ball leaves the hand, and how high it does.
 const RELEASE := 0.22
 const HAND := 1.25
-const PUSH_TIME := 0.25
 const SPARKS := 28
 ## How far to the side of the spot a meteor starts, as a share of its drop.
 const SLANT := 0.35
@@ -18,14 +17,10 @@ const RING_MARGIN := 1.0
 const BLAST := preload("res://art/vfx/cannon_blast.tscn")
 ## For each skill: metres a second and metres of the arc, or how high it drops from and for how long; the ball and its size, and the colours of its trail and burst.
 const LOOKS: Dictionary[StringName, Dictionary] = {
-	&"ally_element_ball": {"speed": 14.0, "arc": 0.8, "size": 1.7, "flat": true, "ball": preload("res://art/materials/ally_fire_ball.tres"),
+	&"ally_element_ball": {"speed": 14.0, "arc": 0.8, "size": 1.7, "ball": preload("res://art/materials/ally_fire_ball.tres"),
 		"hot": Color("#FFE58C"), "main": Color("#FF6A1A")},
-	&"ally_element_meteor": {"drop": 15.0, "time": 1.0, "size": 4.2, "flat": true, "ball": preload("res://art/materials/ally_fire_ball.tres"),
+	&"ally_element_meteor": {"drop": 15.0, "time": 1.0, "size": 4.2, "ball": preload("res://art/materials/ally_fire_ball.tres"),
 		"ring": preload("res://art/materials/ally_meteor_ring.tres"), "hot": Color("#FFE58C"), "main": Color("#FF6A1A")},
-	&"ally_grenade": {"speed": 12.0, "arc": 3.0, "size": 0.2, "flat": false, "ball": preload("res://art/materials/ally_grenade.tres"),
-		"hot": Color("#FFF0C0"), "main": Color("#FFA53A")},
-	&"ally_vortex_grenade": {"speed": 12.0, "arc": 3.5, "size": 0.32, "flat": false, "ball": preload("res://art/materials/tower_gravity_ball.tres"),
-		"hot": Color("#E6D2FF"), "main": Color("#9A5CFF")},
 }
 ## What is other in a ball of ice.
 const ICE := {"ball": preload("res://art/materials/ally_frost_ball.tres"), "ring": preload("res://art/materials/ally_blizzard_ring.tres"),
@@ -59,17 +54,9 @@ func _ready() -> void:
 	if icy:
 		_look.merge(ICE, true)
 	_ball = MeshInstance3D.new()
-	if _look.flat:
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE * float(_look.size) * 2.0
-		_ball.mesh = quad
-	else:
-		var sphere := SphereMesh.new()
-		sphere.radius = _look.size
-		sphere.height = float(_look.size) * 2.0
-		sphere.radial_segments = 16
-		sphere.rings = 8
-		_ball.mesh = sphere
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * float(_look.size) * 2.0
+	_ball.mesh = quad
 	_ball.material_override = _look.ball
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.visible = false
@@ -83,9 +70,9 @@ func _process(delta: float) -> void:
 	_sprites.advance(delta)
 
 
-func _advance(from: float, to: float) -> bool:
+func _advance(_from_time: float, to: float) -> bool:
 	if landed:
-		return _after(to - from)
+		return _sprites.busy() or _blast.is_playing()
 	if to < RELEASE:
 		return not caster.has_method(&"can_be_fought") or caster.call(&"can_be_fought")
 	if not _from.is_finite():
@@ -99,14 +86,13 @@ func _advance(from: float, to: float) -> bool:
 	var k := (to - RELEASE) / _flight
 	if k < 1.0:
 		# A big ball stops before it sinks into the floor.
-		var to_point := global_position + Vector3.UP * (float(_look.size) * 0.4 if _look.flat else 0.0)
+		var to_point := global_position + Vector3.UP * (float(_look.size) * 0.4)
 		# A meteor falls faster and faster.
 		_ball.global_position = _from.lerp(to_point, k * k) if _look.has("drop") \
 				else _from.lerp(to_point, k) + Vector3.UP * 4.0 * float(_look.arc) * k * (1.0 - k)
 		if _ring != null:
 			ShaderParams.set_param(_ring, &"radius", value(&"radius") * lerpf(0.3, 1.0, ease(k, 0.4)))
-		if _look.flat:
-			ShaderParams.set_param(_ball, &"game_time", to)
+		ShaderParams.set_param(_ball, &"game_time", to)
 		_sprites.spawn(SkillSprites.KIND_GLOW, _ball.global_position, Vector3.ZERO, float(_look.size) * 0.9, 0.25, _look.main)
 		return true
 	landed = true
@@ -131,13 +117,6 @@ func _land() -> void:
 			enemy.call(&"apply_burn", fire.raw, value(&"burn_time"), data.damage_type, caster, fire.dealt_mult, true, false, data.id)
 		if icy and data.values.has(&"freeze") and enemy.has_method(&"apply_freeze"):
 			enemy.call(&"apply_freeze", value(&"freeze"))
-		if data.values.has(&"push"):
-			TimedSkill.push_out([enemy] as Array[Node3D], global_position, value(&"push"), PUSH_TIME)
-
-
-## Once it is down, with the game seconds of this step. False when there is nothing left to show.
-func _after(_delta: float) -> bool:
-	return _sprites.busy() or _blast.is_playing()
 
 
 ## Where the meteor will strike.

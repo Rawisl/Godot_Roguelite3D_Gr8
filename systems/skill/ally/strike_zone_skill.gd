@@ -33,7 +33,9 @@ func _advance(_from: float, to: float) -> bool:
 	while WARN_TIME + _hits * interval <= to and _hits * interval < value(&"duration") - 0.01:
 		_hits += 1
 		for enemy in targets_in_circle(global_position, value(&"radius")):
-			hit(enemy, value(&"damage"), TimedSkill.flat_dir(global_position, enemy))
+			var lost := hit(enemy, value(&"damage"), TimedSkill.flat_dir(global_position, enemy))
+			if caster is AllyHero:
+				(caster as AllyHero).drain(lost)
 			if is_instance_valid(enemy):
 				_struck(enemy)
 	return to < end_time() + FADE_TIME

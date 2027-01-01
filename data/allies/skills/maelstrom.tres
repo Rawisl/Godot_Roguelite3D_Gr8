@@ -2,20 +2,22 @@
 ; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
 
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/ally_vortex_grenade_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/ally_maelstrom_icon.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_skill")
-id = &"ally_vortex_grenade"
-name_key = &"skill.ally_vortex_grenade.name"
-description_key = &"skill.ally_vortex_grenade.desc"
+id = &"ally_maelstrom"
+name_key = &"skill.ally_maelstrom.name"
+description_key = &"skill.ally_maelstrom.desc"
 icon = ExtResource("2_icon")
 damage_type = 2
 single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(240),
-&"duration": PackedFloat32Array(2),
+&"crowd": PackedFloat32Array(4),
+&"damage": PackedFloat32Array(200),
+&"duration": PackedFloat32Array(2.5),
+&"guard": PackedFloat32Array(0.5),
 &"pull_speed": PackedFloat32Array(4),
-&"radius": PackedFloat32Array(4),
-&"range": PackedFloat32Array(9)
+&"radius": PackedFloat32Array(7),
+&"stun": PackedFloat32Array(1.5)
 })

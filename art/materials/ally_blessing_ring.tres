@@ -3,10 +3,10 @@
 [ext_resource type="Shader" uid="uid://qhg6cghv46ap" path="res://art/shaders/aura_ring.gdshader" id="1_shader"]
 
 [resource]
-resource_name = "ally_rage_ring"
+resource_name = "ally_blessing_ring"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/ring_color = Color(1, 0.18, 0.12, 0.95)
+shader_parameter/ring_color = Color(1, 0.62, 0.23, 0.95)
 shader_parameter/border_width = 0.2
 shader_parameter/edge_softness = 0.08
 shader_parameter/glow_falloff = 0.35

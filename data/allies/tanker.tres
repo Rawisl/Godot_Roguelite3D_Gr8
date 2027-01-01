@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="4_eq3bg"]
 [ext_resource type="Resource" path="res://data/allies/skills/war_taunt.tres" id="7_war_taunt"]
 [ext_resource type="Resource" path="res://data/allies/skills/leap_slam.tres" id="8_leap_slam"]
-[ext_resource type="Resource" path="res://data/allies/skills/rage.tres" id="9_rage"]
+[ext_resource type="Resource" path="res://data/allies/skills/maelstrom.tres" id="9_maelstrom"]
 
 [resource]
 script = ExtResource("1_ally")
@@ -26,5 +26,5 @@ attack_interval = 1.0
 attack_windup = 0.38
 attack_push = 1.4
 attack_clips = Array[StringName]([&"melee/Melee_1H_Attack_Chop", &"melee/Melee_1H_Attack_Slice_Horizontal"])
-skills = Array[ExtResource("4_eq3bg")]([ExtResource("7_war_taunt"), ExtResource("8_leap_slam"), ExtResource("9_rage")])
+skills = Array[ExtResource("4_eq3bg")]([ExtResource("7_war_taunt"), ExtResource("8_leap_slam"), ExtResource("9_maelstrom")])
 skill_cooldowns = PackedFloat32Array(12, 9, 20)

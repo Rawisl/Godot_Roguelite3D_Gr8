@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clpw4553yhepx"
-path="res://.godot/imported/ally_vortex_grenade_icon.png-3177100a7da846f9a83bd8e7f53beadf.ctex"
+uid="uid://3se8tov68moa"
+path="res://.godot/imported/ally_blessing_icon.png-ad60c19b53371f6293b6151026e14b1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/skills/ally_vortex_grenade_icon.png"
-dest_files=["res://.godot/imported/ally_vortex_grenade_icon.png-3177100a7da846f9a83bd8e7f53beadf.ctex"]
+source_file="res://art/icons/skills/ally_blessing_icon.png"
+dest_files=["res://.godot/imported/ally_blessing_icon.png-ad60c19b53371f6293b6151026e14b1f.ctex"]
 
 [params]
 

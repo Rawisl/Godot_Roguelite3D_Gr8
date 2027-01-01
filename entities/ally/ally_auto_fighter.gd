@@ -117,7 +117,7 @@ func next_command(busy_left: Callable) -> StringName:
 		return &""
 	var foe := target if is_fair_game(target) else null
 	var distance := _flat(body.global_position, foe.get_flat_hit_point(body.global_position)) if foe != null else INF
-	for index in body.data.skills.size():
+	for index: int in body.skill_order():
 		var command := SkillRunner.SLOT_IDS[index]
 		if body.can_cast(index) and float(busy_left.call(command)) <= 0.0 and body.is_worth_casting(index, foe, distance):
 			return command

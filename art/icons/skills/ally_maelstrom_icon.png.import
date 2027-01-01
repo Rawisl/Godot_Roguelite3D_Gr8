@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3gayfptr7o0h"
-path="res://.godot/imported/ally_life_wave_icon.png-03c8bd5055cdc5e30ffda12023686ae0.ctex"
+uid="uid://bvtrhof7pccx1"
+path="res://.godot/imported/ally_maelstrom_icon.png-ba7baa36399d5912303024b7e6935bbd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/skills/ally_life_wave_icon.png"
-dest_files=["res://.godot/imported/ally_life_wave_icon.png-03c8bd5055cdc5e30ffda12023686ae0.ctex"]
+source_file="res://art/icons/skills/ally_maelstrom_icon.png"
+dest_files=["res://.godot/imported/ally_maelstrom_icon.png-ba7baa36399d5912303024b7e6935bbd.ctex"]
 
 [params]
 

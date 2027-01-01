@@ -19,7 +19,7 @@ func _advance(_from: float, _to: float) -> bool:
 	global_position = hero.global_position
 	EventBus.skill_moment.emit(data.id, &"land", global_position)
 	for enemy in targets_in_circle(global_position, value(&"radius")):
-		hero.drain(hit(enemy, value(&"damage"), TimedSkill.flat_dir(global_position, enemy), true))
+		hit(enemy, value(&"damage"), TimedSkill.flat_dir(global_position, enemy), true)
 		if is_instance_valid(enemy) and enemy.has_method(&"apply_launch"):
 			enemy.call(&"apply_launch", value(&"launch"), value(&"stun"))
 	return false

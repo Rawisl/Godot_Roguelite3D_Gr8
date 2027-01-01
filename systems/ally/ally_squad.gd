@@ -225,7 +225,8 @@ func bring(ids: Array[StringName], run_seed: int = 0) -> void:
 		ally.fighter.set_home(ally.global_position)
 		ally.fell.connect(_on_fell.bind(slot))
 		ally.rest_changed.connect(func(on: bool) -> void: EventBus.ally_rest_changed.emit(slot, on))
-		ally.returned.connect(_on_returned.bind(slot))
+		ally.returned.connect(func() -> void: EventBus.ally_returned.emit(slot))
+		ally.life_lent.connect(func() -> void: EventBus.ally_lives_changed.emit(slot, ally.lives))
 		ally.health.hp_changed.connect(func(hp: int, max_hp: int) -> void: EventBus.ally_hp_changed.emit(slot, hp, max_hp))
 		EventBus.ally_joined.emit(slot, data)
 		EventBus.ally_lives_changed.emit(slot, ally.lives)
@@ -318,7 +319,9 @@ func can_stand(at: Vector3) -> bool:
 func _on_fell(slot: int) -> void:
 	var ally := allies[slot]
 	ally.lives -= 1
-	if not ally.has_lent_life:
+	if ally.has_lent_life:
+		ally.has_lent_life = false
+	else:
 		HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
 		if SaveManager.can_write:
 			SaveManager.save_now()
@@ -328,12 +331,6 @@ func _on_fell(slot: int) -> void:
 		place(NOBODY)
 	EventBus.ally_lives_changed.emit(slot, ally.lives)
 	EventBus.ally_fell.emit(slot, ally.respawn_left if ally.lives > 0 else -1.0)
-
-
-## Its lives first: the Healer may have given it one.
-func _on_returned(slot: int) -> void:
-	EventBus.ally_lives_changed.emit(slot, allies[slot].lives)
-	EventBus.ally_returned.emit(slot)
 
 
 func _on_dragged(slot: int, screen: Vector2) -> void:

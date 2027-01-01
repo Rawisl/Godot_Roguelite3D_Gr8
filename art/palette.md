@@ -959,11 +959,12 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | ally_poster | giấy `#D6B880`, viền `#603E22`, bóng `#140E0E`, dấu hỏi `#FFCE5C`; mép cháy `#FF8C1F`, chỗ xém `#120905`, lửa `#FFDB73` tới `#CC290A`, đèn lửa `#FF9940` | Tờ giấy Cáo gỡ và đốt khi chiêu mộ | `art/textures/hero_poster.png`, `art/materials/hero_poster.tres`; `Heat` và `Light` trong `levels/menu_room/hero_poster.tscn` |
 | ally_track | đã đạt `#FFC83D`, chưa đạt `#6B5642`, cấp kế `#8DFF9E` | Thước cấp ở Sạp Đồng minh | `@export` của `ui/hud/parts/level_track.gd` |
 | ally_bolt | Pháp Sư `#6B8CFF`, Trị Liệu Sư `#73F299` | Đạn phép của đồng minh | `art/materials/ally_bolt_mage.tres`, `ally_bolt_healer.tres` |
-| ally_heal | `#5BE37A` (cùng `heal`), đỉnh sóng `#D9FFE0` | Vòng hồi máu và sóng đẩy lùi của Trị Liệu Sư | `art/materials/ally_heal_ring.tres`, `ally_heal_wave.tres` |
+| ally_heal | `#5BE37A` (cùng `heal`) | Vòng hồi máu của Trị Liệu Sư | `art/materials/ally_heal_ring.tres` |
+| ally_blessing | `#FF9F3A`, `#FFE9B8` | Vòng Chiến Ý của Trị Liệu Sư | `art/materials/ally_blessing_ring.tres`, `blessing_skill.gd` |
 | ally_revival | `#FFE27A`, `#8DFFB0` | Vòng Hồi Sinh của Trị Liệu Sư | `art/materials/ally_revival_ring.tres`, `revival_skill.gd` |
-| ally_rage | `#FF3B2A`, `#FF9A4A` | Cuồng Hóa của Hộ Vệ | `art/materials/ally_rage_ring.tres`, `rage_skill.gd` |
+| ally_maelstrom | `#FF9A3C`, `#FFE9C4`, lòng xoáy `#290F05` | Vực Xoáy của Hộ Vệ | `art/materials/ally_maelstrom_field.tres`, `maelstrom_skill.gd` |
 | ally_mage_skills | bão `#6BCCFF`, tuyết `#F2FBFF`, băng `#8AD4FF`; cầu lửa `#FF6A1A` ruột `#FFE58C`; cầu băng `#6CCBFF` ruột `#EAFBFF` | Bão Tuyết, Cầu Nguyên Tố, Thiên Thạch của Pháp Sư | `art/materials/ally_blizzard_ring.tres`, `ally_fire_ball.tres`, `ally_frost_ball.tres`, `ally_meteor_ring.tres`; `blizzard_skill.gd`, `LOOKS` và `ICE` trong `thrown_bomb_skill.gd` |
-| ally_archer_skills | vòng `#FFC73D`; lựu đạn `#4A5C33`, nổ `#FFA53A`; lựu xoáy `#9A5CFF` (cùng đạn trọng trường của Pháo) | Mưa Tên, Lựu Đạn, Lựu Xoáy của Cung Thủ | `art/materials/ally_arrow_rain_ring.tres`, `ally_grenade.tres`; `LOOKS` trong `thrown_bomb_skill.gd` |
+| ally_archer_skills | vòng mưa và tên xuyên `#FFC73D`, tia `#FFF3C4`; Mắt Ưng `#2FE0C4`, `#E2FFF8` | Mưa Tên, Tên Xuyên Phá, Mắt Ưng của Cung Thủ | `art/materials/ally_arrow_rain_ring.tres`, `ally_hawk_eye_ring.tres`; `pierce_arrow_skill.gd`, `hawk_eye_skill.gd` |
 | ally_stall_cloth | `#45266B` | Mái Sạp Đồng minh ở Vùng Tối; map khác giữ màu gốc của model | `art/materials/ally_stall_dark_cloth.tres` (`AllyStall.canopy_material`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
 | repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |

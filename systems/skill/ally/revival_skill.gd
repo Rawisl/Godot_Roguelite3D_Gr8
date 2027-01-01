@@ -1,8 +1,8 @@
 class_name RevivalSkill
 extends TimedSkill
-## The Healer's circle of revival: it opens before the caster and, once CHANNEL is over, an ally that has no life left
-## rises in it with full HP and one life for the rest of the run (AllyHero.revive). It counts as used only then; a Healer
-## struck down before that may try again. An ally that comes back by itself is no reason to cast.
+## The Healer's circle of revival, cast as soon as it is open: once CHANNEL is over every ally hero of the run, the Healer
+## too, has one life more for the rest of it (AllyHero.lend_life). One that had none left rises in the circle with it. It counts as used
+## only then; a Healer struck down before that may try again.
 
 ## Game seconds the caster stands in the cast.
 const CHANNEL := 2.0
@@ -15,27 +15,14 @@ const RING_MATERIAL := preload("res://art/materials/ally_revival_ring.tres")
 const GOLD := Color("#FFE27A")
 const GREEN := Color("#8DFFB0")
 
-var _fallen: AllyHero
 var _done := false
 var _ring: MeshInstance3D
 var _sprites: SkillSprites
 var _lights_due := 0.0
 
 
-## An ally of the run that is gone for good, null for none.
-static func lost_ally(tree: SceneTree) -> AllyHero:
-	var squad := AllySquad.find(tree)
-	if squad == null:
-		return null
-	for ally in squad.allies:
-		if ally.is_dead and ally.lives <= 0:
-			return ally
-	return null
-
-
 func _ready() -> void:
 	super._ready()
-	_fallen = lost_ally(get_tree())
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0 * (value(&"radius") + RING_MARGIN)
 	_ring = MeshInstance3D.new()
@@ -66,16 +53,16 @@ func _advance(_from: float, to: float) -> bool:
 	if _done:
 		return to < CHANNEL + FADE_TIME
 	var hero := caster as AllyHero
-	if hero == null or not hero.can_be_fought() or not is_instance_valid(_fallen) or not _fallen.is_dead:
+	if hero == null or not hero.can_be_fought():
 		return false
 	if to < CHANNEL:
 		return true
 	_done = true
 	hero.use_up(data.id)
-	_fallen.revive(global_position)
-	EventBus.skill_moment.emit(data.id, &"rise", global_position)
+	var squad := AllySquad.find(get_tree())
+	for ally in squad.allies if squad != null else [hero]:
+		ally.lend_life(global_position)
 	_sprites.spawn(SkillSprites.KIND_RING, global_position + Vector3.UP * 0.08, Vector3.ZERO, value(&"radius") * 2.6, 0.5, GOLD)
-	_sprites.spawn(SkillSprites.KIND_GLOW, global_position + Vector3.UP * 1.4, Vector3.ZERO, 2.6, 0.5, GOLD)
 	return true
 
 

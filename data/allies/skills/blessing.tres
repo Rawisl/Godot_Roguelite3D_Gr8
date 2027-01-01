@@ -2,19 +2,19 @@
 ; Edited by hand, not in balance.xlsx. Prototype numbers, not playtested.
 
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/ally_grenade_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/ally_blessing_icon.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_skill")
-id = &"ally_grenade"
-name_key = &"skill.ally_grenade.name"
-description_key = &"skill.ally_grenade.desc"
+id = &"ally_blessing"
+name_key = &"skill.ally_blessing.name"
+description_key = &"skill.ally_blessing.desc"
 icon = ExtResource("2_icon")
-damage_type = 2
+damage_type = 3
 single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
-&"damage": PackedFloat32Array(260),
-&"push": PackedFloat32Array(2),
-&"radius": PackedFloat32Array(3),
-&"range": PackedFloat32Array(9)
+&"damage_bonus": PackedFloat32Array(0.5),
+&"duration": PackedFloat32Array(5),
+&"radius": PackedFloat32Array(7),
+&"ward": PackedFloat32Array(0.4)
 })
