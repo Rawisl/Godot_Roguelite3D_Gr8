@@ -4,6 +4,8 @@ import shutil
 import tempfile
 import unittest
 
+import openpyxl
+
 import check_targets
 import generate
 
@@ -36,6 +38,14 @@ class CheckTargetsTests(unittest.TestCase):
             values[index] = change(values[index])
             return f"{match.group(1)}{', '.join(values)})"
         self.edit(relative, rf"^({name} = Packed\w+Array\()([^)]*)\)", swap)
+
+    def forget_hand_set_waves(self) -> None:
+        """Holds every wave to the difficulty curve again."""
+        path = self.root / "balance" / "balance.xlsx"
+        book = openpyxl.load_workbook(path)
+        del book["target_units"]
+        book.save(path)
+        book.close()
 
     def assert_error(self, *words: str) -> None:
         errors = check_targets.check(self.root)
@@ -125,6 +135,7 @@ class CheckTargetsTests(unittest.TestCase):
         self.assert_error("boss_gold_share 1.3 leaves the next wave's gold more than 10% below")
 
     def test_difficulty_of_a_boss_wave(self):
+        self.forget_hand_set_waves()
         self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){8})[\d.]+", r"\g<1>2.0")
         self.assert_error("wave 9: with a boss the difficulty")
 
@@ -138,8 +149,9 @@ class CheckTargetsTests(unittest.TestCase):
         self.assert_error("boss_hp_scale and boss_dmg_scale have 14 and 18 waves")
 
     def test_difficulty_of_a_thin_wave(self):
+        self.forget_hand_set_waves()
         # The grunts of wave 3.
-        self.edit_array("data/waves/wave_script.tres", "counts", 4, lambda v: "1")
+        self.edit_array("data/waves/wave_script.tres", "counts", 3, lambda v: "1")
         self.assert_error("wave 3: difficulty", "below the wave before")
 
 

@@ -1543,7 +1543,7 @@ func get_count_mult(wave_num: int) -> float:
 
 ## Share of its kill rewards each flag unit of wave_num pays, as (gold, XP, prestige, Mithril
 ## chance): the wave's total at 1x over its total at get_count_mult, so a grown wave pays what it
-## paid before. Vector4.ONE when the wave did not grow. The boss and the escorts of a boss wave up to the victory
+## paid before, times the WaveScript's own share of the wave (get_reward_share). Vector4.ONE when the wave did not grow. The boss and the escorts of a boss wave up to the victory
 ## wave share what its units would have paid, with boss_gold_share of the gold: whichever waves the bosses come
 ## on, a run earns the same.
 func get_reward_scale(wave_num: int) -> Vector4:
@@ -1563,6 +1563,8 @@ func get_reward_scale(wave_num: int) -> Vector4:
 	for i in range(4):
 		if grown[i] > 0.0:
 			result[i] = minf(base[i] / grown[i], 1.0)
+	if is_scripted_wave(wave_num):
+		result *= wave_script.get_reward_share(wave_num)
 	_reward_scales[wave_num] = result
 	return result
 
@@ -1574,7 +1576,7 @@ func _shares_wave_rewards(wave_num: int) -> bool:
 
 ## What the units of a boss wave would have paid at 1x, had no boss come.
 func _wave_worth(wave_num: int) -> Vector4:
-	return _reward_totals(_scripted_units(wave_num, _mode().enemy_count_mult))
+	return _reward_totals(_scripted_units(wave_num, _mode().enemy_count_mult)) * wave_script.get_reward_share(wave_num)
 
 
 ## The escorts of a boss wave pay what the boss leaves: of the gold, the prestige and the Mithril chance by

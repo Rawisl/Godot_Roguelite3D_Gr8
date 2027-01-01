@@ -316,6 +316,9 @@ func test_conditional_prep() -> void:
 	_spawn_all()
 	_preps.clear()
 	var before: int = _rs.prestige_pending
+	# In full, so that one kill is enough to see it.
+	for unit in units:
+		unit.reward_scale = Vector4.ONE
 	_kill(units)
 	var after_kills: int = _rs.prestige_pending
 	await get_tree().process_frame

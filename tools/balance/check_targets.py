@@ -79,8 +79,10 @@ def read_waves(root: Path) -> list[dict]:
     dmg = _numbers(fields["dmg_mult"])
     structure = _numbers(fields.get("structure_dmg_mult", ""))
     duration = _numbers(fields["spawn_duration"])
+    gold, xp = _numbers(fields.get("gold_share", "")), _numbers(fields.get("xp_share", ""))
     return [{"wave": w, "enemy_id": e, "count": c, "is_escort": s, "hp_mult": hp[w - 1], "dmg_mult": dmg[w - 1],
              "structure_dmg_mult": structure[w - 1] if w <= len(structure) else None,
+             "gold_share": gold[w - 1] if w <= len(gold) else 1.0, "xp_share": xp[w - 1] if w <= len(xp) else 1.0,
              "spawn_duration": duration[w - 1] if w <= len(duration) else 0.0}
             for w, e, c, s in zip(waves, ids, counts, escorts)]
 
@@ -126,6 +128,9 @@ def check_roster(run: model.Run) -> list[str]:
             errors.append(f"wave {wave}: {enemy_id} is not in the roster of this block")
         for enemy_id in ids:
             first_seen.setdefault(enemy_id, wave)
+        wanted = run.targets.units.get(wave)
+        if wanted is not None and {row["enemy_id"]: row["count"] for row in rows} != wanted:
+            errors.append(f"wave {wave}: the counts are not those of target_units")
         units = model.sent_units([row["count"] for row in rows], run.config)
         if units > run.config["wave_max_units"]:
             errors.append(f"wave {wave}: sends {units} units, at most {int(run.config['wave_max_units'])}")
