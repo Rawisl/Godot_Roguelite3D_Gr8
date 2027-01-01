@@ -161,8 +161,9 @@ func is_done(id: StringName) -> bool:
 
 
 ## shown and used say, for each id, whether it is on screen now and whether the player just used it;
-## free says whether an arrow may come up now (a break between waves, nothing else lit).
-func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
+## free says whether an arrow may come up now (a break between waves, nothing else lit). held keeps a new one back
+## while cards stand over the fight; the wait for the early call goes on.
+func update(shown: Dictionary, used: Dictionary, free: bool, held := false) -> void:
 	var now := TimeManager.pausable_real_time
 	var since := now - _told_at
 	_told_at = now
@@ -178,6 +179,8 @@ func update(shown: Dictionary, used: Dictionary, free: bool) -> void:
 		return
 	if shown.get(CALL, false):
 		_call_waited += since
+	if held:
+		return
 	var due := _due(shown, now)
 	if due != &"":
 		_showing = due

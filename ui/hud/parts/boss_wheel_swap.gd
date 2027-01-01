@@ -1,20 +1,26 @@
 class_name BossWheelSwap
 extends Control
-## After the boss wheel or a bought card, with every slot taken: the skill icons leave their row in the HUD for the
-## middle of the screen, and one of them can be given up for the new skill. The icon pressed turns over into the new skill, then all of them
-## go back to the row. The button (or Esc) leaves the skills as they are. The game stays frozen; the screen that
-## holds it (BossWheelScreen, SkillSwapScreen) runs its clock (step), so it stands while the pause menu is open.
+## After the boss wheel or a bought card, with every slot taken: the skill icons jump from their row in the HUD to the
+## middle of the screen, and one of them can be given up for the new skill. The icon pressed turns over into the new
+## skill, then all of them go back to the row. All of it is quick. The button (or Esc) leaves the
+## skills as they are. The screen that holds it (BossWheelScreen with the game frozen, SkillSwapScreen with it running)
+## runs its clock (step), so it stands while the pause menu is open.
 
 ## The icons are back in the HUD. slot is the one given up, -1 for none.
 signal closed(slot: int)
 
 const RING: ShaderMaterial = preload("res://art/materials/gold_choice_ring.tres")
 
+## Off for a game that runs on behind the icons, where the keys are the commander's.
+@export var takes_focus := true
 ## Seconds an icon takes to come up, and how much later each next one leaves.
-@export var rise_time := 0.45
-@export var rise_apart := 0.07
-@export var turn_time := 0.36
-@export var back_time := 0.34
+@export var rise_time := 0.22
+@export var rise_apart := 0.03
+## Seconds the chosen icon takes to turn over, and the icons to go back.
+@export var turn_time := 0.18
+@export var back_time := 0.17
+## Seconds the words take to come and to go.
+@export var words_time := 0.1
 ## Seconds after they are up before a key does something, so a key still held does not.
 @export var key_guard := 0.4
 ## Radians a second the bright runs go round the borders, and seconds between the icons on their way up and down.
@@ -42,7 +48,6 @@ var _turned := false
 var _still := false
 
 @onready var _title: Label = %Title
-@onready var _note: Label = %Note
 @onready var _close: Button = %Close
 @onready var _names: Control = %Names
 
@@ -50,6 +55,9 @@ var _still := false
 func _ready() -> void:
 	visible = false
 	_close.pressed.connect(choose.bind(-1))
+	if not takes_focus:
+		for button: Button in [_close] + choices():
+			button.focus_mode = FOCUS_NONE
 	_names.draw.connect(_draw_names)
 	for i in choices().size():
 		choices()[i].pressed.connect(choose.bind(i))
@@ -63,10 +71,10 @@ func choices() -> Array[BossWheelChoice]:
 	return found
 
 
-## held is the card in each slot, row the skill cells of the HUD in the same order (null: the icons just appear), note a
-## line over the question.
-func open(held: Array[StringName], won: StringName, skills: Dictionary[StringName, SkillData], row: Control, still: bool,
-		note := "") -> void:
+## held is the card in each slot, row the skill cells of the HUD in the same order (null: the icons just appear). still
+## leaves out the moves (reduced motion).
+func open(held: Array[StringName], won: StringName, skills: Dictionary[StringName, SkillData], row: Control,
+		still: bool) -> void:
 	_won = won
 	_won_data = skills.get(SkillCard.skill_of(won))
 	_row = row
@@ -81,8 +89,6 @@ func open(held: Array[StringName], won: StringName, skills: Dictionary[StringNam
 		choice.turn(1.0)
 		if choice.visible:
 			choice.show_skill(held[i], skills.get(SkillCard.skill_of(held[i])))
-	_note.text = note
-	_note.visible = note != ""
 	_close.disabled = true
 	_names.queue_redraw()
 	visible = true
@@ -105,9 +111,9 @@ func choose(slot: int) -> void:
 	if not is_waiting():
 		return
 	_slot = slot
+	AudioManager.play(&"menu_select")
 	_ending = 0.0
 	_lock(true)
-	AudioManager.play(&"menu_select")
 
 
 ## Esc closes. Enter and the pad's button press what is in focus, but not at once.
@@ -156,17 +162,16 @@ func show_at(new_moment: float) -> void:
 	for i in choices().size():
 		var share := 1.0 if _still else clampf((moment - rise_apart * i) / rise_time, 0.0, 1.0)
 		_place(i, 1.0 - pow(1.0 - share, 3.0))
-	var shown := 1.0 if _still else clampf((moment - rise_time) / 0.2, 0.0, 1.0)
-	_show_words(shown)
+	_show_words(1.0 if _still else clampf((moment - rise_time * 0.6) / words_time, 0.0, 1.0))
 	if _close.disabled and is_waiting():
 		_lock(false)
-		# A focus nobody sees until an arrow key or the pad is used.
-		_close.grab_focus(true)
+		if takes_focus:
+			# A focus nobody sees until an arrow key or the pad is used.
+			_close.grab_focus(true)
 
 
 func _show_ending() -> void:
-	var gone := 1.0 - clampf(_ending / 0.15, 0.0, 1.0)
-	_show_words(gone)
+	_show_words(1.0 - clampf(_ending / words_time, 0.0, 1.0))
 	if _slot >= 0:
 		var turned := clampf(_ending / turn_time, 0.0, 1.0)
 		if turned >= 0.5 and not _turned:
@@ -187,7 +192,6 @@ func _place(i: int, share: float) -> void:
 
 func _show_words(share: float) -> void:
 	_title.modulate.a = share
-	_note.modulate.a = share
 	_close.modulate.a = share
 	_names.modulate.a = share
 	RING.set_shader_parameter(&"turned", 0.0 if _still else fposmod(ring_turn * moment, TAU))
