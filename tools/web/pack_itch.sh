@@ -11,13 +11,12 @@
 # First asks how many shaders each build lets the browser compile at once (tools/web/lazy_shaders.js), behind a loading
 # screen and while the player is in the menu or a fight. PC_SHADERS, PC_SHADERS_IN_USE, PHONE_SHADERS and
 # PHONE_SHADERS_IN_USE answer ahead of time; with no one to ask, the numbers in lazy_shaders.js stay.
-#
-# PHONE_PIXEL_RATIO (default 2) is the most pixels to a point of the page the phone build draws (patch_web_build.py).
 set -euo pipefail
 
 GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${2:-$ROOT/../web_itch}"
+# The most pixels to a point of the page the phone build draws (patch_web_build.py).
 PHONE_PIXEL_RATIO="${PHONE_PIXEL_RATIO:-2}"
 
 # shaders_at_once <what for> <name in lazy_shaders.js> <number given>: prints the number to use, the one given, else what is

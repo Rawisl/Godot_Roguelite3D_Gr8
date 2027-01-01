@@ -157,11 +157,6 @@ LAZY_MARK = "globalThis.gr8LazyShaders = function"
 # Option -> the number of lazy_shaders.js it sets.
 NUMBERS = {"--shaders-at-once": "MOST_AT_ONCE", "--shaders-in-use": "MOST_IN_USE"}
 MOST_SHADERS = 64
-RATIO_OPTION = "--max-pixel-ratio"
-RATIO_LINE = re.compile(r"^globalThis\.gr8MaxPixelRatio = [0-9.]+;\n", re.M)
-RATIO_PATCH = ("the canvas keeps to a highest pixel ratio",
-     "return GodotDisplayScreen.hidpi?window.devicePixelRatio||1:1}",
-     "return GodotDisplayScreen.hidpi?Math.min(window.devicePixelRatio||1,globalThis.gr8MaxPixelRatio||1/0):1}")
 LAZY_PATCHES = [
     ("programs compile when first drawn with",
      "registerContext:(ctx,webGLContextAttributes)=>{",
@@ -175,6 +170,12 @@ LAZY_PATCHES = [
      "if(!program.gr8Ids.has(name)){program.uniformLocsById[program.gr8Ids.size]=GLctx.getUniformLocation(program,name);"
      "program.gr8Ids.set(name,program.gr8Ids.size)}return program.gr8Ids.get(name)}"),
 ]
+# The limit on the canvas's pixels.
+RATIO_OPTION = "--max-pixel-ratio"
+RATIO_LINE = re.compile(r"^globalThis\.gr8MaxPixelRatio = [0-9.]+;\n", re.M)
+RATIO_PATCH = ("the canvas keeps to a highest pixel ratio",
+     "return GodotDisplayScreen.hidpi?window.devicePixelRatio||1:1}",
+     "return GodotDisplayScreen.hidpi?Math.min(window.devicePixelRatio||1,globalThis.gr8MaxPixelRatio||1/0):1}")
 
 
 def compiles_in_background(folder: pathlib.Path) -> bool:
