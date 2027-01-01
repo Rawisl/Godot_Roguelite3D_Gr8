@@ -1431,7 +1431,8 @@ func test_ally_every_sword() -> void:
 		assert_true(pulls.is_empty() and _shakes == shakes and Engine.time_scale == 1.0, "nor this screen (%s)" % [pulls])
 		assert_true(iced > 0, "the frozen wear ice meanwhile")
 		if not far:
-			await get_tree().create_timer(2.0).timeout
+			# A sound plays by the real clock: waiting game seconds does not end it where frames are fixed.
+			ally.fx._trail._swing_audio.stop()
 			var clip: StringName = CoopAllyFx.combo_of(null)[0]
 			var was_heard := false
 			for step in 6:
