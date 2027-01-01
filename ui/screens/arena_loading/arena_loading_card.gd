@@ -52,6 +52,8 @@ const BACKING_NUDGE := [Vector2(14, 12), Vector2(10, 16)]
 @onready var _title: Label = %Title
 @onready var _fact: Label = %Fact
 @onready var _stamp: Control = %Stamp
+## How far the download and the warm-up behind the card are.
+@onready var progress: LoadProgress = %LoadProgress
 
 var _entry_index := -1
 var _boil_time := 0.0

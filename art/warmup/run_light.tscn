@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cg8lwpp36d75n"]
+
+[ext_resource type="Environment" uid="uid://jla7jg4yk3fv" path="res://levels/arena_blockout/arena_environment.tres" id="1_env"]
+
+[node name="RunLight" type="Node3D" unique_id=1392427201]
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=1519853027]
+environment = ExtResource("1_env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=863927881]
+transform = Transform3D(0.926673, 0.2786682, -0.25223216, 0.11164967, 0.43669602, 0.89265394, 0.35890308, -0.8553599, 0.37356114, 0, 12, 0)
+light_energy = 0.9
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 60.0
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=485297943]
+transform = Transform3D(0.8290376, 0.3442739, -0.4406539, 0, 0.7880108, 0.6156615, 0.5591929, -0.5104071, 0.6532907, -13.22, 18.47, 19.599)
+projection = 1
+size = 14.0

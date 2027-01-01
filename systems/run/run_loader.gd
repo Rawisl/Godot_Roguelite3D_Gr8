@@ -4,7 +4,7 @@ extends RefCounted
 ## RunState of the run scene, which is created only after the loading screen is gone.
 ## Static only: the hand-over survives the scene change.
 # TODO(kiezroth): once a won ice map is kept in the save, open GameModeData.DARK_POINT in mode_unlocked() only after it
-# (and say so in mode.dark_point_locked).
+# (and say so in play_book.unlock).
 
 ## The run scene, and the tutorial run's own scene: the same arena with one enemy and no wave clock.
 const RUN_SCENE := "res://main.tscn"
@@ -17,6 +17,8 @@ const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
 const INFERNO_SCENE := "res://levels/inferno/inferno_game.tscn"
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
+
+const RUN_SCENES: Array[String] = [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
 
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
@@ -103,7 +105,7 @@ static func map_of(path: String) -> StringName:
 
 
 static func is_run_scene(path: String) -> bool:
-	return path in [RUN_SCENE, CAVE_SCENE, INFERNO_SCENE, DARK_POINT_SCENE, TUTORIAL_SCENE, TRAINING_SCENE]
+	return path in RUN_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -144,7 +146,7 @@ static func tutorial_done() -> bool:
 
 ## The opening ends at the last gate exit. Keep the old wave-based checks for existing saves.
 static func beginner_done() -> bool:
-	if BeginnerRun.is_learned(BeginnerSteps.LESSON_BASICS):
+	if SaveManager.has_seen_guide_page(BeginnerRun.SEEN_KEY % BeginnerSteps.LESSON_BASICS):
 		return true
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("beginner_done", false)):
 		return true

@@ -45,6 +45,8 @@ func _ready() -> void:
 		await _warm_up_desktop()
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
+	# From here on nothing heavy is read: the runner's last steps and the menu stay smooth.
+	ScreenManager.booting = false
 	var show_film := RunLoader.wants_intro_film()
 	var rendered := DisplayServer.get_name() != "headless"
 	if rendered:
@@ -79,26 +81,33 @@ func _warm_up_web() -> void:
 	$Runner.begin_arrival()
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()
-	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	GameState.warm_run_scene()
 	await get_tree().process_frame
 	# Behind the boot screen: the run's shaders compile here instead of on the first run, a batch
-	# at a time. The shading line's share of the bar follows the batches instead of a set time.
+	# at a time.
+	await _follow_warm_up(ScreenManager.warm_at_boot)
+	await _end_step()
+	_begin_step()
+	if ScreenManager.level_packs.is_split():
+		await _follow_warm_up(ScreenManager.warm_skills_at_boot)
+	await _end_step()
+
+
+## The line's share of the bar follows the batches of a warm-up instead of a set time.
+func _follow_warm_up(warm_up: Callable) -> void:
 	var from := _bar.value
-	var to := _mark(SHADING_STEP)
+	var to := _mark(_steps_done)
 	_fill_to(from, 0.0)
 	var follow := func(ratio: float) -> void:
 		var target := lerpf(from, to, ratio)
 		_bar.value = target
 		_fill_to(target, 0.0)
 	ScreenManager.boot_warm_progress.connect(follow)
-	await ScreenManager.warm_at_boot()
+	await warm_up.call()
 	ScreenManager.boot_warm_progress.disconnect(follow)
 	_fill_to(to, 0.0)
 	_bar.value = to
-	await _end_step()
-	_begin_step()
-	await _end_step()
 
 
 ## Draw the still logo before loading. Let the first shader batch release the fox;
@@ -108,11 +117,9 @@ func _warm_up_desktop() -> void:
 	_begin_step()
 	await WarmupView.frame_drawn(get_tree())
 	await get_tree().process_frame
-	GameState.warm_run_scene()
+	# First the queue: the run scene is asked for once the files it is made of were read.
 	ScreenManager.start_preload()
-	# The stage reads the same arena. Let the run's threaded request finish first.
-	while GameState.run_load_status() == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
+	GameState.warm_run_scene()
 	var release := func(_ratio: float) -> void: $Runner.begin_arrival()
 	ScreenManager.boot_warm_progress.connect(release, CONNECT_ONE_SHOT)
 	var warmed := [false]
@@ -134,15 +141,21 @@ func _warm_up_desktop() -> void:
 	# Finish desktop preloading here, so starting a run immediately cannot
 	# turn the remaining background work into a synchronous load.
 	var loader := ScreenManager.run_preload
-	if loader != null and loader.threaded and not loader.is_done():
+	if loader != null and loader.threaded and _is_reading():
 		var from := _bar.value
 		var initial := loader.progress()
 		var target := _fill_target
-		while not loader.is_done():
-			_fill_target = lerpf(from, target, inverse_lerp(initial, 1.0, loader.progress()))
+		while _is_reading():
+			_fill_target = lerpf(from, target, (loader.progress() - initial) / maxf(1.0 - initial, 0.001))
 			await get_tree().process_frame
 		_fill_target = target
 	await _end_step()
+
+
+## Whether the files of the runs, or the scene of the next one, are still on their way: read later, they would hold the
+## menu and the fox's way to the door.
+func _is_reading() -> bool:
+	return ScreenManager.is_reading_files() or GameState.run_load_status() == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 ## Puts up the next status line and runs the bar to the line's mark over its seconds, or over the

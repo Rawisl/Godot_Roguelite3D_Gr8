@@ -109,7 +109,8 @@ var _last_played: Dictionary = {}  # StringName -> real time
 var _warned: Dictionary = {}  # unknown ids already reported
 var _music_db: float = 0.0
 ## The two music players take turns: one fades in while the other fades out.
-var _decks: Array[AudioStreamPlayer] = []
+## AudioStreamPlayer nodes, or WebMusicPlayer ones where the page plays the music.
+var _decks: Array[Node] = []
 var _deck_gain: Array[float] = [0.0, 0.0]
 var _deck_target: Array[float] = [0.0, 0.0]
 var _front := 0
@@ -125,6 +126,12 @@ var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var _duck_db := 0.0
 var _duck_depth := 0.0
 var _duck_until := 0.0
+## The browser gets its music mixed by the page's only thread: behind a loading screen, whose frames are long, it would
+## crackle, so there it fades out and stands still (hush_music). Not needed for music the page plays (WebMusicPlayer).
+var hushes_for_loading := OS.has_feature("web") and WebMusicPlayer.files().is_empty()
+var _hush_gain := 1.0
+var _hush_target := 1.0
+var _hush_time := 0.0
 var _focus_gain := 1.0
 var _focus_target := 1.0
 var _last_real := 0.0
@@ -149,7 +156,15 @@ func _ready() -> void:
 	add_child(_sting)
 	_sting.finished.connect(_on_sting_finished)
 	_decks = [_music, second]
-	for player in [_music, second, _sting]:
+	if not WebMusicPlayer.files().is_empty():
+		_decks.clear()
+		for deck_name: String in ["WebMusicA", "WebMusicB"]:
+			var deck := WebMusicPlayer.new()
+			deck.name = deck_name
+			deck.bus = BUS_MUSIC
+			add_child(deck)
+			_decks.append(deck)
+	for player: AudioStreamPlayer in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
 		# A browser plays a sample by decoding all of it first: the 9-minute combat track is about
 		# 200 MB of sound, past what Safari lets a phone tab hold, and decoding it stalls the frame
@@ -277,6 +292,7 @@ func _process(_delta: float) -> void:
 		_deck_gain[i] = move_toward(_deck_gain[i], _deck_target[i], step)
 		if _deck_gain[i] <= 0.0 and _deck_target[i] <= 0.0 and _decks[i].playing:
 			_decks[i].stop()
+	_update_hush(real_delta)
 	_update_duck(now, real_delta)
 	_update_music_volume()
 	if _focus_gain != _focus_target:
@@ -307,6 +323,23 @@ func play_sting(sting: AudioStream, next: AudioStream) -> void:
 ## Track playing or fading in, null for silence.
 func current_music() -> AudioStream:
 	return _decks[_front].stream if _deck_target[_front] > 0.0 else null
+
+## Fades the music out over these real seconds and holds it there; unhush_music brings it back where it stopped.
+func hush_music(seconds: float) -> void:
+	if hushes_for_loading:
+		_hush_target = 0.0
+		_hush_time = seconds
+
+func unhush_music() -> void:
+	_hush_target = 1.0
+	_hush_time = crossfade_time
+
+func _update_hush(real_delta: float) -> void:
+	_hush_gain = move_toward(_hush_gain, _hush_target, real_delta / maxf(_hush_time, 0.001))
+	var still := _hush_gain <= 0.0
+	for player: Node in [_decks[0], _decks[1], _sting]:
+		if player.stream_paused != still and (player.playing or player.stream_paused):
+			player.stream_paused = still
 
 ## Volume of each music player from 0 to 1, before Pause and the bus volumes. For tests.
 func music_gains() -> Array[float]:
@@ -376,6 +409,10 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 	match new_state:
 		GameState.AppState.MAIN_MENU, GameState.AppState.META_SHOP, GameState.AppState.SETTINGS:
 			play_music(music.menu)
+		GameState.AppState.RUN:
+			# Behind the loading card: a track read as its fight begins would hold that frame.
+			if not _silent:
+				music.read_run_tracks()
 		GameState.AppState.RUN_LOADING:
 			_run_state = &"PREP"
 			_hazard_music_active = false
@@ -402,20 +439,18 @@ func _update_music_volume() -> void:
 	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO) \
 			and not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY_OUTRO) \
 			and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
-	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
+	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0) + linear_to_db(maxf(_hush_gain, 0.0001))
 	for i in _decks.size():
 		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
 		# The film of a won run shares its track with RunEnd, where it keeps its own level.
-		if music != null and _decks[i].stream == music.winning_outro and GameState.current == GameState.AppState.RUN:
+		if music != null and GameState.current == GameState.AppState.RUN and _decks[i].stream == music.winning_outro:
 			run_db = outro_music_db
 		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset + run_db
 	_sting.volume_db = offset
 
 
 func _is_run_track(stream: AudioStream) -> bool:
-	if music == null or stream == null:
-		return false
-	return stream == music.prep or stream == music.combat or stream == music.boss
+	return music != null and music.is_run_track(stream)
 #endregion
 
 #region Ducking

@@ -6,6 +6,7 @@ extends Node3D
 ##   right mouse drag: turn the third-person camera, mouse wheel: zoom it
 
 const FOX := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
+const GRUNT := preload("res://entities/enemy/grunt.tscn")
 
 ## Where the fox starts, on the lane in front of the gate.
 @export var start := Vector3(-8.8, 0.0, 0.8)
@@ -37,6 +38,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_build_ui()
 	_set_view(true)
+	_weather.hazards.always_on = true
 
 
 func _process(delta: float) -> void:
@@ -105,6 +107,11 @@ func _build_ui() -> void:
 	_instant = CheckBox.new()
 	_instant.text = "Đổi ngay, không chuyển dần"
 	box.add_child(_instant)
+	_add_title(box, "Hiểm họa")
+	_add_button(box, "Sét đánh ngay", func() -> void: _weather.hazards.strike_now())
+	_add_button(box, "Gọi lốc", func() -> void: _weather.hazards.tornado_now())
+	_add_button(box, "Làm mù", func() -> void: EventBus.commander_blinded.emit(2.5))
+	_add_button(box, "Lính bộ gần và xa", _spawn_grunts)
 	_add_title(box, "Góc nhìn")
 	_add_button(box, "Góc nhìn thứ ba", func() -> void: _set_view(true))
 	_add_button(box, "Top-down", func() -> void: _set_view(false))
@@ -113,6 +120,15 @@ func _build_ui() -> void:
 		_add_button(box, str(limit), func() -> void: ParticleBudget.limit = limit)
 	_info = Label.new()
 	box.add_child(_info)
+
+
+## Grunts standing still round the fox, to look at the fog and the aura.
+func _spawn_grunts() -> void:
+	for distance: float in [5.0, 9.0, 18.0, 24.0]:
+		var grunt := GRUNT.instantiate() as Enemy
+		add_child(grunt)
+		grunt.global_position = _fox.global_position + Vector3(distance, 0.0, 0.0)
+		grunt.set_physics_process(false)
 
 
 func _add_title(box: VBoxContainer, text: String) -> void:

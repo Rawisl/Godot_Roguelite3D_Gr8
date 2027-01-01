@@ -272,18 +272,18 @@ static func _sources(warm_list: ShaderWarmupList) -> Array[SampleSource]:
 	for folder in warm_list.scene_folders:
 		scene_paths.append_array(_files_in(folder, ["tscn", "scn"]))
 	for path: String in scene_paths:
-		if warm_list.defers(path):
+		if warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		tasks.append(SampleSource.new(path, _collect_scene))
 	for path: String in warm_list.code_built_scripts:
-		if warm_list.skips(path) or warm_list.defers(path):
+		if warm_list.skips(path) or warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		tasks.append(SampleSource.new(path, _collect_script))
 	var shader_paths := Array(warm_list.shader_files)
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
 	for path: String in shader_paths:
-		if warm_list.skips(path) or warm_list.defers(path):
+		if warm_list.skips(path) or warm_list.defers(path) or not ResourceLoader.exists(path):
 			continue
 		tasks.append(SampleSource.new(path, _collect_shader))
 	return tasks

@@ -15,14 +15,21 @@ const EXTENSIONS := [
 	"wav", "ogg", "mp3",
 ]
 
+const FINISH_PER_FRAME := 16
+
 ## Files loaded in each menu frame.
 @export var files_per_frame := 4
 
+## Whether files may be read now; empty for always. A big one takes a long frame.
+var may_read := Callable()
 var list: ShaderWarmupList
 ## Everything loaded so far; holding it keeps it in the resource cache.
 var held: Array[Resource] = []
 
 var _paths: Array = []
+## Run scenes whose files are still to be listed, and those whose files were read: path -> true.
+var _scenes: Array[String] = []
+var _read_scenes := {}
 var _next := 0
 var _done := false
 var threaded := false
@@ -40,23 +47,65 @@ static func is_phone_web() -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _done:
+	if _done or may_read.is_valid() and not may_read.call():
 		return
 	for i in maxi(files_per_frame, 1):
-		if _next >= _paths.size():
+		if not _has_more():
 			break
 		if threaded:
 			if not _try_next():
 				break
 			continue
 		_load_next()
-	if _next >= _paths.size():
+	if not _has_more():
 		_finish_up()
+
+
+## The files of a pack that has just come in (LevelPacks) are next.
+func add_new_files() -> void:
+	var known := {}
+	for path: String in _paths:
+		known[path] = true
+	_paths.append_array(paths_of(list, not is_phone_web()).filter(func(path: String) -> bool: return not known.has(path)))
+	_done = not _has_more()
+	set_process(not _done)
+
+
+## The files of this run scene are read after the rest, a few a frame. Godot 4.7 can hang for good on a scene that a
+## loading thread reads together with scripts that name each other in a circle, and then the game cannot even close: with
+## its files in memory, that thread has only the scene itself left. A web page has no such thread.
+func add_scene(path: String) -> void:
+	if not OS.has_feature("threads") or _read_scenes.has(path) or _scenes.has(path):
+		return
+	_scenes.append(path)
+	_done = false
+	set_process(true)
+
+
+func has_read(path: String) -> bool:
+	return not OS.has_feature("threads") or _done and _read_scenes.has(path)
+
+
+## Loads the files left a few a frame, so the page behind a loading screen never stands still for long. report, when
+## set, gets the share of them loaded, 0 to 1.
+func finish_in_steps(report := Callable()) -> void:
+	var from := _next
+	while _has_more():
+		if report.is_valid():
+			report.call(float(_next - from) / (_paths.size() - from))
+		for i in FINISH_PER_FRAME:
+			# A file still on its way from the background queue is waited for, not read on the spot.
+			if not _has_more() or threaded and not _try_next():
+				break
+			if not threaded:
+				_load_next()
+		await get_tree().process_frame
+	_finish_up()
 
 
 ## Loads the files left right now.
 func finish() -> void:
-	while _next < _paths.size():
+	while _has_more():
 		_load_next()
 	_finish_up()
 
@@ -101,6 +150,44 @@ func _try_next() -> bool:
 		return false
 	_load_next()
 	return true
+
+
+## Every file a scene is made of that is not in memory yet, but for the scene itself; what a file needs comes before it.
+static func files_of(scene_path: String) -> Array[String]:
+	var files: Array[String] = []
+	var seen := {scene_path: true}
+	# [file, whether what it needs is listed already]
+	var left: Array = [[scene_path, false]]
+	while not left.is_empty():
+		var file: Array = left.pop_back()
+		var path: String = file[0]
+		if file[1]:
+			files.append(path)
+			continue
+		if path != scene_path:
+			left.append([path, true])
+		for needed in ResourceLoader.get_dependencies(path):
+			var needed_path := _path_of(needed)
+			if not seen.has(needed_path) and not ResourceLoader.has_cached(needed_path):
+				seen[needed_path] = true
+				left.append([needed_path, false])
+	return files
+
+
+## A dependency is told as "uid::type::path", or as a path alone.
+static func _path_of(dependency: String) -> String:
+	var uid := dependency.get_slice("::", 0)
+	if uid.begins_with("uid://") and ResourceUID.has_id(ResourceUID.text_to_id(uid)):
+		return ResourceUID.get_id_path(ResourceUID.text_to_id(uid))
+	return dependency.get_slice("::", 2) if dependency.contains("::") else dependency
+
+
+func _has_more() -> bool:
+	while _next >= _paths.size() and not _scenes.is_empty():
+		var scene: String = _scenes.pop_front()
+		_read_scenes[scene] = true
+		_paths.append_array(files_of(scene))
+	return _next < _paths.size()
 
 
 func _load_next() -> void:

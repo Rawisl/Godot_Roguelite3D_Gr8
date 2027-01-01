@@ -6,7 +6,10 @@ CC BY entries; CC0 entries need no credit but are listed here too.
 ## Music (`audio/music/`)
 
 All five tracks were loudness-normalized to -14 LUFS (integrated, true peak -1 dBTP) and
-re-encoded as Ogg Vorbis. Nothing else was changed.
+re-encoded as Ogg Vorbis. Nothing else was changed. The web build plays AAC copies of the five tracks, in
+`export_templates/music/`; a changed track needs a new copy, named by `WebMusicPlayer.copy_name`:
+
+    ffmpeg -i "audio/music/Morning.ogg" -vn -c:a aac -b:a 112k -movflags +faststart export_templates/music/morning.m4a
 
 | File | Title | Author | Licence | Source |
 |---|---|---|---|---|
