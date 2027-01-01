@@ -10,7 +10,7 @@ id = &"ally_war_taunt"
 name_key = &"skill.ally_war_taunt.name"
 description_key = &"skill.ally_war_taunt.desc"
 icon = ExtResource("2_icon")
-damage_type = 0
+damage_type = 2
 single_tier = true
 values = Dictionary[StringName, PackedFloat32Array]({
 &"radius": PackedFloat32Array(7),
