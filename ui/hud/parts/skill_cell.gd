@@ -3,7 +3,11 @@ extends Control
 ## One skill slot on the HUD: key and icon, plus a cooldown ring with the seconds
 ## left for active skills. An empty slot has a dashed frame. Locked shows grey with a lock tag
 ## and the reason in the tooltip, so nothing relies on colour alone. A skill with a plain icon shows it
-## with the ring of its rarity tier (TierRing).
+## with the ring of its rarity tier (TierRing). The tooltip holds the name; a row that sets opens_details
+## asks for the rest on a click.
+
+## Sent when a filled cell is clicked, for a row that shows more about its skills (opens_details).
+signal details_requested(cell: SkillCell)
 
 ## Active slots run cooldowns; passive slots never show the ring.
 @export var show_cooldown := true
@@ -40,6 +44,9 @@ const BADGE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 @export var cut_flash_color := Color(0.55, 1.6, 1.45)
 @export var cut_flash_time := 0.35
 
+## Whether a click on a filled cell asks for its details.
+var opens_details := false
+var _pressed_here := false
 var skill: SkillData
 var level := 0
 ## Rarity tier of the skill in the slot (RewardConfig.Tier), for the ring colour.
@@ -165,7 +172,32 @@ func _show() -> void:
 		_charge_layer.queue_redraw()
 	_body.modulate = locked_modulate if locked else Color.WHITE
 	tooltip_text = _tooltip()
+	mouse_default_cursor_shape = CURSOR_POINTING_HAND if opens_details and filled else CURSOR_ARROW
 	queue_redraw()
+
+## The details come on the release inside the cell: on a phone a swipe that scrolls the drawer starts with a press too.
+func _gui_input(event: InputEvent) -> void:
+	if not opens_details or skill == null:
+		return
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if button.pressed:
+		_pressed_here = true
+		return
+	if not _pressed_here or not Rect2(Vector2.ZERO, size).has_point(button.position):
+		_pressed_here = false
+		return
+	_pressed_here = false
+	accept_event()
+	# Deferred: on a phone the emulated mouse is released before the finger, and a dialog opened in between would
+	# swallow that release.
+	details_requested.emit.call_deferred(self)
+
+## Turns the click for details on, with the hand cursor over a filled cell.
+func enable_details() -> void:
+	opens_details = true
+	_show()
 
 func _tooltip() -> String:
 	if skill == null:
@@ -173,9 +205,6 @@ func _tooltip() -> String:
 	var lines := PackedStringArray([tr(skill.name_key)])
 	if locked:
 		lines.append(tr(lock_tip))
-	if skill.description_key != &"":
-		var high := tier > SkillRunner.REWARD_CONFIG.tier_of(skill.id)
-		lines.append(UiFormat.plain(SkillText.description(skill, maxi(level, 1), high)))
 	return "\n".join(lines)
 
 ## The layer the charge dots are drawn on, over the icon and the cooldown.

@@ -128,6 +128,8 @@ static func effects(data: WeatherData) -> Array[Dictionary]:
 				UiFormat.tr_fmt(effect[1], {"value": "%+d" % percent})],
 			"bad": (percent > 0) == higher_is_bad,
 		})
+	if data.hazard_key != &"":
+		out.append({"text": TranslationServer.translate(data.hazard_key), "bad": true})
 	return out
 
 func _show_tip() -> void:

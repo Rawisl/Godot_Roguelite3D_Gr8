@@ -34,13 +34,15 @@ const REASON_BOSS_BREAK := &"BOSS_BREAK"
 const REASON_BOSS_WHEEL := &"BOSS_WHEEL"
 ## Choosing which held skill a bought one takes the place of (ui/hud/parts/skill_swap_screen.gd).
 const REASON_SKILL_SWAP := &"SKILL_SWAP"
+## The details of a skill, opened from the character panel (ui/panels/character_panel.gd).
+const REASON_SKILL_DETAIL := &"SKILL_DETAIL"
 ## The commander pulling a sword out of the ground (systems/reward/sword_draw_scene.gd).
 const REASON_SWORD_DRAW := &"SWORD_DRAW"
 ## The lesson about the armour of a boss (ui/hud/parts/boss_armor_intro.gd).
 const REASON_BOSS_ARMOR := &"BOSS_ARMOR"
 ## A run that has opened behind the loading screen: held until its shaders are drawn and its story is read.
 const REASON_OPENING := &"OPENING"
-const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK, REASON_BOSS_WHEEL, REASON_SKILL_SWAP, REASON_SWORD_DRAW, REASON_BOSS_ARMOR]
+const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK, REASON_BOSS_WHEEL, REASON_SKILL_SWAP, REASON_SWORD_DRAW, REASON_BOSS_ARMOR, REASON_SKILL_DETAIL]
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001

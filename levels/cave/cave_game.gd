@@ -1,5 +1,5 @@
 extends Node
-## The cave mode's run: main.tscn with the level swapped for the cavern and the spawner given the
+## The cave mode's run: run_base.tscn with the cavern for its level and the spawner given the
 ## cave's waves (tools/cave/gen_waves.py) and monsters. Everything else is the run's own.
 ##
 ## Notes for whoever continues:
@@ -54,14 +54,16 @@ func _enter_tree() -> void:
 	dress_run(self)
 
 
-## Turns a run scene built on main.tscn (this one, cave_run.tscn) into the cave's: the cavern in
+## Turns a run scene built on run_base.tscn (this one, cave_run.tscn) into the cave's: the cavern in
 ## place of the arena level, the commander deployed at its marker, and the cave's waves. Called from
-## _enter_tree, before the run's nodes are ready. The one place that knows main.tscn's node paths.
+## _enter_tree, before the run's nodes are ready. The one place that knows run_base.tscn's node paths.
 static func dress_run(main: Node) -> void:
 	var holder := main.get_node(^"LevelHolder")
-	var arena_level := holder.get_node(^"Level")
-	holder.remove_child(arena_level)
-	arena_level.free()
+	# cheat_main.tscn comes with the arena in it.
+	var arena_level := holder.get_node_or_null(^"Level")
+	if arena_level != null:
+		holder.remove_child(arena_level)
+		arena_level.free()
 	var level := CAVE_LEVEL.instantiate()
 	holder.add_child(level)
 	# The run scene points the spawner at the arena's marker.
@@ -75,9 +77,6 @@ static func dress_waves(waves: WaveManager) -> void:
 	waves.wave_table = TABLE
 	# The cave is past the Necromancer's story: the last wave is the win.
 	waves.hidden_boss_id = &""
-	var scenes := waves.enemy_scenes.duplicate()
-	scenes.merge(UNITS, true)
-	waves.enemy_scenes = scenes
-	var bosses := waves.boss_scenes.duplicate()
-	bosses.merge(BOSSES, true)
-	waves.boss_scenes = bosses
+	waves.enemy_scenes = UNITS
+	waves.boss_scenes = BOSSES
+	waves.bulwark_scene = BOSSES.values()[0]

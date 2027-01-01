@@ -19,6 +19,7 @@ prestige_mult = 0.7
 sure_boss_sword = true
 last_boss_sword = true
 swords_never_wear = true
+boss_sword_damage_mult = 0.5
 commander_fall_cost_pct = 0.05
 unit_damage_to_fortress_mult = 0.6
 softer_units = Array[StringName]([&"assassin", &"archer", &"sniper", &"rider", &"knight", &"brute", &"captain", &"undead"])

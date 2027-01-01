@@ -210,7 +210,7 @@ var _previous_state: Enums.EnemyState = Enums.EnemyState.ADVANCE
 var spawn_grace: bool = true
 var is_in_spawn_zone: bool = true
 ## Outside every light of a dark map: only its eyes show, and nothing picks it as a target by itself.
-## Written by DarkVeil; always false on other maps.
+## Written by DarkVeil on a dark map and by FogVeil in the fog of the first map; false otherwise.
 var in_dark: bool = false
 ## A boss so long in the dark that its silhouette is gone too.
 var lost_in_dark: bool = false
@@ -1797,7 +1797,7 @@ func _move_speed() -> float:
 	var speed: float = (data.move_speed if data else 3.5) * rush
 	if mode_speed_limit > 0.0:
 		speed = minf(speed, mode_speed_limit)
-	return speed * speed_multiplier * get_slow_factor() * _march_mult
+	return speed * speed_multiplier * get_slow_factor() * _march_mult * weather_mult(&"enemy_speed_mult")
 
 
 ## Eases _march_mult toward the speed factor the lane march asks for now (1.0 off the march), so a
@@ -2111,6 +2111,16 @@ func apply_weaken(pct: float, duration: float) -> bool:
 ## lands, by whoever takes it.
 func get_weaken_mult() -> float:
 	return 1.0 - weaken_pct
+
+
+## Factor of the weather on this unit for a WeatherData stat; one that fights for the commander is left alone.
+func weather_mult(key: StringName) -> float:
+	return 1.0 if is_ally else WeatherController.multiplier(self, key)
+
+
+## Factor on every hit this unit deals: what weakens it, and the weather.
+func get_hit_mult() -> float:
+	return get_weaken_mult() * weather_mult(&"enemy_damage_mult")
 
 
 ## The unit gets pct less from every heal for duration game seconds. Sources never add up: the strongest

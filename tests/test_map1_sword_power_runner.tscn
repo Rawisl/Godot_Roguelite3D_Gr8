@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://djntpk5ar01t8"]
+
+[ext_resource type="Script" path="res://tests/test_map1_sword_power_runner.gd" id="1_runner"]
+
+[node name="TestMap1SwordPowerRunner" type="Node"]
+script = ExtResource("1_runner")
