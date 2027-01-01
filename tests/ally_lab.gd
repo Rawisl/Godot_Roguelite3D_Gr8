@@ -70,8 +70,7 @@ func _bring_pair() -> void:
 	_add_button("Đổi cặp đồng minh (N)", _bring_pair)
 	_add_button("Cáo còn 50% máu", _hurt_commander)
 	if _party.has(&"ally_tanker"):
-		_add_button("Hộ Vệ còn 15% máu", _hurt_tanker)
-		_add_button("Hộ Vệ hết mạng", _lose_tanker)
+		_add_button("Hạ gục Hộ Vệ", _fell_tanker)
 	_add_button("Thả lại quái (B)", _spawn_crowd)
 	_add_button("Hồi sinh đồng minh", _bring)
 	_bring()
@@ -87,7 +86,7 @@ func _add_button(words: String, does: Callable) -> void:
 
 func _bring() -> void:
 	for id in _party:
-		SaveManager.get_section(SaveManager.META)["heroes"][String(id)] = 99
+		SaveManager.get_section(SaveManager.META)["heroes"][String(id)] = 1
 	_squad.bring(_party)
 	for slot in _party.size():
 		var ally := _squad.allies[slot]
@@ -106,14 +105,8 @@ func _hurt_commander() -> void:
 	_commander.health.restore_state(_commander.health.max_hp * 0.5, _commander.health.max_hp, 0.0)
 
 
-func _hurt_tanker() -> void:
-	var health := _squad.allies[1].health
-	health.restore_state(roundi(health.max_hp * 0.15), health.max_hp, 0.0)
-
-
-## Takes the last life of the Tanker, for the Healer to bring it back.
-func _lose_tanker() -> void:
-	_squad.allies[1].lives = 1
+## It rises again while it has a life from the Healer.
+func _fell_tanker() -> void:
 	_squad.allies[1].take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
 
 
@@ -141,9 +134,9 @@ func _process(delta: float) -> void:
 		_return_left -= delta
 		if _return_left <= 0.0:
 			_spawn_crowd()
-	var lines := PackedStringArray(["Cáo %d/%d máu. Quái còn %d." % [_commander.health.hp, _commander.health.max_hp, standing]])
+	var lines := PackedStringArray(["Cáo %d/%d máu, giáp %d. Quái còn %d." % [_commander.health.hp, _commander.health.max_hp, _commander.blessing.ward, standing]])
 	for ally in _squad.allies:
-		lines.append("%s %d/%d máu, hồi chiêu %.0f / %.0f / %.0f s" % [tr(ally.data.name_key), ally.health.hp, ally.health.max_hp,
+		lines.append("%s %d/%d máu, giáp %d, %d mạng, hồi chiêu %.0f / %.0f / %.0f s" % [tr(ally.data.name_key), ally.health.hp, ally.health.max_hp, ally.blessing.ward, ally.lives,
 				ally.cooldown_left(0), ally.cooldown_left(1), ally.cooldown_left(2)])
 	_state.text = "\n".join(lines)
 
