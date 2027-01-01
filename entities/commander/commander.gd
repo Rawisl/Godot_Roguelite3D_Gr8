@@ -2948,8 +2948,14 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
-			target.apply_burn(attack * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
-				info.damage_type, self, get_sword_dealt_mult())
+			var total: float = attack * weapon.get_param(&"burn_total_pct")
+			var seconds: float = weapon.get_param(&"burn_duration")
+			var wet := WeatherController.multiplier(target, &"burn_duration_mult")
+			if not is_equal_approx(wet, 1.0):
+				# A burn ticks on whole seconds: rounded up, so the total falls by the factor and not by more.
+				total *= wet
+				seconds = ceilf(seconds * wet)
+			target.apply_burn(total, seconds, info.damage_type, self, get_sword_dealt_mult())
 		&"chain":
 			# One a swing.
 			if not _chain_spent:
@@ -3149,7 +3155,7 @@ func take_damage(damage_input: Variant) -> void:
 
 	var amount := GameModeData.scale_hit(info, GameModeData.of_run(get_tree()).commander_hit_mult(info))
 	if not info.is_true and amount > 0 and is_instance_valid(info.source) and info.source is Enemy:
-		amount = maxi(1, roundi(float(amount) * (info.source as Enemy).get_weaken_mult()))
+		amount = maxi(1, roundi(float(amount) * (info.source as Enemy).get_hit_mult()))
 	var final_amount: int = amount
 	if not info.is_true and stats != null and amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0

@@ -35,6 +35,8 @@ const SILENT_DB := -60.0
 @export var ambience_crossfade_player: AudioStreamPlayer
 ## Plays the profile's thunder after each lightning flash.
 @export var thunder_player: AudioStreamPlayer
+## Lightning, tornadoes, the units lost in the fog and the auras; see WeatherHazards.
+@export var hazards: WeatherHazards
 ## Rain in the world, used only in the third-person view.
 @export var rain_near: RainNear
 ## Sandstorm in the world, used only in the third-person view; the top-down view shows the screen
