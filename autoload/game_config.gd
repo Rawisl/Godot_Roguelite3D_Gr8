@@ -198,13 +198,15 @@ extends Node
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave. Loaded, not preloaded: the table's script
 ## reads GameConfig, and in an exported build that circle left the game without this autoload.
 @export var wave_rewards: WaveRewardTable = load("res://data/waves/wave_rewards.tres")
-## Gold of a boss wave next to a normal wave at the same place in the run.
+## The boss pays boss_gold_share x boss_reward_share of the gold of the wave it comes on. Its escorts pay the gold
+## of any unit of a normal wave there.
 @export var boss_gold_share: float = 0.95
-## Share of a boss wave's gold the boss pays itself; its escorts share the rest, and the ones that never came out or
-## vanish with the boss pay nothing.
+## See above. Its escorts also share what this leaves of the wave's prestige and Mithril chance; the ones that never
+## came out or vanish with the boss pay nothing.
 @export var boss_reward_share: float = 0.8
-## The same for its XP. Lower, because the commander gets the boss's XP in full while towers take some of the kills of a
-## normal wave: this way both leave about the same.
+## The share of the wave's XP the boss pays, the rest going to its escorts. Lower than boss_reward_share, because the
+## commander gets the boss's XP in full while towers take some of the kills of a normal wave: this way both leave
+## about the same.
 @export var boss_xp_share: float = 0.7
 @export var wave_prestige_base: int = 5
 @export var wave_prestige_step: int = 3

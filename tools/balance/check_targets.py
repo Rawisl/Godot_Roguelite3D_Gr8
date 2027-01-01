@@ -44,8 +44,7 @@ def read_config(root: Path) -> dict:
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
                  "mid_boss_first_wave", "mid_boss_last_wave", "wave_max_units", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
-                 "cycle_trickle_chance", "boss_escort_count", "boss_group_size", "boss_group_interval", "boss_escort_ignore_max",
-                 "boss_gold_share"):
+                 "cycle_trickle_chance", "boss_escort_count", "boss_group_size", "boss_group_interval", "boss_escort_ignore_max"):
         config[name] = float(exports[name][1])
     config["enemy_count_mult"] = model.count_mult(root)
     config["fortress_hp"] = model.fortress_hp(root)
@@ -280,19 +279,13 @@ def check_gold(run: model.Run) -> list[str]:
     for name in ("gold_wave_points", "gold_mult_points"):
         if run.config[name]:
             errors.append(f"GameConfig.{name} must stay empty so the per-wave gold_mult rows count")
-    swing, share = run.targets.values["swing_max"], run.config["boss_gold_share"]
+    swing = run.targets.values["swing_max"]
     paid = [model.wave_gold(run, wave) for wave in range(1, len(run.targets.level_end) + 1)]
     for wave, gold in enumerate(paid, start=1):
         low, high = model.gold_band(run.targets, wave)
         if not low - 1 <= gold <= high + 1:
             errors.append(f"wave {wave}: average player earns {gold:.0f} gold, target {low:.0f}-{high:.0f}")
     errors += model.curve_misses("gold", paid, swing)
-    # A boss wave pays boss_gold_share of its gold, whichever wave draws it.
-    for wave in model.boss_waves(run.config):
-        if wave < len(paid) and paid[wave] < paid[wave - 1] * share * (1.0 - swing) - 1:
-            errors.append(f"wave {wave}: boss_gold_share {share:g} leaves the next wave's gold more than {swing:.0%} below")
-        if paid[wave - 1] * share < paid[wave - 2] * (1.0 - swing) - 1:
-            errors.append(f"wave {wave}: boss_gold_share {share:g} pays more than {swing:.0%} below the wave before")
     if sum(paid) > run.targets.values["gold_total_max"]:
         errors.append(f"the map pays {sum(paid):.0f} gold, at most {run.targets.values['gold_total_max']:.0f}")
     return errors

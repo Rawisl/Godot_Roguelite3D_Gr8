@@ -31,6 +31,8 @@ func _ready() -> void:
 	for id in MODES:
 		await test_wave_sizes(id)
 	await test_boss_wave_pays_like_a_normal_one()
+	await test_an_escort_pays_like_the_same_unit()
+	await test_boss_wave_past_the_victory_wave()
 	await test_looks_follow_the_schedule()
 	await test_flags_count_from_the_last_boss()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -225,7 +227,9 @@ func test_wave_sizes(id: StringName) -> void:
 
 
 func test_boss_wave_pays_like_a_normal_one() -> void:
-	var worst := 0.0
+	var worst_xp := 0.0
+	var worst_rest := 0.0
+	var gold_off := ""
 	for run_seed in range(1, 21):
 		await _setup(&"endless", run_seed)
 		for wave in range(3, GameConfig.victory_wave + 1):
@@ -235,12 +239,67 @@ func test_boss_wave_pays_like_a_normal_one() -> void:
 			var sent := _wm._reward_totals(_wm.generate_wave_composition(wave, run_seed))
 			var share := _wm.get_reward_scale(wave)
 			var boss: BossData = load("res://data/bosses/%s_boss.tres" % _wm.get_boss_id(wave))
-			var gold: float = sent.x * share.x * GameConfig.wave_rewards.get_gold_mult(wave) + _wm._boss_gold_amount(wave)
-			var want: float = worth.x * GameConfig.wave_rewards.get_gold_mult(wave) * GameConfig.boss_gold_share
 			var boss_xp := worth.y * GameConfig.boss_xp_share / float(boss.xp_value) * boss.xp_value
-			worst = maxf(worst, maxf(absf(gold - want) / want, absf(sent.y * share.y + boss_xp - worth.y) / worth.y))
+			worst_xp = maxf(worst_xp, absf(sent.y * share.y + boss_xp - worth.y) / worth.y)
+			var want := [0.0, worth.y * (1.0 - GameConfig.boss_xp_share),
+					worth.z * (1.0 - GameConfig.boss_reward_share), worth.w * (1.0 - GameConfig.boss_reward_share)]
+			for i in range(1, 4):
+				# A column held at the full reward of its units cannot reach what the boss left.
+				if share[i] < 1.0 and want[i] > 0.0:
+					worst_rest = maxf(worst_rest, absf(sent[i] * share[i] - want[i]) / want[i])
 		await _teardown()
-	assert_true(worst < 0.02, "Boss waves pay the XP of a normal wave and %.1f times its gold (off by %.3f at most)" % [GameConfig.boss_gold_share, worst])
+	assert_true(worst_xp < 0.02, "Boss waves pay the XP of a normal wave (off by %.3f at most)" % worst_xp)
+	assert_true(worst_rest < 0.02, "Escorts share the XP, prestige and Mithril the boss leaves (off by %.3f at most)" % worst_rest)
+	for id: StringName in [&"campaign", &"endless", &"cave", &"inferno", &"dark_point"]:
+		await _setup(id, 1)
+		var boss_id: StringName = _wm._mode().boss_pool[0]
+		var other: int = GameConfig.victory_wave
+		for wave in range(3, GameConfig.victory_wave):
+			_wm._reward_scales.clear()
+			_wm.fixed_bosses = {wave: boss_id} as Dictionary[int, StringName]
+			var with_boss := _wm.get_reward_scale(wave)
+			var paid := _wm._boss_gold_amount(wave)
+			_wm._reward_scales.clear()
+			_wm.fixed_bosses = {other: boss_id} as Dictionary[int, StringName]
+			var plain := _wm.get_reward_scale(wave)
+			if not is_equal_approx(with_boss.x, plain.x):
+				gold_off = "%s wave %d: escorts x%.3f, plain x%.3f" % [id, wave, with_boss.x, plain.x]
+			_wm.fixed_bosses = {wave: boss_id} as Dictionary[int, StringName]
+			var want_boss: float = floorf(_wm._wave_worth(wave).x * GameConfig.wave_rewards.get_gold_mult(wave) * 0.95 * 0.8 * _wm._mode().gold_mult)
+			if paid != int(want_boss):
+				gold_off = "%s wave %d: the boss pays %d, not %d" % [id, wave, paid, int(want_boss)]
+		await _teardown()
+	assert_true(gold_off == "", "An escort pays the gold of a normal unit and the boss its share (%s)" % (gold_off if gold_off != "" else "all maps"))
+
+
+func test_an_escort_pays_like_the_same_unit() -> void:
+	await _setup(&"campaign", 1)
+	var scene: PackedScene = _wm.get_enemy_scene(&"grunt")
+	var boss_id: StringName = _wm._mode().boss_pool[0]
+	var gold := {}
+	for has_boss in [true, false]:
+		_wm._reward_scales.clear()
+		_wm.fixed_bosses = {5 if has_boss else GameConfig.victory_wave: boss_id} as Dictionary[int, StringName]
+		var unit := _wm.spawn_wave_unit(scene, 5, Vector3.ZERO)
+		unit.killer_source = &"HERO"
+		gold[has_boss] = unit._get_kill_gold()
+		var extra := _wm.spawn_wave_unit(scene, 5, Vector3.ZERO, true)
+		extra.killer_source = &"HERO"
+		gold["extra %s" % has_boss] = extra._get_kill_gold()
+	assert_true(is_equal_approx(gold[true], gold[false]) and gold[true] > 0.0,
+			"A Grunt pays the same gold with a boss on the wave (%.2f) and without (%.2f)" % [gold[true], gold[false]])
+	assert_true(is_zero_approx(gold["extra true"]) and is_zero_approx(gold["extra false"]), "An extra unit pays nothing")
+	await _teardown()
+
+
+func test_boss_wave_past_the_victory_wave() -> void:
+	await _setup(&"endless", 1)
+	var wave := 23
+	var scale := _wm.get_reward_scale(wave)
+	var left := 1.0 - GameConfig.boss_reward_share
+	assert_true(_wm.is_boss_wave(wave) and scale.is_equal_approx(Vector4(1.0, left, left, left)),
+			"Past the victory wave the units of a boss wave pay full gold and little else (%s)" % scale)
+	await _teardown()
 
 
 func test_looks_follow_the_schedule() -> void:

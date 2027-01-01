@@ -130,19 +130,10 @@ class CheckTargetsTests(unittest.TestCase):
         self.edit_array("data/waves/wave_rewards.tres", "xp_mult", 14, lambda v: str(round(float(v) * 0.9, 4)))
         self.assert_error("wave 15: XP", "below the wave before")
 
-    def test_boss_gold_share(self):
-        self.edit("autoload/game_config.gd", r"^(@export var boss_gold_share: float = )[\d.]+", r"\g<1>1.3")
-        self.assert_error("boss_gold_share 1.3 leaves the next wave's gold more than 10% below")
-
     def test_difficulty_of_a_boss_wave(self):
         self.forget_hand_set_waves()
         self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){8})[\d.]+", r"\g<1>2.0")
         self.assert_error("wave 9: with a boss the difficulty")
-
-    def test_gold_of_the_last_wave_counts_its_boss(self):
-        # Within a tenth of wave 17 by itself, but the last wave always has a boss and pays its share.
-        self.edit_array("data/waves/wave_rewards.tres", "gold_mult", 17, lambda v: str(round(float(v) * 0.96, 4)))
-        self.assert_error("wave 18: boss_gold_share 0.95 pays more than 10% below the wave before")
 
     def test_boss_list_too_short(self):
         self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[(?:[\d.]+, ){13}[\d.]+)[^\]]*", r"\g<1>")
