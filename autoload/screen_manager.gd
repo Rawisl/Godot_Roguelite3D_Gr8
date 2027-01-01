@@ -597,6 +597,7 @@ func warm_at_boot() -> void:
 	stage.list = shader_warmup_list.shared_list()
 	stage.items_per_frame = BOOT_ITEMS_PER_FRAME
 	stage.grows = true
+	stage.slice_boot_work = not OS.has_feature("web")
 	if OS.has_feature("web"):
 		# Quick files wait for the menu (_warm_in_menu), slow ones the run needs later for the first
 		# run's loading card (_warm_shaders).
@@ -607,8 +608,18 @@ func warm_at_boot() -> void:
 	var room_share := MENU_ROOM_SHARE if OS.has_feature("web") else 0.0
 	stage.progress.connect(func(done: int, total: int) -> void:
 		boot_warm_progress.emit((1.0 - room_share) * done / maxf(total, 1.0)))
-	get_tree().current_scene.add_child(stage)
+	var boot := get_tree().current_scene
+	var view: SubViewport
+	if stage.slice_boot_work:
+		# Keep the run's framing and render settings without shading a full window of samples.
+		view = WarmupView.make("BootWarmupView", get_viewport(), true, true)
+		boot.add_child(view)
+		view.add_child(stage)
+	else:
+		boot.add_child(stage)
 	await stage.finished
+	if view != null:
+		view.queue_free()
 	if OS.has_feature("web"):
 		await _warm_menu_room(func(ratio: float) -> void:
 			boot_warm_progress.emit(1.0 - room_share + room_share * ratio))
@@ -841,6 +852,7 @@ func start_preload() -> void:
 	if not preload_on_boot or run_preload != null:
 		return
 	run_preload = RunPreload.new()
+	run_preload.threaded = not OS.has_feature("web")
 	run_preload.list = shader_warmup_list
 	run_preload.may_read = is_covered
 	add_child(run_preload)
