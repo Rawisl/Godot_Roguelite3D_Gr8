@@ -2,7 +2,8 @@ class_name BeginnerViewToast
 extends PanelContainer
 ## A note in the middle of the screen asks the player to try the third-person view, on a PC, when its turn
 ## in the reminders comes (PlayReminders.VIEW: once the run reached wave 3). It goes with its turn or once
-## the view is switched; switched once, it never comes back. It steps aside while the card drawer is open.
+## the view is switched; switched once, it never comes back. While the card drawer is open or cards stand over the
+## fight it is gone at once, its time standing still (ReminderArrows), and comes back after them.
 
 const LESSON := &"view"
 
@@ -33,9 +34,13 @@ func _process(delta: float) -> void:
 		BeginnerRun.mark_learned(LESSON)
 		_stop()
 		return
+	if RewardTray.covers_screen(get_tree()):
+		modulate.a = 0.0
+		hide()
+		return
 	var arrows := get_tree().get_first_node_in_group(ReminderArrows.GROUP) as ReminderArrows
 	var due := arrows != null and arrows.showing() == PlayReminders.VIEW \
-			and not TimeManager.is_paused and not ScreenManager.has_dialog() and not _drawer_open()
+			and not TimeManager.is_paused and not ScreenManager.has_dialog()
 	if due and not visible:
 		var key := OS.get_keycode_string(_rig.view_toggle_key)
 		_try.text = "[center]%s[/center]" % tr(&"beginner.view_toast.try").format(
@@ -44,11 +49,6 @@ func _process(delta: float) -> void:
 	modulate.a = move_toward(modulate.a, 1.0 if due else 0.0, delta / fade_time)
 	if not due and modulate.a <= 0.0:
 		hide()
-
-
-func _drawer_open() -> bool:
-	var drawer := get_tree().get_first_node_in_group(&"reward_drawer")
-	return drawer != null and bool(drawer.get(&"opened"))
 
 
 func _stop() -> void:
