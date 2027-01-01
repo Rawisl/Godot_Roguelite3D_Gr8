@@ -31,8 +31,10 @@
 
 5. Shader programs compile when they are first drawn with (lazy_shaders.js, which says why). More than
    half of what Godot makes is never drawn with, and behind a loading screen the browser compiles many
-   at once. Left out for a build of the patched template that compiles in the background, which does its
-   own waiting, and with --no-lazy-shaders. --shaders-at-once=<number> sets how many the browser compiles
+   at once. The project's patched template (tools/web/engine/) compiles in the background itself; its
+   build gets the file too, with that switched off (window.godotShadersSync), so one of the two does the
+   waiting and the template keeps its other changes. A patched build without the switch gets neither, and
+   so does any build with --no-lazy-shaders, where the patched engine keeps its own background compile. --shaders-at-once=<number> sets how many the browser compiles
    at the same time behind a loading screen, --shaders-in-use=<number> how many while the player is in the
    menu or a fight (MOST_AT_ONCE and MOST_IN_USE in lazy_shaders.js), also in a build patched before.
 
@@ -102,6 +104,9 @@ LAZY_MARK = "globalThis.gr8LazyShaders = function"
 # Option -> the number of lazy_shaders.js it sets.
 NUMBERS = {"--shaders-at-once": "MOST_AT_ONCE", "--shaders-in-use": "MOST_IN_USE"}
 MOST_SHADERS = 64
+# The patched template's own switch for its background compile, set before the engine starts.
+SYNC_SWITCH = "godotShadersSync"
+SYNC_OFF = f"globalThis.{SYNC_SWITCH} = true;\n"
 LAZY_PATCHES = [
     ("programs compile when first drawn with",
      "registerContext:(ctx,webGLContextAttributes)=>{",
@@ -128,10 +133,14 @@ def patch(folder: pathlib.Path, lazy_shaders: bool = True, numbers: dict[str, in
     script = folder / "index.js"
     text = script.read_text(encoding="utf-8")
     patches = list(PATCHES)
-    if lazy_shaders and not compiles_in_background(folder):
+    switch = SYNC_SWITCH in text
+    if lazy_shaders and (switch or not compiles_in_background(folder)):
         patches += LAZY_PATCHES
         if LAZY_MARK not in text:
             text = (pathlib.Path(__file__).parent / "lazy_shaders.js").read_text(encoding="utf-8") + text
+            if switch:
+                text = SYNC_OFF + text
+                print(f"{script}: the patched template's own background compile is off")
     else:
         print(f"{script}: programs compile as Godot makes them")
     for what, old, new in patches:
