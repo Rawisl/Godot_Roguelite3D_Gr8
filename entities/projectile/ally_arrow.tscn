@@ -8,4 +8,4 @@
 script = ExtResource("2_shot")
 
 [node name="Arrow" parent="Model" index="0" instance=ExtResource("3_arrow")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
