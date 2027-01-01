@@ -50,8 +50,9 @@ const SUBMIT_SHARE := 0.3
 ## screen's fox is drawn 24 times a second.
 const LONG_FRAME := 1.0 / 24.0
 const MOST_BREATHS := 2
-## Time read_folders and a gentle warm-up's reading take of a frame, in microseconds.
-const READ_USEC := 6000
+## Folders read_folders reads in a frame. A gentle warm-up's reading takes its files as the desktop boot does, by
+## BOOT_SHADERS_PER_FRAME.
+const FOLDERS_PER_FRAME := 4
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
 ## Group of run UI parts with warm_up() and end_warm_up().
@@ -282,13 +283,14 @@ func _collect_boot() -> Dictionary:
 func _collect_in_steps() -> Dictionary:
 	var found := _empty_samples()
 	var seen := {}
-	var until := Time.get_ticks_usec() + READ_USEC
+	var shaders := 0
 	for source in _sources(list):
 		source.collect_resource.call(load(source.path), found, seen)
-		if Time.get_ticks_usec() >= until or resting:
+		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
+		if shaders >= BOOT_SHADERS_PER_FRAME or resting:
+			shaders = 0
 			await get_tree().process_frame
 			await rested(get_tree())
-			until = Time.get_ticks_usec() + READ_USEC
 	return found
 
 
@@ -479,16 +481,17 @@ static func _material_from(resource: Resource, mode: Shader.Mode) -> Material:
 ## Reads folders and all in them ahead of _files_in, a few in each frame.
 static func read_folders(tree: SceneTree, folders: Array) -> void:
 	var left := folders.duplicate()
-	var until := Time.get_ticks_usec() + READ_USEC
+	var read := 0
 	while not left.is_empty():
 		var folder: String = left.pop_back()
 		for name in _names_in(folder):
 			if name.ends_with("/"):
 				left.append(folder.path_join(name).trim_suffix("/"))
-		if Time.get_ticks_usec() >= until or resting:
+		read += 1
+		if read >= FOLDERS_PER_FRAME or resting:
+			read = 0
 			await tree.process_frame
 			await rested(tree)
-			until = Time.get_ticks_usec() + READ_USEC
 
 
 ## Returns once nothing rests any more.
