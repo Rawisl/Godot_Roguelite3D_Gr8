@@ -563,6 +563,9 @@ func test_sounds_of_taken_skill() -> void:
 	decoded.sort()
 	_check(decoded == ["eclipse_burst.ogg", "eclipse_charged.ogg", "eclipse_close.ogg", "eclipse_hit.ogg"],
 			"sounds_of_taken_skill: each once, in the fight (%s)" % [decoded])
+	var rain := sfx.sounds_of(&"blade_rain").map(func(sound: AudioStream) -> String: return sound.resource_path.get_file())
+	_check(["blade_rain.ogg", "blade_rain_high.ogg", "blade_rain_land.ogg", "ground_pound_1.ogg"].all(rain.has),
+			"sounds_of_taken_skill: Blade Rain's too, which no cue plays (%s)" % [rain])
 	for id: StringName in WEB_LIST.skill_files:
 		sfx.sounds_of(id)
 	_check(sfx.sounds_of(&"no_such_skill").is_empty(), "sounds_of_taken_skill: a card without sounds has none")
@@ -1132,7 +1135,7 @@ func test_gentle_collect() -> void:
 		before[0] = done)
 	add_child(warmup)
 	var shader_of := func(material: Material) -> String: return (material as ShaderMaterial).shader.resource_path if material is ShaderMaterial else material.resource_path
-	var in_steps: Dictionary = await warmup._collect_in_steps()
+	var in_steps: Dictionary = await warmup._collect_in_steps(ShaderWarmup._sources(list))
 	_check(in_steps["materials"].map(shader_of) == at_once["materials"].map(shader_of) and in_steps["meshes"].size() == at_once["meshes"].size(), "gentle: finds the same files")
 	if before[0] < in_steps["materials"].size():
 		await warmup.finished

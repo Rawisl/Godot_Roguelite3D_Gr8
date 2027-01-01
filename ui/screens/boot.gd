@@ -59,6 +59,10 @@ func _ready() -> void:
 	GameState.change_state(GameState.AppState.MAIN_MENU, null, rendered and not show_film)
 
 
+func _exit_tree() -> void:
+	ShaderWarmup.resting = false
+
+
 ## The film leaves the screen black, and IntroFilmWaking keeps it so until the menu is there.
 func _play_intro_film() -> void:
 	# A notice already on screen is read first; later ones wait until the player has woken up.
@@ -76,6 +80,9 @@ func _play_intro_film() -> void:
 
 ## The page loaded and compiled the game behind its logo; Boot goes on from the shading line.
 func _warm_up_web() -> void:
+	# The page has one thread: the warm-up rests while the fox runs in.
+	$Runner.run_in_started.connect(func() -> void: ShaderWarmup.resting = true)
+	$Runner.run_in_ended.connect(func() -> void: ShaderWarmup.resting = false)
 	$Runner.begin_arrival()
 	_steps_done = WEB_FIRST_STEP
 	_begin_step()

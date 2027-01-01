@@ -277,6 +277,9 @@ var moment_cues := {
 }
 ## Fewest game seconds between two plays of one moment, so a piercing orb does not stack sounds.
 const MOMENT_GAP := 0.06
+## Blade Rain's own sounds: the swords in the air, by tier, and the great sword's landing.
+const RAIN_SOUNDS: Array[String] = ["blade_rain.ogg", "blade_rain_high.ogg"]
+const RAIN_LAND_SOUND := "blade_rain_land.ogg"
 ## Length of the two Blade Rain sounds at their own speed, low and high tier (tools/audio/make_skill_sfx.py), and the
 ## seconds the low tier's swords fly on after the chase.
 const RAIN_SOUND_TIMES: Array[float] = [7.2, 9.2]
@@ -331,11 +334,16 @@ func sounds_of(skill_id: StringName) -> Array[AudioStream]:
 	if list is StringName:
 		list = call(list, true)
 	var found: Array[AudioStream] = []
+	var files: Array = []
 	for cue: Dictionary in list + moment_cues.get(skill_id, {}).values():
-		for file: String in cue.get("sounds", []):
-			var sound := _stream(file)
-			if sound != null and not sound in found:
-				found.append(sound)
+		files.append_array(cue.get("sounds", []))
+	if skill_id == &"blade_rain":
+		# Its sounds follow the swords (_start_rain, _follow_rain), not a cue.
+		files = RAIN_SOUNDS + [RAIN_LAND_SOUND] + _numbered("ground_pound", GROUND_POUND_PIECES)
+	for file: String in files:
+		var sound := _stream(file)
+		if sound != null and not sound in found:
+			found.append(sound)
 	return found
 
 
@@ -578,7 +586,7 @@ func _watch_dodge() -> void:
 ## and the chase on the high tier. It is played as slowly as it takes to last that long.
 func _start_rain(high: bool) -> void:
 	_stop_rain()
-	var file := "blade_rain_high.ogg" if high else "blade_rain.ogg"
+	var file := RAIN_SOUNDS[int(high)]
 	_rain_caster = get_tree().get_first_node_in_group(&"commander") as Node3D
 	_rain_seen = false
 	_rain_cracks = 0
@@ -611,7 +619,7 @@ func _follow_rain() -> void:
 		_impact()
 	if state.get("landed", false) and not _rain_landed:
 		_rain_landed = true
-		_play_cue({"sounds": ["blade_rain_land.ogg"], "volume_db": LAND_VOLUME_DB}, &"blade_rain", 0.0)
+		_play_cue({"sounds": [RAIN_LAND_SOUND], "volume_db": LAND_VOLUME_DB}, &"blade_rain", 0.0)
 	if struck:
 		_fade_rain()
 

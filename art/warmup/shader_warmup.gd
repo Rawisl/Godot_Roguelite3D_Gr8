@@ -119,7 +119,7 @@ func _ready() -> void:
 	if slice_boot_work:
 		found = await _collect_boot()
 	elif gentle:
-		found = await _collect_in_steps()
+		found = await _collect_in_steps(_sources(list))
 	else:
 		found = collect(list, live_root)
 	keep(found)
@@ -153,6 +153,7 @@ func _ready() -> void:
 	elif gentle and WarmupView.shaders_pending() < 0:
 		# This browser compiles each in the frame that first draws it.
 		for material: Material in found["canvas"]:
+			await rested(get_tree())
 			_add_canvas([material])
 			await WarmupView.frame_drawn(get_tree())
 	else:
@@ -258,40 +259,33 @@ func _collect_boot() -> Dictionary:
 		sources = _scanner.wait_to_finish()
 	else:
 		sources = _sources(list)
-	var found := _empty_samples()
-	var seen := {}
-	var shaders := 0
-	for source in sources:
-		var path := source.path
-		var resource: Resource
-		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
-			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await get_tree().process_frame
-			resource = ResourceLoader.load_threaded_get(path)
-		else:
-			resource = load(path)
-		source.collect_resource.call(resource, found, seen)
-		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
-		if shaders >= BOOT_SHADERS_PER_FRAME:
-			shaders = 0
-			await get_tree().process_frame
+	var found := await _collect_in_steps(sources)
 	await get_tree().process_frame
 	return found
 
 
-## collect() of the list alone, a few files in each frame.
-func _collect_in_steps() -> Dictionary:
+## collect() of these sources, a few files in each frame.
+func _collect_in_steps(sources: Array[SampleSource]) -> Dictionary:
 	var found := _empty_samples()
 	var seen := {}
 	var shaders := 0
-	for source in _sources(list):
-		source.collect_resource.call(load(source.path), found, seen)
+	for source in sources:
+		var resource: Resource = await _load_threaded(source.path) if slice_boot_work else load(source.path)
+		source.collect_resource.call(resource, found, seen)
 		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
 		if shaders >= BOOT_SHADERS_PER_FRAME or resting:
 			shaders = 0
 			await get_tree().process_frame
 			await rested(get_tree())
 	return found
+
+
+func _load_threaded(path: String) -> Resource:
+	if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path) != OK:
+		return load(path)
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(path)
 
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
@@ -476,8 +470,6 @@ static func _material_from(resource: Resource, mode: Shader.Mode) -> Material:
 	return null
 
 
-## Resource paths with one of the extensions under folder and its subfolders. Goes through
-## ResourceLoader so exported (remapped) files are found too.
 ## Reads folders and all in them ahead of _files_in, a few in each frame.
 static func read_folders(tree: SceneTree, folders: Array) -> void:
 	var left := folders.duplicate()
@@ -511,6 +503,8 @@ static func _names_in(folder: String) -> PackedStringArray:
 	return _listings[folder]
 
 
+## Resource paths with one of the extensions under folder and its subfolders. Goes through
+## ResourceLoader so exported (remapped) files are found too.
 static func _files_in(folder: String, extensions: Array) -> Array:
 	var paths := []
 	for name in _names_in(folder):
