@@ -13,7 +13,7 @@ static func apply(info: DamageInfo, tree: SceneTree) -> DamageInfo:
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:
 		return info
-	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * unit.get_weaken_mult())
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * unit.get_hit_mult())
 
 
 ## The same for the Fortress, where some units hit softer (fortress_factor).
@@ -23,7 +23,7 @@ static func apply_fortress(info: DamageInfo, tree: SceneTree) -> DamageInfo:
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:
 		return info
-	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * fortress_factor(unit) * unit.get_weaken_mult())
+	return _scale(info, factor_for_wave(unit.spawn_wave, tree) * unit_factor(unit) * fortress_factor(unit) * unit.get_hit_mult())
 
 
 static func _scale(info: DamageInfo, factor: float) -> DamageInfo:

@@ -43,6 +43,9 @@ extends Resource
 ## (ScreenManager._warm_skills). A skill file no skill names here is shared and stays in the boot.
 @export var skill_files: Dictionary[StringName, PackedStringArray] = {}
 
+## The same for the passive cards. Every run draws them; this only tells the soonest ones (WarmupOrder).
+@export var passive_files: Dictionary[StringName, PackedStringArray] = {}
+
 ## Beginnings of the paths only some maps draw, by map (RunLoader.map_of). They stay out of the boot: a
 ## run compiles those of its map as it opens (ScreenManager._warm_map), so a new map never makes the
 ## boot longer. A file several maps draw is named by each of them. A shader under res://levels/ that no
@@ -187,6 +190,28 @@ func boot_list() -> ShaderWarmupList:
 	return copy
 
 
+## The files of boot_list() by name, its folders read.
+func boot_files() -> ShaderWarmupList:
+	return boot_list()._list_under(PackedStringArray(["res://"]), PackedStringArray())
+
+
+## The files of this list that are not in drawn (path -> true), as lists of up to per_part files each.
+func parts_without(drawn: Dictionary, per_part: int) -> Array[ShaderWarmupList]:
+	var parts: Array[ShaderWarmupList] = []
+	var seen := {}
+	for kind: StringName in [&"scenes", &"shader_files", &"code_built_scripts"]:
+		for path: String in get(kind):
+			if drawn.has(path) or seen.has(path):
+				continue
+			if seen.size() % per_part == 0:
+				parts.append(ShaderWarmupList.new())
+			seen[path] = true
+			var files: PackedStringArray = parts[-1].get(kind)
+			files.append(path)
+			parts[-1].set(kind, files)
+	return parts
+
+
 ## The files under menu_paths as a list of their own, leaving out skipped, deferred and card ones
 ## and those of single skills and maps.
 func menu_list() -> ShaderWarmupList:
@@ -209,7 +234,7 @@ func _list_under(starts: PackedStringArray, left_out: PackedStringArray) -> Shad
 				else:
 					part.shader_files.append(path)
 	for path in code_built_scripts:
-		if _matches(path, starts) and not _matches(path, left_out) and not skips(path) and not defers(path):
+		if ResourceLoader.exists(path) and _matches(path, starts) and not _matches(path, left_out) and not skips(path) and not defers(path):
 			part.code_built_scripts.append(path)
 	return part
 
@@ -222,7 +247,8 @@ func _listed_files() -> Array:
 	var shader_paths := Array(shader_files)
 	for folder in shader_folders:
 		shader_paths.append_array(ShaderWarmup._files_in(folder, ["gdshader", "tres", "material"]))
-	return [scene_paths, shader_paths]
+	# A file named here may lie in the pack of a map that is not there yet (LevelPacks).
+	return [scene_paths.filter(ResourceLoader.exists), shader_paths.filter(ResourceLoader.exists)]
 
 
 static func _shader_part(paths: PackedStringArray) -> ShaderWarmupList:
