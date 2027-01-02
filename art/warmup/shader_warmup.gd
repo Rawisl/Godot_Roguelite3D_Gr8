@@ -314,7 +314,7 @@ func _collect_in_steps(sources: Array[SampleSource]) -> Dictionary:
 	var seen := {}
 	var shaders := 0
 	for source in sources:
-		var resource: Resource = await _load_threaded(source.path) if slice_boot_work else load(source.path)
+		var resource: Resource = await RunPreload.read_alone(get_tree(), source.path) if slice_boot_work else load(source.path)
 		source.collect_resource.call(resource, found, seen)
 		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
 		if shaders >= BOOT_SHADERS_PER_FRAME or resting:
@@ -322,14 +322,6 @@ func _collect_in_steps(sources: Array[SampleSource]) -> Dictionary:
 			await get_tree().process_frame
 			await rested(get_tree())
 	return found
-
-
-func _load_threaded(path: String) -> Resource:
-	if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path) != OK:
-		return load(path)
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	return ResourceLoader.load_threaded_get(path)
 
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where

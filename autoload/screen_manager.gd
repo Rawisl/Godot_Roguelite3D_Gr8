@@ -67,6 +67,8 @@ var _shaders_warmed := false
 var _boot_warmed_shadow := -1
 ## Whether the 3D was drawn below the window's size then: that draws with other shader versions than full size.
 var _boot_warmed_scaled := false
+## On while the boot warm-up loads and draws; the preload's thread leaves the scenes alone then (RunPreload).
+var _is_warming_boot := false
 ## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
 ## from disk the first time it shows it. See RunPreload.
 var preload_on_boot: bool = DisplayServer.get_name() != "headless"
@@ -640,6 +642,9 @@ func warm_at_boot() -> void:
 	stage.items_per_frame = BOOT_ITEMS_PER_FRAME
 	stage.grows = true
 	stage.slice_boot_work = not OS.has_feature("web")
+	_is_warming_boot = true
+	while run_preload != null and not run_preload.has_read_main_scenes():
+		await get_tree().process_frame
 	if OS.has_feature("web"):
 		# Quick files wait for the menu (_warm_in_menu), slow ones the run needs later for the first
 		# run's loading card (_warm_shaders).
@@ -660,6 +665,7 @@ func warm_at_boot() -> void:
 	else:
 		boot.add_child(stage)
 	await stage.finished
+	_is_warming_boot = false
 	if view != null:
 		view.queue_free()
 	if OS.has_feature("web"):
@@ -903,6 +909,9 @@ func start_preload() -> void:
 	run_preload.threaded = not OS.has_feature("web")
 	run_preload.list = shader_warmup_list
 	run_preload.may_read = _may_work
+	if run_preload.threaded:
+		run_preload.main_scenes = RunLoader.RUN_SCENES + RunLoader.COOP_SCENES
+	run_preload.may_read_scenes = func() -> bool: return not _is_warming_boot
 	add_child(run_preload)
 	if OS.has_feature("web"):
 		sound_warmup = SoundWarmup.new()

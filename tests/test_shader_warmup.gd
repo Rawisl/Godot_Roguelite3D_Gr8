@@ -60,6 +60,8 @@ func _ready() -> void:
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_reads_a_scene_ahead()
+	await test_preload_one_file_on_a_thread_at_a_time()
+	await test_preload_reads_run_scenes_on_the_main_thread()
 	await test_preload_hook()
 	test_held_parts()
 	test_stage_reads_the_run_light()
@@ -670,6 +672,66 @@ func test_preload_reads_a_scene_ahead() -> void:
 	_check(loader.has_read(scene) and RunPreload.files_of(scene).is_empty(),
 			"preload_reads_a_scene_ahead: then nothing but the scene is left")
 	loader.queue_free()
+
+
+## Two scenes on their way on threads at once can hang for good: the queue and the boot warm-up take turns (RunPreload).
+func test_preload_one_file_on_a_thread_at_a_time() -> void:
+	var loader := RunPreload.new()
+	loader.threaded = true
+	loader.list = _preload_list()
+	var gate := {"open": false}
+	loader.may_read_scenes = func() -> bool: return gate.open
+	add_child(loader)
+	var first_scene := loader._paths.find_custom(RunPreload._is_scene)
+	_check(first_scene > 0 and loader._paths.slice(first_scene).all(RunPreload._is_scene),
+			"preload_one_at_a_time: the queue has its scenes last")
+	RunPreload._is_thread_busy = true
+	for i in 5:
+		await get_tree().process_frame
+	_check(not loader._pending, "preload_one_at_a_time: the queue asks for nothing while another file is on its way")
+	RunPreload._is_thread_busy = false
+	for i in 600:
+		if loader._next >= first_scene:
+			break
+		await get_tree().process_frame
+	for i in 5:
+		await get_tree().process_frame
+	_check(not loader._pending and not loader.is_done() or ResourceLoader.has_cached(loader._paths[-1]),
+			"preload_one_at_a_time: its scenes wait for the boot warm-up")
+	var read := await RunPreload.read_alone(get_tree(), "res://ui/screens/run_end.tscn", "PackedScene")
+	_check(read is PackedScene and not RunPreload._is_thread_busy and RunPreload._asking == 0,
+			"preload_one_at_a_time: a file read alone comes back and lets the next one go")
+	gate.open = true
+	for i in 1200:
+		if loader.is_done():
+			break
+		await get_tree().process_frame
+	_check(loader.is_done() and not RunPreload._is_thread_busy, "preload_one_at_a_time: then the queue reads to its end")
+	loader.queue_free()
+
+
+## The loading thread hung on the scripts of the run scenes: the main thread reads those, before any other scene.
+func test_preload_reads_run_scenes_on_the_main_thread() -> void:
+	var scene := "res://ui/screens/run_end.tscn"
+	var loader := RunPreload.new()
+	loader.threaded = true
+	loader.list = _preload_list()
+	loader.main_scenes = [scene]
+	loader.may_read_scenes = func() -> bool: return false
+	add_child(loader)
+	_check(loader._paths.find(scene) == loader._paths.find_custom(RunPreload._is_scene) and loader._paths.count(scene) == 1,
+			"preload_main_scenes: they come once, before the other scenes")
+	_check(not loader.has_read_main_scenes(), "preload_main_scenes: still to come")
+	var on_thread := false
+	for i in 600:
+		if loader.has_read_main_scenes():
+			break
+		on_thread = on_thread or loader._pending and loader._paths[loader._next] == scene
+		await get_tree().process_frame
+	_check(loader.has_read_main_scenes() and not on_thread and loader.held.any(func(r: Resource) -> bool: return r.resource_path == scene),
+			"preload_main_scenes: read and held, never on the thread, while the other scenes wait")
+	loader.queue_free()
+	await get_tree().process_frame
 
 
 func test_preload_hook() -> void:
