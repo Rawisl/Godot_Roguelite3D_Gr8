@@ -1,5 +1,9 @@
 extends Control
 ## Map 1 runs at 24 fps. The combat repeats three times per 30-second panorama.
+## It is made for a picture of 1280 by 720, which stays in the middle at the same size on any screen. A wider screen sees
+## more of the land on both sides (_side), and whoever comes in does so from its real edge: the enemies have the baked way
+## in lengthened (_draw_enemies), the house and the fox start that much farther out. On such a screen the fox keeps a third
+## of its width behind it and the house stops with the door two thirds across (_fox_shift, _house_lead).
 
 ## The fox is about to run in, the one part that must not stutter; and it is there.
 signal run_in_started
@@ -21,7 +25,7 @@ const FLIGHT := 0.15
 const BLAST_FRAMES := 20
 const FPS := 24.0
 const ROAD_CYCLES := 5
-const HOUSE_LEAD := 31 # At contact the doorway is about 77% across the viewport.
+const HOUSE_LEAD := 31 # At contact the doorway is about 77% across the picture (DOOR_AT).
 const HOUSE := 33
 const FLIGHT_START := 34
 const EXIT_SECONDS := IMPACT + HIT_STOP + FLIGHT + BLAST_FRAMES / FPS
@@ -32,6 +36,17 @@ const GOLD := Color("ffc371")
 const PAPER := Color("fff0ce")
 const WIDTH := 1280
 const FRAMES := 720
+## The encounters baked in POSES, first frame and the one after the last. In between the fox runs alone.
+const ENCOUNTERS: Array[Vector2i] = [Vector2i(0, 67), Vector2i(80, 144), Vector2i(160, 229)]
+## Pixels an enemy comes nearer in each frame of its way in.
+const ENEMY_STEP := 21
+## Pixels left of its mark the fox starts from when it runs in, just outside the picture.
+const RUN_IN := 518.0
+## Where the feet of the fox and the doorway at the kick are in the picture itself, and the pixels on either side from which
+## a screen counts as wide.
+const FOX_AT := 375.0
+const DOOR_AT := 985.0
+const WIDE_SIDE := 140.0
 
 ## The pictures, 77 MB on the graphics card. Loaded by the node and not by the script: what a script preloads stays for the
 ## whole launch, and these go with the boot screen.
@@ -64,6 +79,11 @@ var _complete := false
 var _solo := false
 var _outro := 0.0
 var _house_ticks := 0
+## Frames since the fox took its mark, below 0 while it runs in, and the one from which it runs alone to the house.
+var _tick := ENTER - RUN
+var _solo_from := 0
+## Pixels of the picture a screen wider than it shows on either side.
+var _side := 0.0
 var _cover := Color.BLACK
 
 
@@ -83,6 +103,7 @@ func _process(delta: float) -> void:
 		_elapsed -= 1.0 / FPS
 		if _intro < RUN:
 			_intro += 1
+			_tick = _intro - RUN
 			if _intro == ENTER - REST_AHEAD:
 				run_in_started.emit()
 			elif _intro == RUN:
@@ -90,6 +111,7 @@ func _process(delta: float) -> void:
 		elif _outro < IMPACT:
 			# Lock the whole panorama on contact. The kick and flight use _outro.
 			_frame = (_frame + 1) % FRAMES
+			_tick += 1
 			if _complete:
 				_house_ticks += 1
 		queue_redraw()
@@ -100,12 +122,12 @@ func _process(delta: float) -> void:
 		var step := minf(delta, 1.0 / FPS)
 		# Each baked attack ends with just the shadow and fox. Stay in stride
 		# from that point, even if the fade crosses into the next encounter.
-		if _complete and POSES[_frame % POSES.size()].size() == 2:
+		if _complete and _tick >= _solo_from:
 			_solo = true
 		if _slide_time < SLIDE_SECONDS:
 			_slide_time += step
 		elif _solo:
-			var target := 1.0 if _house_ticks >= HOUSE_LEAD else 0.99
+			var target := 1.0 if _house_ticks >= _house_lead() else 0.99
 			_shown = move_toward(_shown, target, 1.6 * step)
 			if _shown == 1.0:
 				_outro += step
@@ -119,17 +141,68 @@ func _process(delta: float) -> void:
 func finish_loading(cover := Color.BLACK) -> void:
 	_cover = cover
 	_complete = true
-	# If loading beat the runner to its mark, skip the first spawn entirely.
-	_solo = _intro < RUN or _frame == 0
-	# Start the approach during the last encounter whenever possible.
-	if not _solo:
-		for ahead in POSES.size():
-			if POSES[(_frame + ahead) % POSES.size()].size() == 2:
-				_house_ticks = mini(0, HOUSE_LEAD - ahead)
-				break
+	# An enemy already in sight is fought; the next one does not come. With none in sight the fox runs on alone.
+	_solo_from = _end_of_fight(_tick)
+	_solo = _tick >= _solo_from
+	# The house comes from outside the screen, and its approach starts during the last encounter whenever possible.
+	_house_ticks = mini(-ceili(_side / _pixels_per_tick()), _house_lead() - (_solo_from - maxi(_tick, 0)))
 	while _outro < EXIT_SECONDS + FADE_SECONDS:
 		await get_tree().process_frame
 	await WarmupView.frame_drawn(get_tree())
+
+
+func _pixels_per_tick() -> float:
+	return road.get_width() * ROAD_CYCLES / float(FRAMES)
+
+
+func _wideness() -> float:
+	return clampf(_side / WIDE_SIDE, 0.0, 1.0)
+
+
+## Pixels the fox, and all that is baked round it, stands right of its place in the picture.
+func _fox_shift() -> float:
+	return roundf(((WIDTH + _side * 2.0) / 3.0 - _side - FOX_AT) * _wideness())
+
+
+## Frames the house is on its way, from the picture's edge, before the fox may be kicked at it.
+func _house_lead() -> int:
+	var door := lerpf(DOOR_AT, (WIDTH + _side * 2.0) * 2.0 / 3.0 - _side, _wideness())
+	return HOUSE_LEAD + roundi((DOOR_AT - door) / _pixels_per_tick())
+
+
+## Frames an enemy of an encounter is in sight before the picture's own edge, where its baked way begins.
+func _lead(encounter: Vector2i) -> int:
+	var nearest := INF
+	for part: Array in POSES[encounter.x].slice(1, -1):
+		nearest = minf(nearest, part[4] + _fox_shift())
+	return maxi(ceili((WIDTH + _side - nearest) / ENEMY_STEP), 0)
+
+
+## The frame the last encounter in sight at tick ends at, tick itself with none.
+func _end_of_fight(tick: int) -> int:
+	var end := tick
+	var cycle := floori(float(tick) / POSES.size())
+	for encounter in ENCOUNTERS:
+		for turn: int in [cycle, cycle + 1]:
+			var start := encounter.x + turn * POSES.size()
+			if start >= 0 and start - _lead(encounter) <= tick:
+				end = maxi(end, start + encounter.y - encounter.x)
+	return end
+
+
+## Every enemy in sight, its shadow before it. One on its way to the picture takes the same steps as in it: the baked run
+## comes round every STRIDE frames.
+func _draw_enemies() -> void:
+	var cycle := floori(float(_tick) / POSES.size())
+	for encounter in ENCOUNTERS:
+		for turn: int in [cycle, cycle + 1]:
+			var start := encounter.x + turn * POSES.size()
+			var at := _tick - start
+			if start < 0 or at < -_lead(encounter) or at >= encounter.y - encounter.x or (_complete and start >= _solo_from):
+				continue
+			var step := at if at >= 0 else posmod(at, STRIDE)
+			for part: Array in POSES[encounter.x + step].slice(1, -1):
+				_draw_part(part, (step - at) * ENEMY_STEP + _fox_shift())
 
 
 ## The white line atlas uses the same bounds and scroll phase as each colour layer.
@@ -139,7 +212,9 @@ func _strip(texture: Texture2D, ink_y: int, y: int, start: int, cycles: int, opa
 	var x := -roundi(fmod(start + width * cycles * float(phase) / FRAMES, width))
 	var reveal := smoothstep(0, 17, phase + _elapsed * FPS)
 	var source := Rect2(Vector2(0, ink_y), texture.get_size())
-	while x < WIDTH:
+	while x > -_side:
+		x -= width
+	while x < WIDTH + _side:
 		if opacity < 1.0:
 			var rect := Rect2(Vector2(x, y), source.size)
 			draw_texture_rect_region(linework, rect, source, Color(1, 1, 1, reveal))
@@ -156,6 +231,7 @@ func _draw() -> void:
 	var backdrop := SPLASH.lerp(Color("14151e"), smoothstep(ENTER + 18, RUN, f))
 	draw_rect(Rect2(Vector2.ZERO, size), backdrop)
 	var top_left := (size - Vector2(WIDTH, 720) * unit) * 0.5
+	_side = top_left.x / unit
 	draw_set_transform(top_left, 0.0, Vector2.ONE * unit)
 	if f < ENTER + 16:
 		_logo(f)
@@ -170,7 +246,8 @@ func _draw() -> void:
 		# Ease back to the wide shot just before the fox takes off.
 		var punch := smoothstep(0.0, 0.075, hit_time) * (1.0 - smoothstep(HIT_STOP - 0.12, HIT_STOP - 0.02, hit_time))
 		var lens := Transform2D(deg_to_rad(-2.5) * punch, Vector2.ONE * (1.0 + 0.36 * punch), 0.0, Vector2.ZERO)
-		lens.origin = KICK_POINT + Vector2(88, -8) * punch - lens * KICK_POINT
+		var kick_point := KICK_POINT + Vector2(_fox_shift(), 0)
+		lens.origin = kick_point + Vector2(88, -8) * punch - lens * kick_point
 		camera = screen * lens
 		draw_set_transform_matrix(camera)
 	_panorama(f - ENTER, camera)
@@ -179,10 +256,6 @@ func _draw() -> void:
 		var border := top_left.y / unit
 		draw_rect(Rect2(0, -border, WIDTH, border), backdrop)
 		draw_rect(Rect2(0, 720, WIDTH, border), backdrop)
-	if top_left.x > 0.0:
-		var margin := top_left.x / unit
-		draw_rect(Rect2(-margin, 0, margin, 720), backdrop)
-		draw_rect(Rect2(WIDTH, 0, margin, 720), backdrop)
 	if _intro == RUN:
 		var offset := 80.0 * (1.0 - smoothstep(0, SLIDE_SECONDS, _slide_time))
 		draw_set_transform(top_left + Vector2(0, offset * unit), 0.0, Vector2.ONE * unit)
@@ -197,7 +270,7 @@ func _draw() -> void:
 
 func _panorama(age: float, camera: Transform2D) -> void:
 	# Each depth plane gains colour over its whole width. The nearest planes lead.
-	draw_texture(sky, Vector2.ZERO, Color(1, 1, 1, smoothstep(47, 78, age)))
+	_draw_sky(smoothstep(47, 78, age))
 	_strip(peaks, 0, 56, 443, 1, smoothstep(43, 76, age))
 	_strip(pines, 311, 124, 152, 1, smoothstep(39, 72, age))
 	_strip(fortress, 563, 68, 381, 1, smoothstep(34, 67, age))
@@ -205,14 +278,26 @@ func _panorama(age: float, camera: Transform2D) -> void:
 	_strip(ruins, 978, 205, 186, 2, smoothstep(26, 57, age))
 	_strip(road, 1182, 382, 110, ROAD_CYCLES, smoothstep(20, 49, age))
 	if _intro < RUN:
+		_draw_enemies()
 		_run_in(age)
 	else:
-		if _complete and _house_ticks >= 0:
+		if _complete:
 			_homecoming(camera)
 		if not _solo:
-			for part: Array in POSES[_frame % POSES.size()]:
-				_draw_part(part)
+			var pose: Array = POSES[_frame % POSES.size()]
+			_draw_part(pose[0], _fox_shift())
+			_draw_enemies()
+			_draw_part(pose[-1], _fox_shift())
 	_strip(brush, 1442, 488, 110, ROAD_CYCLES, smoothstep(20, 49, age))
+
+
+## The sky stands still and is as wide as the picture; on either side it goes on mirrored, so no seam shows.
+func _draw_sky(opacity: float) -> void:
+	var extent := sky.get_size()
+	var tiles := ceili(_side / extent.x)
+	for i in range(-tiles, tiles + 1):
+		# A width below 0 turns the picture over.
+		draw_texture_rect(sky, Rect2(i * extent.x, 0, extent.x if i % 2 == 0 else -extent.x, extent.y), false, Color(1, 1, 1, opacity))
 
 
 func _home_sprite(index: int, pivot: Vector2) -> void:
@@ -228,15 +313,14 @@ func _home_sprite(index: int, pivot: Vector2) -> void:
 
 func _homecoming(camera: Transform2D) -> void:
 	# Keep the doorway on the same 24 fps scroll as the road, even across a loop.
-	var pixels_per_tick := road.get_width() * ROAD_CYCLES / float(FRAMES)
-	var door := Vector2(WIDTH - HOME_FRAMES[HOUSE][4] - roundf(_house_ticks * pixels_per_tick), 469)
+	var door := Vector2(WIDTH - HOME_FRAMES[HOUSE][4] - roundf(_house_ticks * _pixels_per_tick()), 469)
 	# Pause only this illustration, leaving warm-up and the game clock alone.
 	var contact := _outro - IMPACT
 	var beat := contact - clampf(contact, 0.0, HIT_STOP)
 	_home_sprite(HOUSE, door)
 	if _outro == 0.0:
 		if _solo:
-			_draw_stride(_frame, 0.0)
+			_draw_stride(_frame, _fox_shift())
 		return
 	var opening := smoothstep(-0.16, 0.12, beat) * (1.0 - smoothstep(FLIGHT, FLIGHT + 0.09, beat))
 	if opening > 0.0:
@@ -247,7 +331,7 @@ func _homecoming(camera: Transform2D) -> void:
 	var kick := clampi(12 + floori(beat * FPS), 0, HOUSE - 1)
 	# Slide in behind the runner, then let the baked kick supply the last step.
 	var slide := 1.0 - pow(1.0 - clampf(_outro / 0.4, 0, 1), 2)
-	var base := Vector2(lerpf(-100, 12, slide), 499)
+	var base := Vector2(lerpf(-100 - _side, 12 + _fox_shift(), slide), 499)
 	if beat < -0.12:
 		for i in 4:
 			var end := base + Vector2(12 + kick * 10, -68 - i * 25)
@@ -256,14 +340,14 @@ func _homecoming(camera: Transform2D) -> void:
 	_draw_part(POSES[0][0], foot - 375.0)
 	_home_sprite(kick, base)
 	if beat < 0:
-		_draw_stride(_frame, 0.0)
+		_draw_stride(_frame, _fox_shift())
 		return
 	if beat >= FLIGHT:
 		_door_blast(door, beat - FLIGHT)
 		return
 	var t := beat / FLIGHT
 	var rush := t * (0.68 + 0.32 * t)
-	var center := Vector2(388, 398).lerp(door - Vector2(0, 118), rush)
+	var center := Vector2(388 + _fox_shift(), 398).lerp(door - Vector2(0, 118), rush)
 	if t < 0.85:
 		for i in 5:
 			var end := center + Vector2(-46, -52 + i * 24)
@@ -300,7 +384,7 @@ func _door_blast(door: Vector2, age: float) -> void:
 
 
 func _kick_burst(progress: float) -> void:
-	var hit := KICK_POINT
+	var hit := KICK_POINT + Vector2(_fox_shift(), 0)
 	var strength := 1.0 - progress
 	var ink := Color("331d32", strength)
 	var gold := Color("ffad35", strength)
@@ -326,7 +410,9 @@ func _draw_part(part: Array, dx := 0.0) -> void:
 func _run_in(age: float) -> void:
 	var remaining := RUN - ENTER - age
 	var dx := -7.0 * (remaining - 6.0) if remaining >= 12.0 else -7.0 * remaining * remaining / 24.0
-	_draw_stride(_intro - ENTER, dx)
+	# From outside a wider screen it has farther to go in the same time.
+	var shift := _fox_shift()
+	_draw_stride(_intro - ENTER, dx * (RUN_IN + _side + shift) / RUN_IN + shift)
 
 
 func _draw_stride(frame: int, dx: float) -> void:
@@ -337,8 +423,8 @@ func _draw_stride(frame: int, dx: float) -> void:
 
 
 func _draw_loading() -> void:
-	draw_rect(Rect2(0, 640, WIDTH, 80), Color("14151e"))
-	draw_rect(Rect2(0, 640, WIDTH, 2), Color("674534"))
+	draw_rect(Rect2(-_side, 640, WIDTH + _side * 2.0, 80), Color("14151e"))
+	draw_rect(Rect2(-_side, 640, WIDTH + _side * 2.0, 2), Color("674534"))
 	var fill := 1120.0 * _shown
 	draw_rect(Rect2(80, 692, 1120, 5), Color("49404a"))
 	draw_rect(Rect2(80, 692, fill, 5), GOLD)
