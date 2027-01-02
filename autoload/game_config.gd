@@ -357,8 +357,9 @@ extends Node
 @export var backend_public_key: String = "sb_publishable_zc4q3uAYk2zWisObvTgL8Q_3G6BDbB3"
 @export var sync_timeout: float = 10.0
 ## The room service of the co-op mode (tools/coop_rooms). The playtest machine has a fixed address, so it stays the
-## same when the machine is stopped and started again.
-@export var coop_service_url: String = "http://47.130.105.188:8770"
+## same when the machine is stopped and started again. Its name only spells that address out (sslip.io), for the
+## certificate: a browser lets the web build on an https page call nothing but https.
+@export var coop_service_url: String = "https://47-130-105-188.sslip.io"
 ## Seconds between two looks at the list of rooms while it is open.
 @export var coop_list_every: float = 3.0
 @export var lbd_top_n: int = 50
