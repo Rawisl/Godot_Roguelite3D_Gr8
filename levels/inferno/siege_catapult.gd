@@ -184,16 +184,22 @@ func work(delta: float, sappers: int) -> void:
 	if stage == Stage.OURS:
 		_let_go()
 	progress = minf(progress + delta * mini(sappers, 3) / 3.0 / REPAIR_SECONDS, 1.0)
-	_spark_clock += delta
-	if _spark_clock >= 0.45:
-		_spark_clock = 0.0
-		_sound(&"siege_hammer")
-		Fx.burst(get_parent(), global_position + Vector3(randf_range(-1.2, 1.2), 1.6, randf_range(-1.2, 1.2)),
-				Color(1.0, 0.75, 0.25), 10, 4.0, 0.1, 0.5)
+	_hammer(delta)
 	if progress >= 1.0:
 		stage = Stage.THEIRS
 		progress = 0.0
 		_clock = 0.0
+
+
+## A blow of the sappers' hammers every so often, with its sparks.
+func _hammer(delta: float) -> void:
+	_spark_clock += delta
+	if _spark_clock < 0.45:
+		return
+	_spark_clock = 0.0
+	_sound(&"siege_hammer")
+	Fx.burst(get_parent(), global_position + Vector3(randf_range(-1.2, 1.2), 1.6, randf_range(-1.2, 1.2)),
+			Color(1.0, 0.75, 0.25), 10, 4.0, 0.1, 0.5)
 
 
 ## The sappers are all gone with the work undone.
@@ -214,6 +220,10 @@ func mend() -> void:
 	progress = 0.0
 	_mend_left = 0.0
 	_loaded.visible = true
+	_flash_mended()
+
+
+func _flash_mended() -> void:
 	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color(0.55, 0.8, 1.0), 30, 5.0, 0.16)
 
 
@@ -252,6 +262,8 @@ func _physics_process(delta: float) -> void:
 	if CoopMode.is_client():
 		if manned:
 			_crew_it(delta)
+		if _contested > 0.0:
+			_hammer(delta)
 		_show()
 		return
 	_lose_bolts(delta)
@@ -461,8 +473,7 @@ func _make_bolt(from: Vector3, velocity: Vector3, pull: float, hit_scale: float)
 
 
 func _on_bolt_struck(at: Vector3, head: bool, target: Node) -> void:
-	Fx.burst(get_parent(), at, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
-	Fx.burst(get_parent(), at, Color(0.3, 0.23, 0.2), 24, 5.0, 0.4, 1.0, 6.0)
+	_show_strike(at)
 	_sound(&"siege_impact")
 	if _sight != null:
 		_sight.mark_hit()
@@ -471,6 +482,12 @@ func _on_bolt_struck(at: Vector3, head: bool, target: Node) -> void:
 	elif is_instance_valid(target):
 		target.take_stone(self, head)
 	_spend_the_last()
+
+
+## A stone breaking on what it met in the sky.
+func _show_strike(at: Vector3) -> void:
+	Fx.burst(get_parent(), at, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
+	Fx.burst(get_parent(), at, Color(0.3, 0.23, 0.2), 24, 5.0, 0.4, 1.0, 6.0)
 
 
 ## A miss: it still breaks on the ground and hurts what stands there, but nothing in the air above it.
@@ -682,14 +699,19 @@ func _release(at: Vector3, by: Stage) -> void:
 
 ## A stone coming down at a point on the ground: ours scorches and hurts the demons, theirs the wall.
 func _impact(at: Vector3, ours: bool, grounded_only := false) -> void:
-	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
-	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
+	_show_impact(at, ours)
 	_sound(&"siege_impact")
 	if ours:
-		Stones.scorch(get_parent(), at, OUR_BLAST)
 		_strike_enemies(at, grounded_only)
 	else:
 		_strike_wall()
+
+
+func _show_impact(at: Vector3, ours: bool) -> void:
+	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(1.0, 0.55, 0.12), 36, 8.0, 0.24)
+	Fx.burst(get_parent(), at + Vector3.UP * 0.4, Color(0.3, 0.23, 0.2), 30, 4.0, 0.5, 1.2, 3.0)
+	if ours:
+		Stones.scorch(get_parent(), at, OUR_BLAST)
 
 
 func _sound(id: StringName) -> void:
@@ -719,7 +741,7 @@ func _strike_wall() -> void:
 	if fortress != null:
 		# A stone still in the air when the hull falls has no thrower left to name.
 		fortress.take_damage(DamageInfo.new(THEIR_DAMAGE, Enums.DamageType.PHYSICAL, hull if is_instance_valid(hull) else null))
-	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
+	_shake()
 
 
 ## What one of our stones does to enemy, off metres from where it lands.
@@ -745,7 +767,13 @@ func _strike_enemies(at: Vector3, grounded_only := false) -> void:
 		away.y = 0.0
 		enemy.take_damage(DamageInfo.new(stone_damage(enemy, near.length()), Enums.DamageType.PHYSICAL, self,
 				OUR_PUSH, away.normalized()))
-	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
+	_shake()
+
+
+## A stone has come down. A co-op client's shake is the server's, told to it.
+func _shake() -> void:
+	if not CoopMode.is_client():
+		EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
 
 
 #region Co-op
@@ -794,8 +822,10 @@ func take_ask(hero: Node3D, slot: int, verb: StringName, at: Vector3) -> void:
 			var target := Sight.target_for(get_tree())
 			if verb == CoopField.MISS:
 				_impact(at * Vector3(1.0, 0.0, 1.0), true, true)
-			elif target != null:
-				target.take_stone(self, verb == CoopField.HEAD)
+			else:
+				_sound(&"siege_impact")
+				if target != null:
+					target.take_stone(self, verb == CoopField.HEAD)
 			_spend_the_last()
 
 
@@ -820,7 +850,12 @@ func show_ask(verb: StringName, at: Vector3, slot := -1) -> void:
 			if slot != CoopMode.seat:
 				_swing_loose()
 				var shot := preload("res://levels/inferno/sight/siege_sight.tres") as Sight.Settings
-				get_parent().add_child(_make_bolt(global_position + Vector3.UP * shot.eye_height, at, shot.gravity, shot.hit_scale))
+				var bolt := _make_bolt(global_position + Vector3.UP * shot.eye_height, at, shot.gravity, shot.hit_scale)
+				# Only a picture here: the machine of the one who loosed it says what it meets.
+				bolt.target = Sight.target_for(get_tree())
+				bolt.struck.connect(_show_strike.unbind(1))
+				bolt.landed.connect(_show_impact.bind(true))
+				get_parent().add_child(bolt)
 
 
 ## Server: what every player has to know of it, for follow().
@@ -828,8 +863,8 @@ func pack() -> Array:
 	return [stage, stones, load_size, progress, ready_wave - wave, _mend_left, _mend_whole, crew_slot, rotation.y, _contested > 0.0]
 
 
-## Client: as the server has it.
-func follow(state: Array) -> void:
+## Client: as the server has it. is_first: nothing was said of it before, so what it is now did not happen just now.
+func follow(state: Array, is_first := false) -> void:
 	var was := stage
 	stage = state[0]
 	if _reload <= 0.0:
@@ -842,9 +877,12 @@ func follow(state: Array) -> void:
 	crew_slot = state[7]
 	_contested = 0.6 if state[9] else 0.0
 	if stage == Stage.BROKEN and was != Stage.BROKEN:
-		_fall_apart()
+		if not is_first:
+			_fall_apart()
 	elif was == Stage.BROKEN and stage == Stage.READY:
 		_loaded.visible = true
+		if not is_first:
+			_flash_mended()
 	if not manned:
 		rotation.y = lerp_angle(rotation.y, state[8], 0.5)
 	if crew_slot == CoopMode.seat and stage == Stage.OURS and not manned:

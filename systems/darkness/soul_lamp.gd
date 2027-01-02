@@ -111,7 +111,12 @@ func grown() -> float:
 
 ## Metres it lights with the fire it has.
 func light_reach() -> float:
-	return lerpf(_data.lamp_rest, _data.lamp_light, grown())
+	return _reach_with(fuel / _data.lamp_most)
+
+
+## Metres it lights with that share of all the fire it holds.
+func _reach_with(share: float) -> float:
+	return lerpf(_data.lamp_rest, _data.lamp_light, pow(clampf(share, 0.0, 1.0), _data.lamp_growth))
 
 
 func pair() -> Array[SoulLamp]:
@@ -226,10 +231,11 @@ func follow(fire: float) -> void:
 	fuel = fire
 
 
-## The picture of a burst alone.
+## The picture of a burst alone, on a player's machine. As far as the fire it spent lit: the word that the lamp is out
+## may have come first, and the light gone back in.
 func show_burst(strength: float) -> void:
 	if is_instance_valid(_zone):
-		_show_burst(strength)
+		_show_burst(strength, _reach_with(strength))
 
 
 ## Only with an enemy in the light of either, so that no fire is thrown away by a stray key.
@@ -251,7 +257,9 @@ func burst() -> bool:
 			if not struck.has(enemy):
 				struck.append(enemy)
 				lamp._strike(enemy, strength)
-		lamp._show_burst(strength)
+		# A server has no eyes, and every player's machine draws its own (show_burst).
+		if not CoopMode.is_server():
+			lamp._show_burst(strength, lamp._zone.radius)
 	EventBus.sfx_requested.emit(&"enemy_explode", global_position, -1)
 	EventBus.screen_shake_requested.emit(BURST_SHAKE, &"soul_lamp")
 	take_fire(fuel)
@@ -259,14 +267,14 @@ func burst() -> bool:
 
 
 ## A pillar of fire out of the bowl, embers thrown over the ground, and two waves: a quick low one and the wall of
-## light that runs to the edge of what it struck.
-func _show_burst(strength: float) -> void:
+## light that runs to the edge of what it struck, reach metres out.
+func _show_burst(strength: float, reach: float) -> void:
 	var level := get_parent()
 	var bowl := global_position + Vector3.UP * BOWL
-	AbyssFlash.light(level, bowl + Vector3.UP, fire_look, _zone.radius * 0.8, lerpf(3.0, 6.0, strength), 0.45)
+	AbyssFlash.light(level, bowl + Vector3.UP, fire_look, reach * 0.8, lerpf(3.0, 6.0, strength), 0.45)
 	AbyssFire.rise(level, bowl, lerpf(burst_fire_least, burst_fire_most, strength), 1.2, fire_look, 0.8)
-	AbyssShock.roll(level, global_position, _zone.radius * 0.45, fire_look, 1.6, 0.3)
-	AbyssShock.roll(level, global_position, _zone.radius, fire_look, 1.0, WAVE_SECONDS)
+	AbyssShock.roll(level, global_position, reach * 0.45, fire_look, 1.6, 0.3)
+	AbyssShock.roll(level, global_position, reach, fire_look, 1.0, WAVE_SECONDS)
 	AbyssSparks.throw(level, AbyssSparks.Kind.EMBER, bowl, Vector3.UP, roundi(lerpf(14.0, 30.0, strength)), fire_look, 14.0, 70.0, 0.5)
 	AbyssSparks.throw(level, AbyssSparks.Kind.MOTE, bowl, Vector3.UP, 12, fire_look, 5.0, 80.0, 1.0)
 

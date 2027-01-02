@@ -2212,7 +2212,8 @@ func add_shock(limit: int, duration: float, stun: float) -> bool:
 	shock_stacks = mini(shock_stacks + 1, limit)
 	shock_timer = duration
 	# Refused in the middle of a charge or a leap: the zaps stay for the next one.
-	if shock_stacks < limit or not apply_stun(stun):
+	# A copy of the server's unit (net_link) shows the zaps and leaves the stun to the server.
+	if shock_stacks < limit or net_link == null and not apply_stun(stun):
 		return false
 	shock_stacks = 0
 	shock_timer = 0.0

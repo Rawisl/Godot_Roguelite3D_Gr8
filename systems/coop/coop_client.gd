@@ -1003,8 +1003,22 @@ func _pose_of(snapshot: Dictionary, of_slot: int) -> Dictionary:
 
 
 func _add_unit(row: Dictionary) -> void:
+	var unit := _copy_of(row)
+	if unit != null and run != null:
+		run.greet(unit)
+
+
+## A unit of a full picture of the field stood before this player heard of it: it does not come out anew.
+func _add_standing_unit(row: Dictionary) -> void:
+	var unit := _copy_of(row)
+	if unit != null and run != null:
+		run.greet_standing(unit)
+
+
+## The copy of a unit, not yet greeted; null when it is here already.
+func _copy_of(row: Dictionary) -> Enemy:
 	if units.has(row["id"]):
-		return
+		return null
 	_fallen.erase(row["id"])
 	var unit := (load(CoopProtocol.UNIT_SCENES[row["type"]]) as PackedScene).instantiate() as Enemy
 	unit.position = row["pos"]
@@ -1026,8 +1040,7 @@ func _add_unit(row: Dictionary) -> void:
 	var puppet := CoopPuppet.new()
 	puppet.setup(unit, row["id"], self)
 	units[row["id"]] = puppet
-	if run != null:
-		run.greet(unit)
+	return unit
 
 
 func _remove_unit(id: int) -> CoopPuppet:
@@ -1070,7 +1083,7 @@ func _run_event(event: Dictionary, late: float) -> void:
 			var alive := {}
 			for row: Dictionary in event["units"]:
 				alive[row["id"]] = true
-				_add_unit(row)
+				_add_standing_unit(row)
 			for id: int in units.keys():
 				if not alive.has(id):
 					_remove_unit(id).enemy.queue_free()
@@ -1098,7 +1111,12 @@ func _run_event(event: Dictionary, late: float) -> void:
 			var is_lying := str(what[0]) == "sword"
 			if is_lying:
 				what[5] = float(what[5]) + maxf(late, 0.0)
-			if run != null and (late <= TOO_LATE or is_lying or str(what[0]) == "cards"):
+			# The same for what stands, told once to one who has just come in, whose machine may well stall then.
+			var is_standing := str(what[0]) == "things_standing"
+			if is_standing:
+				for row: Array in what[1]:
+					row[2] = float(row[2]) + maxf(late, 0.0)
+			if run != null and (late <= TOO_LATE or is_lying or is_standing or str(what[0]) == "cards"):
 				run.show(what)
 		CoopProtocol.Kind.HURT:
 			if run != null and event["target"] == slot and late <= TOO_LATE:

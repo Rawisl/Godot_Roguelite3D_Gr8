@@ -93,6 +93,11 @@ func tick(delta: float) -> void:
 		_land()
 	var share := clampf(_age / _field_time, 0.0, 1.0)
 	_draw(share)
+	# A co-op client only draws the field: the server's own pulls and hurts.
+	if CoopMode.is_client():
+		if share >= 1.0:
+			queue_free()
+		return
 	var inside := _enemies_inside()
 	# Every step that came due, as one slide: a second slide in the same tick would replace the first.
 	var steps := 0
@@ -115,7 +120,9 @@ func _land() -> void:
 	global_position = _to
 	_field.visible = true
 	_ball.position.y = FLOAT_HEIGHT
-	EventBus.sfx_requested.emit(&"tower_gravity_field", _to, -1)
+	# The server's sound reaches a co-op client by itself.
+	if not CoopMode.is_client():
+		EventBus.sfx_requested.emit(&"tower_gravity_field", _to, -1)
 
 
 func _draw(share: float) -> void:

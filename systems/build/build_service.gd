@@ -197,6 +197,16 @@ func follow(slot_id: StringName, type: StringName, level: int, hp: int) -> void:
 		slot.tower.health.restore_state(hp, slot.tower.health.max_hp, 0.0)
 
 
+## Co-op client, after follow: the share in percent the fire of a standing tower is slowed by, and whether the aura is on
+## it.
+func follow_effects(slot_id: StringName, slow_pct: int, aura: bool) -> void:
+	var slot := find_slot(slot_id)
+	if slot == null or slot.state != Enums.SlotState.OCCUPIED:
+		return
+	slot.tower.follow_slow(slow_pct / 100.0)
+	slot.tower.follow_aura(aura)
+
+
 ## Co-op client: how many towers the players may still place together.
 func set_placements_left(left: int) -> void:
 	if left == _placements_left:

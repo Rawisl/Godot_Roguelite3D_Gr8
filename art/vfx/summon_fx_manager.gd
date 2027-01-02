@@ -6,6 +6,8 @@ extends Node
 ## Listens to EventBus.enemy_spawned; nothing is added to the enemy scenes. Bosses get a bigger
 ## circle and do not rise (their intro shows them); flying units do not rise either.
 
+## Meta of a unit that was on the field already when this machine first heard of it: nothing is shown for it.
+const STANDING := &"summon_fx_standing"
 const CIRCLE_SHADER := preload("res://levels/arena/spawn_circle/spawn_circle.gdshader")
 
 ## Radius of the circle under a unit, and under a boss.
@@ -32,7 +34,7 @@ func _ready() -> void:
 
 func _on_enemy_spawned(enemy: Node) -> void:
 	var unit := enemy as Enemy
-	if unit == null or not is_instance_valid(unit) or not unit.is_inside_tree():
+	if unit == null or not is_instance_valid(unit) or not unit.is_inside_tree() or unit.has_meta(STANDING):
 		return
 	var boss := unit.is_boss() or unit.is_in_group(&"boss")
 	var ground := unit.global_position

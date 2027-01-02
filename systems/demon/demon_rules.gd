@@ -131,9 +131,9 @@ func nearest_altar(unit: Enemy) -> Node3D:
 		if d < best_d:
 			best = altar
 			best_d = d
-	if is_instance_valid(_altar) and not _altar.is_dead \
-			and _altar.global_position.distance_squared_to(unit.global_position) < best_d:
-		best = _altar
+	var grown := living_altar()
+	if grown != null and grown.global_position.distance_squared_to(unit.global_position) < best_d:
+		best = grown
 	return best
 
 
@@ -164,6 +164,13 @@ func raise_living_altar(wave: int) -> Enemy:
 
 
 func living_altar() -> Enemy:
+	if CoopMode.is_client():
+		# The server raised it: here it is whichever copy stands.
+		for node in get_tree().get_nodes_in_group(LIVING_ALTAR):
+			var copy := node as Enemy
+			if copy != null and not copy.is_dead:
+				return copy
+		return null
 	return _altar if is_instance_valid(_altar) and not _altar.is_dead else null
 
 
@@ -277,12 +284,7 @@ func spot_count() -> int:
 func open_portal(lane: Path3D, at: Vector3, wave: int) -> DemonPortal:
 	if has_portal(lane, wave + 1):
 		return null
-	var portal := PORTAL_SCENE.instantiate() as DemonPortal
-	portal.lane = lane
-	portal.wave = wave + 1
-	portal.share = data.portal_share
-	add_child(portal)
-	portal.global_position = Vector3(at.x, 0.0, at.z)
+	var portal := _put_portal(lane, at, wave + 1)
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.demon_portal", {})
 	EventBus.sfx_requested.emit(&"film_portal", at, -1)
 	return portal
@@ -294,6 +296,51 @@ func has_portal(lane: Path3D, wave: int) -> bool:
 		if portal.lane == lane and portal.serves(wave):
 			return true
 	return false
+
+
+func _put_portal(lane: Path3D, at: Vector3, wave: int) -> DemonPortal:
+	var portal := PORTAL_SCENE.instantiate() as DemonPortal
+	portal.lane = lane
+	portal.wave = wave
+	portal.share = data.portal_share
+	add_child(portal)
+	portal.global_position = Vector3(at.x, 0.0, at.z)
+	return portal
+
+
+## Co-op server: one row for each portal that stands, [lane, where seen from above, wave, what its light turns by].
+func pack_portals() -> Array:
+	var rows := []
+	for node in get_tree().get_nodes_in_group(DemonPortal.GROUP):
+		var portal := node as DemonPortal
+		rows.append([String(portal.lane.name), Vector2(portal.global_position.x, portal.global_position.z), portal.wave,
+				portal.light_clock()])
+	return rows
+
+
+## Co-op client: the portals the server has. Their word and sound come on their own.
+func follow_portals(rows: Array) -> void:
+	var standing: Array[Node] = []
+	for row: Array in rows:
+		var lane: Path3D = null
+		for node in get_tree().get_nodes_in_group(&"lane_curve"):
+			if String(node.name) == row[0]:
+				lane = node as Path3D
+		if lane == null:
+			continue
+		var portal: DemonPortal = null
+		for node in get_tree().get_nodes_in_group(DemonPortal.GROUP):
+			if (node as DemonPortal).lane == lane and (node as DemonPortal).wave == row[2]:
+				portal = node
+		if portal == null:
+			var at: Vector2 = row[1]
+			portal = _put_portal(lane, Vector3(at.x, 0.0, at.y), row[2])
+			# On the server it stood open from the crack of its warden.
+			portal.take_over(row[3])
+		standing.append(portal)
+	for node in get_tree().get_nodes_in_group(DemonPortal.GROUP):
+		if not standing.has(node):
+			(node as DemonPortal).close()
 
 
 ## A unit made on the field by one of the wave. It fights at once, counts for the wave and pays nothing,

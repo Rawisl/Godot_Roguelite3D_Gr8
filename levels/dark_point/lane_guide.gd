@@ -5,6 +5,7 @@ extends Node3D
 ## in down the cracks with them. They burn until that wave is cleared. Nothing is lit for a wave that is only announced.
 ## Everything is laid along the curve of the Path3D it hangs under. The stones have no collision.
 
+const GROUP := &"lane_guide"
 const CATCH := preload("res://audio/sfx/dark_point/crystal_catch.wav")
 ## Half tones over the first crystal, one after another; the later ones go on an octave higher.
 const NOTES: Array[int] = [0, 3, 5, 7, 10]
@@ -57,6 +58,7 @@ var _materials: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	rebuild()
 	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:
 		if key == &"reduced_motion":
@@ -98,6 +100,31 @@ func rebuild() -> void:
 
 func is_lit() -> bool:
 	return _lit
+
+
+## The wave it burns for, 0 while it is dark. One lit with no unit yet, as for the hidden boss, counts as the first.
+func lit_wave() -> int:
+	return maxi(_wave, 1) if _lit else 0
+
+
+## Co-op client: lights as for the first unit of that wave.
+func follow(wave: int) -> void:
+	_wave = maxi(_wave, wave)
+	light_up()
+
+
+## The same for one who comes in once it burns already: all of it at once, and without a sound.
+func stand_lit(wave: int) -> void:
+	_wave = maxi(_wave, wave)
+	_lit = true
+	if _tween != null:
+		_tween.kill()
+	_set_level(1.0)
+	_next = _order.size()
+	_set_front(_end())
+	_running = false
+	for voice in _voices:
+		voice.stop()
 
 
 func _on_enemy_spawned(node: Node) -> void:

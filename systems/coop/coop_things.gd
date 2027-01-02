@@ -13,6 +13,8 @@ const BY_FIELDS: Array[String] = [
 	"res://levels/cave/enemies/bone_pile.gd", "res://levels/cave/enemies/head_bomb.gd",
 	"res://levels/cave/enemies/rock_pillar.gd",
 	"res://entities/enemy/demon/boss/shadow_dragon/shadow_hand.gd",
+	# What a tower card lays: the server pulls, burns and weakens with it, a player's machine only draws it.
+	"res://entities/tower/laser_hole.gd", "res://entities/tower/gravity_shot.gd", "res://entities/tower/smoke_shot.gd",
 ]
 ## Built by the functions called on them (CoopMode.repeat), each of which is called there too.
 const BY_CALLS: Array[String] = [
@@ -47,6 +49,10 @@ const BY_STATE: Dictionary[String, String] = {
 	"res://entities/enemy/demon/boss/chained_dragon/dragon_tether.gd": "res://entities/enemy/demon/boss/chained_dragon/dragon_anchor.tscn",
 	"res://entities/enemy/demon/boss/chained_dragon/dragon_wreck.gd": "",
 }
+## What stands on the field for a while and takes part in the fight: somebody who comes in is told of what stands already.
+const STANDING: Array[String] = [
+	"res://entities/enemy/demon/elite/demon_gate.gd", "res://entities/enemy/demon/elite/stone_mound.gd",
+]
 ## Ticks between two words of these.
 const STATE_EVERY := 4
 ## A spell aimed this near a commander is aimed at that commander.
@@ -57,6 +63,10 @@ var scenery: CoopScenery
 var _numbers: Dictionary[Node, int] = {}
 var _copies: Dictionary[int, Node3D] = {}
 var _last := 0
+## Server: a thing of STANDING -> {"made": the word that made it, "calls": the words of the calls on it since}.
+var _standing: Dictionary[Node, Dictionary] = {}
+## Server: somebody new has come, and what stands is to be told again.
+var _anew := false
 ## Client: the Necromancer's spells, which their boss ticks on the server, and the pool his cloud drips into.
 var _spells: Array[NecroSpell] = []
 var _trail: NecroPoisonTrail
@@ -107,6 +117,16 @@ func _tell_states() -> void:
 func tell_anew() -> void:
 	for thing in _states:
 		_states[thing] = []
+	_anew = true
+
+
+## In one word, so that all of it is there before the first call on any of it: one gate leads to another.
+func _tell_standing() -> void:
+	var rows := []
+	for thing: Node in _standing:
+		if is_instance_valid(thing) and not thing.is_queued_for_deletion():
+			rows.append([_standing[thing]["made"], _standing[thing]["calls"], thing.call(&"age")])
+	scenery.shown.emit(["things_standing", rows])
 
 
 func _tell_fields(node: Variant) -> void:
@@ -145,6 +165,8 @@ func call_later(thing: Object, message: Array) -> void:
 func _tell_call(thing: Variant, message: Array) -> void:
 	if is_instance_valid(thing) and _numbers.has(thing):
 		scenery.shown.emit(message)
+		if _standing.has(thing):
+			(_standing[thing]["calls"] as Array).append(message)
 
 
 func _tell_made(thing: Variant, made: Array) -> void:
@@ -156,7 +178,10 @@ func _tell_made(thing: Variant, made: Array) -> void:
 		var bearer: Variant = body.get(property["name"]) if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 else null
 		if not String(property["name"]).begins_with("_") and (bearer is Enemy or bearer is CoopHeroProxy):
 			made[4][property["name"]] = scenery.pack(bearer)
-	scenery.shown.emit(["thing_made"] + made + [body.global_position, body.global_rotation.y, _ties(body), body.visible])
+	var message := ["thing_made"] + made + [body.global_position, body.global_rotation.y, _ties(body), body.visible]
+	scenery.shown.emit(message)
+	if CoopScenery.script_of(body) in STANDING:
+		_standing[body] = {"made": message, "calls": []}
 
 
 ## What a spell asks its boss for as it goes: where it comes from and whom it is meant for.
@@ -189,6 +214,7 @@ func _number(thing: Node) -> int:
 		thing.tree_exiting.connect(func() -> void:
 			var number: int = _numbers[thing]
 			_numbers.erase(thing)
+			_standing.erase(thing)
 			scenery.shown.emit(["thing_gone", number]), CONNECT_ONE_SHOT)
 	_numbers[thing] = _last
 	return _last
@@ -234,6 +260,8 @@ func show(what: Array) -> void:
 			_keep(what[1], thing)
 		"thing_made":
 			_make(what)
+		"things_standing":
+			_stand_anew(what[1])
 		"thing_state":
 			_follow(what)
 		"thing_call":
@@ -294,6 +322,27 @@ func _make(what: Array) -> void:
 		return
 	if thing is NecroSpell:
 		_tie(thing as NecroSpell, what[10])
+
+
+## Everything of STANDING as the server has it now: rows of [the word that made it, the calls on it since, its age].
+func _stand_anew(rows: Array) -> void:
+	var numbers := rows.map(func(row: Array) -> int: return row[0][1])
+	# One that went while the line was lost.
+	for number: int in _copies.keys():
+		var copy := copy_of(number)
+		if copy != null and not numbers.has(number) and CoopScenery.script_of(copy) in STANDING:
+			_copies.erase(number)
+			copy.queue_free()
+	for row: Array in rows:
+		if copy_of(row[0][1]) == null:
+			_make(row[0])
+	for row: Array in rows:
+		for call: Array in row[1]:
+			show(call)
+	for row: Array in rows:
+		var copy := copy_of(row[0][1])
+		if copy != null:
+			copy.call(&"catch_up", row[2])
 
 
 func _keep(number: int, thing: Node3D) -> void:
@@ -364,8 +413,12 @@ func _aim_from(aim: Array) -> Callable:
 
 func _physics_process(delta: float) -> void:
 	_ticks += 1
-	if CoopMode.role == CoopMode.Role.SERVER and _ticks % STATE_EVERY == 0:
-		_tell_states()
+	if CoopMode.role == CoopMode.Role.SERVER:
+		if _anew:
+			_anew = false
+			_tell_standing()
+		if _ticks % STATE_EVERY == 0:
+			_tell_states()
 	for copy: Variant in _follows.keys():
 		if not is_instance_valid(copy):
 			_follows.erase(copy)

@@ -129,6 +129,9 @@ func tick(delta: float) -> void:
 		var material := part.material_override as ShaderMaterial
 		material.set_shader_parameter(&"game_time", _age)
 		material.set_shader_parameter(&"fade", fade)
+	# A co-op client only draws the cloud: the server's own weakens.
+	if CoopMode.is_client():
+		return
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
@@ -146,4 +149,6 @@ func _land() -> void:
 	_ball.visible = false
 	_field.visible = true
 	_puffs.visible = true
-	EventBus.sfx_requested.emit(&"tower_smoke_cloud", _to, -1)
+	# The server's sound reaches a co-op client by itself.
+	if not CoopMode.is_client():
+		EventBus.sfx_requested.emit(&"tower_smoke_cloud", _to, -1)

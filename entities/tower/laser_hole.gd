@@ -73,6 +73,9 @@ func tick(delta: float) -> void:
 		return
 	ShaderParams.set_param(_mesh, &"game_time", _age)
 	ShaderParams.set_param(_mesh, &"fade", clampf((_duration - _age) / FADE_TIME, 0.0, 1.0))
+	# A co-op client only draws the hole: the server's own burns and slows.
+	if CoopMode.is_client():
+		return
 	_check_t -= delta
 	if _check_t > 0.0:
 		return

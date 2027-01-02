@@ -27,6 +27,8 @@ var _busy_lanes: Dictionary[StringName, bool] = {}
 var _look_left := 0.0
 var _feed_left := 0.0
 var _flame: CarriedFlame
+## Co-op client: the flames of the other players who carry spots, by slot.
+var _ally_flames: Dictionary[int, CarriedFlame] = {}
 ## The fallen towers, by the id of their slot.
 var _revivals: Dictionary[StringName, TowerRevival] = {}
 
@@ -68,6 +70,8 @@ func _process(delta: float) -> void:
 		for revival: TowerRevival in _revivals.values():
 			revival.hide()
 		_flame.trail(null, delta)
+		for flame: CarriedFlame in _ally_flames.values():
+			flame.trail(null, delta)
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	var hero := _find_commander()
@@ -76,8 +80,10 @@ func _process(delta: float) -> void:
 			_serve_players(delta)
 	elif hero != null:
 		_pick_up(hero.global_position)
-		_feed(hero.global_position, delta)
+		_feed(hero, delta)
 	_flame.trail(hero, delta)
+	for slot: int in _ally_flames:
+		_ally_flames[slot].trail(_ally_of(slot), delta)
 	for lamp in _lamps:
 		lamp.resting = false
 		lamp.hero_carries = hero != null and carried > 0
@@ -109,7 +115,7 @@ func _serve_players(delta: float) -> void:
 		carried = _loads.get(player.slot, 0)
 		_feed_left = _waits.get(player.slot, 0.0)
 		_pick_up(player.global_position)
-		_feed(player.global_position, delta)
+		_feed(player, delta)
 		_loads[player.slot] = carried
 		_waits[player.slot] = _feed_left
 
@@ -145,6 +151,7 @@ func follow(state: Dictionary, seat: int) -> void:
 	var load: int = state["loads"].get(seat, 0)
 	if load != carried:
 		_carry(load)
+	_follow_loads(state["loads"], seat)
 	for id: StringName in state["souls"]:
 		if _revivals.has(id):
 			_revivals[id].follow(state["souls"][id])
@@ -168,6 +175,31 @@ func show_revival(slot: Slot) -> void:
 
 func number_of(lamp: SoulLamp) -> int:
 	return _lamps.find(lamp)
+
+
+## Client: a flame behind each other player who carries spots.
+func _follow_loads(loads: Dictionary, seat: int) -> void:
+	for slot: int in loads:
+		if slot == seat:
+			continue
+		var flame: CarriedFlame = _ally_flames.get(slot)
+		if flame == null:
+			if loads[slot] <= 0:
+				continue
+			flame = CARRIED_FLAME.instantiate() as CarriedFlame
+			flame.visible = false
+			add_child(flame)
+			_ally_flames[slot] = flame
+		flame.show_count(loads[slot], data.carry_most)
+
+
+## Null while that player is down, away or gone: then there is nobody to float behind.
+func _ally_of(slot: int) -> CoopAlly:
+	for node in get_tree().get_nodes_in_group(SkillActor.SHOWN):
+		var ally := node as CoopAlly
+		if ally != null and ally.slot == slot and not ally.is_dead and not ally.is_queued_for_deletion():
+			return ally
+	return null
 #endregion
 
 
@@ -204,7 +236,8 @@ func _pick_up(from: Vector3) -> void:
 		_carry(carried + 1)
 
 
-func _feed(from: Vector3, delta: float) -> void:
+func _feed(hero: Node3D, delta: float) -> void:
+	var from := hero.global_position
 	_feed_left = maxf(_feed_left - delta, 0.0)
 	if carried <= 0 or _feed_left > 0.0:
 		return
@@ -214,22 +247,26 @@ func _feed(from: Vector3, delta: float) -> void:
 			_carry(carried - 1)
 			lamp.add_fire(data.spot_burn)
 			for each in lamp.pair():
-				_send_soul(each.bowl(), each.take_soul)
+				_send_soul(hero, each.bowl(), each.take_soul)
 			return
 	for revival: TowerRevival in _revivals.values():
 		if _flat_gap(revival.global_position, from) <= data.revive_reach:
 			_feed_left = data.feed_interval
 			_carry(carried - 1)
-			_send_soul(revival.global_position + Vector3.UP * 0.6, revival.take_soul)
+			_send_soul(hero, revival.global_position + Vector3.UP * 0.6, revival.take_soul)
 			if revival.add_soul() and revival.slot.revive():
-				TowerRevival.blaze(self, revival.global_position, _fire_look())
+				# On a server every player's machine blazes as its tower stands (show_revival).
+				if not CoopMode.is_server():
+					TowerRevival.blaze(self, revival.global_position, _fire_look())
 				EventBus.sfx_requested.emit(&"fire_burst", revival.global_position, -1)
 			return
 
 
-## The picture of a soul that leaves the flame at the commander's shoulder.
-func _send_soul(to: Vector3, landed: Callable) -> void:
-	SoulWisp.fly(self, _flame.global_position + Vector3.UP * 0.3, to, _fire_look(), landed)
+## The picture of a soul that leaves the flame at the commander's shoulder. A server has no flame that trails each
+## player: it takes the place one would float at.
+func _send_soul(hero: Node3D, to: Vector3, landed: Callable) -> void:
+	var from := _flame.place_by(hero) if CoopMode.is_server() else _flame.global_position
+	SoulWisp.fly(self, from + Vector3.UP * 0.3, to, _fire_look(), landed)
 
 
 func _fire_look() -> DemonFxLook:
@@ -296,6 +333,9 @@ func _reset() -> void:
 	_loads.clear()
 	_waits.clear()
 	_carry(0)
+	for flame: CarriedFlame in _ally_flames.values():
+		flame.queue_free()
+	_ally_flames.clear()
 	for revival: TowerRevival in _revivals.values():
 		revival.queue_free()
 	_revivals.clear()

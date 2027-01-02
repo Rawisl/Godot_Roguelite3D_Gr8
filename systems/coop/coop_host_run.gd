@@ -88,6 +88,10 @@ func open(p_seed: int, p_map: StringName, extras: Array[NodePath], first_wave :=
 	_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
 	relay.caught.connect(func(index: int, args: Array) -> void: relayed.emit(index, args))
 	relay.listen()
+	var blows := CoopBlows.new()
+	blows.scenery = scenery
+	add_child(blows)
+	blows.listen()
 	EventBus.run_ended.connect(_on_run_ended.unbind(2))
 	EventBus.wave_started.connect(_on_wave_started.unbind(2))
 	is_open = true
@@ -156,11 +160,13 @@ func get_world_state(heroes: Array[CoopHeroProxy]) -> Dictionary:
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot
 		if slot.state == Enums.SlotState.OCCUPIED and slot.tower != null:
-			towers.append([slot.slot_id, slot.tower.data.id, slot.tower.level, slot.tower.health.hp])
+			# Level and HP, then what weighs on it and what is lent to it: the share its fire is slowed by, and the aura.
+			towers.append([slot.slot_id, slot.tower.data.id, slot.tower.level, slot.tower.health.hp,
+					roundi((1.0 - slot.tower.get_fire_rate_mult()) * 100.0), int(slot.tower.aura_active)])
 		elif slot.state == Enums.SlotState.RUINED and slot.last_data != null:
-			towers.append([slot.slot_id, slot.last_data.id, 0, 0])
+			towers.append([slot.slot_id, slot.last_data.id, 0, 0, 0, 0])
 	var ready := heroes.filter(func(hero: CoopHeroProxy) -> bool: return hero.is_ready).map(func(hero: CoopHeroProxy) -> int: return hero.slot)
-	return {"waves": waves.get_followed(), "fort": [fortress.get_hp(), fortress.get_max_hp()], "towers": towers,
+	return {"waves": waves.get_followed(), "lanes": waves.get_lit_lanes(), "fort": [fortress.get_hp(), fortress.get_max_hp()], "towers": towers,
 		"left": builds.get_placements_left(), "ready": ready, "here": _voters(heroes).size(), "players": _players, "started": _started,
 		"restored": waves.current_wave in [_restored_wave, _rebuilt_wave], "field": CoopField.pack(get_tree()),
 		"phase": GameState.wave_state, "cards": TowerCards.ALL.map(cards_left), "tables": _tables.duplicate(),

@@ -43,6 +43,7 @@ func open(way: Vector3, width: float, rise: float, life: float, look: DemonFxLoo
 
 
 func lead_to(far: DemonGate) -> void:
+	CoopMode.repeat(self, &"lead_to", [far])
 	leads_to = far
 	other = far
 	far.other = self
@@ -54,8 +55,20 @@ func is_open() -> bool:
 
 func shut() -> void:
 	if _shut < 0.0:
+		CoopMode.repeat(self, &"shut", [])
 		_shut = 0.0
 		remove_from_group(GROUP)
+
+
+## Seconds it has stood.
+func age() -> float:
+	return _age
+
+
+## A copy made after the others takes up where the server's is (CoopThings).
+func catch_up(age_there: float) -> void:
+	_age = maxf(_age, age_there)
+	_show()
 
 
 func _physics_process(delta: float) -> void:
@@ -77,13 +90,12 @@ func _physics_process(delta: float) -> void:
 		_take_in()
 
 
+## In a co-op run each machine takes its own commander through, and the server the units.
 func _take_in() -> void:
-	for node in get_tree().get_nodes_in_group(&"commander"):
-		var who := node as CharacterBody3D
-		if who != null and who.get(&"is_dead") != true and _holds(who):
-			# Out on the side it was going to.
-			_pass(who, 1.0 if to_local(who.global_position).z <= 0.0 else -1.0)
-	if leads_to == null:
+	if not CoopMode.is_server():
+		for node in get_tree().get_nodes_in_group(&"commander"):
+			_take_commander(node as CharacterBody3D)
+	if leads_to == null or CoopMode.is_client():
 		return
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var unit := node as DemonEnemy
@@ -92,6 +104,16 @@ func _take_in() -> void:
 			continue
 		_pass(unit, 1.0)
 		unit.arrive()
+
+
+func _take_commander(who: CharacterBody3D) -> void:
+	if who == null or who.get(&"is_dead") == true or not _holds(who):
+		return
+	# On a player's machine the server keeps a held commander where its holder is.
+	if CoopMode.is_client() and who.call(&"is_grabbed"):
+		return
+	# Out on the side it was going to.
+	_pass(who, 1.0 if to_local(who.global_position).z <= 0.0 else -1.0)
 
 
 func _holds(body: Node3D) -> bool:

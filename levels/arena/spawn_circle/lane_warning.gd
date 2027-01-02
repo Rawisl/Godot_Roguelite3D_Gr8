@@ -9,6 +9,11 @@ extends Node
 ## falls back to EventBus.enemy_count_changed reporting an empty queue after the wave has put at
 ## least one unit in the zone. Pauses between spawn groups never put it out. A lane chosen again
 ## for the next wave stays lit.
+##
+## On a co-op client none of this is listened to: the server says in the state of the run which lanes
+## are lit (follow).
+
+const GROUP := &"lane_warning"
 
 ## Lane name -> the latest wave announced for it.
 var _announced: Dictionary = {}
@@ -19,10 +24,22 @@ var _spawned: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
+	if CoopMode.is_client():
+		return
 	EventBus.wave_lane_chosen.connect(_on_wave_lane_chosen)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.enemy_count_changed.connect(_on_enemy_count_changed)
+
+
+## Co-op client: rows of [wave, zone name] still lit on the server. Their circles wake, all others sleep.
+func follow(lanes: Array) -> void:
+	var lit := lanes.map(func(row: Array) -> String: return String(row[1]))
+	for zone in get_tree().get_nodes_in_group(&"spawn_zone"):
+		var circle := zone.get_node_or_null(^"Circle") as SpawnCircle
+		if circle != null and circle.awake != lit.has(String(zone.name)):
+			circle.warn(lit.has(String(zone.name)))
 
 
 func _on_wave_lane_chosen(wave_index: int, lane: StringName) -> void:

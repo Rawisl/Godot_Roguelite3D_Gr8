@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cxds2lpltlang"]
+
+[ext_resource type="Script" uid="uid://cunbp5dgdipc4" path="res://tests/test_coop_map_fx_runner.gd" id="1"]
+
+[node name="TestCoopMapFxRunner" type="Node3D"]
+script = ExtResource("1")

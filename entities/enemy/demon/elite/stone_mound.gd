@@ -24,8 +24,20 @@ func rise(seconds: float, look: DemonFxLook) -> void:
 
 ## Burst: it is rubble and dust at once.
 func shatter() -> void:
+	CoopMode.repeat(self, &"shatter", [])
 	DemonDust.puff_at(get_parent(), global_position + Vector3.UP * 0.5, _look, DemonDust.MOST, 1.2)
 	queue_free()
+
+
+## Seconds it has stood.
+func age() -> float:
+	return _age
+
+
+## A copy made after the others takes up where the server's is (CoopThings).
+func catch_up(age_there: float) -> void:
+	_age = maxf(_age, age_there)
+	_show()
 
 
 func _process(delta: float) -> void:

@@ -113,6 +113,12 @@ static func word_of(node: Node) -> Variant:
 	return link.call(&"pack", node) if role == Role.SERVER and is_instance_valid(link) and is_instance_valid(node) else null
 
 
+## Server: as word_of, for a unit. Null for one that has no number yet: its word would be a place, and no unit.
+static func word_of_unit(unit: Node) -> Variant:
+	var word: Variant = word_of(unit)
+	return word if word is Array and word[0] == "@unit" else null
+
+
 ## Client: who that is here, null for nobody it knows.
 static func node_of(word: Variant) -> Node:
 	return link.call(&"node_of", word) if is_client() and is_instance_valid(link) and word is Array else null

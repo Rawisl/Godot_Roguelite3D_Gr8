@@ -6,6 +6,10 @@ extends Node
 ## under Cannon towers. Each card of a type has its own radius, one outside the other. A ring appears when the card is picked or when a
 ## tower of that type is built, and flashes once on the pick. The ring is a child of its tower, so
 ## it goes away with it. Nothing is added to the tower scenes.
+##
+## In co-op a card another player takes is not picked here: the run tells of it (follow_cards).
+
+const GROUP := &"tower_buff_fx"
 
 const RING_MATERIALS := {
 	TowerCards.WOUND: preload("res://art/materials/tower_buff_wound.tres"),
@@ -37,12 +41,23 @@ const RING_GAP := 0.35
 var _rings: Dictionary = {}  # Tower -> {card: MeshInstance3D}
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	EventBus.tower_built.connect(_refresh.unbind(2))
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.run_started.connect(_refresh)
 
 func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: int) -> void:
 	_refresh()
+	_flash_card(card_id)
+
+## The card levels of the run have changed without a pick on this machine: the rings follow them, and those of the
+## raised cards flash as on a pick.
+func follow_cards(raised: Array[StringName]) -> void:
+	_refresh()
+	for card in raised:
+		_flash_card(card)
+
+func _flash_card(card_id: StringName) -> void:
 	for tower in _rings:
 		if is_instance_valid(tower) and _rings[tower].has(card_id):
 			_flash(_rings[tower][card_id])
