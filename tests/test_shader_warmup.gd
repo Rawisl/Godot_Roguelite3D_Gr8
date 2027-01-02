@@ -79,6 +79,7 @@ func _ready() -> void:
 	test_run_warmup()
 	test_dark_point_warmup()
 	await test_bosses_drawn_ahead()
+	await test_bosses_of_the_run()
 	await test_run_rehearsal()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -1404,6 +1405,51 @@ func test_bosses_drawn_ahead() -> void:
 	whole.queue_free()
 
 
+## Where the run's bosses are known, its map opens with all of them: no intro is held for the next one, and a boss that
+## this run does not send is left out.
+func test_bosses_of_the_run() -> void:
+	var run := RunWarmup.new()
+	run.mode = GameModeData.of_run(get_tree()).id
+	run.opening = PackedStringArray(["res://art/materials/undead_"])
+	run.reads = {&"necromancer": PackedStringArray(["res://audio/sfx/necromancer/", "res://ui/screens/bulwark_intro/demon/demon_lord_title.png"]),
+			&"ice_golem": PackedStringArray(["res://audio/sfx/demon_lord/"])}
+	run.bosses = {&"necromancer": PackedStringArray(["res://art/materials/necro_star"]), &"bulwark": PackedStringArray(["res://art/materials/necro_wave"]),
+			&"ice_golem": PackedStringArray(["res://art/materials/knight_glow"])}
+	var list := ShaderWarmupList.new()
+	list.shader_folders = PackedStringArray(["res://art/materials"])
+	list.run_warmups = [run]
+	var waves := WaveManager.new()
+	waves.process_mode = Node.PROCESS_MODE_DISABLED
+	waves.fixed_bosses = {5: &"necromancer", 10: &"bulwark"}
+	add_child(waves)
+	waves.add_to_group(&"wave_manager")
+	var late := WebLateWarmup.new()
+	late.list = list
+	late.view_parent = self
+	late.waves_cleared_override = 0
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	await late.on_map_opened()
+	_check(drawn.has("res://art/materials/necro_star.tres") and drawn.has("res://art/materials/necro_wave.tres")
+			and not drawn.has("res://art/materials/knight_glow.tres"), "bosses_of_the_run: its map opens with them and no other")
+	var count := drawn.size()
+	_check(not await _intro_was_held(&"necromancer", 5) and drawn.size() == count, "bosses_of_the_run: and no intro is held")
+	var read := late._read.map(func(file: Resource) -> String: return file.resource_path)
+	_check(read.size() > 10 and read.has("res://ui/screens/bulwark_intro/demon/demon_lord_title.png")
+			and not read.any(func(path: String) -> bool: return path.begins_with("res://audio/sfx/demon_lord/")),
+			"bosses_of_the_run: what they read as they come is read by then (%d files)" % read.size())
+	# Every boss with sounds or a name of its own has them on the map's list.
+	var dark := load("res://art/warmup/dark_point_warmup.tres") as RunWarmup
+	var there := func(path: String) -> bool:
+		return ResourceLoader.exists(path) or not ShaderWarmup._files_in(path, SoundWarmup.EXTENSIONS).is_empty()
+	var is_told := func(id: StringName) -> bool: return dark.reads.has(id) and Array(dark.reads[id]).all(there)
+	_check(dark.bosses.keys().all(is_told), "bosses_of_the_run: the dark point's list of them is whole")
+	late.queue_free()
+	waves.queue_free()
+	await get_tree().process_frame
+
+
 ## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
 func test_late_warmup_retry(list: ShaderWarmupList) -> void:
 	var stuck := StuckLateWarmup.new()
@@ -1472,6 +1518,11 @@ class PoolLateWarmup extends LateWarmup:
 
 	func _opens_with_every_boss() -> bool:
 		return all_at_once
+
+
+class WebLateWarmup extends LateWarmup:
+	func _opens_with_every_boss() -> bool:
+		return false
 
 
 class AheadLateWarmup extends LateWarmup:

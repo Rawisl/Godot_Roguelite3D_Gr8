@@ -10,6 +10,9 @@ extends Resource
 @export var opening: PackedStringArray = []
 ## Boss id -> what its fight shows. Two bosses may name the same files: they are drawn once.
 @export var bosses: Dictionary[StringName, PackedStringArray] = {}
+## Boss id -> what it reads from disk as it comes: its sounds and the lettering of its name. Files, or folders with a
+## slash at the end. Read behind the card as well (LateWarmup): some dozens of them held the first frame of an intro.
+@export var reads: Dictionary[StringName, PackedStringArray] = {}
 
 
 func holds(path: String) -> bool:

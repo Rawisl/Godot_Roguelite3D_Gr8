@@ -6,11 +6,11 @@ extends Node
 ## such a map does nothing here, not even look for files, as reading the folders alone takes half a second.
 ## Each part is drawn in a small hidden SubViewport that shares the run's world, far below the
 ## arena, so the run's sun, fog and shadow setup pick the same shader versions and nothing shows.
-## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and the files of
-## a boss one boss ahead: the first boss behind that card, each next one while the intro before it holds still. Where the
-## engine can compile for a hidden view while the game goes on (the patched Web template), the next boss is drawn during
-## the waves instead and no wait grows for it. Off the web all its bosses are drawn behind that card, so no intro is held:
-## the shaders are kept on disk there, and only the first launch waits long for them.
+## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and those of the
+## bosses this run sends with them (off the web of every boss: the shaders are kept on disk there), so no intro is held.
+## Where the engine can compile for a hidden view while the game goes on, the effects of those bosses are left to the
+## waves and only their scenes go behind the card: building one takes longer than a frame has, and an intro that was held
+## for it stood still for one to two seconds on a phone. Only a boss that came unforeseen is drawn in its intro.
 ## Where the engine can compile ahead, the shaders of what shows late in a run (WarmupOrder) are drawn during the fight too,
 ## the soonest first, and no loading screen waits for them. A skill the player has just taken goes before all that: it may
 ## be cast in a moment.
@@ -29,6 +29,8 @@ const HIDDEN_AT := Vector3(0, -3000, 0)
 const ITEMS_PER_FRAME := 2
 ## Seconds between two parts drawn during the fight, so their work never falls in frames that follow each other.
 const LATER_GAP := 0.3
+## Files of a boss read in a frame behind the card (RunWarmup.reads).
+const READS_PER_FRAME := 6
 
 var list: ShaderWarmupList
 ## Where the hidden views go; null puts them in the open run scene and draws only there.
@@ -52,6 +54,8 @@ var _done_paths := {}
 var _sorted_run: RunWarmup
 var _opening: ShaderWarmupList
 var _boss_lists: Dictionary[StringName, ShaderWarmupList] = {}
+## What the bosses of the open run read as they come, held until the next run opens.
+var _read: Array[Resource] = []
 ## Skills just taken whose shaders are still to be drawn, and whether that is going on.
 var _taken: Array[StringName] = []
 var _draws_taken := false
@@ -109,6 +113,7 @@ func on_map_opened(later: ShaderWarmupList = null) -> void:
 	if list == null:
 		return
 	_run_number += 1
+	_read.clear()
 	var run := _run_warmup()
 	if run == null:
 		await _draw_deferred()
@@ -122,15 +127,38 @@ func on_map_opened(later: ShaderWarmupList = null) -> void:
 		_draw_later(later)
 	_sort_files(run)
 	await _draw_new(_opening)
+	var coming := _bosses_of_run()
+	await _read_files(run, coming)
 	if _opens_with_every_boss():
 		for id in _boss_lists:
 			await _draw_boss(id)
 		return
-	var first := _boss_after(maxi(_waves_cleared(), 0))
-	if _compiles_ahead():
-		_draw_ahead(first)
-	else:
-		await _draw_boss(first)
+	for id in coming:
+		if _compiles_ahead() and _boss_lists.has(id):
+			await _draw_new(_scenes_of(_boss_lists[id]))
+		else:
+			await _draw_boss(id)
+	_draw_all_ahead(coming)
+
+
+func _draw_all_ahead(ids: Array[StringName]) -> void:
+	var number := _run_number
+	for id in ids:
+		if number != _run_number:
+			return
+		await _draw_ahead(id)
+
+
+func _read_files(run: RunWarmup, ids: Array[StringName]) -> void:
+	var paths: Array[String] = []
+	for id in ids:
+		for start: String in run.reads.get(id, PackedStringArray()):
+			paths.append_array(ShaderWarmup._files_in(start, SoundWarmup.EXTENSIONS) if start.ends_with("/") else [start])
+	for i in paths.size():
+		if ResourceLoader.exists(paths[i]):
+			_read.append(load(paths[i]))
+		if i % READS_PER_FRAME == READS_PER_FRAME - 1:
+			await get_tree().process_frame
 
 
 ## New files came in (LevelPacks): the next run looks for deferred ones again.
@@ -201,8 +229,15 @@ func _draw_bosses_at_intro(boss_id: StringName, wave: int) -> void:
 		ScreenManager.hide_loading()
 
 
+## Where shaders compile while the game goes on, an effect not drawn yet shows a moment late and holds nothing.
 func _is_boss_left(id: StringName) -> bool:
-	return _boss_lists.has(id) and not _is_empty(_undrawn(_boss_lists[id]))
+	if not _boss_lists.has(id):
+		return false
+	return not _is_empty(_undrawn(_scenes_of(_boss_lists[id]) if _compiles_ahead() else _boss_lists[id]))
+
+
+static func _scenes_of(part: ShaderWarmupList) -> ShaderWarmupList:
+	return part.picked(func(path: String) -> bool: return path.ends_with(".tscn"))
 
 
 func _draw_boss(id: StringName) -> void:
@@ -271,6 +306,20 @@ func _boss_after(wave: int) -> StringName:
 	while not waves.is_boss_wave(next):
 		next += 1
 	return waves.get_boss_id(next)
+
+
+## The bosses the open run sends up to its win and the hidden one behind it; only the next one where they are not known.
+func _bosses_of_run() -> Array[StringName]:
+	var found: Array[StringName] = []
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if waves != null:
+		for wave in waves.get_boss_schedule():
+			found.append(waves.get_boss_id(wave))
+		if waves.hidden_boss_id != &"":
+			found.append(waves.hidden_boss_id)
+	if found.is_empty():
+		found.append(_boss_after(maxi(_waves_cleared(), 0)))
+	return found
 
 
 ## Whether shaders of a hidden view can compile while the game is in use.
