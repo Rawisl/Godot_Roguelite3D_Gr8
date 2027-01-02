@@ -22,6 +22,11 @@ const LAND_SOUND := preload("res://audio/sfx/skills/ice_crumble.ogg")
 const CRACK_SOUND := preload("res://audio/sfx/skills/mirror_crack.ogg")
 const CRACK_EVERY := 5.0
 const SHAKE_WITHIN := 16.0
+## Where it will land, marked on the rock while it falls.
+const CIRCLE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn")
+const MARK_RADIUS := 2.6
+## For one made without data: the copy on a player's machine (co-op).
+const DEFAULT_DATA := preload("res://levels/cave/brood_data.tres")
 
 var stage := Stage.FALLING
 ## The units this source still holds.
@@ -37,6 +42,11 @@ var _clock := 0.0
 var _cocoon: Node3D
 var _count: Label3D
 var _ward: MeshInstance3D
+var _mark: SpawnCircle
+## Cracks it has sounded since it landed.
+var _cracks := 0
+## A player's copy has heard from the server at least once.
+var _told := false
 
 
 static var _brood_data_defaults: CaveBroodData
@@ -52,6 +62,9 @@ func _brood_data() -> CaveBroodData:
 
 
 func _ready() -> void:
+	# The director hands it a copy of its own; without one it would pay nothing and half of Enemy's setup would not run.
+	if data == null:
+		data = DEFAULT_DATA.duplicate()
 	super()
 	spawn_grace = true
 	if cocoon_seconds <= 0.0:
@@ -69,6 +82,9 @@ func _ready() -> void:
 	_count.position.y = 4.0
 	_count.visible = false
 	add_child(_count)
+	# A copy marks the spot only once the server says it is still falling.
+	if not CoopMode.is_client():
+		_mark_spot()
 
 
 func _physics_process(delta: float) -> void:
@@ -78,30 +94,67 @@ func _physics_process(delta: float) -> void:
 	_tick_status(delta)
 	_clock += delta
 	_show_ward()
+	if stage == Stage.FALLING and _clock >= _brood_data().fall_seconds:
+		stage = Stage.COCOON
+		spawn_grace = false
+		_clock = 0.0
+		_hang()
+		_land_cue()
+	_animate()
+	if stage == Stage.COCOON and _clock >= cocoon_seconds:
+		_hatch()
+
+
+## What the cocoon shows and sounds at this moment of its clock; decides nothing.
+func _animate() -> void:
 	if stage == Stage.FALLING:
 		var fallen := clampf(_clock / _brood_data().fall_seconds, 0.0, 1.0)
 		_cocoon.position.y = FALL_FROM * (1.0 - fallen * fallen)
-		if fallen >= 1.0:
-			stage = Stage.COCOON
-			spawn_grace = false
-			_clock = 0.0
-			_count.visible = true
-			_land_cue()
 	elif stage == Stage.COCOON:
-		var left := cocoon_seconds - _clock
-		_count.text = str(maxi(ceili(left), 0))
-		if fmod(_clock, CRACK_EVERY) < delta and _clock > 1.0:
+		_count.text = str(maxi(ceili(cocoon_seconds - _clock), 0))
+		var cracks := floori(_clock / CRACK_EVERY)
+		if cracks > _cracks:
+			_cracks = cracks
 			_play(CRACK_SOUND, -4.0, randf_range(0.85, 1.1))
 		# The heart beats faster as the shell gives.
 		var urgency := clampf(_clock / cocoon_seconds, 0.0, 1.0)
 		_cocoon.scale = Vector3.ONE * (1.0 + 0.07 * urgency * absf(sin(_clock * (2.0 + urgency * 7.0))))
-		if left <= 0.0:
-			_hatch()
+
+
+## The cocoon hangs on the floor with its number over it.
+func _hang() -> void:
+	_cocoon.position.y = 0.0
+	_count.visible = true
+	_lift_mark()
+	_cracks = floori(_clock / CRACK_EVERY)
+
+
+func _mark_spot() -> void:
+	_mark = CIRCLE.instantiate() as SpawnCircle
+	_mark.radius = MARK_RADIUS
+	# It is not the cocoon's body: a blow does not flash it.
+	_mark.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	add_child(_mark)
+	_mark.warn(true)
+
+
+func _lift_mark() -> void:
+	if _mark == null:
+		return
+	var mark := _mark
+	_mark = null
+	mark.warn(false)
+	var gone := mark.create_tween()
+	gone.tween_interval(mark.fade_time)
+	gone.tween_callback(mark.queue_free)
 
 
 ## The cocoon meets the floor: a thud from where it fell, and the screen shakes when it is close.
 func _land_cue() -> void:
 	_play(LAND_SOUND, 0.0, randf_range(0.8, 0.95))
+	# A shake asked for on the co-op server reaches the whole room, near or not: each machine judges its own.
+	if CoopMode.is_server():
+		return
 	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if hero != null and hero.global_position.distance_to(global_position) <= SHAKE_WITHIN:
 		EventBus.screen_shake_requested.emit(0.25, &"cave_enemy")
@@ -160,11 +213,17 @@ func _show_ward() -> void:
 
 func _hatch() -> void:
 	stage = Stage.RIFT
-	_count.visible = false
 	var hurt := float(health.hp) / float(health.max_hp)
 	health.max_hp = roundi(health.max_hp * _brood_data().rift_hp_factor)
 	health.hp = maxi(roundi(health.max_hp * hurt), 1)
 	health.hp_changed.emit(health.hp, health.max_hp)
+	_open_rift()
+	hatched.emit()
+
+
+func _open_rift() -> void:
+	_count.visible = false
+	_lift_mark()
 	_cocoon.queue_free()
 	# Split open, it no longer stands in the way: a unit inside it could not be reached. Its shapes
 	# stay, so blows and shots still land on it.
@@ -172,7 +231,6 @@ func _hatch() -> void:
 		if node is PhysicsBody3D:
 			(node as PhysicsBody3D).add_collision_exception_with(self)
 	$Model.add_child(_make_rift())
-	hatched.emit()
 
 
 ## A crooked spike of ice out of the rim at angle turn: up and out, then hooked back over the mouth.
@@ -200,17 +258,23 @@ func collapse() -> void:
 func _on_died() -> void:
 	if is_dead:
 		return
-	var gold := 0
-	for scene in share:
-		gold += int(gold_of.get(scene, 0))
-	data.gold_reward = gold
+	data.gold_reward = _gold_held()
 	share.clear()
 	super()
 	_shut()
 
 
+## What closing it now pays: the gold of the units it still holds.
+func _gold_held() -> int:
+	var gold := 0
+	for scene in share:
+		gold += int(gold_of.get(scene, 0))
+	return gold
+
+
 func _shut() -> void:
 	collision_layer = 0
+	_lift_mark()
 	if _ward != null:
 		_ward.visible = false
 	$CollisionShape3D.set_deferred("disabled", true)
@@ -219,6 +283,62 @@ func _shut() -> void:
 	var fade := create_tween()
 	fade.tween_property($Model, "scale", Vector3(1.0, 0.02, 1.0), 0.4)
 	fade.tween_callback(queue_free)
+
+
+#region Co-op
+## Its stage and clock, how long it hangs, its full HP and what closing it now pays.
+func pack() -> Array:
+	return [stage, floori(_clock), cocoon_seconds, health.max_hp, _gold_held()]
+
+
+func follow(state: Array) -> void:
+	var is_first := not _told
+	_told = true
+	cocoon_seconds = state[2]
+	var most: int = state[3]
+	if most > 0 and most != health.max_hp:
+		health.restore_state(roundf(float(health.hp) / health.max_hp * most), most, 0.0)
+	data.gold_reward = state[4]
+	var said: int = state[0]
+	# A stage it has left never comes back.
+	if said < stage:
+		return
+	if said == stage:
+		# The server speaks as a second turns over: a machine in step is left alone, one off is pulled back.
+		_clock = clampf(_clock, state[1], state[1] + 1.0)
+		if is_first and stage == Stage.FALLING:
+			_mark_spot()
+	else:
+		stage = said as Stage
+		_clock = state[1]
+		if stage == Stage.COCOON:
+			_hang()
+			# Whoever came in after it landed does not hear it land.
+			if not is_first:
+				_land_cue()
+		else:
+			_open_rift()
+	_animate()
+
+
+## The copy's own clock between two words of the server; only the server moves it on to the next stage.
+func roll_along(delta: float) -> void:
+	if is_dead or not _told:
+		return
+	_clock += delta
+	_show_ward()
+	_animate()
+
+
+func fall_here() -> void:
+	_shut()
+
+
+## One that falls in on itself flattens first (_shut); the base would free it at once, having no clip to fall by.
+func _play_death_anim() -> void:
+	if killer_source != &"OTHER":
+		super()
+#endregion
 
 
 func is_hidden_from_towers() -> bool:
