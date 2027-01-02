@@ -52,6 +52,12 @@
 8. The end of a text is looked for by the browser. The engine's page code went through it byte by byte in JavaScript,
    and every shader Godot makes is a text of some hundred thousand.
 
+9. The engine's memory is asked for at the start, all that two rounds of the four maps take, instead of a fifth more
+   each time it runs out.
+
+10. The decoded sounds can be let go of. The engine keeps each for as long as its stream is loaded, which for the game's
+   library is always. gr8KeepSounds drops all but the ones it is given and those still playing (SoundWarmup._let_go).
+
     python tools/web/patch_web_build.py [--max-pixel-ratio=<number>] [--no-lazy-shaders] [--shaders-at-once=<number>] [--shaders-in-use=<number>] <build folder>...
 
 Fails when a pattern is missing, so an engine update that changes the code is noticed.
@@ -98,6 +104,15 @@ PATCHES = [
     ("the file system keeps the buffer it is given",
      "FS.writeFile(path,new Uint8Array(buffer))",
      "FS.writeFile(path,new Uint8Array(buffer),{canOwn:true})"),
+    # gr8Packs of the page puts packs away there.
+    ("the page can reach the file system",
+     "copy_to_fs:function(path,buffer){",
+     "copy_to_fs:function(path,buffer){globalThis.gr8FS=FS;"),
+    # 336 MB at the first need: memory not used yet takes no room, while each later growth may copy all of it, with both
+    # copies held, and the last one fell into the loading of the fourth map. Past that it grows by 32 MB, not by a fifth.
+    ("the engine's memory grows once at the start",
+     "var overGrownHeapSize=oldSize*(1+.2/cutDown);overGrownHeapSize=Math.min(overGrownHeapSize,requestedSize+100663296);",
+     "var overGrownHeapSize=cutDown===1&&oldSize<352321536?352321536:oldSize+33554432/cutDown;"),
     ("the browser looks for the end of a text",
      "if(ignoreNul)return maxIdx;while(",
      "if(ignoreNul)return maxIdx;if(maxBytesToRead===undefined&&heapOrArray.buffer){var gr8End=heapOrArray.indexOf(0,idx);"
@@ -105,6 +120,12 @@ PATCHES = [
     ("sounds share their decoded buffer",
      "getAudioBuffer(){return this._duplicateAudioBuffer()}",
      "getAudioBuffer(){return this._audioBuffer}"),
+    ("the page can let go of decoded sounds",
+     "function _godot_audio_sample_register_stream(streamObjectIdStrPtr,framesPtr,framesTotal,loopModeStrPtr,loopBegin,loopEnd){",
+     "function _godot_audio_sample_register_stream(streamObjectIdStrPtr,framesPtr,framesTotal,loopModeStrPtr,loopBegin,loopEnd){"
+     "globalThis.gr8KeepSounds=globalThis.gr8KeepSounds||(ids=>{const kept=new Set(ids);"
+     "for(const node of GodotAudio.sampleNodes.values())kept.add(String(node.streamObjectId));"
+     "for(const id of [...GodotAudio.samples.keys()])if(!kept.has(String(id)))GodotAudio.samples.delete(id)});"),
     ("uniform tables skip uniform-block members",
      "var numActiveUniforms=GLctx.getProgramParameter(program,35718);for(i=0;i<numActiveUniforms;++i){var u=GLctx.getActiveUniform(program,i);",
      "var numActiveUniforms=GLctx.getProgramParameter(program,35718);var gr8Indices=[];for(i=0;i<numActiveUniforms;++i)gr8Indices.push(i);"

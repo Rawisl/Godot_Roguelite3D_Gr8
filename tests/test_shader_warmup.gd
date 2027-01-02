@@ -537,7 +537,23 @@ func test_sounds_of_one_map() -> void:
 	_check(decoded.size() > 100 and decoded.all(of_inferno), "sounds_of_one_map: and decodes those alone (%d)" % decoded.size())
 	decoded.clear()
 	warmup.open_map(&"inferno")
-	_check(warmup.is_done(), "sounds_of_one_map: once a launch")
+	_check(warmup.is_done(), "sounds_of_one_map: once while the runs stay there")
+	# Another map lets go of them, and of what the last run's skills had decoded.
+	var kept: Array[AudioStream] = []
+	warmup.keep_only = func(sounds: Array[AudioStream]) -> void: kept.assign(sounds)
+	var skill := load("res://audio/sfx/skills/eclipse_burst.ogg") as AudioStream
+	warmup.add_soon([skill])
+	while not warmup._soon.is_empty():
+		await get_tree().process_frame
+	var held := warmup._held.size()
+	warmup.open_map(&"arena")
+	_check(not kept.is_empty() and kept.size() < held and kept == warmup._held and not skill in kept
+			and not kept.any(func(sound: AudioStream) -> bool: return of_inferno.call(sound.resource_path)),
+			"sounds_of_one_map: another map lets go of them (%d of %d kept)" % [kept.size(), held])
+	decoded.clear()
+	warmup.open_map(&"inferno")
+	warmup.finish()
+	_check(decoded.size() > 100 and decoded.all(of_inferno), "sounds_of_one_map: and back there they are decoded again")
 	warmup.free()
 
 

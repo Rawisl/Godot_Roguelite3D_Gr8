@@ -28,6 +28,7 @@ class FakeSource:
 	var started: Array[StringName] = []
 	var told: Dictionary[StringName, Array] = {}
 	var opened: Array[StringName] = []
+	var rested: Array[StringName] = []
 
 	func start(pack: StringName, _file: String, _size: int) -> void:
 		started.append(pack)
@@ -39,6 +40,10 @@ class FakeSource:
 	func open(pack: StringName) -> void:
 		opened.append(pack)
 
+	func rest(pack: StringName) -> bool:
+		rested.append(pack)
+		return true
+
 
 func _ready() -> void:
 	print("\n=== WEB PACKS ===")
@@ -47,6 +52,7 @@ func _ready() -> void:
 	_test_whole_build()
 	await _test_fetching()
 	await _test_opening()
+	await _test_resting()
 	await _test_run_scene()
 	await _test_retry()
 	await _test_coop_room()
@@ -216,6 +222,32 @@ func _test_fetching() -> void:
 	ask.call()
 	await get_tree().process_frame
 	_check(net.started.size() == 3 and result == [true, true], "a second run on the map fetches nothing")
+	packs.queue_free()
+
+
+## A run that has opened puts the packs of the other maps away. One of those is asked for again before its map opens, and
+## is back without being opened or told as new.
+func _test_resting() -> void:
+	var packs := _packs([LevelPacks.SHARED, LevelPacks.CLIPS, &"cave", &"inferno", &"dark_point"])
+	var net := packs.source as FakeSource
+	var here: Array[StringName] = [LevelPacks.SHARED, LevelPacks.CLIPS, &"cave", &"inferno"]
+	packs.want(here)
+	for pack in here:
+		net.told[pack] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 6:
+		await get_tree().process_frame
+	packs.rest_but(&"inferno")
+	_check(net.rested == [&"cave"] and packs.holds(RunLoader.INFERNO_SCENE) and packs.is_here(LevelPacks.CLIPS),
+			"a run puts away the other maps' packs that are here, and nothing else")
+	_check(packs.missing(RunLoader.CAVE_SCENE) == [&"cave"], "the map of one asks for it again")
+	var came: Array[StringName] = []
+	packs.arrived.connect(func(pack: StringName) -> void: came.append(pack))
+	var opened := net.opened.size()
+	packs.want([&"cave"])
+	net.told[&"cave"] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 3:
+		await get_tree().process_frame
+	_check(packs.holds(RunLoader.CAVE_SCENE) and came.is_empty() and net.opened.size() == opened, "it is back as it was")
 	packs.queue_free()
 
 

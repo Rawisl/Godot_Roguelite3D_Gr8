@@ -288,6 +288,8 @@ func _warm_run(scene_path: String, skills: Array[StringName]) -> void:
 	WarmupView.allow_background_effects(get_tree().current_scene)
 	if sound_warmup != null:
 		sound_warmup.finish()
+	if RunPreload.is_phone_web():
+		level_packs.rest_but(RunLoader.map_of(scene_path))
 	cover.free()
 
 

@@ -475,8 +475,77 @@ window.gr8Packs = (function () {
 			}
 		}
 	}
+	// The bytes of a pack that is put away lie in a blob, which the browser keeps outside the page's own memory. Whoever
+	// reads the file all the same gets them back on the spot, with the page waiting.
+	const PIECE = 4194304;
+	const pathOf = (name) => '/level_packs/' + name + '.pck';
+	const give = (job, bytes) => {
+		Object.defineProperty(job.node, 'contents', { value: bytes, writable: true, configurable: true, enumerable: true });
+		job.blob = null;
+		job.state = 'here';
+	};
+	const giveNow = (name, job) => {
+		console.warn('Pack ' + name + ' was put away and is read again');
+		const bytes = new Uint8Array(job.size);
+		for (let at = 0; at < job.size; at += PIECE) {
+			const url = URL.createObjectURL(job.blob.slice(at, at + PIECE));
+			const request = new XMLHttpRequest();
+			request.open('GET', url, false);
+			request.overrideMimeType('text/plain; charset=x-user-defined');
+			request.send();
+			URL.revokeObjectURL(url);
+			const text = request.responseText;
+			for (let i = 0; i < text.length; i += 1) {
+				bytes[at + i] = text.charCodeAt(i) & 255;
+			}
+		}
+		give(job, bytes);
+	};
+	async function giveSoon(name, job) {
+		const blob = job.blob;
+		try {
+			const bytes = new Uint8Array(await blob.arrayBuffer());
+			if (job.blob === blob) {
+				give(job, bytes);
+			}
+		} catch (error) {
+			if (job.blob === blob) {
+				giveNow(name, job);
+			}
+		}
+	}
 	return {
+		// Puts away a pack the game has opened and does not need now; start() brings it back. False when it stays.
+		rest(name) {
+			const job = jobs[name];
+			if (!job || job.state !== 'here' || job.bytes || job.blob || !globalThis.gr8FS) {
+				return false;
+			}
+			try {
+				job.node = globalThis.gr8FS.lookupPath(pathOf(name)).node;
+				job.blob = new Blob([job.node.contents.subarray(0, job.size)]);
+			} catch (error) {
+				job.blob = null;
+				return false;
+			}
+			Object.defineProperty(job.node, 'contents', { configurable: true, enumerable: true,
+				get() {
+					giveNow(name, job);
+					return job.node.contents;
+				},
+				set(bytes) {
+					give(job, bytes);
+				} });
+			return true;
+		},
 		start(name, file, size) {
+			if (jobs[name] && jobs[name].node) {
+				if (jobs[name].blob) {
+					jobs[name].state = 'coming';
+					giveSoon(name, jobs[name]);
+				}
+				return;
+			}
 			// Asked for again after it failed, it keeps the bytes it has.
 			const job = jobs[name] = jobs[name] || { file, size, got: 0, bytes: null };
 			job.state = 'coming';

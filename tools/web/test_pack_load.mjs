@@ -70,4 +70,50 @@ if (finder) {
 	const ends = [end(text, 0), end(text, 3), end(text, 4), end(text, 9), end(text, 0, 2), end(text, 0, 5), end(text, 0, 5, true), end([65, 0], 0)];
 	check(ends.join() === '3,3,6,9,2,3,5,1', 'and finds it where the engine did');
 }
+
+check(/overGrownHeapSize=cutDown===1&&oldSize<352321536\?352321536:/.test(source), 'the memory grows once at the start');
+check(source.includes('globalThis.gr8KeepSounds='), 'decoded sounds can be let go of');
+
+// A pack put away: its bytes leave the file, come back when it is asked for, and at once when somebody reads it.
+const page = readFileSync(process.argv[2].replace(/index\.js$/, 'index.html'), 'utf8');
+const start = page.indexOf('window.gr8Packs = (function');
+const ending = '\n}());';
+const pageWindow = {};
+const node = {contents: null, usedBytes: data.length};
+globalThis.gr8FS = {lookupPath: (path) => { check(path === '/level_packs/cave.pck', 'the pack is found by its path'); return {node}; }};
+// A blob whose bytes the stand-in for a waiting request can read.
+class TestBlob {
+	constructor(parts) { this.bytes = Uint8Array.from(parts[0]); this.size = this.bytes.length; }
+	slice(from, to) { return new TestBlob([this.bytes.subarray(from, to)]); }
+	async arrayBuffer() { return this.bytes.slice().buffer; }
+}
+const urls = new Map();
+const pageURL = {createObjectURL: (blob) => { urls.set('blob:' + urls.size, blob); return 'blob:' + (urls.size - 1); }, revokeObjectURL() {}};
+class TestRequest {
+	open(method, url, later) { this.blob = urls.get(url); this.waits = later === false; }
+	overrideMimeType() {}
+	// As the browser does with x-user-defined: bytes from 128 on lie in a private range.
+	send() { this.responseText = this.waits ? Array.from(this.blob.bytes, (b) => String.fromCharCode(b > 127 ? 0xF700 + b : b)).join('') : ''; }
+}
+const quiet = {warn() {}};
+new Function('window', 'engine', 'Blob', 'URL', 'XMLHttpRequest', 'console', 'fetch', page.slice(start, page.indexOf(ending, start) + ending.length))(
+	pageWindow, {copyToFS: (path, buffer) => { node.contents = new Uint8Array(buffer); }}, TestBlob, pageURL, TestRequest, quiet, async () => answer());
+const packs = pageWindow.gr8Packs;
+const soon = () => new Promise((resolve) => setTimeout(resolve, 20));
+const isPut = () => 'get' in Object.getOwnPropertyDescriptor(node, 'contents');
+const isWhole = () => !isPut() && same(node.contents.slice().buffer);
+packs.start('cave', 'cave.pck', data.length);
+check(packs.rest('cave') === false, 'a pack on its way is not put away');
+await soon();
+check(packs.rest('cave') === false, 'nor one the game has not opened');
+packs.open('cave');
+check(packs.rest('cave') && isPut() && packs.rest('cave') === false, 'an opened one is, once');
+packs.start('cave', 'cave.pck', data.length);
+check(packs.state('cave').startsWith('coming'), 'asked for, it is on its way');
+await soon();
+check(packs.state('cave').startsWith('here') && isWhole(), 'and comes back whole');
+packs.rest('cave');
+check(same(node.contents.slice().buffer) && isWhole(), 'whoever reads it while it is away gets it whole at once');
+packs.start('cave', 'cave.pck', data.length);
+check(packs.state('cave').startsWith('here'), 'and it counts as here then');
 process.exit(failed ? 1 : 0);
