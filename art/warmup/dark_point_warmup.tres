@@ -15,3 +15,12 @@ bosses = Dictionary[StringName, PackedStringArray]({
 &"sacrifice_hierophant": PackedStringArray("res://entities/enemy/demon/boss/sacrifice_hierophant/", "res://entities/enemy/demon/boss/models/sacrifice_hierophant_", "res://entities/enemy/demon/boss/models/blood_altar_", "res://entities/enemy/demon/boss/models/shadow_hand_", "res://art/vfx/blood/", "res://art/materials/blood_", "res://art/materials/hierophant_", "res://art/materials/demon_hierophant_", "res://art/shaders/blood_", "res://art/shaders/hierophant_", "res://art/shaders/demon_hierophant_", "res://art/materials/sacrifice_hierophant_", "res://art/materials/demon_gore."),
 &"shadow_dragon": PackedStringArray("res://entities/enemy/demon/boss/shadow_dragon/", "res://entities/enemy/demon/boss/models/shadow_dragon_", "res://entities/enemy/demon/boss/models/shadow_hand_", "res://art/vfx/umbra/", "res://art/materials/shadow_dragon_", "res://art/materials/umbra_", "res://art/materials/demon_mist", "res://art/shaders/shadow_dragon_", "res://art/shaders/umbra_", "res://art/shaders/demon_mist", "res://art/shaders/demon_shadow_", "res://art/materials/dragon_stream_sign", "res://art/shaders/dragon_stream")
 })
+reads = Dictionary[StringName, PackedStringArray]({
+&"abyss_duelist": PackedStringArray("res://ui/screens/bulwark_intro/demon/abyss_duelist_title.png"),
+&"black_dragon": PackedStringArray("res://audio/sfx/black_dragon/", "res://ui/screens/bulwark_intro/demon/black_dragon_title.png"),
+&"brood_queen": PackedStringArray("res://audio/sfx/brood_queen/", "res://ui/screens/bulwark_intro/demon/brood_queen_title.png"),
+&"chained_dragon": PackedStringArray("res://audio/sfx/chained_dragon/", "res://ui/screens/bulwark_intro/demon/chained_dragon_title.png"),
+&"demon_lord": PackedStringArray("res://audio/sfx/demon_lord/", "res://ui/screens/bulwark_intro/demon/demon_lord_title.png"),
+&"sacrifice_hierophant": PackedStringArray("res://audio/sfx/hierophant/", "res://ui/screens/bulwark_intro/demon/sacrifice_hierophant_title.png"),
+&"shadow_dragon": PackedStringArray("res://audio/sfx/shadow_dragon/", "res://ui/screens/bulwark_intro/demon/shadow_dragon_title.png")
+})

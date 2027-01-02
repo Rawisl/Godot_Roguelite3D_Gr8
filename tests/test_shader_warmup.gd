@@ -60,6 +60,8 @@ func _ready() -> void:
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_reads_a_scene_ahead()
+	await test_preload_one_file_on_a_thread_at_a_time()
+	await test_preload_reads_run_scenes_on_the_main_thread()
 	await test_preload_hook()
 	test_held_parts()
 	test_stage_reads_the_run_light()
@@ -79,6 +81,7 @@ func _ready() -> void:
 	test_run_warmup()
 	test_dark_point_warmup()
 	await test_bosses_drawn_ahead()
+	await test_bosses_of_the_run()
 	await test_run_rehearsal()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -385,8 +388,8 @@ func test_code_built_scripts() -> void:
 	ShaderWarmup.keep(found)
 	var beam_entry: Array = found["meshes"].filter(func(entry: Array) -> bool: return entry[0] is BoxMesh)[0]
 	var beam_material: Material = (beam_entry[0] as Mesh).surface_get_material(0)
-	_check(beam_material != null and ShaderWarmup.kept.has(beam_material),
-			"code_built_scripts: their materials are kept, so their shaders stay compiled")
+	_check(beam_material != null and ShaderWarmup.holds_shader(beam_material),
+			"code_built_scripts: their shaders are kept and stay compiled")
 	_free_found(found)
 
 
@@ -537,7 +540,23 @@ func test_sounds_of_one_map() -> void:
 	_check(decoded.size() > 100 and decoded.all(of_inferno), "sounds_of_one_map: and decodes those alone (%d)" % decoded.size())
 	decoded.clear()
 	warmup.open_map(&"inferno")
-	_check(warmup.is_done(), "sounds_of_one_map: once a launch")
+	_check(warmup.is_done(), "sounds_of_one_map: once while the runs stay there")
+	# Another map lets go of them, and of what the last run's skills had decoded.
+	var kept: Array[AudioStream] = []
+	warmup.keep_only = func(sounds: Array[AudioStream]) -> void: kept.assign(sounds)
+	var skill := load("res://audio/sfx/skills/eclipse_burst.ogg") as AudioStream
+	warmup.add_soon([skill])
+	while not warmup._soon.is_empty():
+		await get_tree().process_frame
+	var held := warmup._held.size()
+	warmup.open_map(&"arena")
+	_check(not kept.is_empty() and kept.size() < held and kept == warmup._held and not skill in kept
+			and not kept.any(func(sound: AudioStream) -> bool: return of_inferno.call(sound.resource_path)),
+			"sounds_of_one_map: another map lets go of them (%d of %d kept)" % [kept.size(), held])
+	decoded.clear()
+	warmup.open_map(&"inferno")
+	warmup.finish()
+	_check(decoded.size() > 100 and decoded.all(of_inferno), "sounds_of_one_map: and back there they are decoded again")
 	warmup.free()
 
 
@@ -653,6 +672,66 @@ func test_preload_reads_a_scene_ahead() -> void:
 	_check(loader.has_read(scene) and RunPreload.files_of(scene).is_empty(),
 			"preload_reads_a_scene_ahead: then nothing but the scene is left")
 	loader.queue_free()
+
+
+## Two scenes on their way on threads at once can hang for good: the queue and the boot warm-up take turns (RunPreload).
+func test_preload_one_file_on_a_thread_at_a_time() -> void:
+	var loader := RunPreload.new()
+	loader.threaded = true
+	loader.list = _preload_list()
+	var gate := {"open": false}
+	loader.may_read_scenes = func() -> bool: return gate.open
+	add_child(loader)
+	var first_scene := loader._paths.find_custom(RunPreload._is_scene)
+	_check(first_scene > 0 and loader._paths.slice(first_scene).all(RunPreload._is_scene),
+			"preload_one_at_a_time: the queue has its scenes last")
+	RunPreload._is_thread_busy = true
+	for i in 5:
+		await get_tree().process_frame
+	_check(not loader._pending, "preload_one_at_a_time: the queue asks for nothing while another file is on its way")
+	RunPreload._is_thread_busy = false
+	for i in 600:
+		if loader._next >= first_scene:
+			break
+		await get_tree().process_frame
+	for i in 5:
+		await get_tree().process_frame
+	_check(not loader._pending and not loader.is_done() or ResourceLoader.has_cached(loader._paths[-1]),
+			"preload_one_at_a_time: its scenes wait for the boot warm-up")
+	var read := await RunPreload.read_alone(get_tree(), "res://ui/screens/run_end.tscn", "PackedScene")
+	_check(read is PackedScene and not RunPreload._is_thread_busy and RunPreload._asking == 0,
+			"preload_one_at_a_time: a file read alone comes back and lets the next one go")
+	gate.open = true
+	for i in 1200:
+		if loader.is_done():
+			break
+		await get_tree().process_frame
+	_check(loader.is_done() and not RunPreload._is_thread_busy, "preload_one_at_a_time: then the queue reads to its end")
+	loader.queue_free()
+
+
+## The loading thread hung on the scripts of the run scenes: the main thread reads those, before any other scene.
+func test_preload_reads_run_scenes_on_the_main_thread() -> void:
+	var scene := "res://ui/screens/run_end.tscn"
+	var loader := RunPreload.new()
+	loader.threaded = true
+	loader.list = _preload_list()
+	loader.main_scenes = [scene]
+	loader.may_read_scenes = func() -> bool: return false
+	add_child(loader)
+	_check(loader._paths.find(scene) == loader._paths.find_custom(RunPreload._is_scene) and loader._paths.count(scene) == 1,
+			"preload_main_scenes: they come once, before the other scenes")
+	_check(not loader.has_read_main_scenes(), "preload_main_scenes: still to come")
+	var on_thread := false
+	for i in 600:
+		if loader.has_read_main_scenes():
+			break
+		on_thread = on_thread or loader._pending and loader._paths[loader._next] == scene
+		await get_tree().process_frame
+	_check(loader.has_read_main_scenes() and not on_thread and loader.held.any(func(r: Resource) -> bool: return r.resource_path == scene),
+			"preload_main_scenes: read and held, never on the thread, while the other scenes wait")
+	loader.queue_free()
+	await get_tree().process_frame
 
 
 func test_preload_hook() -> void:
@@ -973,8 +1052,8 @@ func test_warm_menu_room() -> void:
 	meshes.assign(added)
 	ChestWarmup.keep(meshes)
 	var post := room.find_children("*", "ChestSignpost", true, false)[0] as Node
-	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.kept.has(part.material_override)),
-			"the signpost's materials are held, with their shaders")
+	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.holds_shader(part.material_override)),
+			"the signpost's shaders are held")
 	_check(room.find_children("Lid", "", true, false).size() == ChestScreen.CHEST_IDS.size(), "and a chest of each type")
 	view.free()
 
@@ -1088,6 +1167,7 @@ func test_late_warmup() -> void:
 	await test_folders_read_once()
 	await test_gentle_collect()
 	await test_gentle_rests()
+	test_kept_without_pictures()
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
@@ -1162,6 +1242,35 @@ func test_gentle_rests() -> void:
 	ScreenManager.booting = was_booting
 	await warmup.finished
 	_check(drawn[0] > 0, "gentle: goes on after the rest")
+
+
+## What the warm-up holds for the whole launch keeps the shaders and lets the pictures go with the map.
+func test_kept_without_pictures() -> void:
+	var picture := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	var own := ShaderMaterial.new()
+	own.shader = Shader.new()
+	own.shader.code = "shader_type spatial; uniform sampler2D look; void fragment() { ALBEDO = texture(look, UV).rgb; }"
+	own.set_shader_parameter(&"look", picture)
+	var plain := StandardMaterial3D.new()
+	plain.albedo_texture = picture
+	plain.emission_enabled = true
+	plain.next_pass = own
+	var seen: WeakRef = weakref(picture)
+	var shader: WeakRef = weakref(own.shader)
+	ShaderWarmup.keep_shader(plain)
+	_check(ShaderWarmup.holds_shader(plain) and ShaderWarmup.holds_shader(own), "kept: the shaders of a material and of its next pass")
+	var held := ShaderWarmup.kept.size()
+	var twin := plain.duplicate() as StandardMaterial3D
+	twin.albedo_color = Color.RED
+	ShaderWarmup.keep_shader(twin)
+	_check(ShaderWarmup.kept.size() == held, "kept: another colour asks for no second copy")
+	twin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_check(not ShaderWarmup.holds_shader(twin), "kept: a see-through one is another shader")
+	plain = null
+	twin = null
+	own = null
+	picture = null
+	_check(seen.get_ref() == null and shader.get_ref() != null, "kept: the picture is let go, the shader stays")
 
 
 ## The folders are read once, a few a frame, until new files come in; the lists made from them stay the same.
@@ -1358,6 +1467,51 @@ func test_bosses_drawn_ahead() -> void:
 	whole.queue_free()
 
 
+## Where the run's bosses are known, its map opens with all of them: no intro is held for the next one, and a boss that
+## this run does not send is left out.
+func test_bosses_of_the_run() -> void:
+	var run := RunWarmup.new()
+	run.mode = GameModeData.of_run(get_tree()).id
+	run.opening = PackedStringArray(["res://art/materials/undead_"])
+	run.reads = {&"necromancer": PackedStringArray(["res://audio/sfx/necromancer/", "res://ui/screens/bulwark_intro/demon/demon_lord_title.png"]),
+			&"ice_golem": PackedStringArray(["res://audio/sfx/demon_lord/"])}
+	run.bosses = {&"necromancer": PackedStringArray(["res://art/materials/necro_star"]), &"bulwark": PackedStringArray(["res://art/materials/necro_wave"]),
+			&"ice_golem": PackedStringArray(["res://art/materials/knight_glow"])}
+	var list := ShaderWarmupList.new()
+	list.shader_folders = PackedStringArray(["res://art/materials"])
+	list.run_warmups = [run]
+	var waves := WaveManager.new()
+	waves.process_mode = Node.PROCESS_MODE_DISABLED
+	waves.fixed_bosses = {5: &"necromancer", 10: &"bulwark"}
+	add_child(waves)
+	waves.add_to_group(&"wave_manager")
+	var late := WebLateWarmup.new()
+	late.list = list
+	late.view_parent = self
+	late.waves_cleared_override = 0
+	add_child(late)
+	var drawn: Array = []
+	late.part_drawn.connect(func(part: ShaderWarmupList) -> void: drawn.append_array(part.shader_files))
+	await late.on_map_opened()
+	_check(drawn.has("res://art/materials/necro_star.tres") and drawn.has("res://art/materials/necro_wave.tres")
+			and not drawn.has("res://art/materials/knight_glow.tres"), "bosses_of_the_run: its map opens with them and no other")
+	var count := drawn.size()
+	_check(not await _intro_was_held(&"necromancer", 5) and drawn.size() == count, "bosses_of_the_run: and no intro is held")
+	var read := late._read.map(func(file: Resource) -> String: return file.resource_path)
+	_check(read.size() > 10 and read.has("res://ui/screens/bulwark_intro/demon/demon_lord_title.png")
+			and not read.any(func(path: String) -> bool: return path.begins_with("res://audio/sfx/demon_lord/")),
+			"bosses_of_the_run: what they read as they come is read by then (%d files)" % read.size())
+	# Every boss with sounds or a name of its own has them on the map's list.
+	var dark := load("res://art/warmup/dark_point_warmup.tres") as RunWarmup
+	var there := func(path: String) -> bool:
+		return ResourceLoader.exists(path) or not ShaderWarmup._files_in(path, SoundWarmup.EXTENSIONS).is_empty()
+	var is_told := func(id: StringName) -> bool: return dark.reads.has(id) and Array(dark.reads[id]).all(there)
+	_check(dark.bosses.keys().all(is_told), "bosses_of_the_run: the dark point's list of them is whole")
+	late.queue_free()
+	waves.queue_free()
+	await get_tree().process_frame
+
+
 ## A run whose deferred parts were given up does not count as drawn: the next one tries them again.
 func test_late_warmup_retry(list: ShaderWarmupList) -> void:
 	var stuck := StuckLateWarmup.new()
@@ -1426,6 +1580,11 @@ class PoolLateWarmup extends LateWarmup:
 
 	func _opens_with_every_boss() -> bool:
 		return all_at_once
+
+
+class WebLateWarmup extends LateWarmup:
+	func _opens_with_every_boss() -> bool:
+		return false
 
 
 class AheadLateWarmup extends LateWarmup:

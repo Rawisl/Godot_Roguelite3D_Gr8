@@ -14,22 +14,6 @@ content_margin_right = 6.0
 content_margin_bottom = 2.0
 texture = ExtResource("5_badge")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lock"]
-content_margin_left = 4.0
-content_margin_top = 1.0
-content_margin_right = 4.0
-content_margin_bottom = 1.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.6627, 0.6549, 0.6235, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [node name="SkillRound" type="Control"]
 custom_minimum_size = Vector2(112, 112)
 layout_mode = 3
@@ -107,41 +91,19 @@ theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LockTag" type="PanelContainer" parent="."]
+[node name="LockMark" type="TextureRect" parent="."]
 unique_name_in_owner = true
 visible = false
+self_modulate = Color(0.48, 0.48, 0.5, 1)
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -26.0
-offset_top = -9.0
-offset_right = 26.0
-offset_bottom = 9.0
+anchors_preset = -1
+anchor_left = 0.18
+anchor_top = 0.18
+anchor_right = 0.82
+anchor_bottom = 0.82
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_lock")
-
-[node name="LockRow" type="HBoxContainer" parent="LockTag"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-alignment = 1
-
-[node name="LockIcon" type="TextureRect" parent="LockTag/LockRow"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
-size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("6_lock")
 expand_mode = 1
 stretch_mode = 5
-
-[node name="LockLabel" type="Label" parent="LockTag/LockRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-horizontal_alignment = 1

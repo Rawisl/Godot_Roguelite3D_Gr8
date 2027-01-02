@@ -384,7 +384,8 @@ func _throw_stone(spot: Vector3, splash := SPLASH, flight := FLIGHT) -> void:
 
 func _drop_orbit() -> void:
 	if _orbit != null:
-		Fx.rocks(holder(), global_position + Vector3.UP * 1.4, 6, STORM_RADIUS, 0.3, global_position.y, 0.5)
+		if not is_leaving:
+			Fx.rocks(holder(), global_position + Vector3.UP * 1.4, 6, STORM_RADIUS, 0.3, global_position.y, 0.5)
 		_orbit.queue_free()
 		_orbit = null
 

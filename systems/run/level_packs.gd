@@ -4,7 +4,8 @@ extends Node
 ## encyclopedia's clips. The export makes them (addons/web_pck_split, level_pack_list.gd says of what) and lists them in a file
 ## of the main pack. A build without that file, a PC one or a run from the editor, holds everything and nothing here does anything.
 ## A pack comes once a session, when a run asks for it (ScreenManager.bring_run_packs); from then on its files are read like any
-## other.
+## other. On a phone a map's pack is put away while another map is played (rest_but): all of them together came to 75 MB
+## that the page held for nothing. The browser keeps it meanwhile, so it is back in a moment and nothing is downloaded again.
 
 ## A pack came in.
 signal arrived(pack: StringName)
@@ -19,8 +20,8 @@ enum State { AWAY, COMING, HERE, FAILED }
 
 ## Pack -> {"file": its name beside the page, "size": bytes}.
 var listed: Dictionary[StringName, Dictionary] = {}
-## Gets the packs: start(pack, file, size), state(pack) as [State, bytes so far, path once here], and open(pack) right
-## before the game reads one that is here. Tests bring their own.
+## Gets the packs: start(pack, file, size), state(pack) as [State, bytes so far, path once here], open(pack) right
+## before the game reads one that is here, and rest(pack) to put one away, true when it did. Tests bring their own.
 var source: RefCounted
 ## Whether a pack may be opened now; empty for always. Opening one takes a long frame, so it waits for a loading screen
 ## (ScreenManager.is_covered) while the download goes on at any time. The clips are opened at once, on their own page.
@@ -30,6 +31,8 @@ var _states: Dictionary[StringName, State] = {}
 var _bytes: Dictionary[StringName, int] = {}
 ## Packs opened as soon as they are in, whatever may_open says: pack -> true.
 var _at_once := {}
+## Packs put away: pack -> true. The game knows their files already.
+var _resting := {}
 
 
 ## The browser downloads: the page keeps count, starts a broken download again and writes the file (game_web.html).
@@ -51,6 +54,9 @@ class PageSource:
 	func open(pack: StringName) -> void:
 		JavaScriptBridge.eval("window.gr8Packs.open(%s)" % JSON.stringify(pack), true)
 
+	func rest(pack: StringName) -> bool:
+		return bool(JavaScriptBridge.eval("window.gr8Packs.rest(%s)" % JSON.stringify(pack), true))
+
 
 ## The packs lie beside the program: a web build opened with a PC engine, to look at it without a browser.
 class FolderSource:
@@ -66,6 +72,9 @@ class FolderSource:
 
 	func open(_pack: StringName) -> void:
 		pass
+
+	func rest(_pack: StringName) -> bool:
+		return false
 
 
 func _init() -> void:
@@ -117,6 +126,14 @@ func want_at_once(packs: Array[StringName]) -> void:
 	want(packs)
 
 
+## Puts away the packs of every map but this one. Right once a run has opened on it: nothing reads the others then.
+func rest_but(map: StringName) -> void:
+	for pack in listed:
+		if pack not in [SHARED, CLIPS, map] and _states.get(pack, State.AWAY) == State.HERE and source.rest(pack):
+			_states[pack] = State.AWAY
+			_resting[pack] = true
+
+
 ## Waits for these packs; false when one of them could not be had. Asking again tries again.
 func bring(packs: Array[StringName]) -> bool:
 	want(packs)
@@ -148,6 +165,10 @@ func _process(_delta: float) -> void:
 		if told[0] == State.COMING:
 			_bytes[pack] = told[1]
 			coming += 1
+			continue
+		if told[0] == State.HERE and _resting.erase(pack):
+			_states[pack] = State.HERE
+			settled.emit()
 			continue
 		if told[0] == State.HERE:
 			# One a frame.

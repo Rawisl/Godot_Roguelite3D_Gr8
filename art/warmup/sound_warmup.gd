@@ -8,6 +8,8 @@ extends Node
 ## nearly every run plays, and those of a skill once the player takes it (add_soon); bosses' own sounds are left out everywhere. The library's sounds of a single map wait until
 ## a run opens on it (open_map).
 
+## On a phone a run that opens lets go of what only another map or an earlier run's skills had decoded (_let_go).
+
 ## Folders decoded besides the library, on a desktop only.
 const FOLDERS: Array[String] = ["res://audio/sfx/combat", "res://audio/sfx/enemy", "res://audio/sfx/skills"]
 ## Folders of the library's sounds that only one map plays, by map (RunLoader.map_of).
@@ -37,10 +39,20 @@ var on_phone := RunPreload.is_phone_web()
 ## Decodes one sound; for tests.
 var decode := func(sound: AudioStream) -> void: AudioServer.register_stream_as_sample(sound)
 
+## Has the browser let go of every decoded sound but these; for tests. The engine asks the page whether it still has a
+## sound each time it plays one, so a sound let go is decoded again then.
+var keep_only := func(sounds: Array[AudioStream]) -> void:
+	if not OS.has_feature("web"):
+		return
+	var ids := sounds.map(func(sound: AudioStream) -> String: return str(sound.get_instance_id()))
+	JavaScriptBridge.eval("window.gr8KeepSounds && window.gr8KeepSounds(%s)" % JSON.stringify(ids), true)
+
 ## Sounds left, taken from the end: the library first. Paths of the folders' files are only loaded in their turn.
 var _left: Array = []
 ## Sounds that wait for their map: map -> its sounds. A map opened has none left here.
 var _of_maps: Dictionary[StringName, Array] = {}
+## Sounds taken with add_soon, which the run they were taken in alone is sure to play.
+var _of_run := {}
 ## Sounds wanted in a moment, taken from the front, and the real time the next one may be decoded at.
 var _soon: Array[AudioStream] = []
 var _soon_at := 0.0
@@ -78,6 +90,7 @@ func add_soon(sounds: Array[AudioStream]) -> void:
 	for sound in sounds:
 		if sound != null and not sound in _soon and not sound in _held and sound.can_be_sampled() and sound.get_length() <= LONGEST:
 			_soon.append(sound)
+			_of_run[sound] = true
 	set_process(true)
 
 
@@ -96,13 +109,31 @@ func _process(_delta: float) -> void:
 		set_process(false)
 
 
-## A run opens on this map: its own sounds are next, once a launch.
+## A run opens on this map: its own sounds are next, once a launch, on a phone also after another map.
 func open_map(map: StringName) -> void:
+	if on_phone:
+		_let_go(map)
 	if not _of_maps.has(map):
 		return
 	_left.append_array(_of_maps[map])
 	_of_maps.erase(map)
 	set_process(true)
+
+
+## Lets go of the sounds of the other maps and of the skills taken in the last run: a decoded sound is twenty times its
+## file, and those of all maps came to 75 MB.
+func _let_go(map: StringName) -> void:
+	_soon.clear()
+	var kept: Array[AudioStream] = []
+	for sound in _held:
+		var of := _map_of(sound)
+		if of != &"" and of != map:
+			_of_maps.get_or_add(of, []).append(sound)
+		elif not _of_run.has(sound):
+			kept.append(sound)
+	_held = kept
+	_of_run.clear()
+	keep_only.call(kept)
 
 
 ## The one map that plays a sound, empty when more do.

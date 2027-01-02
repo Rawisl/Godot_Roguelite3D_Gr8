@@ -13,6 +13,8 @@ var is_overlay: bool = false
 @onready var _tabs: TabContainer = %Tabs
 @onready var _back: Button = %Back
 @onready var _graphics: Control = %TabGraphics
+## Seven quick taps on the title switch the testers' log on a phone, whose link cannot carry ?diag on itch.io.
+var _log_switch: WebDiagnostics.TapSwitch
 
 
 func _ready() -> void:
@@ -27,6 +29,8 @@ func _ready() -> void:
 	if tab != -1 and tab < _tabs.get_tab_count():
 		_tabs.current_tab = tab
 	GameState.settings_tab = &""
+	if OS.has_feature("web"):
+		_log_switch = WebDiagnostics.TapSwitch.new(%Title, ScreenManager)
 	_tabs.tab_changed.connect(func(_tab: int) -> void: CapsText.apply(self))
 	CapsText.apply(self)
 	_back.grab_focus(true)

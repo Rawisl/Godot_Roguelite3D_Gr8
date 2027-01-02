@@ -28,11 +28,7 @@ var hidden_view := false
 
 
 func _boot_scene(path: String) -> PackedScene:
-	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
-		return load(path) as PackedScene
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		await get_tree().process_frame
-	return ResourceLoader.load_threaded_get(path) as PackedScene
+	return await RunPreload.read_alone(get_tree(), path, "PackedScene") as PackedScene
 
 
 func _ready() -> void:

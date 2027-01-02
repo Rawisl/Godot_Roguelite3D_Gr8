@@ -64,6 +64,10 @@ var _used := false
 var _mithril_lost := 0
 var _shake_tween: Tween
 
+## What the fan and the marks were drawn for; they are drawn again only when it changes.
+var _fan_shown := -1.0
+var _marks_shown := []
+
 @onready var _body: Control = %Body
 @onready var _face: TextureRect = %Face
 @onready var _fan: Control = %Fan
@@ -101,12 +105,22 @@ func _process(_delta: float) -> void:
 	_hint.visible = _hovered or TimeManager.real_time < _hint_until
 	if _hint.visible:
 		_show_hint()
-	_fan.queue_redraw()
-	_marks.queue_redraw()
+	var share := _cooldown_share()
+	if share != _fan_shown:
+		_fan_shown = share
+		_fan.queue_redraw()
+	var marks := [_charges, GameConfig.emg_repair_charges_max, _glow, _face.get_rect()]
+	if marks != _marks_shown:
+		_marks_shown = marks
+		_marks.queue_redraw()
 
 ## Game time, so the seconds hold on Pause and follow x2 and x3.
 func cooldown_left() -> float:
 	return maxf(_cd_end - TimeManager.game_time, 0.0)
+
+## How much of the wait is left, 0 to 1.
+func _cooldown_share() -> float:
+	return clampf(cooldown_left() / _cd_total, 0.0, 1.0) if _cd_total > 0.0 else 0.0
 
 ## The repair's own reasons. Without the commander the button works out what the HUD can see.
 func missing_reasons() -> Array[StringName]:
@@ -247,7 +261,7 @@ func _start_cooldown(remaining: float, total: float) -> void:
 
 ## Dark fan over the face, shrinking clockwise from the top.
 func _draw_fan() -> void:
-	var ratio := clampf(cooldown_left() / _cd_total, 0.0, 1.0) if _cd_total > 0.0 else 0.0
+	var ratio := _cooldown_share()
 	if ratio <= 0.001:
 		return
 	var center := _fan.size * 0.5

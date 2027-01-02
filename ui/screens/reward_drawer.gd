@@ -27,6 +27,10 @@ extends Control
 @export var tab_shadow_color := Color(0, 0, 0, 0.5)
 @export var tab_shadow_width := 14.0
 @export var tab_shadow_layers := 3
+## Steps from the glow's low point to its high one, and in a beat of the red mark: the tab is drawn again only when one
+## of them moves on.
+@export var neon_steps := 24
+@export var alert_steps := 36
 ## While the drawer is shut and the gold covers every card on the table, the tab shakes hard once this has lasted
 ## nag_after seconds, and every hop_period seconds from then on.
 ## How long a shake lasts, how high it hops and how far it sways (tray pixels). Reduced motion keeps
@@ -80,6 +84,14 @@ var _nag_from := INF
 ## A lesson asked for the shake (nag_now): one card that can be paid is enough until the drawer opens.
 var _nag_asked := false
 var _tab_rest := Vector2.ZERO
+## The tab's drawing in ready pieces, so that a frame of its glow only lays them down (_draw_tab): what stands still by
+## its look, and the glow by its step, both for the outline they were made for; the red mark by the step of its beat.
+var _tab_edge := PackedVector2Array()
+var _tab_still: Dictionary[int, WoodMesh] = {}
+var _tab_neon: Dictionary[int, WoodMesh] = {}
+var _tab_marks: Dictionary[int, WoodMesh] = {}
+## The steps of the glow and of the beat drawn last.
+var _tab_steps := Vector2i(-1, -1)
 var _grain_points := PackedVector2Array()
 var _grain_colors := PackedColorArray()
 var _grain_indices := PackedInt32Array()
@@ -98,6 +110,7 @@ func _ready() -> void:
 	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:
 		if key == &"reduced_motion":
 			reduced_motion = value == true
+			_tab_marks.clear()
 			tab.queue_redraw())
 	add_child(tray)
 	tray.size = Vector2(1056, 406)
@@ -208,6 +221,7 @@ func _layout() -> void:
 	_bottom_inset = SafeArea.bottom_inset(self)
 	_tab_lift = _bottom_inset / maxf(tray.scale.y, 0.001)
 	tray.position = Vector2((size.x - tray.size.x * tray.scale.x) / 2, _target())
+	_show_tray(opened)
 	_fit_tab()
 	_place_bar_reach()
 
@@ -242,6 +256,11 @@ func _place_bar_reach() -> void:
 func _target() -> float:
 	return size.y - (_bottom_inset + tray.size.y * tray.scale.y if opened else 0.0)
 
+## The open part of the tray comes onto the screen, or has left it: a shut drawer rests just below the screen, where
+## everything in it is still worked on every frame as long as it counts as visible.
+func _show_tray(_on_screen: bool) -> void:
+	pass
+
 ## Canvas height of the tray's top edge once the drawer is open, wherever its slide is now.
 func open_top() -> float:
 	return (get_global_transform_with_canvas() * Vector2(0.0, size.y - _bottom_inset - tray.size.y * tray.scale.y)).y
@@ -271,6 +290,10 @@ func _toggle(value: bool) -> void:
 	motion = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(tray, "position:y", _target(), 0.26)
 	motion.parallel().tween_property(frame, "shadow_size", 12 if opened else 0, 0.26)
+	if opened:
+		_show_tray(true)
+	else:
+		motion.tween_callback(_show_tray.bind(false))
 
 func _decorate() -> void:
 	tray.draw.connect(_wood)
@@ -326,31 +349,64 @@ func _build_grain() -> void:
 				var a := first + i * 4 + band
 				_grain_indices.append_array(PackedInt32Array([a, a + 1, a + 5, a, a + 5, a + 4]))
 
+## All of the tab, its shadows and its neon in one draw call, put together from ready pieces.
 func _draw_tab() -> void:
-	var ink := Color("ffdb8a")
 	var edge := tab_outline()
-	var fill := Color("784728") if tab.is_hovered() else Color("533120")
-	# All of the tab, its shadows and its neon in one draw call.
+	if edge != _tab_edge:
+		_tab_edge = edge
+		_tab_still.clear()
+		_tab_neon.clear()
+	_tab_steps = _steps_now()
 	var mesh := WoodMesh.new(tab.get_canvas_item())
-	mesh.fill(edge, Color("392119") if tab.button_pressed else fill)
-	var dy := 6 if opened else -6
-	var arrow := PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)])
-	_tab_shadow(mesh, edge)
-	_tab_shadow(mesh, arrow)
-	if available:
-		_neon_line(mesh, edge, Color("c99450"), 3)
-		_neon_line(mesh, arrow, ink, 4)
-		if all_available:
-			_draw_alert(mesh)
-	else:
-		mesh.path(edge, 3, Color("c99450"))
-		mesh.path(arrow, 4, ink)
+	var look := 2 if tab.button_pressed else 1 if tab.is_hovered() else 0
+	if not _tab_still.has(look):
+		_tab_still[look] = _still_piece(Color(["533120", "784728", "392119"][look]))
+	mesh.stamp(_tab_still[look], Transform2D.IDENTITY)
+	if not _tab_neon.has(_tab_steps.x):
+		_tab_neon[_tab_steps.x] = _neon_piece(_tab_steps.x)
+	mesh.stamp(_tab_neon[_tab_steps.x], Transform2D.IDENTITY)
+	if _tab_steps.y >= 0:
+		if not _tab_marks.has(_tab_steps.y):
+			var mark := WoodMesh.new()
+			_draw_alert(mark, float(_tab_steps.y) / alert_steps)
+			_tab_marks[_tab_steps.y] = mark
+		mesh.stamp(_tab_marks[_tab_steps.y], Transform2D.IDENTITY)
 	mesh.flush()
 
-## A red disc with a white exclamation mark.
-## Keeps the beat moving: called every frame by the tray while the mark shows.
+## The steps the tab shows now: of its glow (-1 while no card can be paid) and of the red mark's beat (-1 without it).
+func _steps_now() -> Vector2i:
+	if not available:
+		return Vector2i(-1, -1)
+	return Vector2i(roundi(neon_pulse() * neon_steps), mini(int(_beat_phase() * alert_steps), alert_steps - 1) if all_available else -1)
+
+func _tab_arrow() -> PackedVector2Array:
+	var dy := 6 if opened else -6
+	return PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)])
+
+## The tab's wood and the shadows round its outline and its arrow.
+func _still_piece(wood: Color) -> WoodMesh:
+	var mesh := WoodMesh.new()
+	mesh.fill(_tab_edge, wood)
+	_tab_shadow(mesh, _tab_edge)
+	_tab_shadow(mesh, _tab_arrow())
+	return mesh
+
+## The outline and the arrow at a step of their glow, or plain for step -1.
+func _neon_piece(step: int) -> WoodMesh:
+	var mesh := WoodMesh.new()
+	var ink := Color("ffdb8a")
+	if step < 0:
+		mesh.path(_tab_edge, 3, Color("c99450"))
+		mesh.path(_tab_arrow(), 4, ink)
+		return mesh
+	var pulse := float(step) / neon_steps
+	_neon_line(mesh, _tab_edge, Color("c99450"), 3, pulse)
+	_neon_line(mesh, _tab_arrow(), ink, 4, pulse)
+	return mesh
+
+## Keeps the glow and the beat moving: called every frame by the tray.
 func beat_alert() -> void:
-	if available and not reduced_motion and is_visible_in_tree():
+	if available and not reduced_motion and is_visible_in_tree() and _steps_now() != _tab_steps:
 		tab.queue_redraw()
 	if opened:
 		_nag_asked = false
@@ -420,8 +476,7 @@ func _tab_shadow(mesh: WoodMesh, points: PackedVector2Array) -> void:
 
 ## A line with a neon glow of its own colour: wide faint strokes under it, the line a little brighter
 ## at the swell's high point.
-func _neon_line(mesh: WoodMesh, points: PackedVector2Array, colour: Color, width: float) -> void:
-	var pulse := neon_pulse()
+func _neon_line(mesh: WoodMesh, points: PackedVector2Array, colour: Color, width: float, pulse: float) -> void:
 	var glow := colour
 	for layer in 3:
 		glow.a = lerpf(neon_glow_low, neon_glow_high, pulse) * (layer + 1) / 3.0
@@ -432,11 +487,11 @@ func _neon_line(mesh: WoodMesh, points: PackedVector2Array, colour: Color, width
 func _beat_phase() -> float:
 	return fmod(TimeManager.real_time, alert_beat_time) / alert_beat_time
 
-func _draw_alert(mesh: WoodMesh) -> void:
+## A red disc with a white exclamation mark, t of the way through its beat.
+func _draw_alert(mesh: WoodMesh, t: float) -> void:
 	var c := alert_center
 	var r := alert_radius
 	if not reduced_motion:
-		var t := _beat_phase()
 		var wave := alert_color
 		wave.a *= 1.0 - t
 		mesh.arc(c, r * lerpf(1.0, alert_wave_scale, t), 0.0, TAU, alert_wave_width, wave, 32)

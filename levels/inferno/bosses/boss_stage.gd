@@ -110,6 +110,9 @@ func _came_to(what: String, value: Variant = null) -> Variant:
 		return value
 	var token := _token
 	while token == _token and not _outcomes.has(what):
+		# As in _until: with no frame to wait for the loop never ends.
+		if not is_inside_tree():
+			await tree_entered
 		await get_tree().process_frame
 	return _outcomes[what] if token == _token else null
 
@@ -151,10 +154,14 @@ func _body_meshes() -> Array:
 	return (model if model != null else _boss).find_children("*", "MeshInstance3D", true, false)
 
 
-## Waits until the showing has run this long; false when another took its place meanwhile.
+## Waits until the showing has run this long; false when another took its place meanwhile. Out of the tree, as when the
+## run is left in the middle of a move, it stands still: with no frame to wait for, the loop never ended in an exported
+## game, which hung in the black before the results.
 func _until(seconds: float) -> bool:
 	var token := _token
 	while token == _token and _time < seconds:
+		if not is_inside_tree():
+			await tree_entered
 		await get_tree().process_frame
 	return token == _token
 

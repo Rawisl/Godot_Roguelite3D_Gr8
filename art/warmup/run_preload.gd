@@ -4,6 +4,10 @@ extends Node
 ## never reads a scene, material, texture or sound from disk the first time it shows. Started at
 ## boot. Desktop waits for the background queue before the menu. On Web it keeps loading
 ## through the menu and finish() loads the remainder before the run opens.
+## Godot's loading thread can hang for good on scripts that name each other in circles, as those of the run scenes do: a
+## boot in five stood at 96 percent, its picture still moving. So the run scenes (main_scenes) are read on the main thread,
+## before any other scene and behind the still logo. And one file at a time is on its way on a thread, whoever asked for it
+## (read_alone); the queue leaves its other scenes until the boot warm-up has loaded its own.
 
 signal finished
 
@@ -16,12 +20,20 @@ const EXTENSIONS := [
 ]
 
 const FINISH_PER_FRAME := 16
+## Microseconds of a frame spent waiting for the thread, and between two looks at it. Most files take it a fraction of a
+## millisecond: looked at in the next frame only, some thousand of them held the boot for as many frames.
+const WAIT_PER_FRAME := 6000
+const WAIT_STEP := 200
 
 ## Files loaded in each menu frame.
 @export var files_per_frame := 4
 
 ## Whether files may be read now; empty for always. A big one takes a long frame.
 var may_read := Callable()
+## Whether the thread may read scenes now; empty for always.
+var may_read_scenes := Callable()
+## Scenes the queue reads on the main thread, one in a frame, after the plain files and before the other scenes.
+var main_scenes: Array[String] = []
 var list: ShaderWarmupList
 ## Everything loaded so far; holding it keeps it in the resource cache.
 var held: Array[Resource] = []
@@ -34,10 +46,52 @@ var _next := 0
 var _done := false
 var threaded := false
 var _pending := false
+var _wait_left := WAIT_PER_FRAME
+## A file is on its way on a thread, and how many wait to ask for one with read_alone: they go first.
+static var _is_thread_busy := false
+static var _asking := 0
 
 
 func _ready() -> void:
 	_paths = paths_of(list, not is_phone_web())
+	if threaded:
+		var scenes := _paths.filter(func(path: String) -> bool: return _is_scene(path) and path not in main_scenes)
+		_paths = _paths.filter(func(path: String) -> bool: return not _is_scene(path)) + main_scenes + scenes
+
+
+func _exit_tree() -> void:
+	if _pending:
+		_pending = false
+		_is_thread_busy = false
+
+
+## Whether all main_scenes were read.
+func has_read_main_scenes() -> bool:
+	return _done or _paths.slice(_next).all(func(path: String) -> bool: return path not in main_scenes)
+
+
+static func _is_scene(path: String) -> bool:
+	return path.get_extension() in ["tscn", "scn"]
+
+
+## Loads a file on a thread while the frames go on, with no other on its way there.
+static func read_alone(tree: SceneTree, path: String, type_hint := "") -> Resource:
+	_asking += 1
+	while _is_thread_busy and not ResourceLoader.has_cached(path):
+		await tree.process_frame
+	_asking -= 1
+	if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path, type_hint) != OK:
+		return load(path)
+	_is_thread_busy = true
+	var wait_left := WAIT_PER_FRAME
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if wait_left > 0:
+			wait_left -= WAIT_STEP
+			OS.delay_usec(WAIT_STEP)
+		else:
+			await tree.process_frame
+	_is_thread_busy = false
+	return ResourceLoader.load_threaded_get(path)
 
 
 ## A phone browser: the whole folder sweep holds every texture in the project (over 1 GB
@@ -47,6 +101,7 @@ static func is_phone_web() -> bool:
 
 
 func _process(_delta: float) -> void:
+	_wait_left = WAIT_PER_FRAME
 	if _done or may_read.is_valid() and not may_read.call():
 		return
 	for i in maxi(files_per_frame, 1):
@@ -93,6 +148,7 @@ func finish_in_steps(report := Callable()) -> void:
 	while _has_more():
 		if report.is_valid():
 			report.call(float(_next - from) / (_paths.size() - from))
+		_wait_left = WAIT_PER_FRAME
 		for i in FINISH_PER_FRAME:
 			# A file still on its way from the background queue is waited for, not read on the spot.
 			if not _has_more() or threaded and not _try_next():
@@ -144,10 +200,22 @@ static func paths_of(warm_list: ShaderWarmupList, folders := true) -> Array:
 ## scripts and resources. finish() drains this request before loading the rest.
 func _try_next() -> bool:
 	var path: String = _paths[_next]
+	if path in main_scenes:
+		if _is_thread_busy or _wait_left < WAIT_PER_FRAME:
+			return false
+		_wait_left = 0
+		_load_next()
+		return true
 	if not _pending and not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+		if _is_thread_busy or _asking > 0 or _is_scene(path) and may_read_scenes.is_valid() and not may_read_scenes.call():
+			return false
 		_pending = ResourceLoader.load_threaded_request(path) == OK
-	if _pending and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		return false
+		_is_thread_busy = _pending
+	while _pending and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if _wait_left <= 0:
+			return false
+		_wait_left -= WAIT_STEP
+		OS.delay_usec(WAIT_STEP)
 	_load_next()
 	return true
 
@@ -196,6 +264,7 @@ func _load_next() -> void:
 	var resource: Resource
 	if _pending:
 		_pending = false
+		_is_thread_busy = false
 		resource = ResourceLoader.load_threaded_get(path)
 	elif ResourceLoader.exists(path):
 		resource = load(path)

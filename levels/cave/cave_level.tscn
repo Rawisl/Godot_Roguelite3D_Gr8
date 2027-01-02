@@ -68,12 +68,20 @@
 
 [ext_resource type="PackedScene" uid="uid://btoa1luqsnhh5" path="res://systems/build/slot.tscn" id="slot_scene"]
 
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_black"]
+
+[sub_resource type="Sky" id="Sky_black"]
+sky_material = SubResource("PanoramaSkyMaterial_black")
+radiance_size = 0
+
 [sub_resource type="Environment" id="Environment_cave"]
 background_mode = 1
 background_color = Color(0.021, 0.026, 0.032, 1)
+sky = SubResource("Sky_black")
 ambient_light_source = 2
 ambient_light_color = Color(0.64, 0.726, 0.82, 1)
 ambient_light_energy = 0.6
+reflected_light_source = 2
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.084, 0.104, 0.13, 1)

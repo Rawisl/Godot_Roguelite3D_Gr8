@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_menu_room_kinds()
 	_test_inferno_models()
 	_test_map_of()
+	_test_light_of_every_map()
 	await _test_warm_map()
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -134,6 +135,28 @@ func _test_map_of() -> void:
 		known = known and WEB_LIST.map_files.has(RunLoader.map_of(path))
 	_check(known and RunLoader.map_of(RunLoader.CAVE_SCENE) == &"cave" and RunLoader.map_of(RunLoader.INFERNO_SCENE) == &"inferno" and RunLoader.map_of(RunLoader.DARK_POINT_SCENE) == &"dark_point" and RunLoader.map_of(RunLoader.TRAINING_SCENE) == &"arena",
 			"every run scene has its map")
+
+
+## What every map draws, the swords and skills among it, is got ready once, in the light of the boot. Whether there is a sky
+## to reflect, and fog and its kind, are part of the shader version: a map without them, or with others, compiled all of that
+## again in its first fight. The arena of the first map gets its fog from its weather.
+func _test_light_of_every_map() -> void:
+	var boot := load("res://levels/arena_blockout/arena_environment.tres") as Environment
+	for path: String in ["res://levels/cave/cave_level.tscn", "res://levels/inferno/inferno_level.tscn", "res://levels/dark_point/dark_point_level.tscn"]:
+		var state := (load(path) as PackedScene).get_state()
+		var found: Array[Environment] = []
+		for node in state.get_node_count():
+			for i in state.get_node_property_count(node):
+				if state.get_node_property_value(node, i) is Environment:
+					found.append(state.get_node_property_value(node, i))
+		_check(found.size() == 1 and _reflects_sky(found[0]) == _reflects_sky(boot), "%s has a sky, as where the shaders are got ready" % path.get_file())
+		_check(found.size() == 1 and found[0].fog_enabled == boot.fog_enabled and found[0].fog_mode == boot.fog_mode,
+				"%s has the fog of that place" % path.get_file())
+
+
+func _reflects_sky(environment: Environment) -> bool:
+	return environment.sky != null and (environment.background_mode == Environment.BG_SKY
+			or environment.ambient_light_source == Environment.AMBIENT_SOURCE_SKY or environment.reflected_light_source == Environment.REFLECTION_SOURCE_SKY)
 
 
 func _test_warm_map() -> void:

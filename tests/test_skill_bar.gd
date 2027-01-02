@@ -319,6 +319,13 @@ func _check_details(sheet: Control) -> void:
 	add_child(round_cell)
 	round_cell.set_skill(cell.skill, 1)
 	_check(round_cell.tooltip_text == tr(&"skill.whirlwind.name"), "the round button too")
+	var mark := round_cell.get_node(^"%LockMark") as Control
+	_check(not mark.visible, "no padlock on a skill that is free")
+	round_cell.start_cooldown(5.0, 5.0)
+	round_cell.set_locked(true)
+	await get_tree().process_frame
+	_check(mark.visible and mark.size.x > round_cell.size.x * 0.5 and not (round_cell.get_node(^"%CooldownLabel") as Control).visible,
+			"a locked one shows a large padlock alone, without the seconds under it")
 	round_cell.free()
 
 	await _click(cell)

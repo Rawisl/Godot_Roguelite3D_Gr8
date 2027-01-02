@@ -1,8 +1,8 @@
 class_name SkillCell
 extends Control
 ## One skill slot on the HUD: key and icon, plus a cooldown ring with the seconds
-## left for active skills. An empty slot has a dashed frame. Locked shows grey with a lock tag
-## and the reason in the tooltip, so nothing relies on colour alone. A skill with a plain icon shows it
+## left for active skills. An empty slot has a dashed frame. Locked shows grey under a large
+## padlock, with the reason in the tooltip, so nothing relies on colour alone. A skill with a plain icon shows it
 ## with the ring of its rarity tier (TierRing). The tooltip holds the name; a row that sets opens_details
 ## asks for the rest on a click.
 
@@ -69,11 +69,9 @@ var _charge_layer: Control
 @onready var _cooldown: Label = %CooldownLabel
 @onready var _key_cap: Control = %KeyCap
 @onready var _key: Label = %KeyLabel
-@onready var _lock_tag: Control = %LockTag
-@onready var _lock_label: Label = %LockLabel
+@onready var _lock_mark: Control = %LockMark
 
 func _ready() -> void:
-	_lock_label.text = tr(&"hud.skill.locked")
 	_make_name_label()
 	_make_charge_layer()
 	_show()
@@ -149,7 +147,8 @@ func _process(_delta: float) -> void:
 	var spare := has_spare_charge()
 	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
 	_sweep.faint = spare
-	_cooldown.visible = left > 0.0 and not spare
+	# The padlock stands where the seconds would; the ring still tells of them.
+	_cooldown.visible = left > 0.0 and not spare and not locked
 	# The text changes once a second, so it is set only when the whole seconds change.
 	var seconds := ceili(left)
 	if seconds != _shown_seconds:
@@ -167,7 +166,7 @@ func _show() -> void:
 		_name_label.visible = filled and skill.icon == null
 		_name_label.text = tr(skill.name_key) if filled else ""
 	_sweep.visible = filled and show_cooldown
-	_lock_tag.visible = locked
+	_lock_mark.visible = locked
 	if _charge_layer != null:
 		_charge_layer.queue_redraw()
 	_body.modulate = locked_modulate if locked else Color.WHITE

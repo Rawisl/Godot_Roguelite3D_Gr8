@@ -27,6 +27,7 @@ func _ready() -> void:
 	await test_cell()
 	await test_cell_fit()
 	await test_new_weapon()
+	await test_repair_button_rests()
 	print("TEST SUMMARY: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -93,13 +94,14 @@ func test_cell() -> void:
 func test_cell_fit() -> void:
 	_check(_cell.find_child("NameLabel", true, false) == null, "the cell writes no weapon name")
 	await get_tree().create_timer(_cell.slide_time + 0.2, true, false, true).timeout
-	var icon := _cell.get_node("%Icon") as TextureRect
+	var icon := _cell.get_node("%Icon") as RoundPicture
 	var key_cap := _cell.get_node("KeyCap") as Control
 	var holder := icon.get_parent() as Control
 	_check(is_zero_approx(icon.rotation) and icon.size.is_equal_approx(holder.size) and icon.texture == _cell.pictures[_cell._equipped],
 			"the sword stands upright, all of it on the disc")
 	_check(_cell.weapons.all(func(data: WeaponData) -> bool: return _cell.pictures.has(data.id)), "every weapon has a picture for the disc")
 	_check(not (_cell.get_node("%OldIcon") as Control).visible, "after the fade one icon is left")
+	_check(holder.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED, "the disc is cut without a layer of its own")
 
 ## The scene of pulling a sword out has told of it, so the HUD only flashes the cell and says its name.
 func test_new_weapon() -> void:
@@ -112,6 +114,28 @@ func test_new_weapon() -> void:
 	_check(not get_tree().paused, "nothing pauses")
 	await get_tree().create_timer(_cell.flash_time + 0.2, true, false, true).timeout
 	_check(content.modulate == Color.WHITE, "then it is as before")
+
+## The repair button is drawn again when something on it changes, not every frame.
+func test_repair_button_rests() -> void:
+	var button := _hud.find_child("EmergencyRepair", true, false) as Control
+	var drawn := [0]
+	for part: String in ["%Fan", "%Marks"]:
+		(button.get_node(part) as Control).draw.connect(func() -> void: drawn[0] += 1)
+	for i in 5:
+		await get_tree().process_frame
+	drawn[0] = 0
+	for i in 10:
+		await get_tree().process_frame
+	_check(drawn[0] == 0, "a repair button that stands still is not drawn again")
+	EventBus.emergency_repair_charge_granted.emit(1)
+	for i in 3:
+		await get_tree().process_frame
+	_check(drawn[0] > 0, "a new charge draws it again")
+	drawn[0] = 0
+	EventBus.skill_cooldown_changed.emit(button.SKILL_ID, 5.0, 5.0)
+	for i in 3:
+		await get_tree().process_frame
+	_check(drawn[0] > 0, "and so does its wait")
 
 func _check(ok: bool, what: String) -> void:
 	if ok:

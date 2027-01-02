@@ -66,6 +66,16 @@ func _ready() -> void:
 	_check("a session with a long hitch shows on the next start", fourth.crashed.get("reason", "") == "hitch"
 			and WebDiagnostics.report(fourth.crashed).contains("1800 ms wave 6 Hazard sau hazard_trial_entered"))
 	fourth.queue_free()
+	# One whose picture was lost was loaded again by the player, which marks it as ended on purpose.
+	var lost: Dictionary = JSON.parse_string(kept[WebDiagnostics.SESSION_KEY])
+	lost["gl_lost"] = true
+	var fifth := WebDiagnostics.new()
+	fifth.interval = 1000.0
+	fifth.storage = {WebDiagnostics.SESSION_KEY: JSON.stringify(lost)}
+	add_child(fifth)
+	_check("a session that lost its picture shows on the next start, loaded again by hand", bool(lost.get("ended", false))
+			and WebDiagnostics.report(fifth.crashed).contains("WebGL context lost"))
+	fifth.queue_free()
 	var third := WebDiagnostics.new()
 	third.interval = 1000.0
 	third.storage = kept
@@ -82,9 +92,38 @@ func _ready() -> void:
 	_check("a closed report and a session ended on purpose show nothing", third.crashed.is_empty()
 			and third.find_children("*", "PanelContainer", true, false).is_empty())
 	third.queue_free()
+	_test_switch()
 
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
+
+
+## Seven quick taps on a title switch the log on and seven more switch it off; slow ones do nothing.
+func _test_switch() -> void:
+	var host := Node.new()
+	add_child(host)
+	var title := Control.new()
+	add_child(title)
+	var taps := WebDiagnostics.TapSwitch.new(title, host)
+	var tap := func(times: int, gap: float) -> void:
+		for i in times:
+			TimeManager.real_time += gap
+			for down: bool in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = down
+				title.gui_input.emit(click)
+	tap.call(WebDiagnostics.SWITCH_TAPS, WebDiagnostics.SWITCH_GAP * 2.0)
+	_check("slow taps switch nothing", host.get_child_count() == 0)
+	TimeManager.real_time += 5.0
+	tap.call(WebDiagnostics.SWITCH_TAPS, 0.2)
+	var log := host.get_child(0) as WebDiagnostics if host.get_child_count() == 1 else null
+	_check("quick taps on the title switch the log on and keep it on", log != null and log.storage[WebDiagnostics.SWITCH_KEY] == "1")
+	TimeManager.real_time += 5.0
+	tap.call(WebDiagnostics.SWITCH_TAPS, 0.2)
+	_check("and off again", log != null and log.is_queued_for_deletion() and log.storage[WebDiagnostics.SWITCH_KEY] == "" and taps.host == host)
+	title.queue_free()
+	host.queue_free()
 
 
 func _check(label: String, ok: bool) -> void:

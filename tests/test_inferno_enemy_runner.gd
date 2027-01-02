@@ -16,7 +16,7 @@ const TESTS: Array[String] = ["slime", "spider", "beetle", "wall", "wasp", "wolf
 		"crimson", "flame", "fire_golem", "lava", "basalt", "blows", "elite_spider", "elite_wasp", "elite_wolf",
 		"elite_slime", "elite_beetle", "elite_spore", "elite_crab", "elite_ember", "elite_crimson", "elite_flame",
 		"elite_furnace", "elite_lava", "elite_basalt", "golem_reach", "plain_blows",
-		"bench", "elite_bench",
+		"bench", "elite_bench", "leaving",
 		# Kills the commander for good, so it runs last.
 		"flame_kill"]
 
@@ -841,6 +841,40 @@ func test_elite_wasp() -> void:
 		drops[1] = hero.health.hp
 		return not hero.has_node(^"WaspVenom"), 7.0)
 	check(ran and drops[0] == 5, "It bites five times, the wasp gone, and wears off (%d)" % drops[0])
+
+
+## A run is left with monsters in the middle of their attacks: nothing may be thrown up in a field that is going.
+func test_leaving() -> void:
+	print("\n[CASE] the field goes while they attack")
+	await _field()
+	var wolf := _put("ash_wolf", Vector3(3, 0, 0))
+	var beetle := _put("cinder_beetle", Vector3(3, 0, 4))
+	var golem := _put("basalt_golem", Vector3(3, 0, -4))
+	await _frames(2)
+	wolf._split(hero)
+	beetle._gather(hero.global_position)
+	golem.start_skill(&"storm")
+	golem._orbit = Node3D.new()
+	wolf.get_parent().add_child(golem._orbit)
+	var field := wolf.get_parent()
+	var above := field.get_parent()
+	check(wolf._pack.size() == 2 and beetle.ball != null, "A wolf hunts with its shades and a beetle scrapes a ball together")
+	var loose := func() -> Array: return Node.get_orphan_node_ids().filter(func(id: int) -> bool:
+		var node := instance_from_id(id) as Node
+		return node != null and node != field and node.get_parent() == null)
+	var before: Array = loose.call()
+	var made := [0]
+	var count := func(_node: Node) -> void: made[0] += 1
+	get_tree().node_added.connect(count)
+	heard.clear()
+	above.remove_child(field)
+	get_tree().node_added.disconnect(count)
+	var left: Array = loose.call().filter(func(id: int) -> bool: return not id in before)
+	check(made[0] == 0 and left.is_empty() and not heard.has(&"inf_wolf_fade"),
+			"They go without a burst of ash or rock (%d added, %d left behind)" % [made[0], left.size()])
+	above.add_child(field)
+	await _frames(3)
+	check(_living("ash_wolf").filter(func(node: Node) -> bool: return node.shade).is_empty() and not wolf.is_leaving, "The shades are gone with it")
 
 
 func test_elite_wolf() -> void:

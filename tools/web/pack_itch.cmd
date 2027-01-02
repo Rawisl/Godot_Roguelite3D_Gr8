@@ -1,9 +1,20 @@
 @echo off
-rem Double-click to build the itch.io upload (both web builds, patched and zipped) with
-rem tools/web/pack_itch.sh. Finds Godot and Git Bash by itself; set GODOT or GIT_BASH to override.
+rem Builds the itch.io upload (the PC and the phone build, patched and zipped) with tools/web/pack_itch.sh.
+rem Double-click pack_itch_1_luong.cmd (one thread) or pack_itch_da_luong.cmd (several threads); this file,
+rem which both of them call with "single" or "multi", asks which one when opened by itself.
+rem Finds Godot and Git Bash by itself; set GODOT or GIT_BASH to override.
 setlocal EnableExtensions
 chcp 65001 >nul
 cd /d "%~dp0..\.."
+
+set "THREADS=%~1"
+if not defined THREADS (
+	echo 1. Bản 1 luồng: chạy trên mọi trang, không cần tick gì thêm trên itch.
+	echo 2. Bản đa luồng: phải tick "SharedArrayBuffer support" trên itch.
+	choice /c 12 /m "Đóng gói bản nào"
+	if errorlevel 2 (set "THREADS=multi") else (set "THREADS=single")
+)
+if "%THREADS%"=="single" (set "KIND=1 luồng") else (set "KIND=đa luồng")
 
 rem --- Godot -------------------------------------------------------------------------------------
 if not defined GODOT if exist "D:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe" set "GODOT=D:\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe"
@@ -38,15 +49,15 @@ tasklist /fi "imagename eq Godot_v4.7.2-stable_win64.exe" 2>nul | "%SystemRoot%\
 )
 
 echo.
-echo Đang export bản PC và bản điện thoại, mất khoảng 15-25 phút...
+echo Bản %KIND%: đang export cho PC và điện thoại, mất khoảng 15-25 phút...
 echo.
 set "GODOT_FWD=%GODOT:\=/%"
-"%GIT_BASH%" tools/web/pack_itch.sh "%GODOT_FWD%"
+"%GIT_BASH%" tools/web/pack_itch.sh %THREADS% "%GODOT_FWD%"
 if errorlevel 1 goto :fail
 
 echo.
-echo Xong. Upload file web_itch.zip vừa mở lên itch.
-for %%I in ("%CD%\..\web_itch\web_itch.zip") do explorer /select,"%%~fI"
+echo Xong bản %KIND%. Upload file web_itch.zip vừa mở lên itch.
+for %%I in ("%CD%\..\web_itch_%THREADS%\web_itch.zip") do explorer /select,"%%~fI"
 pause
 exit /b 0
 

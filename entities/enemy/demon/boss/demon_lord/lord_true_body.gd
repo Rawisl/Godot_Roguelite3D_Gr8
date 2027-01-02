@@ -208,6 +208,9 @@ func _leap(m: DemonBossMove) -> void:
 
 ## Its shadow goes after the commander, draws in and lights up as the fall comes nearer.
 func _hunt(delta: float, m: DemonBossMove, shadow: Node3D) -> void:
+	# Nothing holds its body up while it goes over what stands on the floor: it sank through the ground, out of sight and
+	# out of reach, and was below it when it had its body back.
+	lord.velocity.y = 0.0
 	if lord.move_time < m.duration:
 		lord._drift_to_hero(lord.own().leap_speed * delta)
 	shadow.global_position = lord.feet() + Vector3.UP * 0.06

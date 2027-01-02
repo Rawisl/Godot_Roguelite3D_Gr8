@@ -34,8 +34,43 @@ func _ready() -> void:
 			await test_moves(id)
 			await test_fight(id)
 			await call("test_" + id)
+	if asked.is_empty() or "leaving" in asked:
+		await test_leaving()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
+
+
+## A run is left in the middle of a move. The wait for its next moment has no frame to wait for then: an exported game
+## never came out of it. Out of the tree it stands still, and goes on should it come back.
+func test_leaving() -> void:
+	print("\n[CASE] a boss leaves the tree in the middle of a move")
+	var stage: Node3D = preload("res://levels/inferno/bosses/boss_stage.gd").new()
+	stage.set_process(false)
+	add_child(stage)
+	var ends: Array[bool] = []
+	var wait := func() -> void: ends.append(await stage._until(1.0))
+	wait.call()
+	await _frames(2)
+	remove_child(stage)
+	await _frames(3)
+	check(ends.is_empty(), "Out of the tree the wait neither ends nor goes round")
+	stage._time = 2.0
+	add_child(stage)
+	await _frames(3)
+	check(ends == [true], "Back in it, the move goes on %s" % [ends])
+	# On a player's machine in co-op the wait for the server's word is such a loop too.
+	stage.is_copy = true
+	var told: Array = []
+	var ask := func() -> void: told.append(await stage._came_to("struck"))
+	ask.call()
+	remove_child(stage)
+	await _frames(3)
+	check(told.is_empty(), "Out of the tree the wait for the server stands still as well")
+	stage._outcomes["struck"] = 7
+	add_child(stage)
+	await _frames(3)
+	check(told == [7], "and ends with its word once back %s" % [told])
+	stage.queue_free()
 
 
 func check(cond: bool, what: String) -> void:

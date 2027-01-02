@@ -50,12 +50,12 @@ static func _set_up_flat(room: MenuRoom) -> void:
 	badge.show_tier(RewardConfig.Tier.S, ChestResultCard.TEXT_FONT)
 
 
-## Holds the materials of meshes for the whole launch (ShaderWarmup.kept): those of the signpost are made in code, and
-## Godot drops the shader of such a one with the last thing that uses it.
+## Holds the shaders of meshes for the whole launch (ShaderWarmup.kept): the materials of the signpost are made in code,
+## and Godot drops the shader of such a one with the last thing that uses it.
 static func keep(meshes: Array[GeometryInstance3D]) -> void:
 	for geometry in meshes:
 		var mesh_node := geometry as MeshInstance3D
 		if mesh_node != null and mesh_node.mesh != null:
 			for material: Material in ShaderWarmup._materials_of(mesh_node, mesh_node.mesh):
 				if material != null:
-					ShaderWarmup.kept[material] = true
+					ShaderWarmup.keep_shader(material)

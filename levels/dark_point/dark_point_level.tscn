@@ -59,12 +59,24 @@
 [ext_resource type="PackedScene" path="res://systems/darkness/soul_lamp.tscn" id="54_v8ugb"]
 [ext_resource type="PackedScene" path="res://levels/corridor/hazard_room.tscn" id="55_hazard"]
 
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_black"]
+
+[sub_resource type="Sky" id="Sky_black"]
+sky_material = SubResource("PanoramaSkyMaterial_black")
+radiance_size = 0
+
 [sub_resource type="Environment" id="Environment_d156d"]
 background_mode = 1
 background_color = Color(0.02, 0.015, 0.04, 1)
+sky = SubResource("Sky_black")
 ambient_light_source = 2
 ambient_light_color = Color(0.66, 0.66, 0.9, 1)
 ambient_light_energy = 0.55
+reflected_light_source = 2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.02, 0.015, 0.04, 1)
+fog_density = 0.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_r4l2f"]
 size = Vector3(126, 1, 126)

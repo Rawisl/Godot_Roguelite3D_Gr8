@@ -18,6 +18,10 @@ process/size_limit on it; restore puts the copies back. The rule for the size:
 The pack itself stays in memory as long as the page is open, so its bytes count as well. Lossless pictures
 under ART_FOLDERS whose file is ART_MIN bytes or more are stored as lossy WebP instead: as many pixels as
 before, so nothing moves or blurs in the layout, and the same memory once shown, but a fraction of the pack.
+
+The ground of the dark map (GROUND) is packed lossless for the desktop, 59 MB once shown. On phones it is
+VRAM-compressed, a quarter of that, at its full size.
+
 Left lossless: textures of the 3D world (masks, noise and height maps are data, not pictures) and the small
 parts of the HUD.
 """
@@ -39,6 +43,7 @@ ART_FOLDERS = re.compile(
     r"res://(ui/screens/|ui/icons/shop/|art/cards/portraits/|art/icons/skills/|art/ui/play_book/|art/credits/"
     r"|contents/branding/|contents/assets/encyclopedia/|levels/\w+/comic/)")
 ART_MIN = 40 * 1024
+GROUND = re.compile(r"res://art/textures/dark_point_\w+\.png")
 ART_QUALITY = 0.85
 VRAM_MIN = 512
 OTHER_MIN = 1024
@@ -92,6 +97,8 @@ def targets():
         if ART_FOLDERS.match(res) and source.stat().st_size >= ART_MIN and re.search(r"^compress/mode=0$", text, re.M):
             params["compress/mode"] = 1
             params["compress/lossy_quality"] = ART_QUALITY
+        if GROUND.fullmatch(res) and re.search(r"^compress/mode=0$", text, re.M) and re.search(r"^mipmaps/generate=true$", text, re.M):
+            params["compress/mode"] = 2
         if params:
             yield imp, text, params
 
@@ -123,7 +130,7 @@ def with_param(text: str, key: str, value: float) -> str:
 def apply() -> None:
     if BACKUP.exists():
         sys.exit(f"{BACKUP} exists: run restore first")
-    halved = packed = 0
+    halved = packed = ground = 0
     for imp, text, params in list(targets()):
         copy = BACKUP / imp.relative_to(ROOT)
         copy.parent.mkdir(parents=True, exist_ok=True)
@@ -132,8 +139,9 @@ def apply() -> None:
             text = with_param(text, key, value)
         imp.write_bytes(text.encode("utf-8"))
         halved += "process/size_limit" in params
-        packed += "compress/mode" in params
-    print(f"halved {halved} textures and packed {packed} pictures tighter for the phone build")
+        packed += params.get("compress/mode") == 1
+        ground += params.get("compress/mode") == 2
+    print(f"halved {halved} textures, packed {packed} pictures tighter and compressed {ground} of the ground for the phone build")
 
 
 def restore() -> None:

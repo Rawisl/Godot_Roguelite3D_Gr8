@@ -48,8 +48,8 @@ var _wear_share := -1.0
 
 @onready var _content: Control = %Content
 var _content_x := 0.0
-@onready var _icon: TextureRect = %Icon
-@onready var _old_icon: TextureRect = %OldIcon
+@onready var _icon: RoundPicture = %Icon
+@onready var _old_icon: RoundPicture = %OldIcon
 @onready var _frame: Control = %FrameLayer
 @onready var _sweep: CooldownSweep = %Sweep
 @onready var _cooldown: Label = %CooldownLabel
@@ -57,7 +57,6 @@ var _content_x := 0.0
 
 func _ready() -> void:
 	_key.text = _key_text()
-	_content.draw.connect(_draw_icon_mask)
 	_frame.draw.connect(_draw_frame)
 	_place_icons()
 	for part: Control in [_content, _frame, _sweep, _cooldown]:
@@ -83,10 +82,6 @@ func _draw() -> void:
 	draw_set_transform(size * 0.5 * (1.0 - _disc_size), 0.0, Vector2.ONE * _disc_size)
 	draw_colored_polygon(SkillRound.circle_points(size), back_color)
 
-## The content only clips: what it draws is the shape its icons are cut to.
-func _draw_icon_mask() -> void:
-	_content.draw_colored_polygon(SkillRound.circle_points(_content.size), Color.WHITE)
-
 ## The outline of the disc; with a worn weapon an arc along it shows how much durability is left, clockwise
 ## from the top.
 func _draw_frame() -> void:
@@ -106,7 +101,7 @@ func _place_icons() -> void:
 	_content.position = Vector2(icon_inset, icon_inset)
 	_content.size = size - _content.position * 2.0
 	_content_x = _content.position.x
-	for icon: TextureRect in [_icon, _old_icon]:
+	for icon: RoundPicture in [_icon, _old_icon]:
 		icon.position = Vector2.ZERO
 		icon.size = _content.size
 
