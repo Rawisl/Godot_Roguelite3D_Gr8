@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.classList.add("js")</script>
+  <title>Tàn Dương Bất Diệt (Unyielding Twilight) — Slide Nhóm 8</title>
+  <style>
+    @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "BVP"; src: url("assets/fonts/BeVietnamPro-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Cormorant SC"; src: url("assets/fonts/CormorantSC-Bold.ttf"); font-weight: 700; }
+
+    :root {
+      --ink: #130e1d; --dusk: #2a1b3d; --ember: #ff7a3c; --gold: #ffc65c;
+      --bone: #f6eee0; --mute: #c9bdd1; --crimson: #d2263a; --soul: #6fe3e8;
+      --sans: "BVP", "Segoe UI", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #07050b; color: var(--bone); font-family: var(--sans); user-select: none; }
+    .stage-viewport { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+    .deck-frame { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; overflow: hidden; background: var(--ink); }
+    .slides-layer { position: relative; width: 100%; height: 100%; }
+    .slide { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none; scale: 1.04; filter: blur(8px);
+      background: radial-gradient(ellipse at 50% 115%, #6a2c3c 0%, var(--dusk) 38%, var(--ink) 82%);
+      transition: opacity .6s var(--ease), scale .9s var(--ease), filter .6s var(--ease), visibility 0s linear .6s; }
+    .slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; scale: 1; filter: none; transition: opacity .7s var(--ease) .1s, scale 1s var(--ease), filter .7s var(--ease) .1s, visibility 0s; }
+    .slide .reveal { opacity: 0; translate: 0 22px; transition: opacity .5s var(--ease), translate .7s var(--ease); }
+    .slide.is-active .reveal { opacity: 1; translate: 0 0; }
+    .slide.is-active .d1 { transition-delay: .08s; }
+    .slide.is-active .d2 { transition-delay: .16s; }
+    .slide.is-active .d3 { transition-delay: .24s; }
+    .slide.is-active .d4 { transition-delay: .32s; }
+    .slide.is-active .d5 { transition-delay: .40s; }
+    .slide.is-active .d6 { transition-delay: .48s; }
+
+    .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(2px); scale: 1.02; }
+    .art.bgloop { filter: none; scale: 1; }
+    .shade { position: absolute; inset: 0; }
+
+    /* Headline with the game's warning tape as its underline */
+    .head { position: absolute; left: 64px; top: 46px; z-index: 3; }
+    .head h2 { font-size: 44px; font-weight: 700; line-height: 1.18; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+    .head p { margin-top: 18px; font-size: 20px; line-height: 1.5; color: var(--mute); }
+    .tape { display: none; width: 150px; height: 12px; margin-top: 12px; transform: skewX(-28deg);
+      background: repeating-linear-gradient(115deg, var(--crimson) 0 12px, #16050a 12px 20px); }
+
+    /* Where we are in the talk */
+    .where { position: absolute; right: 44px; top: 24px; z-index: 5; text-align: right; font-size: 13px; font-weight: 600; text-shadow: 0 1px 8px #000; }
+    .where i { display: inline-block; width: 26px; height: 5px; margin-left: 5px; transform: skewX(-28deg); background: rgba(246,238,224,.25); }
+    .where i.on { background: var(--ember); }
+    .where span { display: block; margin-bottom: 7px; }
+
+    /* 1. Cover */
+    .cover .art { left: 26%; width: 74%; object-position: 50% 30%; }
+    .cover .shade { background: linear-gradient(90deg, var(--ink) 26%, rgba(19,14,29,.82) 40%, rgba(19,14,29,0) 66%), linear-gradient(0deg, rgba(19,14,29,.7), transparent 30%); }
+    .cover-body { position: absolute; left: 70px; top: 84px; z-index: 3; }
+    .cover-logo { width: 290px; display: block; margin-bottom: 40px; }
+    .cover h1 { font-family: "Cormorant SC", var(--sans); font-weight: 700; font-size: 118px; line-height: 1.02; letter-spacing: 1px; color: var(--bone);
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,.75)) drop-shadow(0 0 28px rgba(255,122,60,.28)); }
+    .cover h1 span { display: block; padding-bottom: .08em; color: transparent; background: linear-gradient(180deg, #ffe7a3 18%, var(--gold) 48%, var(--ember) 88%); -webkit-background-clip: text; background-clip: text; }
+    .cover-en { font-size: 24px; color: var(--mute); margin-top: 16px; }
+    
+    .cover-meta { margin-top: 26px; font-size: 18px; font-weight: 600; line-height: 1.6; }
+
+    /* 2. Contents */
+    .toc-title { position: absolute; left: 64px; top: 34px; z-index: 4; }
+    .toc-title h2 { font-size: 62px; }
+    .toc { position: absolute; left: 40px; right: 40px; top: 138px; height: 550px; display: flex; gap: 6px; }
+    .toc-col { position: relative; flex: 1; border: 0; padding: 0; cursor: pointer; background: #000; color: var(--bone); font-family: var(--sans); text-align: left; overflow: hidden;
+      clip-path: polygon(34px 0, 100% 0, calc(100% - 34px) 100%, 0 100%); margin-right: -26px; }
+    .toc-col:last-child { margin-right: 0; }
+    .toc-txt span.one { font-size: 18px; white-space: nowrap; }
+    .toc-col img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
+    .toc-col:hover img, .toc-col:focus-visible img { scale: 1.08; }
+    .toc-col::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.97) 14%, rgba(19,14,29,.55) 42%, rgba(19,14,29,.05) 70%); }
+    .toc-txt { position: absolute; z-index: 2; left: 4px; right: 31px; bottom: 24px; text-align: center; }
+    .toc-txt b { display: block; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1; color: var(--ember); translate: 5px 0; }
+    .toc-txt span { display: block; font-size: 21px; font-weight: 700; line-height: 1.3; min-height: 56px; margin-top: 8px; }
+
+    /* 3. The game */
+    .classics .examples { position: absolute; inset: 151px 64px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .classics figure { margin: 0; }
+    .classics img { display: block; width: 100%; height: 315px; object-fit: cover; background: #100e18; }
+    .classics h3 { font-size: 26px; margin: 14px 0 6px; }
+    .classics figcaption p { font-size: 19px; color: var(--mute); }
+    .classics .question { position: absolute; top: 592px; left: 40px; right: 40px; text-align: center; color: var(--ember); font-size: 31px; font-weight: 700; }
+
+    .genres .where { font-size: 20px; }
+    .genres .head[data-eyebrow]::before { font-size: 16px; }
+    .genres .genre-cols { position: absolute; left: 40px; right: 40px; top: 182px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .genre-head { padding-bottom: 10px; border-bottom: 4px solid var(--crimson); margin-bottom: 18px; text-align: center; }
+    .genre-head b { font-size: 48px; line-height: 1.2; color: var(--gold); white-space: nowrap; }
+    .genre-games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .genre-games figure { margin: 0; }
+    .genre-games img { display: block; width: 100%; height: 318px; object-fit: cover; border-radius: 6px; background: #100e18; }
+    .genre-games figcaption { margin-top: 10px; font-size: 27px; line-height: 1.25; font-weight: 700; text-align: center; }
+    .genre-games figcaption small { display: block; margin-top: 2px; font-size: 21px; font-weight: 600; color: var(--mute); }
+    .idea .art { opacity: .14; }
+    .fw { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); background: var(--gold); padding: 3px 10px; }
+    .mix { position: absolute; left: 430px; top: 215px; width: 420px; height: 420px; }
+    .call { position: absolute; inset: 0; pointer-events: none; }
+    .call.hd { --c: var(--ember); } .call.pb { --c: var(--soul); } .call.rl { --c: var(--gold); }
+    .js .call.stepped, .js .call.stepped:not(.on) { translate: none; }
+    .js .call.stepped.on.focus { filter: none; }
+    .call .lead { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .call .lead polyline { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .75s var(--ease); filter: drop-shadow(0 0 5px var(--c)); }
+    .call .lead circle { fill: var(--bone); stroke: var(--c); stroke-width: 4; filter: drop-shadow(0 0 7px var(--c)); }
+    .js .call:not(.on) .lead polyline { stroke-dashoffset: 1; }
+    .call-top { position: absolute; display: flex; align-items: center; gap: 14px; }
+    .call-top i { flex: none; width: 50px; height: 50px; color: var(--c); }
+    .call-top svg { display: block; width: 100%; height: 100%; }
+    .call-top b { font-size: 30px; line-height: 1.1; color: var(--c); white-space: nowrap; }
+    .call-sub { position: absolute; margin: 0; white-space: nowrap; font-size: 25px; line-height: 1.25; font-weight: 700; color: var(--bone); }
+    .call-top, .call-sub { transition: opacity .3s var(--ease), translate .3s var(--ease); }
+    .call.on .call-top, .call.on .call-sub { transition: opacity .5s var(--ease) .9s, translate .6s var(--ease) .9s; }
+    .call .lead circle { transition: opacity .3s var(--ease); }
+    .js .call:not(.on) .lead circle { opacity: 0; }
+    .call.on .lead polyline { transition-delay: .5s; }
+    .call.on .lead circle { transition-delay: .45s; }
+    .js .call:not(.on) .call-top, .js .call:not(.on) .call-sub { opacity: 0; translate: 0 10px; }
+    .donut { position: absolute; left: 0; top: 0; width: 420px; height: 420px; border-radius: 50%;
+      background-color: rgba(246,238,224,.08);
+      background-image: conic-gradient(var(--soul) 0 var(--f2), transparent var(--f2) 90deg, var(--gold) 90deg calc(90deg + var(--f3)), transparent calc(90deg + var(--f3)) 180deg, var(--ember) 180deg calc(180deg + var(--f1)), transparent calc(180deg + var(--f1)) 360deg);
+      transition: --f1 1s var(--ease), --f2 .8s var(--ease), --f3 .8s var(--ease); }
+    @property --f1 { syntax: "<angle>"; inherits: false; initial-value: 180deg; }
+    @property --f2 { syntax: "<angle>"; inherits: false; initial-value: 90deg; }
+    @property --f3 { syntax: "<angle>"; inherits: false; initial-value: 90deg; }
+    /* each slice fills with its own click */
+    .js .idea:not(:has(.call.hd.on)) .donut { --f1: 0deg; }
+    .js .idea:not(:has(.call.pb.on)) .donut { --f2: 0deg; }
+    .js .idea:not(:has(.call.rl.on)) .donut { --f3: 0deg; }
+    .donut .cut { position: absolute; left: 50%; top: 0; width: 4px; height: 50%; margin-left: -2px; background: var(--ink); transform-origin: 50% 100%; }
+    .donut::after { content: ""; position: absolute; inset: 122px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 24px rgba(0,0,0,.6); }
+    .donut .core { position: absolute; inset: 122px; z-index: 1; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .donut .core img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .game .art { opacity: .2; }
+    .panels { position: absolute; left: 52px; right: 52px; top: 208px; height: 234px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .panel { position: relative; overflow: hidden; clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); margin-right: -14px; }
+    .panel > img { width: 100%; height: 100%; object-fit: cover; }
+    .panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.95), transparent 45%); }
+    .panel b { position: absolute; z-index: 2; left: 24px; bottom: 14px; font-size: 19px; }
+    .skill-icons { position: absolute; z-index: 2; left: 30px; top: 12px; display: flex; gap: 8px; }
+    .skill-icons img { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--gold); }
+    .horde { position: absolute; left: 52px; right: 52px; top: 486px; height: 130px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 3px solid rgba(246,238,224,.25); }
+    .horde img { height: 94px; width: auto; max-width: 92px; object-fit: contain; object-position: bottom; }
+    .horde img.boss { height: 128px; max-width: 150px; filter: drop-shadow(0 0 14px rgba(210,38,58,.9)); }
+    .horde .unknown { font-size: 108px; line-height: 1; color: var(--soul); text-shadow: 0 0 24px var(--soul); padding: 0 10px; }
+    .horde-label { position: absolute; left: 52px; top: 462px; z-index: 2; font-size: 17px; font-weight: 700; color: var(--gold); }
+    .loop { position: absolute; left: 52px; right: 52px; bottom: 34px; display: flex; align-items: center; gap: 8px; }
+    .loop div { flex: 1; padding: 11px 0; text-align: center; font-size: 18px; font-weight: 700; background: rgba(246,238,224,.13);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); }
+    .loop strong { font-family: var(--sans); font-weight: 700; font-size: 46px; line-height: 1; color: var(--ember); margin-left: 16px; white-space: nowrap; }
+
+    /* 4. Demo */
+    .mda .art { opacity: .12; }
+    .mda-dir { position: absolute; left: 64px; right: 56px; top: 150px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 56px; }
+    .mda-dir .name { font-size: 38px; font-weight: 700; letter-spacing: 4px; line-height: 1; color: var(--bone); }
+    .mda-dir .m, .mda-dir .d, .mda-dir .a { display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 700; line-height: 1; color: var(--c); }
+    .mda-dir b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-size: 22px; color: var(--ink); background: var(--c); }
+    .mda .m { --c: var(--soul); --bg: rgba(111,227,232,.16); }
+    .mda .d { --c: var(--gold); --bg: rgba(255,198,92,.16); }
+    .mda .a { --c: var(--ember); --bg: rgba(255,122,60,.18); }
+    .mda-cards { position: absolute; left: 64px; right: 56px; top: 210px; bottom: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .mda-card { display: flex; flex-direction: column; background: rgba(19,14,29,.9); border: 1px solid rgba(246,238,224,.16); overflow: hidden; }
+    .mda-card > img, .mda-card > video { width: 100%; height: 214px; object-fit: cover; display: block; flex: none; background: #0b0812; }
+    .mda-rows { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, 1fr); }
+    .mda-row { display: flex; align-items: center; gap: 12px; padding: 4px 12px; min-height: 0; background: var(--bg); border-top: 3px solid var(--c); }
+    .mda-row > b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; font-size: 20px; font-weight: 700; color: var(--ink); background: var(--c); }
+    .mda-row h3 { flex: 1; min-width: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--bone); }
+    .mda-row i { flex: none; width: 32px; height: 32px; color: var(--c); }
+    .mda-row svg { display: block; width: 100%; height: 100%; }
+
+    /* 5. Timeline */
+    .time .art { opacity: .24; }
+    .commits { position: absolute; right: 64px; top: 84px; text-align: right; }
+    .commits b { display: block; font-family: var(--sans); font-weight: 700; font-size: 112px; line-height: .95; color: var(--ember); }
+    .commits span { font-size: 18px; font-weight: 600; }
+    .stairs { position: absolute; left: 52px; right: 52px; bottom: 50px; height: 400px; display: flex; align-items: flex-end; gap: 10px; }
+    .step { flex: 1; position: relative; padding: 62px 18px 0; border-top: 6px solid var(--ember); background: linear-gradient(180deg, rgba(255,122,60,.34), rgba(42,27,61,.55)); }
+    .step img { position: absolute; left: 14px; top: -46px; width: 92px; height: 92px; object-fit: cover; border-radius: 50%; background: var(--dusk); border: 4px solid var(--gold); }
+    .step h3 { font-size: 21px; margin-bottom: 8px; }
+    .step p { font-size: 16px; line-height: 1.5; color: #e6dbea; }
+
+
+    /* 7. Draw calls */
+    .draw .art { opacity: .16; }
+    .giant { position: absolute; left: 60px; top: 170px; width: 500px; }
+    .giant b { display: block; font-family: var(--sans); font-weight: 700; font-size: 160px; line-height: 1; color: var(--ember); text-shadow: 0 0 50px rgba(255,122,60,.45); }
+    .giant h3 { font-size: 27px; margin-bottom: 14px; }
+    .giant p { font-size: 19px; line-height: 1.6; color: var(--mute); }
+    .why { margin-top: 12px; padding: 10px 16px 8px; background: rgba(19,14,29,.82); border-left: 4px solid var(--soul); }
+    .why h4 { margin: 0 0 8px; font-size: 18px; color: var(--soul); }
+    .why ul { margin: 0; padding-left: 18px; }
+    .why li { font-size: 15px; line-height: 1.5; color: var(--mute); margin-bottom: 4px; }
+    .charts { position: absolute; left: 620px; right: 56px; top: 204px; }
+    .charts h4 { font-size: 20px; margin: 0 0 14px; }
+    .bar { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+    .bar .track { width: 500px; height: 52px; }
+    .bar i { display: block; height: 100%; width: 0; transition: width .9s var(--ease) .25s; background: rgba(246,238,224,.3); }
+    .slide.is-active .bar i { width: var(--w); }
+    .bar.after i { background: linear-gradient(90deg, var(--crimson), var(--ember)); }
+    .bar span { font-size: 22px; font-weight: 700; white-space: nowrap; }
+    .charts .gap { height: 40px; }
+
+    /* 8. Performance */
+    .perf .art { opacity: .35; }
+    .sols .sol { position: absolute; top: 50px; width: 350px; }
+    .sols .sol:nth-of-type(1) { left: 28px; }
+    .sols .sol:nth-of-type(2) { left: 408px; }
+    .sols .sol:nth-of-type(3) { left: 788px; }
+    .sols .sol b { display: block; font-size: 17px; color: var(--soul); margin-bottom: 4px; }
+    .sols .sol p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mute); }
+    /* 16.7 ms on a 25 ms = 780px scale */
+    .limit { position: absolute; left: 759px; top: 60px; height: 116px; border-left: 3px dashed var(--gold); }
+    .limit span { position: absolute; top: 100%; left: 0; translate: -50% 8px; white-space: nowrap; font-size: 14px; color: var(--gold); }
+
+    /* 9. Three gameplay problems */
+    .fixes { position: absolute; left: 52px; right: 52px; top: 168px; bottom: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .fix { background: rgba(246,238,224,.07); overflow: hidden; }
+    .fix-art { position: relative; height: 260px; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 60%, #7a2f43, #1d1330 75%); }
+    .fix-art .x3 { font-family: var(--sans); font-weight: 700; font-size: 176px; color: var(--gold); line-height: 1; }
+    .file { width: 112px; padding: 40px 0; text-align: center; font-weight: 700; font-size: 20px; background: var(--bone); color: var(--ink); clip-path: polygon(0 0, 74% 0, 100% 20%, 100% 100%, 0 100%); }
+    .file.excel { background: #2f8f5b; color: #fff; }
+    .flow { font-size: 46px; font-weight: 700; color: var(--gold); }
+    .fix-art img { height: 232px; }
+    .fix h3 { font-size: 22px; margin: 22px 24px 10px; line-height: 1.35; }
+    .fix p { font-size: 17px; line-height: 1.6; margin: 0 24px; color: var(--mute); }
+
+    /* 10. Playtest */
+    .chat { position: absolute; left: 130px; right: 130px; top: 136px; height: 440px; display: flex; flex-direction: column; background: rgba(19,14,29,.86); border: 1px solid rgba(246,238,224,.16); border-radius: 22px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .chat-top { flex: none; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 22px; font-size: 20px; font-weight: 700; color: var(--bone); background: rgba(246,238,224,.06); border-bottom: 1px solid rgba(246,238,224,.12); }
+    .chat-top i { width: 13px; height: 13px; border-radius: 50%; background: #5fd17a; box-shadow: 0 0 10px rgba(95,209,122,.8); }
+    .chat-body { position: relative; flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 34px); mask-image: linear-gradient(transparent, #000 34px); }
+    .chat-feed { position: absolute; left: 22px; right: 22px; bottom: 6px; }
+    .turn { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .55s var(--ease), opacity .4s var(--ease); }
+    .js .turn.stepped, .js .turn.stepped:not(.on) { translate: none; filter: none; }
+    .js .turn.stepped.on.focus { filter: none; }
+    .js .turn:not(.on) { grid-template-rows: 0fr; }
+    .turn-in { min-height: 0; overflow: hidden; }
+    .msg { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; }
+    .msg.us { justify-content: flex-end; }
+    .msg img { flex: none; width: 50px; height: 50px; object-fit: contain; border-radius: 50%; background: rgba(246,238,224,.1); }
+    .msg.them img { border: 2px solid var(--crimson); }
+    .msg.us img { border: 2px solid var(--ember); }
+    .msg p { position: relative; margin: 0; max-width: 760px; padding: 10px 19px; font-size: 24px; line-height: 1.3; font-weight: 600; border-radius: 22px; color: var(--ink); }
+    .msg.them p { background: var(--bone); border-bottom-left-radius: 6px; }
+    .msg.us p { background: var(--ember); border-bottom-right-radius: 6px; }
+    .typing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; opacity: 0; pointer-events: none; }
+    .typing b { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); animation: typingdot 1s infinite; }
+    .typing b:nth-child(2) { animation-delay: .15s; } .typing b:nth-child(3) { animation-delay: .3s; }
+    @keyframes typingdot { 0%, 60%, 100% { translate: 0 0; opacity: .4; } 30% { translate: 0 -7px; opacity: 1; } }
+    .slide.is-active .turn.on .them { animation: msgin .5s var(--ease) .15s both; }
+    .slide.is-active .turn.on .us { animation: msgin .5s var(--ease) .75s both; }
+    .slide.is-active .turn.on.focus .us span { animation: msgtext .35s var(--ease) 1.75s both; }
+    .slide.is-active .turn.on.focus .typing { animation: msgdots 1.75s linear both; }
+    .seen { display: none; align-items: center; justify-content: flex-end; gap: 7px; height: 22px; padding-right: 62px; font-size: 15px; font-weight: 600; color: var(--mute); }
+    .seen img { width: 19px; height: 19px; object-fit: contain; border-radius: 50%; background: var(--bone); }
+    .turn.on.focus .seen { display: flex; }
+    .slide.is-active .turn.on.focus .seen { animation: msgtext .4s var(--ease) 2.5s both; }
+    @keyframes msgin { from { opacity: 0; translate: 0 18px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+    @keyframes msgtext { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes msgdots { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* 11. Lessons */
+    .lessons { position: absolute; left: 40px; right: 40px; top: 158px; bottom: 36px; display: flex; gap: 8px; }
+    .lesson { position: relative; flex: 1; overflow: hidden; clip-path: polygon(30px 0, 100% 0, calc(100% - 30px) 100%, 0 100%); margin-right: -24px; }
+    .lesson:last-child { margin-right: 0; }
+    .lesson img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .lesson::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(19,14,29,.98) 34%, rgba(19,14,29,.45) 62%, rgba(19,14,29,.1)); }
+    .lesson div { position: absolute; z-index: 2; left: 34px; right: 40px; bottom: 30px; }
+    .lesson h3 { font-size: 27px; line-height: 1.35; margin: 0; color: var(--gold); }
+
+    /* 12. Thanks */
+    .outro .art { left: 20%; width: 80%; }
+    .outro .art { filter: none; }
+    .outro .shade { background: linear-gradient(90deg, var(--ink) 24%, rgba(19,14,29,.7) 42%, transparent 62%); }
+    .outro-body { position: absolute; left: 70px; top: 166px; z-index: 3; }
+    .outro h2 { font-size: 112px; line-height: 1.15; color: var(--gold); }
+    .outro h3 { font-size: 32px; margin-top: 16px; }
+    
+    .outro p { font-size: 20px; margin-top: 26px; color: var(--mute); line-height: 1.6; }
+    .credits { position: absolute; left: 70px; bottom: 30px; z-index: 3; font-size: 13px; color: var(--mute); }
+
+    /* Presenter chrome */
+    .progress-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 8.33%; background: var(--ember); transition: width .45s var(--ease); z-index: 50; }
+    .deck-controls { position: fixed; bottom: 14px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: rgba(10,7,16,.92); border: 1px solid rgba(246,238,224,.18); border-radius: 999px; font-size: 12px; z-index: 100; transition: opacity .3s; }
+    .deck-controls.is-idle, .deck-controls.is-hidden { opacity: 0; pointer-events: none; }
+    .ctrl-btn { background: transparent; border: 1px solid rgba(246,238,224,.2); color: var(--bone); font: 600 12px var(--sans); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+    .ctrl-btn:disabled { opacity: .35; cursor: default; }
+    .section-pills { display: flex; gap: 4px; }
+    .section-pill { background: transparent; border: 0; color: var(--mute); font: 600 12px var(--sans); padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+    .section-pill.is-active { background: var(--crimson); color: #fff; }
+    .slide-counter { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+    .overview-modal { position: fixed; inset: 0; background: rgba(10,7,16,.97); z-index: 200; padding: 36px 48px; overflow-y: auto; visibility: hidden; }
+    .overview-modal.is-open { visibility: visible; }
+    .overview-header { max-width: 1200px; margin: 0 auto 20px; display: flex; justify-content: space-between; align-items: center; }
+    .overview-group-title { max-width: 1200px; margin: 20px auto 10px; font-size: 14px; font-weight: 700; color: var(--gold); }
+    .overview-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .thumb-card { background: var(--dusk); color: var(--bone); border: 2px solid transparent; padding: 14px 16px; cursor: pointer; text-align: left; font-family: var(--sans); }
+    .thumb-card.is-current { border-color: var(--ember); }
+    .thumb-num { font-size: 12px; color: var(--gold); margin-bottom: 6px; }
+    .thumb-title { font-size: 16px; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; } .plate, .mentor { opacity: 1 !important; } }
+    .giant b { line-height: 1.12; margin-bottom: 8px; }
+    .cover .art { left: 0; width: 100%; object-position: 50% 50%; }
+    .cover .shade { background: linear-gradient(90deg, rgba(19,14,29,.9) 16%, rgba(19,14,29,.62) 36%, rgba(19,14,29,0) 56%), linear-gradient(0deg, rgba(19,14,29,.55), transparent 28%); }
+    .credits { width: 560px; line-height: 1.6; }
+    .draw .art { opacity: .3; }
+    .draw .charts { background: rgba(19,14,29,.8); padding: 22px 26px; margin: -22px -26px; }
+    .outro .art { left: 0; width: 100%; }
+    .outro .shade { background: linear-gradient(90deg, var(--ink) 8%, rgba(19,14,29,.55) 40%, transparent 56%); }
+
+    /* ================= Team: the party runs in ================= */
+    .team .art { opacity: .4; }
+    .team .shade { background: linear-gradient(180deg, rgba(19,14,29,.92) 0%, rgba(19,14,29,.15) 42%, rgba(19,14,29,.9) 100%); }
+    .mentor { position: absolute; right: 64px; top: 64px; text-align: right; z-index: 3; }
+    .mentor small { display: block; font-size: 15px; color: var(--mute); }
+    .mentor b { font-size: 42px; color: var(--gold); }
+    .roster { position: absolute; left: 40px; right: 40px; bottom: 54px; z-index: 3; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: start; }
+    .hero { position: relative; text-align: center; --arr: calc(.3s + var(--dur)); --from: calc(-1px * (1556 - var(--i) * 58)); }
+    .spr { position: relative; height: 330px; margin: 0 -34px -70px; filter: drop-shadow(0 14px 14px rgba(0,0,0,.6)); }
+    .spr i { position: absolute; inset: 0; background: var(--sheet) 0 0 / 3900px 330px no-repeat; }
+    .spr .s { background-position: -3600px 0; opacity: 0; scale: 0 1; }
+    .plate { margin: -4px 8px 0; padding: 11px 12px 13px; background: rgba(19,14,29,.94); border-top: 5px solid var(--crimson); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); opacity: 0; min-height: 96px; box-sizing: border-box; transform-origin: 0 50%; }
+    .plate h3 { font-size: 19px; line-height: 1.3; }
+    .plate p { margin-top: 3px; font-size: 16px; font-weight: 600; color: var(--gold); }
+    .mentor { opacity: 0; }
+    .slide.is-active .hero { animation: march var(--dur) linear .3s both; }
+    .slide.is-active .hero .w { animation: stride .65s steps(12) infinite, turnout .18s ease-in var(--arr) forwards; }
+    .slide.is-active .hero .s { animation: turnin .24s ease-out calc(var(--arr) + .16s) forwards, breathe 2.8s ease-in-out calc(var(--arr) + .5s) infinite; transform-origin: 50% 100%; }
+    .slide.is-active .hero .plate { animation: platein .55s var(--ease) calc(var(--arr) + .35s) both, spot 11s ease-in-out calc(var(--arr) + 2.4s + var(--i) * 2.2s) infinite; }
+    .slide.is-active .mentor { animation: slidein .9s var(--ease) 4.4s both; }
+    @keyframes march { from { translate: var(--from) 0; } to { translate: 0 0; } }
+    @keyframes stride { to { background-position: -3600px 0; } }
+    @keyframes turnout { to { scale: 0 1; opacity: 0; } }
+    @keyframes turnin { from { scale: 0 1; opacity: 1; } to { scale: 1 1; opacity: 1; } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.018, .982); } }
+    @keyframes platein { from { opacity: 0; scale: .5 1; } to { opacity: 1; scale: 1 1; } }
+    @keyframes spot { 0%, 20%, 100% { border-top-color: var(--crimson); translate: 0 0; } 6%, 14% { border-top-color: var(--gold); translate: 0 -8px; } }
+    @keyframes slidein { from { translate: 60px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+    /* ================= Motion shared by every slide ================= */
+    .slide.is-active .art:not(.bgloop) { animation: kb 20s ease-out both; }
+    @keyframes kb { from { scale: 1.02; translate: 0 0; } to { scale: 1.13; translate: -1.2% -.8%; } }
+    .slide.is-active .lesson.on img { animation: kb 14s ease-out both; }
+
+    .wipe { position: absolute; inset: 0; z-index: 45; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, rgba(255,198,92,.34), rgba(255,122,60,.14) 38%, rgba(19,14,29,0) 70%); }
+
+    .embers { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    .embers i { position: absolute; bottom: -14px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+      background: radial-gradient(circle, #ffe2a6 0, var(--ember) 55%, rgba(255,122,60,0) 72%);
+      animation: ember var(--t) linear var(--w) infinite; animation-play-state: paused; }
+    .slide.is-active .embers i { animation-play-state: running; }
+    @keyframes ember { 0% { translate: 0 0; opacity: 0; } 10% { opacity: .95; } 100% { translate: var(--dx) -780px; opacity: 0; } }
+
+    /* One idea per press */
+    .js .stepped { transition: opacity .55s var(--ease), translate .7s var(--ease), filter .55s var(--ease); }
+    .js .stepped:not(.on) { opacity: .12; filter: blur(3px); translate: 0 14px; }
+    .js .stepped.hide:not(.on) { opacity: 0; }
+    .js .stepped.on.focus { filter: drop-shadow(0 0 14px rgba(255,122,60,.38)); }
+    .js .lesson.stepped:not(.on) { opacity: .5; filter: grayscale(1) brightness(.5); translate: 0 0; }
+    .js .lesson.stepped.on.focus { filter: none; }
+    .js .stepped:not(.on) .bar i, .js .stepped:not(.on) .track i { width: 0 !important; }
+    .stepdots { position: absolute; right: 44px; bottom: 20px; z-index: 6; display: flex; gap: 8px; }
+    .stepdots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(246,238,224,.22); transition: background .3s, scale .3s var(--ease); }
+    .stepdots i.on { background: var(--ember); scale: 1.2; }
+
+    .slide.is-active .donut { animation: spinin 1.3s var(--ease) .15s both; }
+    .slide.is-active .donut .core { animation: spinout 1.3s var(--ease) .15s both; }
+    @keyframes spinin { from { rotate: -150deg; scale: .55; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
+    @keyframes spinout { from { rotate: 150deg; scale: 1.8; } to { rotate: 0deg; scale: 1; } }
+
+    /* Stairs rise one after another */
+    .time .step.reveal { translate: 0 170px; transition: opacity .6s var(--ease), translate 1s cubic-bezier(.2,.9,.25,1.12); }
+    .slide.is-active.time .step.reveal { translate: 0 0; }
+    .slide.is-active.time .step:nth-child(1) { transition-delay: .3s; }
+    .slide.is-active.time .step:nth-child(2) { transition-delay: .75s; }
+    .slide.is-active.time .step:nth-child(3) { transition-delay: 1.2s; }
+    .slide.is-active.time .step:nth-child(4) { transition-delay: 1.65s; }
+    .slide.is-active.time .step:nth-child(5) { transition-delay: 2.1s; }
+
+    /* Chat: the quote pops, then the fix answers */
+    @keyframes pop { from { scale: .6; opacity: 0; } 60% { scale: 1.05; } to { scale: 1; opacity: 1; } }
+
+    /* The three gameplay problems, each with its own little loop */
+    .dial { position: absolute; width: 214px; height: 214px; border-radius: 50%; border: 4px dashed rgba(255,198,92,.4); }
+    .dial i { position: absolute; left: 50%; top: 50%; width: 5px; height: 98px; margin: -98px 0 0 -2px; border-radius: 3px; background: var(--ember); transform-origin: 50% 100%; }
+    .fix .x3 { position: relative; z-index: 1; }
+    .fix.on .dial i { animation: spin 1.1s linear infinite; }
+    .fix.on .x3 { animation: beat 1.1s ease-in-out infinite; }
+    @keyframes spin { to { rotate: 360deg; } }
+    @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+    .packet { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; background: var(--gold); rotate: 45deg; opacity: 0; box-shadow: 0 0 14px var(--gold); }
+    .fix.on .packet { animation: packet 1.7s ease-in-out infinite; }
+    @keyframes packet { 0% { translate: -78px 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { translate: 78px 0; opacity: 0; } }
+    .poof { position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 6px solid var(--soul); opacity: 0; }
+    .fix.on .fix-art img { animation: stuck 3.6s ease-in-out infinite; }
+    .fix.on .poof { animation: poof 3.6s ease-out infinite; }
+    @keyframes stuck {
+      0%, 6%, 14%, 22% { translate: -5px 0; } 10%, 18%, 26% { translate: 5px 0; } 30% { translate: 0 0; scale: 1; opacity: 1; }
+      40% { scale: .2; opacity: 0; translate: 0 0; } 52% { scale: .2; opacity: 0; translate: 64px 0; }
+      64% { scale: 1.08; opacity: 1; translate: 64px 0; } 72%, 94% { scale: 1; opacity: 1; translate: 64px 0; } 100% { translate: 0 0; opacity: 1; }
+    }
+    @keyframes poof { 0%, 36% { scale: .2; opacity: 0; } 42% { opacity: .95; } 58%, 100% { scale: 1.9; opacity: 0; } }
+
+    /* ================= Demo: a reel ================= */
+    .slide.demo { background: #000; }
+    .demo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; }
+    .demo-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(0,0,0,.8), transparent 36%), linear-gradient(180deg, rgba(0,0,0,.6), transparent 24%); }
+    .demo-title { position: absolute; left: 36px; top: 24px; z-index: 4; font-size: 30px; font-weight: 700; text-shadow: 0 2px 14px #000; }
+    .demo-tools { position: absolute; right: 44px; top: 76px; z-index: 6; display: flex; gap: 6px; }
+    .dock-chip { background: rgba(0,0,0,.55); border: 1px solid rgba(246,238,224,.3); color: var(--bone); font: 600 13px var(--sans); padding: 6px 12px; cursor: pointer; }
+    .dock-chip:hover { background: rgba(246,238,224,.18); }
+    .dock-chip.is-active { background: var(--crimson); border-color: var(--crimson); }
+    .demo-badge { position: absolute; left: 50%; top: 50%; z-index: 4; width: 104px; height: 104px; margin: -52px 0 0 -52px; display: grid; place-items: center; border-radius: 50%;
+      background: rgba(210,38,58,.88); box-shadow: 0 0 0 10px rgba(210,38,58,.25); pointer-events: none; opacity: 0; scale: .7; transition: opacity .3s, scale .4s var(--ease); }
+    .demo-badge svg { width: 56px; height: 56px; margin-left: 6px; color: #fff; }
+    .slide.demo.is-paused .demo-badge { opacity: 1; scale: 1; }
+    .demo-caption { position: absolute; left: 36px; right: 36px; bottom: 38px; z-index: 4; font-size: 21px; line-height: 1.45; color: var(--bone); text-shadow: 0 2px 12px #000; transition: bottom .4s var(--ease); pointer-events: none; }
+    .demo-caption strong { display: block; font-size: 32px; color: var(--gold); }
+    .demo-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; gap: 6px; padding: 26px 36px 14px; background: linear-gradient(0deg, rgba(0,0,0,.94) 60%, rgba(0,0,0,0));
+      translate: 0 100%; opacity: 0; transition: translate .4s var(--ease), opacity .4s var(--ease); }
+    .slide.demo.ui-on .demo-dock { translate: 0 0; opacity: 1; }
+    .slide.demo.ui-on .demo-caption { bottom: 128px; }
+    .dock-btn { position: relative; flex: 1; min-width: 0; display: block; padding: 0; background: #000; border: 2px solid transparent; color: var(--bone); font: 600 13px/1.25 var(--sans); text-align: left; cursor: pointer; overflow: hidden; }
+    .dock-btn:last-child { flex: 1.35; }
+    .dock-btn img { display: block; width: 100%; height: 58px; object-fit: cover; opacity: .7; transition: opacity .3s; }
+    .dock-btn span { display: block; padding: 5px 8px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dock-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
+    .dock-btn:hover img { opacity: 1; }
+    .dock-btn.is-active { border-color: var(--ember); }
+    .dock-btn.is-active img { opacity: 1; }
+    .dock-btn .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--ember); }
+    /* The demo carries its own signs and HUD: while it plays, only the picture stays */
+    .demo-shade, .demo-title, .demo-tools, .demo-caption { opacity: 0; transition: opacity .4s var(--ease), bottom .4s var(--ease); }
+    .slide.demo.ui-on :is(.demo-shade, .demo-title, .demo-tools, .demo-caption) { opacity: 1; }
+    .slide.demo:not(.ui-on) :is(.demo-tools, .demo-dock) { pointer-events: none; }
+
+    /* ================= Real-time 3D layers ================= */
+    .stage3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 1; touch-action: none; }
+    .slide.has3d .stage3d { display: block; }
+    .cover.has3d .art { opacity: 0; }
+    .cover.has3d .stage3d { cursor: grab; }
+    .cover.is-dragging .stage3d { cursor: grabbing; }
+    .cover .shade { z-index: 2; pointer-events: none; }
+    .cover .embers { display: none; }
+    .cover .cover-body { pointer-events: none; z-index: 4; }
+    .vignette { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 62% 52%, rgba(0,0,0,0) 40%, rgba(5,2,12,.78) 100%); }
+    .cover.has3d .vignette { display: block; }
+    .hint3d { display: none; position: absolute; right: 44px; bottom: 26px; z-index: 4; padding: 7px 14px; font-size: 14px; font-weight: 600; letter-spacing: .4px; color: var(--mute); background: rgba(19,14,29,.65); border: 1px solid rgba(246,238,224,.2); pointer-events: none; }
+    .cover.has3d .hint3d { display: block; }
+    .team.has3d .spr { display: none; }
+    .team .stage3d { z-index: 2; pointer-events: none; }
+    .team .roster { z-index: 3; }
+    .team .embers { z-index: 1; }
+
+    /* ================= Plain dark backdrops, one mood per slide ================= */
+    .slide.idea { background: radial-gradient(ellipse at 20% 0%, rgba(111,227,232,.13), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(255,122,60,.15), transparent 55%), var(--ink); }
+    .slide.mda { background: linear-gradient(180deg, #17102a 0%, var(--ink) 70%); }
+    .slide.time { background: linear-gradient(180deg, var(--ink) 0%, #2a1b3d 55%, rgba(255,122,60,.35) 100%); }
+    .slide.draw { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
+    .slide.perf { background-color: var(--ink); background-image: linear-gradient(rgba(246,238,224,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,238,224,.05) 1px, transparent 1px), radial-gradient(ellipse at 80% 20%, rgba(210,38,58,.18), transparent 55%); background-size: 48px 48px, 48px 48px, auto; }
+    .races { position: absolute; left: 48px; right: 48px; top: 160px; display: grid; grid-template-rows: 176px 176px 158px; gap: 10px; }
+    .race { display: grid; grid-template-columns: 272px 1fr 236px; gap: 18px; align-items: center; padding: 0 20px; background: rgba(19,14,29,.8); border: 1px solid rgba(246,238,224,.14); border-left: 4px solid var(--ember); border-radius: 12px; }
+    .race h3 { margin: 0; font-size: 27px; line-height: 1.3; color: var(--bone); }
+    .race h3 small { display: block; margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--mute); }
+    .lanes { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+    .lane { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: end; height: 82px; }
+    .lane > span { padding-bottom: 2px; font-size: 20px; font-weight: 700; color: var(--mute); }
+    .lane.new > span { color: var(--ember); }
+    .rail { position: relative; height: 82px; border-bottom: 2px solid rgba(246,238,224,.2); }
+    .rail .fill { position: absolute; left: 0; bottom: -2px; height: 4px; width: calc(var(--p, 1) * 100%); background: rgba(246,238,224,.45); border-radius: 2px; }
+    .lane.new .rail .fill { background: var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.7); }
+    .man { position: absolute; bottom: -20px; width: 100px; height: 110px; background: var(--sheet) calc(var(--f, 12) * -100px) 0 / 1300px 110px no-repeat; filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+    .race[data-race="load"] .man { left: calc(var(--p, 1) * (100% - 100px)); }
+    .lane.old .man { filter: grayscale(.85) brightness(.9) drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+    .march { overflow: hidden; }
+    .march .man { left: 0; bottom: -20px; translate: var(--x, 0px) 0; }
+    .march u { position: absolute; z-index: 2; right: 8px; top: 8px; padding: 4px 12px; font-size: 19px; font-weight: 700; text-decoration: none; color: var(--bone); background: var(--crimson); border-radius: 8px; opacity: 0; box-shadow: 0 0 18px rgba(210,38,58,.7); }
+    .march.stuck { box-shadow: inset 0 0 26px rgba(210,38,58,.55); }
+    .march.stuck u { opacity: 1; }
+    .res { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-variant-numeric: tabular-nums; }
+    .res s { font-size: 32px; font-weight: 700; color: var(--mute); text-decoration: none; }
+    .res b { font-size: 58px; line-height: 1; font-weight: 700; color: var(--ember); white-space: nowrap; text-shadow: 0 0 30px rgba(255,122,60,.45); }
+    .res em { font-style: normal; }
+    .stops { display: grid; grid-template-columns: 272px 1fr; gap: 18px; align-items: center; padding: 0 20px; background: rgba(19,14,29,.8); border: 1px solid rgba(246,238,224,.14); border-left: 4px solid var(--ember); border-radius: 12px; }
+    .stops h3 { margin: 0; font-size: 27px; line-height: 1.3; color: var(--bone); }
+    .stops h3 small { display: block; margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--mute); }
+    .stops ol { position: relative; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .stops ol::before { content: ""; position: absolute; left: 9px; right: 9px; top: 8px; height: 3px; background: linear-gradient(90deg, var(--ember), rgba(255,122,60,.35)); border-radius: 2px; }
+    .stops li { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 34px; }
+    .stops li::before { content: ""; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 4px solid var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.6); }
+    .stops li b { font-size: 27px; line-height: 1.2; color: var(--bone); white-space: nowrap; }
+    .stops li em { font-style: normal; font-size: 26px; font-weight: 700; color: var(--ember); font-variant-numeric: tabular-nums; }
+    .stops li span { font-size: 17px; line-height: 1.35; color: var(--mute); }
+    .mem { padding: 0 12px 0 72px; }
+    .mem-line { position: relative; height: 4px; background: rgba(246,238,224,.14); border-radius: 2px; }
+    .mem-line .fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 1) * 100%); background: var(--ember); box-shadow: 0 0 12px rgba(255,122,60,.7); border-radius: 2px; }
+    .mem-line .dot { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--ink); border: 4px solid rgba(246,238,224,.25); transition: border-color .25s, background .25s, scale .3s var(--ease); }
+    .mem-line .dot.lit { background: var(--bone); border-color: var(--ember); scale: 1.15; }
+    .mem-ends { display: flex; justify-content: space-between; margin-top: 18px; font-size: 19px; font-weight: 600; color: var(--mute); }
+
+    .genres .art { opacity: .55; }
+    .genres-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,14,29,.55), rgba(19,14,29,.78)); pointer-events: none; }
+
+    /* ================= Second pass: no hazard tape, richer data slides ================= */
+    .head[data-eyebrow]::before { content: attr(data-eyebrow); display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--ember); }
+    .cover .cover-en { margin-top: 20px; }
+
+
+    .draw .charts { top: 190px; left: 600px; right: 52px; padding: 0; margin: 0; background: none; }
+    .draw .grp { margin-bottom: 34px; padding: 20px 24px 22px; background: rgba(19,14,29,.78); border-left: 4px solid var(--ember); }
+    .draw .grp h4 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; font-size: 20px; }
+    .draw .grp h4 b { font-family: var(--sans); font-size: 34px; color: var(--ember); }
+    .dots { display: grid; grid-template-columns: repeat(52, 1fr); gap: 4px; }
+    .dots i { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--bone); opacity: .85; transition: background .5s, opacity .9s, scale .9s var(--ease); transition-delay: var(--d, 0s); }
+    .js .stepped:not(.on) .dots i { opacity: .12; }
+    .slide.is-active .grp:not(.stepped) .dots i.gone { background: var(--crimson); opacity: .1; scale: .5; transition-delay: calc(.6s + var(--d, 0s)); }
+    .stepped.on .dots i.gone { background: var(--crimson); opacity: .1; scale: .5; transition-delay: calc(.6s + var(--d, 0s)); }
+
+    .fix[data-step="1"] .fix-art { background: radial-gradient(circle at 50% 55%, rgba(255,198,92,.3), transparent 62%), repeating-conic-gradient(from 0deg at 50% 55%, rgba(246,238,224,.08) 0 3deg, transparent 3deg 15deg), #1d1330; }
+    .fix[data-step="2"] .fix-art { background: linear-gradient(rgba(111,227,232,.13) 1px, transparent 1px) 0 0 / 100% 38px, linear-gradient(90deg, rgba(111,227,232,.13) 1px, transparent 1px) 0 0 / 78px 100%, #14202b; }
+    .fix[data-step="3"] .fix-art { background: linear-gradient(0deg, rgba(210,38,58,.28), transparent 55%), repeating-linear-gradient(90deg, rgba(246,238,224,.28) 0 28px, transparent 28px 56px) 0 84% / 100% 5px no-repeat, #231326; }
+    .fix-art .x3, .fix-art .file, .fix-art .flow { text-shadow: 0 4px 22px rgba(0,0,0,.85); }
+
+
+    /* ================= Trailer ================= */
+    .slide.trailer { background: #000; }
+    .trailer-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; }
+    .trailer-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55), transparent 22%), linear-gradient(0deg, rgba(0,0,0,.5), transparent 20%); }
+    .trailer-title { position: absolute; left: 44px; top: 30px; z-index: 4; pointer-events: none; text-shadow: 0 2px 16px #000; transition: opacity .5s; }
+    .trailer-title small { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--ember); }
+    .trailer-title h2 { font-size: 34px; }
+    .trailer-play { position: absolute; left: 50%; top: 50%; z-index: 4; width: 112px; height: 112px; margin: -56px 0 0 -56px; display: grid; place-items: center; border-radius: 50%; background: rgba(210,38,58,.88); box-shadow: 0 0 0 12px rgba(210,38,58,.25); color: #fff; pointer-events: none; transition: opacity .3s, scale .4s var(--ease); }
+    .trailer-play svg { width: 60px; height: 60px; margin-left: 7px; }
+    .slide.trailer.is-playing .trailer-play { opacity: 0; scale: .7; }
+    .slide.trailer.is-playing .trailer-title { opacity: 0; }
+
+    /* ================= Slide "Ba bài toán": 3D stage ================= */
+    .fixlab { display: none; position: absolute; left: 418px; right: 52px; top: 162px; bottom: 44px; overflow: hidden; border: 1px solid rgba(246,238,224,.16); border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #241a3e, #0e0a17 75%); }
+    .fix3.has3d .fixlab { display: block; }
+    .fixlab canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .fix3.has3d .fixes { right: auto; width: 348px; top: 162px; bottom: 44px; grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); gap: 14px; }
+    .fix3.has3d .fix { display: flex; flex-direction: column; justify-content: center; border-left: 4px solid rgba(246,238,224,.14); border-radius: 0 12px 12px 0; cursor: pointer; transition: opacity .55s var(--ease), translate .7s var(--ease), filter .55s var(--ease), background .4s, border-color .4s; }
+    .fix3.has3d .fix.focus { background: rgba(255,122,60,.15); border-left-color: var(--ember); }
+    .js .fix3.has3d .fix.stepped:not(.on) { opacity: .4; filter: none; translate: 0 0; }
+    .fix3.has3d .fix.stepped.on.focus { filter: none; }
+    .fix3.has3d .fix-art { display: none; }
+    .fix3.has3d .fix h3 { margin-top: 0; }
+    .lab-ui { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s linear .4s; }
+    .fixlab[data-act="1"] .lab-ui.a1, .fixlab[data-act="2"] .lab-ui.a2, .fixlab[data-act="3"] .lab-ui.a3 { opacity: 1; visibility: visible; transition: opacity .4s; }
+    .lab-ui > * { pointer-events: auto; }
+    .fixlab button { font: inherit; font-weight: 700; color: var(--bone); cursor: pointer; border: 1px solid rgba(246,238,224,.22); background: rgba(19,14,29,.8); border-radius: 10px; transition: background .25s, color .25s, border-color .25s; }
+    .fixlab button:hover { border-color: var(--ember); }
+    .seg { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; display: flex; gap: 10px; }
+    .seg button { width: 92px; padding: 10px 0; font-size: 28px; }
+    .seg button.on { background: var(--ember); border-color: var(--ember); color: var(--ink); box-shadow: 0 0 26px rgba(255,122,60,.55); }
+    .readout { position: absolute; right: 20px; top: 18px; width: 190px; padding: 12px 14px; border-radius: 12px; background: rgba(19,14,29,.78); }
+    .readout small { display: block; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mute); }
+    .readout b { display: block; font-size: 34px; color: var(--gold); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+    .readout .cd { display: block; height: 10px; margin-top: 7px; border-radius: 6px; background: rgba(246,238,224,.14); overflow: hidden; }
+    .readout .cd i { display: block; height: 100%; width: calc(var(--cd, 0) * 100%); background: var(--soul); }
+    .sheet { position: absolute; left: 20px; top: 20px; width: 290px; padding: 0 0 14px; border-radius: 12px; overflow: hidden; background: rgba(246,238,224,.96); color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .sheet-name { padding: 9px 14px; background: #217346; color: #fff; font-size: 15px; font-weight: 700; }
+    .sheet table { width: calc(100% - 28px); margin: 14px; border-collapse: collapse; font-size: 17px; }
+    .sheet th, .sheet td { border: 1px solid #c9c2b4; padding: 8px 10px; text-align: left; }
+    .sheet th { background: #e6dfd0; font-size: 14px; }
+    .sheet td:last-child { text-align: right; font-weight: 700; font-size: 24px; outline: 2px solid #217346; outline-offset: -2px; transition: background .3s; }
+    .sheet.dirty td:last-child { background: #ffe39a; }
+    .sheet input[type=range] { display: block; width: calc(100% - 28px); margin: 0 14px 14px; accent-color: #217346; }
+    .fixlab .sheet button { display: block; width: calc(100% - 28px); margin: 0 14px; padding: 10px; font-size: 17px; background: #217346; border-color: #217346; color: #fff; }
+    .fixlab .sheet.dirty button { box-shadow: 0 0 0 4px rgba(33,115,70,.25); }
+    .sheet.running button { opacity: .6; }
+    .sheet code { display: block; margin: 12px 14px 0; min-height: 36px; font-size: 13px; line-height: 1.4; color: #3c3547; }
+    .ladder { position: absolute; left: 18px; right: 18px; top: 18px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .ladder li { padding: 10px 12px; border-radius: 12px; background: rgba(19,14,29,.78); border: 1px solid rgba(246,238,224,.14); font-size: 15px; color: var(--mute); transition: background .3s, color .3s, border-color .3s, scale .35s var(--ease); }
+    .ladder li b { display: block; font-size: 22px; color: var(--bone); }
+    .ladder li.on { background: rgba(210,38,58,.28); border-color: var(--crimson); color: var(--bone); scale: 1.04; }
+    .timer { position: absolute; left: 20px; bottom: 26px; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px #000; }
+    #fixReplay { position: absolute; right: 18px; bottom: 16px; padding: 10px 18px; font-size: 16px; }
+
+    /* ================= Slide "Giảm tải đồ họa": 3D stage ================= */
+    .drawlab { display: none; position: absolute; left: 590px; right: 52px; top: 160px; height: 524px; overflow: hidden; border: 1px solid rgba(246,238,224,.16); border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #241a3e, #0e0a17 75%); }
+    .draw.has3d .drawlab { display: block; }
+    .draw .giant { top: 160px; height: 524px; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+    .draw .giant h3 { font-size: 40px; line-height: 1.3; margin: 0; white-space: nowrap; }
+    .draw .from-to { display: flex; align-items: baseline; justify-content: center; gap: 20px; margin-top: 26px; font-variant-numeric: tabular-nums; }
+    .draw .from-to s, .draw .from-to i { font-size: 64px; font-weight: 700; font-style: normal; text-decoration: none; color: var(--mute); }
+    .draw .giant .from-to b { display: inline; margin: 0; font-size: 64px; line-height: 1; color: var(--gold); text-shadow: 0 0 30px rgba(255,198,92,.4); }
+    .drawlab canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .dl-count { position: absolute; left: 18px; top: 12px; pointer-events: none; text-shadow: 0 2px 12px #000; }
+    .dl-count b { display: block; font-size: 66px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .dl-count small { display: block; white-space: nowrap; font-size: 19px; font-weight: 600; }
+    .dl-count em { display: block; font-size: 15px; color: var(--mute); }
+    .dl-ctrl { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+    .dl-ctrl button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 6px; font: inherit; font-size: 16px; font-weight: 600; color: var(--bone); cursor: pointer; border: 1px solid rgba(246,238,224,.22); background: rgba(19,14,29,.82); border-radius: 10px; transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
+    .dl-ctrl button:hover { border-color: var(--ember); }
+    .dl-ctrl button b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(246,238,224,.14); font-size: 13px; }
+    .dl-ctrl button.on { background: var(--ember); border-color: var(--ember); color: var(--ink); box-shadow: 0 0 22px rgba(255,122,60,.45); }
+    .dl-ctrl button.on b { background: rgba(19,14,29,.25); }
+    .dl-ctrl button.play { flex: .7; }
+
+    /* ================= Slide "Quá trình": time machine ================= */
+    .eras { display: none; position: absolute; inset: 0; --p: 0; }
+    .time.has-eras .eras { display: block; }
+    .time.has-eras .stairs, .time.has-eras .commits { display: none; }
+    .time.has-eras .head { z-index: 3; text-shadow: 0 2px 16px #000, 0 0 40px rgba(0,0,0,.8); }
+    .era-view { position: absolute; inset: 0; overflow: hidden; background: #0b0812; }
+    .era-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .era-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10,6,16,.72), transparent 27%), linear-gradient(0deg, rgba(10,6,16,.9), rgba(10,6,16,.35) 26%, transparent 42%); }
+    .era-cut { position: absolute; top: 0; bottom: 0; z-index: 1; width: 4px; margin-left: -2px; background: var(--gold); box-shadow: 0 0 22px 6px rgba(255,198,92,.55); opacity: 0; pointer-events: none; }
+    .era-info { position: absolute; right: 44px; top: 82px; z-index: 3; width: 330px; text-align: right; pointer-events: none; text-shadow: 0 2px 14px #000; }
+    .era-info b { font-size: 54px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .era-info span { margin-left: 8px; font-size: 17px; font-weight: 600; }
+    .era-info p { margin-top: 6px; font-size: 16px; line-height: 1.4; color: var(--bone); }
+    .era-bar { position: absolute; left: 150px; right: 150px; bottom: 40px; height: 96px; z-index: 3; touch-action: none; cursor: ew-resize; }
+    .era-track { position: absolute; left: 0; right: 0; top: 18px; height: 6px; border-radius: 4px; background: rgba(246,238,224,.22); }
+    .era-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) / 3 * 100%); border-radius: 4px; background: linear-gradient(90deg, var(--crimson), var(--ember), var(--gold)); }
+    .era-knob { position: absolute; top: 50%; left: calc(var(--p) / 3 * 100%); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--gold); border: 5px solid var(--ink); box-shadow: 0 0 24px rgba(255,198,92,.8); }
+    .era-stop { position: absolute; top: 40px; left: calc(var(--at) / 3 * 100%); translate: -50% 0; width: 190px; padding: 0; border: 0; background: none; color: var(--bone); font: inherit; text-align: center; cursor: pointer; opacity: .55; transition: opacity .3s, scale .35s var(--ease); text-shadow: 0 2px 10px #000; }
+    .era-stop b { display: block; font-size: 22px; }
+    .era-stop small { display: block; font-size: 13px; color: var(--mute); }
+    .era-stop.on { opacity: 1; scale: 1.1; }
+    .era-stop.on b { color: var(--gold); }
+    .era-note { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 3; text-align: center; font-size: 11px; letter-spacing: 1.2px; color: rgba(246,238,224,.5); pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="stage-viewport">
+    <main class="deck-frame" id="deckFrame">
+      <div class="slides-layer" id="slidesLayer">
+
+        <section class="slide cover is-active" data-section="Mở" data-chapter="0" data-title="Bìa">
+          <img class="art" src="assets/art/shot/cover.jpg" alt="Cáo chỉ huy giữ cổng thành">
+          <div class="shade"></div>
+          <canvas class="stage3d" id="cover3d"></canvas>
+          <div class="vignette"></div>
+          <div class="hint3d">Giữ chuột và kéo để xoay cảnh</div>
+          <div class="embers" data-embers></div>
+          <div class="cover-body">
+            <img class="cover-logo reveal d1" src="assets/art/zps_uit.png" alt="ZPS x UIT Mentorship Program 2026">
+            <h1 class="reveal d2">Tàn Dương<span>Bất Diệt</span></h1>
+            <div class="cover-en reveal d3">Unyielding Twilight</div>
+            <div class="cover-meta reveal d4">Nhóm 8, đồ án SE116.R11<br>Thủ thành hành động roguelite</div>
+          </div>
+        </section>
+
+        <section class="slide trailer" data-section="Mở" data-chapter="0" data-title="Trailer">
+          <video class="trailer-video" id="trailerVideo" src="videos/trailer_en_gate.mp4" poster="assets/art/clip/trailer_en_gate.jpg" playsinline preload="metadata"></video>
+          <div class="trailer-shade"></div>
+          <div class="trailer-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></div>
+          <div class="trailer-title"><small>Trailer</small><h2>Tàn Dương Bất Diệt</h2></div>
+        </section>
+
+        <section class="slide team" data-section="Mở" data-chapter="0" data-title="Nhóm 8">
+          <img class="art" src="assets/art/shot/fight.jpg" alt="">
+          <div class="shade"></div>
+          <canvas class="stage3d" id="team3d"></canvas>
+          <div class="embers" data-embers></div>
+          <div class="head reveal d1" data-eyebrow="Đội ngũ"><h2>Nhóm 8</h2></div>
+          <div class="mentor"><small>Mentor ZPS</small><b>Nguyễn Du Lịch</b></div>
+          <div class="roster">
+            <div class="hero" style="--i:0;--dur:3.11s"><div class="spr" style="--sheet:url(assets/art/walk/captain.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Trần Thị Hoài Ngọc</h3><p>Project Manager</p></div></div>
+            <div class="hero" style="--i:1;--dur:2.99s"><div class="spr" style="--sheet:url(assets/art/walk/knight.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Đức Mạnh</h3><p>Game Design</p></div></div>
+            <div class="hero" style="--i:2;--dur:2.88s"><div class="spr" style="--sheet:url(assets/art/walk/undead.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Nguyễn Trí Kiệt</h3><p>QA / Tester</p></div></div>
+            <div class="hero" style="--i:3;--dur:2.76s"><div class="spr" style="--sheet:url(assets/art/walk/archer.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Lê Nguyễn<br>Hữu Khang</h3><p>UI / UX</p></div></div>
+            <div class="hero" style="--i:4;--dur:2.65s"><div class="spr" style="--sheet:url(assets/art/walk/sniper.webp)"><i class="w"></i><i class="s"></i></div><div class="plate"><h3>Vũ Hoàng Kim</h3><p>Art &amp; Asset</p></div></div>
+          </div>
+        </section>
+
+        <section class="slide contents" data-section="Mở" data-chapter="0" data-title="Mục lục">
+          <div class="toc-title reveal d1"><h2>Nội dung</h2></div>
+          <div class="toc">
+            <button class="toc-col reveal d1" type="button" data-jump="4"><img src="assets/art/shot/toc_game.jpg" alt=""><span class="toc-txt"><b>1</b><span>Trò chơi</span></span></button>
+            <button class="toc-col reveal d2" type="button" data-jump="7"><img src="assets/art/shot/toc_demo.jpg" alt=""><span class="toc-txt"><b>2</b><span class="one">Demo gameplay</span></span></button>
+            <button class="toc-col reveal d3" type="button" data-jump="8"><img src="assets/art/shot/toc_team.jpg" alt=""><span class="toc-txt"><b>3</b><span>Quá trình<br>phát triển</span></span></button>
+            <button class="toc-col reveal d4" type="button" data-jump="9"><img src="assets/art/shot/toc_tech.jpg" alt=""><span class="toc-txt"><b>4</b><span>Bài toán<br>kỹ thuật</span></span></button>
+            <button class="toc-col reveal d5" type="button" data-jump="12"><img src="assets/art/shot/toc_playtest.jpg" alt=""><span class="toc-txt"><b>5</b><span class="one">Phản hồi playtest</span></span></button>
+            <button class="toc-col reveal d6" type="button" data-jump="13"><img src="assets/art/shot/toc_lessons.jpg" alt=""><span class="toc-txt"><b>6</b><span>Bài học</span></span></button>
+          </div>
+        </section>
+
+        <section class="slide genres" data-section="Mở" data-chapter="1" data-title="Thể loại thủ thành">
+          <video class="art bgloop" src="assets/loops/env.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          <div class="genres-shade"></div>
+          <div class="head reveal d1" data-eyebrow="Thể loại"><h2>Bạn đã từng chơi game thủ thành?</h2></div>
+          <div class="genre-cols">
+            <div class="genre reveal d2">
+              <div class="genre-head"><b>Path-based</b></div>
+              <div class="genre-games">
+                <!-- https://store.steampowered.com/app/3590/ -->
+                <figure><img src="assets/art/shot/td_3590.jpg" alt="Sân vườn trong Plants vs. Zombies"><figcaption>Plants vs. Zombies</figcaption></figure>
+                <!-- https://store.steampowered.com/app/246420/ -->
+                <figure><img src="assets/art/shot/td_kingdom_rush.jpg" alt="Đường đi và ô đặt tháp trong Kingdom Rush"><figcaption>Kingdom Rush</figcaption></figure>
+              </div>
+            </div>
+            <div class="genre reveal d3">
+              <div class="genre-head"><b>Hero Defense</b></div>
+              <div class="genre-games">
+                <!-- https://store.steampowered.com/app/65800/ -->
+                <figure><img src="assets/art/shot/td_dungeon_defenders.jpg" alt="Anh hùng chiến đấu giữa các tháp trong Dungeon Defenders"><figcaption>Dungeon Defenders</figcaption></figure>
+                <figure><img src="assets/art/shot/td_x_hero_siege.jpg" alt="Anh hùng giữ lâu đài trong bản đồ X Hero Siege"><figcaption>X Hero Siege <small>(bản đồ Warcraft III)</small></figcaption></figure>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide idea" data-section="Mở" data-chapter="1" data-title="Ý tưởng cốt lõi">
+          <div class="embers" data-embers></div>
+          <div class="head reveal d1" data-eyebrow="Ý tưởng"><h2>Từ hai thể loại tới một ý tưởng</h2></div>
+          <div class="mix reveal d2" aria-label="Thành phần của game">
+            <div class="donut"><i class="cut"></i><i class="cut" style="rotate:180deg"></i><i class="cut" style="rotate:90deg"></i><div class="core"><img src="assets/art/fox.png" alt="Tàn Dương Bất Diệt"></div></div>
+          </div>
+          <div class="call hd stepped hide" data-step="1">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="476,425 388,330 44,330"/><circle cx="476" cy="425" r="8"/></svg>
+            <div class="call-top" style="left:44px;width:344px;bottom:402px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i><b>50% Hero Defense</b></div>
+            <p class="call-sub" style="left:44px;width:344px;top:342px">Nhịp chiến đấu dồn dập</p>
+          </div>
+          <div class="call pb stepped hide" data-step="2">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="755,310 852,246 1236,246"/><circle cx="755" cy="310" r="8"/></svg>
+            <div class="call-top" style="left:852px;width:384px;bottom:486px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9"/><path d="M2 11V9"/><path d="M6 4V2"/><path d="M18 4V2"/><path d="M10 4V2"/><path d="M14 4V2"/></svg></i><b>25% Path-based</b></div>
+            <p class="call-sub" style="left:852px;width:384px;top:258px">Hành động kết hợp thủ thành</p>
+          </div>
+          <div class="call rl stepped hide" data-step="3">
+            <svg class="lead" viewBox="0 0 1280 720" aria-hidden="true"><polyline pathLength="1" points="755,540 852,596 1236,596"/><circle cx="755" cy="540" r="8"/></svg>
+            <div class="call-top" style="left:852px;width:384px;bottom:136px"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></i><b>25% Roguelite</b></div>
+            <p class="call-sub" style="left:852px;width:384px;top:608px">Mỗi ván một lối chơi</p>
+          </div>
+        </section>
+
+        <section class="slide mda" data-section="Mở" data-chapter="1" data-title="Thiết kế theo MDA">
+          <div class="head reveal d1" data-eyebrow="Thiết kế"><h2>Ý tưởng thành trải nghiệm</h2></div>
+          <div class="mda-dir reveal d1"><span class="m"><b>M</b>Mechanics</span><span class="d"><b>D</b>Dynamics</span><span class="a"><b>A</b>Aesthetics</span></div>
+          <div class="mda-cards">
+            <div class="mda-card stepped" data-step="1">
+              <video class="bgloop" src="assets/loops/mda_fight.mp4" poster="assets/art/shot/mda_fight.jpg" muted loop playsinline preload="metadata" aria-label="Chỉ huy đánh quái trước cổng, tháp trên tường thành bắn yểm trợ"></video>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Chiến đấu trực tiếp<br>có tháp hỗ trợ</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Phối hợp tác chiến</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Hành động</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg></i></div>
+              </div>
+            </div>
+            <div class="mda-card stepped" data-step="2">
+              <video class="bgloop" src="assets/loops/mda_cards.mp4" poster="assets/art/shot/mda_cards.jpg" muted loop playsinline preload="metadata" aria-label="Bảng thẻ đổi bài liên tục, mỗi lần ra ba thẻ khác nhau"></video>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Rút thẻ ngẫu nhiên</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Định hình lối chơi</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Phát triển</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></i></div>
+              </div>
+            </div>
+            <div class="mda-card stepped" data-step="3">
+              <video class="bgloop" src="assets/loops/mda_foes.mp4" poster="assets/art/shot/mda_enemies.jpg" muted loop playsinline preload="metadata" aria-label="Mười loại quái và ba boss đứng thành nhóm trên đấu trường"></video>
+              <div class="mda-rows">
+                <div class="mda-row m"><b>M</b><h3>Đặc tính quái vật</h3></div>
+                <div class="mda-row d"><b>D</b><h3>Ưu tiên & ứng biến</h3></div>
+                <div class="mda-row a"><b>A</b><h3>Thử thách</h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg></i></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide demo" data-section="Thân" data-chapter="2" data-title="Demo gameplay">
+          <video class="demo-video" id="demoVideo" src="videos/demo_full.mp4" poster="assets/art/clip/demo_full.jpg" playsinline preload="auto"></video>
+          <div class="demo-shade"></div>
+          <div class="demo-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></div>
+          <h2 class="demo-title">Demo gameplay</h2>
+          <div class="demo-tools">
+            <button class="dock-chip is-active" data-vid-rate="1" type="button">1x</button>
+            <button class="dock-chip" data-vid-rate="1.5" type="button">1.5x</button>
+            <button class="dock-chip" data-vid-rate="2" type="button">2x</button>
+            <button class="dock-chip" id="btnClipReplay" type="button">Phát lại</button>
+          </div>
+          <div class="demo-caption"><strong id="clipCaptionTitle">Chuẩn bị</strong><span id="clipCaptionDesc">Xuất hiện trong thành, mua hai thẻ kỹ năng rồi dựng tháp trên tường thành.</span></div>
+          <aside class="demo-dock" aria-label="Các cảnh trong video">
+            <button class="dock-btn is-active" type="button" data-clip-at="0" data-clip-desc="Xuất hiện trong thành, mua hai thẻ kỹ năng rồi dựng tháp trên tường thành."><img src="assets/art/clip/demo_00.jpg" alt=""><span>Chuẩn bị<small>0:00</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="17" data-clip-desc="Cáo ra trước cổng giữ chân quái, tháp trên thành bắn yểm trợ."><img src="assets/art/clip/demo_01.jpg" alt=""><span>Đợt đầu tiên<small>0:17</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="20.5" data-clip-desc="Dùng vàng kiếm được mua thẻ kỹ năng giữa các đợt."><img src="assets/art/clip/demo_02.jpg" alt=""><span>Mua thẻ<small>0:20</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="26" data-clip-desc="Làm quen đòn đánh của boss, né rồi phản công."><img src="assets/art/clip/demo_03.jpg" alt=""><span>Boss Bulwark<small>0:26</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="30.7" data-clip-desc="Bị kéo vào phòng riêng cùng boss, phá trụ theo thứ tự từ thấp đến cao."><img src="assets/art/clip/demo_04.jpg" alt=""><span>Hazard Trial<small>0:30</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="37.5" data-clip-desc="Mua bình máu, sửa và đổi vũ khí trước khi đợt kế tiếp bắt đầu."><img src="assets/art/clip/demo_05.jpg" alt=""><span>Về thành<small>0:37</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="42.5" data-clip-desc="Mưa, sương mù, bão cát và trăng máu, mỗi loại đổi luật chơi một kiểu."><img src="assets/art/clip/demo_06.jpg" alt=""><span>Thời tiết<small>0:42</small></span><i class="fill"></i></button>
+            <button class="dock-btn" type="button" data-clip-at="47.9" data-clip-desc="Hạ Boss Rết xương, rồi đối đầu Necromancer, boss ẩn với hai giai đoạn."><img src="assets/art/clip/demo_07.jpg" alt=""><span>Thử thách cuối cùng<small>0:47</small></span><i class="fill"></i></button>
+          </aside>
+        </section>
+
+        <section class="slide time" data-section="Thân" data-chapter="3" data-title="Quá trình phát triển">
+          <div class="head reveal d1" data-eyebrow="Quá trình"><h2>Từ blockout tới bản hoàn chỉnh</h2></div>
+          <div class="eras" id="eras">
+            <div class="era-view">
+              <video muted loop playsinline preload="auto" src="videos/eras/era_1.mp4?v=2" poster="videos/eras/era_1.jpg?v=2"></video>
+              <video muted loop playsinline preload="auto" src="videos/eras/era_2.mp4?v=2" poster="videos/eras/era_2.jpg?v=2"></video>
+              <video muted loop playsinline preload="auto" src="videos/eras/era_3.mp4?v=2" poster="videos/eras/era_3.jpg?v=2"></video>
+              <video muted loop playsinline preload="auto" src="videos/eras/era_4.mp4?v=2" poster="videos/eras/era_4.jpg?v=2"></video>
+              <i class="era-cut"></i>
+            </div>
+            <div class="era-info"><b id="eraCommits">23</b><span>commit</span><p id="eraText" style="white-space:pre-line">Tường xám, quân địch là mấy viên nhộng</p></div>
+            <div class="era-bar" id="eraBar">
+              <div class="era-track"><i class="era-fill"></i><i class="era-knob"></i></div>
+              <button type="button" class="era-stop" style="--at:0" data-text="Tường xám, quân địch là mấy viên nhộng"><b>04/10</b><small>Blockout</small></button>
+              <button type="button" class="era-stop" style="--at:1" data-text="Vẫn hành lang đó,&#10;quái và tháp đã có hình hài"><b>14/10</b><small>Có nhân vật</small></button>
+              <button type="button" class="era-stop" style="--at:2" data-text="Bỏ hành lang, sang arena: sông, rừng, hang quái"><b>29/11</b><small>Dựng thế giới</small></button>
+              <button type="button" class="era-stop" style="--at:3" data-text="Thành, ánh sáng, mặt đất và đủ dàn quái"><b>Hôm nay</b><small>Hoàn chỉnh</small></button>
+            </div>
+            <span class="era-note">Quay lại từ chính mã nguồn của game ở từng mốc</span>
+          </div>
+          <div class="commits reveal d6"><b><span class="count" data-from="0" data-to="2700" data-sep data-delay="300" data-dur="2300">2.700</span>+</b><span>commit trên nhánh main</span></div>
+          <div class="stairs"><div class="step reveal d2" style="height:200px"><img src="assets/art/p_captain.png" alt=""><h3>Khởi động</h3><p>Chốt thể loại, chia 5 vai trò phụ trách</p></div><div class="step reveal d3" style="height:235px"><img src="assets/art/fox.png" alt=""><h3>Vòng lặp lõi</h3><p>Chỉ huy, quái và tháp chạy trên bản blockout</p></div><div class="step reveal d4" style="height:270px"><img src="assets/art/p_bulwark.png" alt=""><h3>Mở rộng</h3><p>Thêm boss, vũ khí, cửa hàng và Hazard Trial</p></div><div class="step reveal d5" style="height:305px"><img src="assets/art/gravity_well.png" alt=""><h3>Cập nhật 1</h3><p>Trận liền mạch, arena mới, thời tiết, HUD</p></div><div class="step reveal d6" style="height:340px"><img src="assets/art/p_undead.png" alt=""><h3>Hoàn thiện</h3><p>Phim mở đầu, boss ẩn, phòng tập, tối ưu web và mobile</p></div></div>
+        </section>
+
+
+        <section class="slide draw" data-section="Thân" data-chapter="4" data-title="Giảm tải đồ họa">
+          <div class="head reveal d1" data-eyebrow="Kỹ thuật"><h2>Giảm tải đồ họa cho máy yếu</h2></div>
+          <div class="giant reveal d2"><b>−<span class="count" data-from="0" data-to="32" data-delay="500" data-dur="1400">32</span>%</b><h3>draw call</h3><div class="from-to"><s>926</s><i>→</i><b>630</b></div></div>
+          <div class="drawlab" id="drawLab">
+            <canvas id="draw3d"></canvas>
+            <div class="dl-count"><b id="drawCount">0</b><em>cảnh minh họa, đếm trực tiếp</em></div>
+            <div class="dl-ctrl">
+              <button type="button" data-draw="paint"><b>1</b>Soi lượt vẽ</button>
+              <button type="button" data-draw="noShadow"><b>2</b><span>Tắt bóng<br>vật nhỏ</span></button>
+              <button type="button" data-draw="batch"><b>3</b><span>Gom<br>cùng mẫu</span></button>
+              <button type="button" data-draw="slow" class="play">▶ Vẽ chậm</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide perf" data-section="Thân" data-chapter="4" data-title="Đo đạc hiệu năng">
+          <div class="head reveal d1" data-eyebrow="Kỹ thuật"><h2>Hiệu năng trên web và desktop</h2></div>
+          <div class="races">
+            <div class="race stepped" data-step="1" data-race="load">
+              <h3>Mở game lần đầu</h3>
+              <div class="lanes">
+                <div class="lane old"><span>Trước</span><div class="rail"><i class="fill"></i><i class="man" style="--sheet:url(assets/art/walk/captain.webp)"></i></div></div>
+                <div class="lane new"><span>Sau</span><div class="rail"><i class="fill"></i><i class="man" style="--sheet:url(assets/art/walk/captain.webp)"></i></div></div>
+              </div>
+              <div class="res"><s><em data-v>125</em> s</s><b><em data-v>50</em> s</b></div>
+            </div>
+            <div class="race stepped" data-step="2" data-race="hitch">
+              <h3>Lag mỗi đầu wave<small>tua chậm 5 lần</small></h3>
+              <div class="lanes">
+                <div class="lane old"><span>Trước</span><div class="rail march"><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/archer.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><u>Lag</u></div></div>
+                <div class="lane new"><span>Sau</span><div class="rail march"><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/archer.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/undead.webp)"></i><i class="man" style="--sheet:url(assets/art/walk/knight.webp)"></i><u>Lag</u></div></div>
+              </div>
+              <div class="res"><s>150 ms</s><b>30 ms</b></div>
+            </div>
+            <div class="stops stepped" data-step="3">
+              <h3>Dịch shader lúc nào</h3>
+              <ol>
+                <li><b>Màn boot</b></li>
+                <li><b>Menu</b></li>
+                <li><b>Màn chờ vào trận</b></li>
+                <li><b>Giới thiệu boss</b></li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide fix3" data-section="Thân" data-chapter="4" data-title="Ba bài toán gameplay">
+          <div class="head reveal d1" data-eyebrow="Gameplay"><h2>Ba bài toán trong gameplay</h2></div>
+          <div class="fixes">
+            <div class="fix stepped" data-step="1"><div class="fix-art"><div class="dial"><i></i></div><span class="x3">×3</span></div><h3>Tua nhanh vẫn đồng bộ</h3><p>Mọi bộ đếm đi qua<br>một lớp TimeManager riêng.</p></div>
+            <div class="fix stepped" data-step="2"><div class="fix-art"><span class="file excel">Excel</span><span class="flow">→</span><span class="file">Game</span><i class="packet"></i></div><h3>Cân bằng<br>không cần sửa code</h3><p>Thông số nằm trong Excel,<br>một lệnh sinh lại dữ liệu.</p></div>
+            <div class="fix stepped" data-step="3"><div class="fix-art"><i class="poof"></i><img src="assets/art/foe/rider.png" alt=""></div><h3>Quái kẹt đường đi</h3><p>Gỡ kẹt nhiều bậc, kẹt quá lâu<br>thì thoát bằng hiệu ứng rõ ràng.</p></div>
+          </div>
+          <div class="fixlab" id="fixLab" data-act="1">
+            <canvas id="fix3d"></canvas>
+            <div class="lab-ui a1">
+              <div class="seg"><button type="button" data-speed="1" class="on">×1</button><button type="button" data-speed="2">×2</button><button type="button" data-speed="3">×3</button></div>
+              <div class="readout"><small>Đồng hồ game</small><b id="fixClock">0,0 s</b><small>Hồi chiêu tháp</small><i class="cd"><i></i></i></div>
+            </div>
+            <div class="lab-ui a2">
+              <div class="sheet">
+                <div class="sheet-name">balance.xlsx</div>
+                <table><thead><tr><th>enemy</th><th>move_speed</th></tr></thead><tbody><tr><td>rider</td><td id="fixCell">6</td></tr></tbody></table>
+                <input type="range" id="fixSpeed" min="2" max="12" step="1" value="6" aria-label="Tốc độ rider">
+                <button type="button" id="fixExport">Xuất sang game</button>
+                <code id="fixTerm">Đổi số rồi bấm xuất</code>
+              </div>
+            </div>
+            <div class="lab-ui a3">
+              <ol class="ladder"><li><b>3 s</b>Không tiến được</li><li><b>Bậc 1</b>Xin đường mới</li><li><b>Bậc 2</b>Chìm xuống đất</li></ol>
+              <div class="timer" id="fixTimer">Đang tiến tới thành</div>
+              <button type="button" id="fixReplay">Diễn lại</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide play" data-section="Thân" data-chapter="5" data-title="Phản hồi playtest">
+          <div class="head reveal d1" data-eyebrow="Playtest"><h2>Người chơi nói, nhóm sửa</h2></div>
+          <div class="chat reveal d2">
+            <div class="chat-top"><i></i>Playtest</div>
+            <div class="chat-body"><div class="chat-feed">
+                <div class="turn stepped hide" data-step="1"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_grunt.png" alt=""><p>Hết wave như bấm Esc</p></div>
+                  <div class="msg us"><p><span>Giờ các wave nối liền nhau rồi</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_grunt.png" alt="">Đã xem</div>
+                </div></div>
+                <div class="turn stepped hide" data-step="2"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_brute.png" alt=""><p>Quái giấy, boss trâu</p></div>
+                  <div class="msg us"><p><span>Tụi mình đã tách riêng công thức máu cho boss</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_brute.png" alt="">Đã xem</div>
+                </div></div>
+                <div class="turn stepped hide" data-step="3"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_archer.png" alt=""><p>Đứng xa vẫn dính đòn</p></div>
+                  <div class="msg us"><p><span>Tụi mình sửa lại hitbox rồi, đứng xa sẽ không dính</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_archer.png" alt="">Đã xem</div>
+                </div></div>
+                <div class="turn stepped hide" data-step="4"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_rider.png" alt=""><p>Quái biết dịch chuyển?</p></div>
+                  <div class="msg us"><p><span>Do quái bị kẹt, giờ đã có hiệu ứng gỡ kẹt rõ ràng</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_rider.png" alt="">Đã xem</div>
+                </div></div>
+                <div class="turn stepped hide" data-step="5"><div class="turn-in">
+                  <div class="msg them"><img src="assets/art/p_knight.png" alt=""><p>Quái chỉ đánh khi bị chém</p></div>
+                  <div class="msg us"><p><span>Giờ chia 70/30, một phần quái sẽ tự tìm tới bạn</span><i class="typing"><b></b><b></b><b></b></i></p><img src="assets/art/fox.png" alt=""></div>
+                  <div class="seen"><img src="assets/art/p_knight.png" alt="">Đã xem</div>
+                </div></div>
+            </div></div>
+          </div>
+        </section>
+
+        <section class="slide learn" data-section="Kết" data-chapter="6" data-title="Bài học">
+          <div class="head reveal d1" data-eyebrow="Bài học"><h2>Bốn điều nhóm mang theo</h2></div>
+          <div class="lessons"><div class="lesson stepped" data-step="1"><img src="assets/art/shot/duel.jpg" alt=""><div><h3>Cảm giác chơi<br>phải đo<br>bằng playtest</h3></div></div><div class="lesson stepped" data-step="2"><img src="assets/art/shot/lineup.jpg" alt=""><div><h3>Tách số liệu khỏi mã nguồn</h3></div></div><div class="lesson stepped" data-step="3"><img src="assets/art/shot/crowd.jpg" alt=""><div><h3>Hiệu năng<br>quyết định<br>nhịp chơi</h3></div></div><div class="lesson stepped" data-step="4"><img src="assets/art/shot/teamwork.jpg" alt=""><div><h3>Giữ kỷ luật<br>làm việc nhóm</h3></div></div></div>
+        </section>
+
+        <section class="slide outro" data-section="Kết" data-chapter="0" data-title="Cảm ơn và hỏi đáp">
+          <img class="art" src="assets/art/shot/portal.jpg" alt="">
+          <div class="shade"></div>
+          <div class="embers" data-embers></div>
+          <div class="outro-body">
+            <h2 class="reveal d1">Cảm ơn</h2>
+            <h3 class="reveal d2">Mời thầy cô và các bạn đặt câu hỏi</h3>
+            <p class="reveal d3">Tàn Dương Bất Diệt<br>Nhóm 8</p>
+          </div>
+          <div class="credits">Nhạc: “Killers” và các bài khác của Kevin MacLeod (incompetech.com, CC BY 4.0). Asset: KayKit, Kenney, Poly Haven (CC0) và nhóm tự dựng. Engine: Godot và Blender.</div>
+        </section>
+
+      </div>
+
+      <!-- Bottom slim progress bar -->
+      <div class="progress-bar" id="progressBar"></div>
+    </main>
+  </div>
+
+  <!-- Floating Presenter Controls -->
+  <nav class="deck-controls" id="deckControls" aria-label="Điều khiển slide">
+    <button class="ctrl-btn" id="btnPrev" title="Trang trước (←)">← Trước</button>
+
+    <div class="section-pills" role="group" aria-label="Cấu trúc Mở Thân Kết">
+      <button class="section-pill is-active" data-jump="0" data-sec="Mở">Mở</button>
+      <button class="section-pill" data-jump="7" data-sec="Thân">Thân</button>
+      <button class="section-pill" data-jump="13" data-sec="Kết">Kết</button>
+    </div>
+
+    <span class="slide-counter" id="slideCounter">01 / 13</span>
+
+    <button class="ctrl-btn" id="btnNext" title="Trang sau (→)">Sau →</button>
+    <button class="ctrl-btn" id="btnGrid" title="Xem toàn bộ slide (G)">Danh sách</button>
+    <button class="ctrl-btn" id="btnFs" title="Toàn màn hình (F)">⛶</button>
+  </nav>
+
+  <!-- Overview Grid Modal -->
+  <div class="overview-modal" id="overviewModal" aria-hidden="true">
+    <div class="overview-header">
+      <h2>Tổng quan bài trình bày — Nhóm 8</h2>
+      <button class="ctrl-btn" id="btnCloseGrid">Đóng (Esc)</button>
+    </div>
+    <div id="overviewBody"></div>
+  </div>
+
+  <script>
+    (function () {
+      const SLIDE_W = 1280;
+      const SLIDE_H = 720;
+
+      const deckFrame = document.getElementById("deckFrame");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progressBar = document.getElementById("progressBar");
+      const slideCounter = document.getElementById("slideCounter");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnGrid = document.getElementById("btnGrid");
+      const btnFs = document.getElementById("btnFs");
+      const btnCloseGrid = document.getElementById("btnCloseGrid");
+      const overviewModal = document.getElementById("overviewModal");
+      const overviewBody = document.getElementById("overviewBody");
+      const sectionPills = Array.from(document.querySelectorAll(".section-pill"));
+      const deckControls = document.getElementById("deckControls");
+
+      let currentIndex = 0;
+      let wheelLock = false;
+
+      // Responsive 16:9 stage scaling
+      function fitStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = document.fullscreenElement ? 0 : 24;
+        const scale = Math.min((vw - pad) / SLIDE_W, (vh - pad) / SLIDE_H);
+        deckFrame.style.transform = `translate(-50%, -50%) scale(${Math.max(scale, 0.25)})`;
+      }
+
+      window.addEventListener("resize", fitStage);
+      fitStage();
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // One idea per press: elements with data-step appear one by one before the next slide
+      function registerSteps(sl) {
+        sl._items = Array.from(sl.querySelectorAll("[data-step]"));
+        sl._max = sl._items.reduce((m, el) => Math.max(m, Number(el.dataset.step)), 0);
+        sl._step = sl._step || 0;
+        sl.querySelectorAll(".stepdots").forEach((d) => d.remove());
+        if (sl._max) {
+          const dots = document.createElement("div");
+          dots.className = "stepdots";
+          dots.innerHTML = "<i></i>".repeat(sl._max);
+          sl.appendChild(dots);
+          sl._dots = Array.from(dots.children);
+        }
+      }
+      slides.forEach(registerSteps);
+      // a 3D stage adds its own steps once it has loaded
+      document.addEventListener("deck:steps", (e) => registerSteps(e.detail));
+
+      function setStep(slide, n) {
+        const before = slide._step;
+        slide._step = n;
+        slide._items.forEach((el) => {
+          const k = Number(el.dataset.step);
+          el.classList.toggle("on", k <= n);
+          el.classList.toggle("focus", k === n);
+          if (k <= n && k > before) runCounters(el);
+        });
+        if (slide._dots) slide._dots.forEach((d, i) => d.classList.toggle("on", i < n));
+      }
+
+      // on the 3D version of the three problems, the cards are tabs
+      document.querySelectorAll(".slide.fix3 .fix.stepped").forEach((el) => el.addEventListener("click", (e) => {
+        const sl = el.closest(".slide");
+        if (!sl.classList.contains("has3d")) return;
+        e.stopPropagation();
+        setStep(sl, Number(el.dataset.step));
+      }));
+
+      // Time machine: four recordings of the game at four commits, wiped one over the other
+      (() => {
+        const sl = document.querySelector(".slide.time");
+        const root = document.getElementById("eras");
+        if (!sl || !root) return;
+        const vids = Array.from(root.querySelectorAll("video"));
+        const stops = Array.from(root.querySelectorAll(".era-stop"));
+        const bar = document.getElementById("eraBar");
+        const cut = root.querySelector(".era-cut");
+        const num = document.getElementById("eraCommits");
+        const text = document.getElementById("eraText");
+        const commits = [23, 143, 1833, 2700];
+        let p = 0, target = 0, dragging = false, raf = 0, last = 0;
+
+        function paint() {
+          root.style.setProperty("--p", p.toFixed(4));
+          let edge = -1;
+          vids.forEach((v, i) => {
+            if (!i) return;
+            const f = Math.min(1, Math.max(0, p - (i - 1)));
+            v.style.clipPath = `inset(0 ${((1 - f) * 100).toFixed(2)}% 0 0)`;
+            if (f > 0.002 && f < 0.998) edge = f;
+          });
+          cut.style.opacity = edge < 0 ? "0" : "1";
+          if (edge >= 0) cut.style.left = edge * 100 + "%";
+          const lo = Math.min(2, Math.floor(p)), f = p - lo;
+          const n = Math.round(commits[lo] + (commits[lo + 1] - commits[lo]) * f);
+          num.textContent = n.toLocaleString("vi-VN", { useGrouping: true }) + (n >= 2700 ? "+" : "");
+          const at = Math.round(p);
+          stops.forEach((b, i) => b.classList.toggle("on", i === at));
+          if (text.textContent !== stops[at].dataset.text) text.textContent = stops[at].dataset.text;
+        }
+
+        function frame(now) {
+          const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+          last = now;
+          if (!dragging) {
+            const gap = target - p;
+            p = reduceMotion || Math.abs(gap) < 0.001 ? target : p + gap * (1 - Math.exp(-3.2 * dt));
+          }
+          paint();
+          raf = sl.classList.contains("is-active") ? requestAnimationFrame(frame) : 0;
+        }
+
+        function sync() {
+          const on = sl.classList.contains("is-active");
+          vids.forEach((v) => { if (on) v.play().catch(() => {}); else v.pause(); });
+          if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+        }
+        new MutationObserver(sync).observe(sl, { attributes: true, attributeFilter: ["class"] });
+
+        function fromPointer(e) {
+          const r = bar.querySelector(".era-track").getBoundingClientRect();
+          p = target = Math.min(3, Math.max(0, (e.clientX - r.left) / r.width * 3));
+          paint();
+        }
+        bar.addEventListener("pointerdown", (e) => {
+          if (e.target.closest(".era-stop")) return;
+          dragging = true;
+          bar.setPointerCapture(e.pointerId);
+          fromPointer(e);
+        });
+        bar.addEventListener("pointermove", (e) => { if (dragging) fromPointer(e); });
+        ["pointerup", "pointercancel"].forEach((ev) => bar.addEventListener(ev, () => {
+          if (!dragging) return;
+          dragging = false;
+          // the clicker carries on from the milestone nearest to where the knob was left
+          setStep(sl, Math.round(p));
+        }));
+        ["click", "touchstart", "touchend"].forEach((ev) => bar.addEventListener(ev, (e) => e.stopPropagation()));
+        stops.forEach((b, i) => b.addEventListener("click", () => {
+          b.blur();
+          setStep(sl, i);
+          target = i;
+        }));
+
+        let ready = false;
+        function enable() {
+          if (ready) return;
+          ready = true;
+          const marks = document.createElement("div");
+          marks.hidden = true;
+          marks.innerHTML = [1, 2, 3].map((n) => `<i data-step="${n}"></i>`).join("");
+          sl.appendChild(marks);
+          sl.classList.add("has-eras");
+          registerSteps(sl);
+          let seen = sl._step;
+          new MutationObserver(() => {
+            if (sl._step === seen) return;
+            seen = sl._step;
+            if (!dragging) target = seen;
+          }).observe(marks, { attributes: true, subtree: true, attributeFilter: ["class"] });
+          paint();
+          sync();
+        }
+        if (vids[0].readyState >= 1) enable();
+        else vids[0].addEventListener("loadedmetadata", enable, { once: true });
+
+        window.__eras = {
+          get p() { return p; },
+          get target() { return target; },
+          settle() { p = target; paint(); },
+        };
+      })();
+
+      function advance() {
+        const sl = slides[currentIndex];
+        if (sl._step < sl._max) setStep(sl, sl._step + 1);
+        else goTo(currentIndex + 1);
+      }
+
+      function retreat() {
+        const sl = slides[currentIndex];
+        if (sl._step > 0) setStep(sl, sl._step - 1);
+        else goTo(currentIndex - 1);
+      }
+
+      // Numbers that count up (or down) when their slide or step appears
+      function countUp(el) {
+        const to = parseFloat(el.dataset.to);
+        const from = parseFloat(el.dataset.from || "0");
+        const dec = Number(el.dataset.dec || 0);
+        const sep = el.hasAttribute("data-sep");
+        const fmt = (v) => v.toLocaleString("vi-VN", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: sep });
+        const token = (el._count = (el._count || 0) + 1);
+        if (reduceMotion) { el.textContent = fmt(to); return; }
+        const delay = Number(el.dataset.delay || (el.closest("[data-step]") ? 250 : 350));
+        const dur = Number(el.dataset.dur || 1100);
+        el.textContent = fmt(from);
+        const t0 = performance.now() + delay;
+        (function tick(now) {
+          if (el._count !== token) return;
+          const k = Math.min(Math.max((now - t0) / dur, 0), 1);
+          el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) requestAnimationFrame(tick);
+        })(performance.now());
+      }
+
+      function runCounters(root, skipStepped) {
+        root.querySelectorAll(".count").forEach((el) => {
+          if (skipStepped && el.closest("[data-step]")) return;
+          countUp(el);
+        });
+      }
+
+      function syncLoops(active) {
+        document.querySelectorAll("video.bgloop").forEach((v) => {
+          if (active.contains(v)) v.play().catch(() => {});
+          else v.pause();
+        });
+      }
+
+      const trailerSlide = document.querySelector(".slide.trailer");
+      const trailerVideo = document.getElementById("trailerVideo");
+      function toggleTrailer() {
+        if (trailerVideo.paused) trailerVideo.play().catch(() => { trailerVideo.muted = true; trailerVideo.play().catch(() => {}); });
+        else trailerVideo.pause();
+      }
+      ["play", "pause", "ended"].forEach((ev) => trailerVideo.addEventListener(ev, () => trailerSlide.classList.toggle("is-playing", !trailerVideo.paused && !trailerVideo.ended)));
+      trailerVideo.addEventListener("click", (e) => { e.stopPropagation(); toggleTrailer(); });
+
+      function enterSlide(slide, full) {
+        if (slide !== trailerSlide && !trailerVideo.paused) trailerVideo.pause();
+        setStep(slide, full ? slide._max : 0);
+        runCounters(slide, true);
+        syncLoops(slide);
+        if (slide === demoSlide) syncPaused();
+      }
+
+      // A warm bloom marks the move from one part of the talk to the next (Mở, Thân, Kết)
+      const wipe = document.createElement("div");
+      wipe.className = "wipe";
+      deckFrame.appendChild(wipe);
+      function playWipe() {
+        if (reduceMotion || !wipe.animate) return;
+        wipe.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 1100, easing: "ease-in-out" });
+      }
+
+      document.querySelectorAll(".dots").forEach((box) => {
+        const total = Number(box.dataset.total), keep = Number(box.dataset.keep);
+        box.style.gridTemplateColumns = "repeat(" + (total > 700 ? 52 : 50) + ", 1fr)";
+        for (let i = 0; i < total; i++) {
+          const d = document.createElement("i");
+          if (i >= keep) { d.className = "gone"; d.style.setProperty("--d", (Math.random() * 0.9).toFixed(2) + "s"); }
+          box.appendChild(d);
+        }
+      });
+
+      document.querySelectorAll("[data-embers]").forEach((box) => {
+        for (let i = 0; i < 26; i++) {
+          const e = document.createElement("i");
+          e.style.cssText = `--x:${Math.random() * 100}%;--s:${2 + Math.random() * 4}px;--t:${6 + Math.random() * 7}s;--w:${-Math.random() * 12}s;--dx:${(Math.random() - 0.5) * 160}px`;
+          box.appendChild(e);
+        }
+      });
+
+      // Navigate to slide
+      function goTo(index, opts) {
+        const target = Math.max(0, Math.min(slides.length - 1, index));
+        if (target === currentIndex && slides[target].classList.contains("is-active")) {
+          return;
+        }
+
+        const goingForward = target >= currentIndex;
+        const wasIndex = currentIndex;
+
+        slides.forEach((s, i) => {
+          s.classList.remove("is-active", "is-prev", "is-next");
+          if (i < target) {
+            s.classList.add("is-prev");
+          } else if (i > target) {
+            s.classList.add("is-next");
+          }
+        });
+
+        const nextSlide = slides[target];
+        // Prepare directional entry offset briefly if jumping across multiple slides
+        nextSlide.classList.remove("is-prev", "is-next");
+        nextSlide.classList.add(goingForward ? "is-next" : "is-prev");
+        void nextSlide.offsetWidth; // force reflow so transition plays cleanly
+        nextSlide.classList.remove("is-prev", "is-next");
+        nextSlide.classList.add("is-active");
+
+        currentIndex = target;
+        enterSlide(nextSlide, opts && opts.full !== undefined ? opts.full : target < wasIndex);
+        if (target !== wasIndex && slides[target].dataset.section !== slides[wasIndex].dataset.section) playWipe();
+        updateChrome();
+        updateHash();
+      }
+
+      function updateChrome() {
+        const num = String(currentIndex + 1).padStart(2, "0");
+        const total = String(slides.length).padStart(2, "0");
+        slideCounter.textContent = `${num} / ${total}`;
+        progressBar.style.width = `${((currentIndex + 1) / slides.length) * 100}%`;
+
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === slides.length - 1;
+
+        const sec = slides[currentIndex].dataset.section;
+        sectionPills.forEach((pill) => {
+          pill.classList.toggle("is-active", pill.dataset.sec === sec);
+        });
+
+        document.querySelectorAll(".thumb-card").forEach((card, idx) => {
+          card.classList.toggle("is-current", idx === currentIndex);
+        });
+
+        const vid = document.getElementById("demoVideo");
+        if (vid && !slides[currentIndex].contains(vid)) {
+          if (!vid.paused) vid.pause();
+        }
+      }
+
+      function updateHash() {
+        history.replaceState(null, "", `#slide-${currentIndex + 1}`);
+      }
+
+      // Build overview modal grouped by Mở - Thân - Kết
+      function buildOverview() {
+        const groups = ["Mở", "Thân", "Kết"];
+        const groupLabels = {
+          "Mở": "Phần Mở",
+          "Thân": "Phần Thân",
+          "Kết": "Phần Kết"
+        };
+
+        overviewBody.innerHTML = "";
+        groups.forEach((g) => {
+          const heading = document.createElement("div");
+          heading.className = "overview-group-title";
+          heading.textContent = groupLabels[g];
+          overviewBody.appendChild(heading);
+
+          const grid = document.createElement("div");
+          grid.className = "overview-grid";
+
+          slides.forEach((s, idx) => {
+            if (s.dataset.section !== g) return;
+            const card = document.createElement("button");
+            card.className = "thumb-card" + (idx === currentIndex ? " is-current" : "");
+            card.innerHTML = `
+              <div class="thumb-num">SLIDE ${String(idx + 1).padStart(2, "0")}</div>
+              <div class="thumb-title">${s.dataset.title}</div>
+            `;
+            card.addEventListener("click", () => {
+              goTo(idx);
+              toggleOverview(false);
+            });
+            grid.appendChild(card);
+          });
+
+          overviewBody.appendChild(grid);
+        });
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewModal.classList.contains("is-open");
+        overviewModal.classList.toggle("is-open", open);
+        overviewModal.setAttribute("aria-hidden", String(!open));
+        if (open) {
+          buildOverview();
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      // Button events
+      btnPrev.addEventListener("click", retreat);
+      btnNext.addEventListener("click", advance);
+      btnGrid.addEventListener("click", () => toggleOverview(true));
+      btnCloseGrid.addEventListener("click", () => toggleOverview(false));
+      btnFs.addEventListener("click", toggleFullscreen);
+
+      sectionPills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          goTo(Number(pill.dataset.jump));
+        });
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && overviewModal.classList.contains("is-open")) {
+          toggleOverview(false);
+          return;
+        }
+        if (overviewModal.classList.contains("is-open")) return;
+
+        switch (e.key) {
+          case "ArrowRight":
+          case "PageDown":
+          case " ":
+            e.preventDefault();
+            advance();
+            break;
+          case "ArrowLeft":
+          case "PageUp":
+            e.preventDefault();
+            retreat();
+            break;
+          case "r":
+          case "R":
+            if (slides[currentIndex] === demoSlide) {
+              e.preventDefault();
+              replayDemo();
+            }
+            break;
+          case "k":
+          case "K":
+          case "p":
+          case "P":
+            if (slides[currentIndex] === trailerSlide) {
+              e.preventDefault();
+              toggleTrailer();
+            } else if (slides[currentIndex] === demoSlide) {
+              e.preventDefault();
+              toggleDemoPlay();
+            }
+            break;
+          case "x":
+          case "X": {
+            // The slide's own action: draw slowly, or export the numbers to the game
+            const action = slides[currentIndex].querySelector('[data-draw="slow"], #fixExport');
+            if (action) {
+              e.preventDefault();
+              action.click();
+            }
+            break;
+          }
+          case "Home":
+            e.preventDefault();
+            goTo(0);
+            break;
+          case "End":
+            e.preventDefault();
+            goTo(slides.length - 1);
+            break;
+          case "g":
+          case "G":
+            e.preventDefault();
+            toggleOverview();
+            break;
+          case "f":
+          case "F":
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+          case "h":
+          case "H":
+            e.preventDefault();
+            deckControls.classList.toggle("is-hidden");
+            break;
+        }
+      });
+
+      // Mouse wheel navigation (debounced)
+      window.addEventListener(
+        "wheel",
+        (e) => {
+          if (overviewModal.classList.contains("is-open") || wheelLock) return;
+          if (Math.abs(e.deltaY) < 18 && Math.abs(e.deltaX) < 18) return;
+          wheelLock = true;
+          const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (delta > 0) advance();
+          else retreat();
+          setTimeout(() => {
+            wheelLock = false;
+          }, 420);
+        },
+        { passive: true }
+      );
+
+      // Touch swipe navigation
+      let touchX = null;
+      window.addEventListener("touchstart", (e) => {
+        touchX = e.changedTouches[0].clientX;
+      });
+      window.addEventListener("touchend", (e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        touchX = null;
+        if (Math.abs(dx) > 45) {
+          if (dx < 0) advance();
+          else retreat();
+        }
+      });
+
+      // Click left/right edges of slide to advance/back
+      deckFrame.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, video")) return;
+        const rect = deckFrame.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        if (relX < 0.14) retreat();
+        else if (relX > 0.86) advance();
+      });
+
+      // ==================== DEMO VIDEO ====================
+      const demoSlide = document.querySelector(".slide.demo");
+      const demoVideo = document.getElementById("demoVideo");
+      const rateButtons = Array.from(document.querySelectorAll("[data-vid-rate]"));
+      const btnClipReplay = document.getElementById("btnClipReplay");
+      let currentRate = 1;
+      const clipButtons = Array.from(document.querySelectorAll("[data-clip-at]"));
+      const clipStarts = clipButtons.map((b) => Number(b.dataset.clipAt));
+      const clipCaptionTitle = document.getElementById("clipCaptionTitle");
+      const clipCaptionDesc = document.getElementById("clipCaptionDesc");
+
+      // The strip, buttons and captions show on movement and while paused, and get out of the picture otherwise
+      let uiTimer = null;
+      function showDemoUi() {
+        demoSlide.classList.add("ui-on");
+        clearTimeout(uiTimer);
+        if (!demoVideo.paused && !demoVideo.ended) {
+          uiTimer = setTimeout(() => demoSlide.classList.remove("ui-on"), 2600);
+        }
+      }
+      function syncPaused() {
+        demoSlide.classList.toggle("is-paused", demoVideo.paused);
+        showDemoUi();
+      }
+      ["play", "pause", "ended", "loadstart"].forEach((ev) => demoVideo.addEventListener(ev, syncPaused));
+      demoSlide.addEventListener("mousemove", showDemoUi);
+
+      // The scene buttons follow the video: the running scene is lit and its bar fills
+      let activeClip = 0;
+      function syncClips() {
+        const now = demoVideo.currentTime, total = demoVideo.duration || 0;
+        let active = 0;
+        clipStarts.forEach((start, i) => { if (now >= start - 0.05) active = i; });
+        clipButtons.forEach((b, i) => {
+          const end = i + 1 < clipStarts.length ? clipStarts[i + 1] : total;
+          const part = Math.min(1, Math.max(0, (now - clipStarts[i]) / Math.max(0.1, end - clipStarts[i])));
+          b.querySelector(".fill").style.width = (i === active ? part * 100 : 0) + "%";
+        });
+        if (active === activeClip) return;
+        activeClip = active;
+        clipButtons.forEach((b, i) => b.classList.toggle("is-active", i === active));
+        clipCaptionTitle.textContent = clipButtons[active].querySelector("span").firstChild.textContent;
+        clipCaptionDesc.textContent = clipButtons[active].dataset.clipDesc;
+      }
+      ["timeupdate", "seeking"].forEach((ev) => demoVideo.addEventListener(ev, syncClips));
+
+      // Some local servers cannot serve a part of a file, and the video then jumps back to 0 on a seek:
+      // in that case the whole file is loaded into memory once.
+      let demoLoaded = null;
+      async function seekDemo(time) {
+        const canSeek = () => demoVideo.seekable.length > 0 && demoVideo.seekable.end(0) > 0;
+        if (demoVideo.readyState >= 1 && !canSeek()) {
+          demoLoaded = demoLoaded || fetch(demoVideo.currentSrc).then((res) => res.blob()).then((blob) => new Promise((done) => {
+            demoVideo.addEventListener("loadedmetadata", done, { once: true });
+            demoVideo.src = URL.createObjectURL(blob);
+          }));
+          await demoLoaded.catch(() => {});
+        }
+        demoVideo.currentTime = time;
+      }
+      clipButtons.forEach((btn, i) => btn.addEventListener("click", async () => {
+        await seekDemo(clipStarts[i]);
+        if (slides[currentIndex] === demoSlide && demoVideo.paused) toggleDemoPlay();
+      }));
+
+      function toggleDemoPlay() {
+        if (demoVideo.paused) {
+          demoVideo.play().catch(() => {
+            demoVideo.muted = true;
+            demoVideo.play().catch(() => {});
+          });
+        } else {
+          demoVideo.pause();
+        }
+      }
+
+      demoVideo.addEventListener("loadeddata", () => { demoVideo.playbackRate = currentRate; });
+      demoVideo.addEventListener("click", toggleDemoPlay);
+
+      rateButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          rateButtons.forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          currentRate = parseFloat(btn.dataset.vidRate || "1");
+          demoVideo.playbackRate = currentRate;
+        });
+      });
+
+      function replayDemo() {
+        demoVideo.currentTime = 0;
+        demoVideo.playbackRate = currentRate;
+        demoVideo.play().catch(() => {});
+      }
+      btnClipReplay.addEventListener("click", replayDemo);
+
+      // Contents columns jump to their chapter
+      document.querySelectorAll(".toc-col").forEach((col) => {
+        col.addEventListener("click", () => goTo(Number(col.dataset.jump)));
+      });
+
+      // Chapter marker on every chapter slide
+      const chapters = ["Trò chơi", "Demo gameplay", "Quá trình phát triển", "Bài toán kỹ thuật", "Phản hồi playtest", "Bài học"];
+      slides.forEach((s) => {
+        const c = Number(s.dataset.chapter);
+        if (!c) return;
+        const bars = chapters.map((_, i) => `<i class="${i === c - 1 ? "on" : ""}"></i>`).join("");
+        s.insertAdjacentHTML("beforeend", `<div class="where"><span>${c}. ${chapters[c - 1]}</span>${bars}</div>`);
+      });
+
+      // Controls stay out of the way until the mouse moves
+      let idleTimer = null;
+      window.addEventListener("mousemove", () => {
+        deckControls.classList.remove("is-idle");
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => deckControls.classList.add("is-idle"), 1800);
+      });
+      deckControls.classList.add("is-idle");
+
+      // Read initial hash if present
+      const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+      if (hashMatch) {
+        const idx = parseInt(hashMatch[1], 10) - 1;
+        if (idx >= 0 && idx < slides.length) {
+          currentIndex = idx;
+          slides.forEach((s, i) => {
+            s.classList.remove("is-active", "is-prev", "is-next");
+            if (i < idx) s.classList.add("is-prev");
+            else if (i > idx) s.classList.add("is-next");
+            else s.classList.add("is-active");
+          });
+        }
+      }
+
+      enterSlide(slides[currentIndex], true);
+      updateChrome();
+    })();
+  </script>
+  <script>
+    // slide "Hiệu năng": each row plays its before/after when its click arrives
+    (() => {
+      const slide = document.querySelector(".slide.perf");
+      if (!slide) return;
+      const rows = [...slide.querySelectorAll(".race")].map((el) => ({ el, t0: null }));
+      const frame = (t) => Math.floor(t * 18) % 12;
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const play = {
+        load(el, t) {
+          [[".old", 125, 5, "s"], [".new", 50, 2, "b"]].forEach(([lane, secs, dur, out]) => {
+            const p = clamp(t / dur), track = el.querySelector(lane + " .rail");
+            track.style.setProperty("--p", p);
+            track.querySelector(".man").style.setProperty("--f", p > 0 && p < 1 ? frame(t) : 12);
+            el.querySelector(".res " + out + " em").textContent = Math.round(p * secs);
+          });
+        },
+        hitch(el, t) {
+          // both lanes hit a new wave every 2.8 s; the freeze is shown 5 times slower
+          const cycle = 2.8, at = 1.2;
+          [[".old", 0.75], [".new", 0.15]].forEach(([lane, hold]) => {
+            const n = Math.floor(t / cycle), c = t - n * cycle;
+            const lost = n * hold + Math.min(hold, Math.max(0, c - at));
+            const walk = t - lost, track = el.querySelector(lane + " .rail");
+            const men = track.querySelectorAll(".man"), span = track.clientWidth + 100, gap = span / men.length;
+            men.forEach((m, i) => {
+              m.style.setProperty("--x", ((i * gap + walk * 70) % span - 100) + "px");
+              m.style.setProperty("--f", (frame(walk * .8) + i * 3) % 12);
+            });
+            track.classList.toggle("stuck", c >= at && c < at + Math.max(hold, .3) && lane === ".old");
+          });
+        },
+        mem(el, t) {
+          const p = clamp(t / 2.6);
+          el.querySelector(".mem-line").style.setProperty("--p", p);
+          el.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("lit", t > 0 && p >= i / 9));
+        },
+      };
+      const tick = (now) => {
+        const live = slide.classList.contains("is-active");
+        rows.forEach((r) => {
+          const on = live && r.el.classList.contains("on");
+          if (on) {
+            if (r.t0 === null) r.t0 = now + 350;
+            play[r.el.dataset.race](r.el, Math.max(0, (now - r.t0) / 1000));
+          } else if (r.t0 !== null || !r.ready) {
+            r.t0 = null; r.ready = true;
+            play[r.el.dataset.race](r.el, 0);
+          }
+        });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      window.__race = { rows, play };
+    })();
+  </script>
+  <script defer src="assets/vendor/three.js"></script>
+  <script defer src="assets/models.js"></script>
+  <script defer src="assets/scene3d.js?v=3"></script>
+  <script defer src="assets/scene3d-fix.js?v=3"></script>
+  <script defer src="assets/scene3d-draw.js?v=3"></script>
+</body>
+</html>
