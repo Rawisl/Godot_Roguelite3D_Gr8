@@ -5,11 +5,7 @@ extends Control
 signal run_in_started
 signal run_in_ended
 
-const LOGO := preload("res://contents/branding/godot_splash.png")
-const ARRIVAL := preload("res://contents/branding/runner/arrival.png")
 const INTRO := preload("res://contents/branding/runner/arrival_frames.gd").FRAMES
-const LINEWORK := preload("res://contents/branding/runner/linework.png")
-const CLOSEUP := preload("res://contents/branding/runner/closeup.png")
 const SPLASH := Color(0.14, 0.14, 0.14)
 const ENTER := 117
 const STRIDE := 20
@@ -17,13 +13,11 @@ const RUN := ENTER + STRIDE * 4
 ## Poses before the fox runs in at which run_in_started is sent, so what the boot screen had begun is done by then.
 const REST_AHEAD := 6
 const SLIDE_SECONDS := 0.42
-const HOME := preload("res://contents/branding/runner/homecoming.png")
 const HOME_FRAMES := preload("res://contents/branding/runner/homecoming_frames.gd").FRAMES
 const IMPACT := 0.68
 const HIT_STOP := 0.60
 const KICK_POINT := Vector2(340, 352)
 const FLIGHT := 0.15
-const BLAST := preload("res://contents/branding/runner/door_blast.png")
 const BLAST_FRAMES := 20
 const FPS := 24.0
 const ROAD_CYCLES := 5
@@ -32,21 +26,30 @@ const HOUSE := 33
 const FLIGHT_START := 34
 const EXIT_SECONDS := IMPACT + HIT_STOP + FLIGHT + BLAST_FRAMES / FPS
 const FADE_SECONDS := 0.6
-const COMBAT := preload("res://contents/branding/runner/combat.png")
 const POSES := preload("res://contents/branding/runner/combat_frames.gd").FRAMES
-const SKY := preload("res://contents/branding/runner/sky.png")
-const PEAKS := preload("res://contents/branding/runner/peaks.png")
-const PINES := preload("res://contents/branding/runner/pines.png")
-const FORTRESS := preload("res://contents/branding/runner/fortress.png")
-const RIVER := preload("res://contents/branding/runner/river.png")
-const RUINS := preload("res://contents/branding/runner/ruins.png")
-const ROAD := preload("res://contents/branding/runner/road.png")
-const BRUSH := preload("res://contents/branding/runner/brush.png")
 const FONT := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const GOLD := Color("ffc371")
 const PAPER := Color("fff0ce")
 const WIDTH := 1280
 const FRAMES := 720
+
+## The pictures, 77 MB on the graphics card. Loaded by the node and not by the script: what a script preloads stays for the
+## whole launch, and these go with the boot screen.
+var logo: Texture2D = load("res://contents/branding/godot_splash.png")
+var arrival: Texture2D = load("res://contents/branding/runner/arrival.png")
+var linework: Texture2D = load("res://contents/branding/runner/linework.png")
+var closeup: Texture2D = load("res://contents/branding/runner/closeup.png")
+var home: Texture2D = load("res://contents/branding/runner/homecoming.png")
+var blast: Texture2D = load("res://contents/branding/runner/door_blast.png")
+var combat: Texture2D = load("res://contents/branding/runner/combat.png")
+var sky: Texture2D = load("res://contents/branding/runner/sky.png")
+var peaks: Texture2D = load("res://contents/branding/runner/peaks.png")
+var pines: Texture2D = load("res://contents/branding/runner/pines.png")
+var fortress: Texture2D = load("res://contents/branding/runner/fortress.png")
+var river: Texture2D = load("res://contents/branding/runner/river.png")
+var ruins: Texture2D = load("res://contents/branding/runner/ruins.png")
+var road: Texture2D = load("res://contents/branding/runner/road.png")
+var brush: Texture2D = load("res://contents/branding/runner/brush.png")
 
 @onready var bar: ProgressBar = %ProgressBar
 @onready var status: Label = %StatusLabel
@@ -139,7 +142,7 @@ func _strip(texture: Texture2D, ink_y: int, y: int, start: int, cycles: int, opa
 	while x < WIDTH:
 		if opacity < 1.0:
 			var rect := Rect2(Vector2(x, y), source.size)
-			draw_texture_rect_region(LINEWORK, rect, source, Color(1, 1, 1, reveal))
+			draw_texture_rect_region(linework, rect, source, Color(1, 1, 1, reveal))
 		if opacity > 0.0:
 			draw_texture(texture, Vector2(x, y), Color(1, 1, 1, opacity))
 		x += width
@@ -194,13 +197,13 @@ func _draw() -> void:
 
 func _panorama(age: float, camera: Transform2D) -> void:
 	# Each depth plane gains colour over its whole width. The nearest planes lead.
-	draw_texture(SKY, Vector2.ZERO, Color(1, 1, 1, smoothstep(47, 78, age)))
-	_strip(PEAKS, 0, 56, 443, 1, smoothstep(43, 76, age))
-	_strip(PINES, 311, 124, 152, 1, smoothstep(39, 72, age))
-	_strip(FORTRESS, 563, 68, 381, 1, smoothstep(34, 67, age))
-	_strip(RIVER, 880, 332, 210, 2, smoothstep(29, 61, age))
-	_strip(RUINS, 978, 205, 186, 2, smoothstep(26, 57, age))
-	_strip(ROAD, 1182, 382, 110, ROAD_CYCLES, smoothstep(20, 49, age))
+	draw_texture(sky, Vector2.ZERO, Color(1, 1, 1, smoothstep(47, 78, age)))
+	_strip(peaks, 0, 56, 443, 1, smoothstep(43, 76, age))
+	_strip(pines, 311, 124, 152, 1, smoothstep(39, 72, age))
+	_strip(fortress, 563, 68, 381, 1, smoothstep(34, 67, age))
+	_strip(river, 880, 332, 210, 2, smoothstep(29, 61, age))
+	_strip(ruins, 978, 205, 186, 2, smoothstep(26, 57, age))
+	_strip(road, 1182, 382, 110, ROAD_CYCLES, smoothstep(20, 49, age))
 	if _intro < RUN:
 		_run_in(age)
 	else:
@@ -209,7 +212,7 @@ func _panorama(age: float, camera: Transform2D) -> void:
 		if not _solo:
 			for part: Array in POSES[_frame % POSES.size()]:
 				_draw_part(part)
-	_strip(BRUSH, 1442, 488, 110, ROAD_CYCLES, smoothstep(20, 49, age))
+	_strip(brush, 1442, 488, 110, ROAD_CYCLES, smoothstep(20, 49, age))
 
 
 func _home_sprite(index: int, pivot: Vector2) -> void:
@@ -220,12 +223,12 @@ func _home_sprite(index: int, pivot: Vector2) -> void:
 		source.position.y -= dest.y
 		source.size.y += dest.y
 		dest.y = 0
-	draw_texture_rect_region(HOME, Rect2(dest, source.size), source)
+	draw_texture_rect_region(home, Rect2(dest, source.size), source)
 
 
 func _homecoming(camera: Transform2D) -> void:
 	# Keep the doorway on the same 24 fps scroll as the road, even across a loop.
-	var pixels_per_tick := ROAD.get_width() * ROAD_CYCLES / float(FRAMES)
+	var pixels_per_tick := road.get_width() * ROAD_CYCLES / float(FRAMES)
 	var door := Vector2(WIDTH - HOME_FRAMES[HOUSE][4] - roundf(_house_ticks * pixels_per_tick), 469)
 	# Pause only this illustration, leaving warm-up and the game clock alone.
 	var contact := _outro - IMPACT
@@ -280,8 +283,8 @@ func _door_blast(door: Vector2, age: float) -> void:
 		return
 	var cell := Vector2(frame % 5, floorf(frame / 5.0))
 	var origin := door - Vector2(0, 65)
-	var tile := BLAST.get_width() / 5.0
-	draw_texture_rect_region(BLAST, Rect2(origin - Vector2(186, 364), Vector2(372, 448)),
+	var tile := blast.get_width() / 5.0
+	draw_texture_rect_region(blast, Rect2(origin - Vector2(186, 364), Vector2(372, 448)),
 			Rect2(cell * tile, Vector2.ONE * tile))
 	# Scatter small cinders above the doorway.
 	for i in 17:
@@ -317,7 +320,7 @@ func _kick_burst(progress: float) -> void:
 func _draw_part(part: Array, dx := 0.0) -> void:
 	var src := Rect2(part[0], part[1], part[2], part[3])
 	var dest := Rect2(Vector2(part[4] + dx, part[5]), src.size)
-	draw_texture_rect_region(COMBAT, dest, src, Color(1, 1, 1, part[6] / 255.0))
+	draw_texture_rect_region(combat, dest, src, Color(1, 1, 1, part[6] / 255.0))
 
 
 func _run_in(age: float) -> void:
@@ -353,7 +356,7 @@ func _pose(index: int, pivot: Vector2, clip_bottom := 640.0) -> void:
 	var pos := pivot + Vector2(part[4], part[5])
 	var extent := Vector2(part[2], minf(part[3], clip_bottom - pos.y))
 	if extent.y > 0:
-		draw_texture_rect_region(ARRIVAL, Rect2(pos, extent), Rect2(Vector2(part[0], part[1]), extent))
+		draw_texture_rect_region(arrival, Rect2(pos, extent), Rect2(Vector2(part[0], part[1]), extent))
 
 
 func _logo(f: float) -> void:
@@ -361,7 +364,7 @@ func _logo(f: float) -> void:
 		var rise := smoothstep(0, 9, f) * (1.0 - smoothstep(20, 30, f))
 		var face := roundi(7 + 3 * sin(f * 0.28))
 		_pose(face, Vector2(640, 333 - rise * 123), 232)
-	draw_texture(LOGO, Vector2(240, 60), Color(1, 1, 1, 1.0 - smoothstep(ENTER, ENTER + 16, f)))
+	draw_texture(logo, Vector2(240, 60), Color(1, 1, 1, 1.0 - smoothstep(ENTER, ENTER + 16, f)))
 
 
 func _screen_peeks(f: float, unit: float) -> void:
@@ -389,4 +392,4 @@ func _screen_peeks(f: float, unit: float) -> void:
 	if zoom <= 0.0:
 		return
 	draw_set_transform(anchor, angle, Vector2.ONE * zoom)
-	draw_texture(CLOSEUP, Vector2(-368, -546))
+	draw_texture(closeup, Vector2(-368, -546))

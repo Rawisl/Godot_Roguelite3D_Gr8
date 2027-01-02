@@ -64,11 +64,15 @@ const WHOLE_META := &"warmup_whole"
 ## Most particles one warm copy emits.
 const PARTICLE_AMOUNT := 8
 
-## Every material the warm-ups drew, kept for the whole launch: Godot drops the shader of a
+## What holds the shader of every material the warm-ups drew, for the whole launch: Godot drops the shader of a
 ## material built in code once nothing uses it, so the same material made again mid-run (the glowing
-## Rampage blade, a pillar's beam) compiled again. Holding them keeps their shaders.
-## Material -> true.
+## Rampage blade, a pillar's beam) compiled again. Not the materials themselves: they hold their pictures, and those of
+## every map opened then stayed on the graphics card. See keep_shader(). Shader or Material -> true.
 static var kept := {}
+## The settings that make up the shader of a BaseMaterial3D -> the copy in kept that holds it.
+static var _kept_looks := {}
+## The names of those settings, by class.
+static var _switches: Dictionary[String, PackedStringArray] = {}
 
 ## What is in the folders read so far: folder -> its names, as ResourceLoader.list_directory() gives them. The lists are
 ## asked for many times, and reading the folders anew held the web's boot screen for over three seconds each time.
@@ -237,7 +241,47 @@ static func keep(found: Dictionary) -> void:
 			materials.append(node.draw_pass_1.surface_get_material(0))
 	for material in materials:
 		if material is Material:
+			keep_shader(material)
+
+
+## Holds the shader this material is drawn with, and those of its next passes.
+static func keep_shader(material: Material) -> void:
+	while material != null:
+		if material is ShaderMaterial:
+			if (material as ShaderMaterial).shader != null:
+				kept[(material as ShaderMaterial).shader] = true
+		elif material is BaseMaterial3D:
+			var look := _look_of(material)
+			if not _kept_looks.has(look):
+				var bare := material.duplicate() as BaseMaterial3D
+				bare.next_pass = null
+				for i in BaseMaterial3D.TEXTURE_MAX:
+					bare.set_texture(i, null)
+				_kept_looks[look] = bare
+				kept[bare] = true
+		else:
+			# The particles' and the canvas's own, whose few pictures are small curves and are part of what shader they take.
 			kept[material] = true
+		material = material.next_pass
+
+
+static func holds_shader(material: Material) -> bool:
+	if material is ShaderMaterial:
+		return kept.has((material as ShaderMaterial).shader)
+	return _kept_looks.has(_look_of(material)) if material is BaseMaterial3D else kept.has(material)
+
+
+## The engine picks the shader of a BaseMaterial3D by its switches and modes alone, never by a colour, number or picture.
+static func _look_of(material: Material) -> String:
+	var kind := material.get_class()
+	if not _switches.has(kind):
+		_switches[kind] = PackedStringArray(ClassDB.class_get_property_list(kind).filter(func(property: Dictionary) -> bool:
+			return property["type"] in [TYPE_BOOL, TYPE_INT] and property["usage"] & PROPERTY_USAGE_STORAGE != 0).map(
+			func(property: Dictionary) -> String: return property["name"]))
+	var look := PackedStringArray([kind])
+	for name in _switches[kind]:
+		look.append(str(int(material.get(name))))
+	return ",".join(look)
 
 
 class SampleSource:

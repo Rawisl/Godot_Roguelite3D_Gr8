@@ -385,8 +385,8 @@ func test_code_built_scripts() -> void:
 	ShaderWarmup.keep(found)
 	var beam_entry: Array = found["meshes"].filter(func(entry: Array) -> bool: return entry[0] is BoxMesh)[0]
 	var beam_material: Material = (beam_entry[0] as Mesh).surface_get_material(0)
-	_check(beam_material != null and ShaderWarmup.kept.has(beam_material),
-			"code_built_scripts: their materials are kept, so their shaders stay compiled")
+	_check(beam_material != null and ShaderWarmup.holds_shader(beam_material),
+			"code_built_scripts: their shaders are kept and stay compiled")
 	_free_found(found)
 
 
@@ -973,8 +973,8 @@ func test_warm_menu_room() -> void:
 	meshes.assign(added)
 	ChestWarmup.keep(meshes)
 	var post := room.find_children("*", "ChestSignpost", true, false)[0] as Node
-	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.kept.has(part.material_override)),
-			"the signpost's materials are held, with their shaders")
+	_check(post.find_children("*", "MeshInstance3D", true, false).all(func(part: MeshInstance3D) -> bool: return ShaderWarmup.holds_shader(part.material_override)),
+			"the signpost's shaders are held")
 	_check(room.find_children("Lid", "", true, false).size() == ChestScreen.CHEST_IDS.size(), "and a chest of each type")
 	view.free()
 
@@ -1088,6 +1088,7 @@ func test_late_warmup() -> void:
 	await test_folders_read_once()
 	await test_gentle_collect()
 	await test_gentle_rests()
+	test_kept_without_pictures()
 	await test_late_warmup_retry(list)
 	await test_late_warmup_stuck_part(list)
 
@@ -1162,6 +1163,35 @@ func test_gentle_rests() -> void:
 	ScreenManager.booting = was_booting
 	await warmup.finished
 	_check(drawn[0] > 0, "gentle: goes on after the rest")
+
+
+## What the warm-up holds for the whole launch keeps the shaders and lets the pictures go with the map.
+func test_kept_without_pictures() -> void:
+	var picture := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	var own := ShaderMaterial.new()
+	own.shader = Shader.new()
+	own.shader.code = "shader_type spatial; uniform sampler2D look; void fragment() { ALBEDO = texture(look, UV).rgb; }"
+	own.set_shader_parameter(&"look", picture)
+	var plain := StandardMaterial3D.new()
+	plain.albedo_texture = picture
+	plain.emission_enabled = true
+	plain.next_pass = own
+	var seen: WeakRef = weakref(picture)
+	var shader: WeakRef = weakref(own.shader)
+	ShaderWarmup.keep_shader(plain)
+	_check(ShaderWarmup.holds_shader(plain) and ShaderWarmup.holds_shader(own), "kept: the shaders of a material and of its next pass")
+	var held := ShaderWarmup.kept.size()
+	var twin := plain.duplicate() as StandardMaterial3D
+	twin.albedo_color = Color.RED
+	ShaderWarmup.keep_shader(twin)
+	_check(ShaderWarmup.kept.size() == held, "kept: another colour asks for no second copy")
+	twin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_check(not ShaderWarmup.holds_shader(twin), "kept: a see-through one is another shader")
+	plain = null
+	twin = null
+	own = null
+	picture = null
+	_check(seen.get_ref() == null and shader.get_ref() != null, "kept: the picture is let go, the shader stays")
 
 
 ## The folders are read once, a few a frame, until new files come in; the lists made from them stay the same.
