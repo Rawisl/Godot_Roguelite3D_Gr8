@@ -2,9 +2,12 @@
 # Builds the itch.io upload: the "Web PC" and "Web Mobile" exports side by side under one entry page
 # (export_templates/itch_index.html), which sends each player to the build of their device.
 #
-#   tools/web/pack_itch.sh <godot executable> [output folder]
+#   tools/web/pack_itch.sh single|multi <godot executable> [output folder]
 #
-# The output folder (default ../web_itch) gets pc/, mobile/, shared/ (what both builds have in
+# single: the engine runs on one thread, on any page. multi: on several, on a page with "SharedArrayBuffer support"
+# ticked only (see tools/web/web_template.py for the engine of each).
+#
+# The output folder (default ../web_itch_single or ../web_itch_multi) gets pc/, mobile/, shared/ (what both builds have in
 # common, tools/web/share_builds.py), index.html and web_itch.zip next
 # to them; upload the zip as the HTML5 game, with index.html as its entry.
 #
@@ -12,13 +15,18 @@
 # screen and while the player is in the menu or a fight. PC_SHADERS, PC_SHADERS_IN_USE, PHONE_SHADERS and
 # PHONE_SHADERS_IN_USE answer ahead of time; with no one to ask, the numbers in lazy_shaders.js stay.
 #
-# Both builds use the project's patched web template, fetched by tools/web/web_template.py (which see, also for
-# WEB_TEMPLATE=stock and a template built by hand).
+# WEB_TEMPLATE chooses another web template, also one built by hand (tools/web/web_template.py).
 set -euo pipefail
 
-GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
+USAGE="usage: pack_itch.sh single|multi <godot executable> [output folder]"
+THREADS="${1:?$USAGE}"
+if [[ "$THREADS" != single && "$THREADS" != multi ]]; then
+	echo "$USAGE" >&2
+	exit 1
+fi
+GODOT="${2:?$USAGE}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-OUT="${2:-$ROOT/../web_itch}"
+OUT="${3:-$ROOT/../web_itch_$THREADS}"
 # The most pixels to a point of the page the phone build draws (patch_web_build.py).
 PHONE_PIXEL_RATIO="${PHONE_PIXEL_RATIO:-2}"
 
@@ -63,7 +71,7 @@ restore_template() {
 	python "$ROOT/tools/web/web_template.py" restore
 }
 trap restore_template EXIT
-python "$ROOT/tools/web/web_template.py" apply "$GODOT"
+python "$ROOT/tools/web/web_template.py" apply "$GODOT" "$THREADS"
 "$GODOT" --headless --path "$ROOT" --export-release "Web PC" "$OUT/pc/index.html"
 # The phone build gets the large textures at half size and lossy 2D art (tools/web/mobile_textures.py); the import
 # files go back as they were afterwards, even when the export fails.
@@ -78,6 +86,7 @@ python "$ROOT/tools/web/mobile_textures.py" apply
 restore_textures
 restore_template
 trap - EXIT
+python "$ROOT/tools/web/web_template.py" check "$THREADS" "$OUT/pc" "$OUT/mobile"
 python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "--shaders-in-use=$PC_SHADERS_IN_USE" "$OUT/pc"
 python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "--max-pixel-ratio=$PHONE_PIXEL_RATIO" "$OUT/mobile"
 python "$ROOT/tools/web/share_builds.py" "$OUT"
@@ -101,5 +110,10 @@ if grep -q godotShadersSync "$OUT/pc/index.js"; then
 	echo "engine: patched template"
 else
 	echo "engine: Godot's own template (see the 'web template' lines above)"
+fi
+if [[ "$THREADS" == multi ]]; then
+	echo "Bản ĐA LUỒNG: trên itch phải tick 'SharedArrayBuffer support', nếu không game báo lỗi SharedArrayBuffer và không chạy."
+else
+	echo "Bản 1 LUỒNG: không cần tick 'SharedArrayBuffer support' trên itch."
 fi
 echo "itch upload: $OUT/web_itch.zip"
