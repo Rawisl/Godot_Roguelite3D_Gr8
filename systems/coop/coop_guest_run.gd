@@ -41,6 +41,8 @@ var _pinner: Node3D
 var run_seed := 0
 var waves: WaveManager
 var scenery := CoopScenery.new()
+## Draws the blows the Fortress and the towers took on the server.
+var _blows := CoopBlows.new()
 var world := {}
 ## Where the commander came in.
 var post := Vector3.ZERO
@@ -54,6 +56,12 @@ var _run_state: RunState
 var _map_rules: GameModeData
 var _scaling := CoopScaling.load_default()
 var _players := 1
+## The next state of the run is the first this machine hears, at the start or after a lost line.
+var _is_first_look := true
+## Wave -> the lanes announced for it, those its portals stand on among them.
+var _lanes_told: Dictionary[int, Array] = {}
+## The levels of the tower cards in the last state of the run.
+var _cards_followed: Array = []
 ## Tower cards the server has just refused -> the news of the run after which they may be drawn again: the one on its
 ## way may still be from before.
 var _refused: Dictionary[StringName, int] = {}
@@ -111,6 +119,7 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 		for zone in _zones:
 			if _is_zone(zone, kind, at):
 				zone["at"] = new_at)
+	EventBus.wave_lane_chosen.connect(_hear_lane)
 	EventBus.skill_cast.connect(func(skill_id: StringName, _slot_index: int, level: int, _origin: Vector3, _radius: float) -> void:
 		var runner := commander.get(&"skill_runner") as SkillRunner
 		CoopMode.ask(CoopProtocol.Ask.CAST, level, skill_id, &"1" if runner.is_high_tier(skill_id) else &"0"))
@@ -121,6 +130,8 @@ func open(client: Node, slot: int, p_seed: int, map: StringName) -> void:
 	CoopMaps.dress_hud(_run, map)
 	scenery.holder = _run.get_node(^"Gameplay").get_node(^"Effects") as Node3D
 	add_child(scenery)
+	_blows.scenery = scenery
+	add_child(_blows)
 	var spawner := _run.get_node(^"Gameplay").get_node(^"CommanderSpawner") as CommanderSpawner
 	commander = spawner.commander as CharacterBody3D
 	commander.global_position += place_beside(slot)
@@ -175,6 +186,9 @@ func _tell_cards(delta: float) -> void:
 func follow(state: Dictionary) -> void:
 	world = state
 	waves.follow(state["waves"])
+	for row: Array in state["lanes"]:
+		_hear_lane(row[0], row[1])
+	get_tree().call_group(LaneWarning.GROUP, &"follow", state["lanes"])
 	if _weather != null and int(state["waves"]["started"]) > _weather_wave:
 		_weather_wave = state["waves"]["started"]
 		_weather.follow_wave(_weather_wave)
@@ -183,6 +197,7 @@ func follow(state: Dictionary) -> void:
 		EventBus.state_changed.emit(state["phase"], GameState.wave_state)
 	for tower: Array in state["towers"]:
 		_builds.follow(tower[0], tower[1], tower[2], tower[3])
+		_builds.follow_effects(tower[0], tower[4], tower[5] == 1)
 	_builds.set_placements_left(state["left"] if not state["started"] else 0)
 	_fortress.follow(state["fort"][0], state["fort"][1])
 	EventBus.wave_votes_changed.emit((state["ready"] as Array).size(), state["here"], (state["ready"] as Array).has(_slot))
@@ -193,9 +208,11 @@ func follow(state: Dictionary) -> void:
 	var supplies := commander.get(&"town_supplies") as TownSupplies
 	if state.get("restored", false) and supplies != null:
 		supplies.share_repair()
-	CoopField.follow(get_tree(), state["field"], _slot)
+	CoopField.follow(get_tree(), state["field"], _slot, _is_first_look)
 	for i in TowerCards.ALL.size():
 		_run_state.stat_stacks[TowerCards.ALL[i]] = int(state["card_levels"][i])
+	_follow_card_rings(state["card_levels"])
+	_is_first_look = false
 	for card: StringName in _refused.keys():
 		_refused[card] -= 1
 		if _refused[card] <= 0:
@@ -222,6 +239,7 @@ func _on_refused(cards: int) -> void:
 
 ## The line was broken: the server has given the cards of this table back to the pool.
 func lay_table_again() -> void:
+	_is_first_look = true
 	(_run.get_node(^"Gameplay").get_node(^"RewardService") as RewardService).refresh_offer()
 
 
@@ -232,10 +250,6 @@ func on_signal(signal_name: StringName, args: Array) -> void:
 			_run_state.victory_reached = args[0] == GameState.VICTORY
 			# The Fortress falling here has ended it already.
 			_run_state.end_run(args[0])
-		&"boss_phase_changed":
-			for boss in get_tree().get_nodes_in_group(&"boss"):
-				if boss is BossEnemy:
-					(boss as BossEnemy).follow_phase(args[0])
 
 
 ## How the run stands on this machine, for the report of a test.
@@ -249,6 +263,10 @@ func get_report() -> Dictionary:
 
 func show(what: Array) -> void:
 	match what[0]:
+		"boss_phase":
+			var boss := scenery.unit_of.call(what[1]) as BossEnemy
+			if boss != null:
+				boss.follow_phase(what[2])
 		"call":
 			if what[1] != _slot:
 				ally_called.emit(what[1], what[2])
@@ -285,6 +303,8 @@ func show(what: Array) -> void:
 		WeatherHazards.TORNADO:
 			if _weather != null:
 				_weather.hazards.show_tornado(what[1], what[2], what[3])
+		"blows":
+			_blows.draw_here(what[1])
 		_:
 			scenery.show(what)
 
@@ -298,10 +318,60 @@ func _take_bonus(gold: int, mithril: int) -> void:
 	_run_state.add_mithril(mithril)
 
 
+## A unit that was on the field before this player heard of it: it is met as any other, without coming out of a circle.
+func greet_standing(unit: Enemy) -> void:
+	unit.set_meta(SummonFxManager.STANDING, true)
+	greet(unit)
+
+
 func greet(unit: Enemy) -> void:
+	unit.lane_path = _lane_of(unit)
 	EventBus.enemy_spawned.emit(unit)
 	if unit.is_boss():
 		waves._boss_instance = unit
+
+
+## The rings under the towers for the cards of every player. The cards of this one are picked here and flash on the
+## pick; the others' are only heard of through the levels.
+func _follow_card_rings(levels: Array) -> void:
+	if levels == _cards_followed:
+		return
+	var raised: Array[StringName] = []
+	# Somebody who comes in sees the rings that stand, with no flash for cards picked long ago.
+	if not _is_first_look:
+		for i in TowerCards.ALL.size():
+			if int(levels[i]) > (int(_cards_followed[i]) if i < _cards_followed.size() else 0):
+				raised.append(TowerCards.ALL[i])
+	_cards_followed = levels.duplicate()
+	get_tree().call_group(TowerBuffFxManager.GROUP, &"follow_cards", raised)
+
+
+func _hear_lane(wave: int, lane: StringName) -> void:
+	var told: Array = _lanes_told.get_or_add(wave, [])
+	if not told.has(lane):
+		told.append(lane)
+
+
+## The lane a unit of the server walks: of those its wave comes in by, the one it stands nearest to. The server does not
+## say, and the roads of the dark point light up by it (LaneGuide).
+func _lane_of(unit: Enemy) -> Path3D:
+	var told: Array = _lanes_told.get(unit.spawn_wave, [])
+	var zones := waves.get_wave_zones(unit.spawn_wave)
+	for zone in get_tree().get_nodes_in_group(&"spawn_zone"):
+		if zone is Area3D and told.has(zone.name) and not zones.has(zone):
+			zones.append(zone)
+	var nearest: Path3D = null
+	var least := INF
+	for zone in zones:
+		var lane := waves.get_zone_lane_curve(zone)
+		if lane == null or lane.curve == null:
+			continue
+		var place := lane.to_local(unit.global_position)
+		var gap := lane.curve.get_closest_point(place).distance_to(place)
+		if gap < least:
+			least = gap
+			nearest = lane
+	return nearest
 #endregion
 
 

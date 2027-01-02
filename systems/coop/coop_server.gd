@@ -147,6 +147,8 @@ var _cards_told: Dictionary[int, Array] = {}
 ## "slot", "sword", "move", "args", "at" (when), "lies" (seconds) and "n", its number, which never starts over.
 var _lying: Array[Dictionary] = []
 var _laid := 0
+## [peer, packet] of what players sent to change the fight while it stood, taken in order once it goes on.
+var _waiting: Array = []
 var seconds_max := 0.0
 var players_wanted := 1
 var unit_hp := 1.0
@@ -192,6 +194,8 @@ func _ready() -> void:
 	transport.peer_left.connect(_on_peer_left)
 	transport.packet_received.connect(_on_packet)
 	get_tree().node_added.connect(_on_node_added)
+	EventBus.pause_changed.connect(_on_pause_changed)
+	TimeManager.boss_scene_finished.connect(_on_scene_finished)
 	if units_wanted < 0:
 		run = CoopHostRun.new()
 		run_seed = run_seed if run_seed != 0 else RunLoader.new_seed()
@@ -336,6 +340,7 @@ func _physics_process(delta: float) -> void:
 	if _closing:
 		return
 	now += delta
+	_take_waiting()
 	if _ended:
 		if Engine.get_physics_frames() % SNAPSHOT_EVERY == 0:
 			_send_snapshots()
@@ -397,7 +402,7 @@ func _send_world(state: Dictionary) -> void:
 #region Players
 func _on_peer_joined(peer: int) -> void:
 	_peers[peer] = {"slot": -1, "proxy": null, "sent_at": [], "packets": 0, "second": 0.0, "joined": now, "rtt": 0.0,
-		"floods": 0, "hits": 0, "asks": 0, "card_lists": 0, "card_moves": 0, "hosts": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "ticket": 0,
+		"floods": 0, "hits": 0, "asks": 0, "card_lists": 0, "card_moves": 0, "hosts": 0, "dealt": {}, "quits": false, "order": 0, "full_at": -INF, "wants_full": false, "answered": false, "ticket": 0,
 		"loaded": 0.0, "trip": 0}
 	_seq[peer] = 0
 
@@ -699,6 +704,35 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 	if not _has_begun and client["proxy"] != null:
 		# Nobody moves about in the room; that the line lives is enough.
 		(client["proxy"] as CoopHeroProxy).silent = 0.0
+	# Nobody is hurt while the fight stands for a boss: what would change it waits until it goes on.
+	if TimeManager.is_paused and _changes_the_fight(packet):
+		_waiting.append([peer, packet])
+		return
+	_take_packet(peer, packet)
+
+
+## Joining, answering, moving, leaving and the words about the room itself change nothing of the fight.
+static func _changes_the_fight(packet: Dictionary) -> bool:
+	if packet["kind"] == CoopProtocol.Kind.ASK:
+		return not packet["what"] in [CoopProtocol.Ask.LOADED, CoopProtocol.Ask.BEGIN, CoopProtocol.Ask.ABANDON]
+	return packet["kind"] in [CoopProtocol.Kind.HIT, CoopProtocol.Kind.EFFECT, CoopProtocol.Kind.TAUNT,
+			CoopProtocol.Kind.SWING_RESULT, CoopProtocol.Kind.CARDS, CoopProtocol.Kind.CARD_MOVE, CoopProtocol.Kind.HOST]
+
+
+func _take_waiting() -> void:
+	if _waiting.is_empty():
+		return
+	var waiting := _waiting
+	_waiting = []
+	for entry: Array in waiting:
+		var client: Dictionary = _peers.get(entry[0], {})
+		# Of somebody who has left since, nothing is left to do.
+		if client.get("proxy") != null:
+			_take_packet(entry[0], entry[1])
+
+
+func _take_packet(peer: int, packet: Dictionary) -> void:
+	var client: Dictionary = _peers[peer]
 	match packet["kind"]:
 		CoopProtocol.Kind.HELLO:
 			if client["proxy"] == null:
@@ -751,6 +785,10 @@ func _on_packet(peer: int, bytes: PackedByteArray) -> void:
 			_on_peer_left(peer)
 		CoopProtocol.Kind.RESYNC:
 			client["wants_full"] = true
+			# Nothing watches the players while the fight stands: one who asks then is answered at once, once a standing.
+			if TimeManager.is_paused and not client["answered"]:
+				client["answered"] = true
+				_send_full(peer)
 		_:
 			stats["bad_packets"] += 1
 			_drop(peer, "sent a packet only a server sends")
@@ -1369,6 +1407,9 @@ func _send_full(peer: int) -> void:
 	transport.send(peer, CoopProtocol.full(_seq[peer], now, names, rows))
 	if run != null and run.is_open:
 		transport.send(peer, CoopProtocol.world(now, run.get_world_state(_heroes())))
+	# No snapshot goes out while the fight stands, and who has just come has seen none.
+	if TimeManager.is_paused:
+		transport.send(peer, _snapshot())
 	_forget_lying()
 	for row in _lying:
 		_seq[peer] = (_seq[peer] + 1) & 0xFFFF
@@ -1429,26 +1470,38 @@ func _tell_bodies() -> void:
 			_send_event(CoopProtocol.show.bind(["chains", id, chains]))
 
 
-func _send_snapshots() -> void:
+## A tree that stands sends no snapshot of its own, and a player's machine runs only what a snapshot has reached:
+## without one of the moment the fight stood still, the players would stand after it has gone on here.
+func _on_pause_changed(paused: bool) -> void:
+	if not paused:
+		for client: Dictionary in _peers.values():
+			client["answered"] = false
+		return
+	# What this frame has put off is sent by then, so the snapshot goes after it.
+	await get_tree().process_frame
+	_send_snapshots(true)
+
+
+## Whoever was filmed may stand somewhere else now: told before the fight's clock moves, or a player's machine would
+## show it gliding there. Deferred: the stage has yet to put it there.
+func _on_scene_finished() -> void:
+	_send_snapshots.call_deferred(true)
+
+
+## With to_all, a line that has fallen behind gets this one too.
+func _send_snapshots(to_all := false) -> void:
 	_send_losses()
 	_tell_acts()
 	_tell_bodies()
 	_tell_cards()
-	var heroes: Array[Dictionary] = []
-	for hero in _heroes():
-		heroes.append(hero.pose())
-	var rows: Array[Dictionary] = []
-	for id: int in _units:
-		if is_instance_valid(_units[id]):
-			rows.append(_pose_row(id))
-	var bytes := CoopProtocol.snapshot(now, heroes, rows)
+	var bytes := _snapshot()
 	for peer: int in _peers:
 		var client: Dictionary = _peers[peer]
 		if client["proxy"] == null:
 			continue
 		var sent: Array = client["sent_at"]
 		# A line that no longer answers gets no more: what waits in it would only arrive old.
-		if sent.size() > UNACKED_MAX + ceili(float(client["rtt"]) * TICK_RATE / SNAPSHOT_EVERY):
+		if not to_all and sent.size() > UNACKED_MAX + ceili(float(client["rtt"]) * TICK_RATE / SNAPSHOT_EVERY):
 			stats["skipped"] += 1
 			# One now and then, so an answer that was lost does not stop it for good.
 			if now - float(sent[-1]) < 1.0:
@@ -1457,6 +1510,17 @@ func _send_snapshots() -> void:
 		sent.append(now)
 		stats["snapshots"] += 1
 		transport.send(peer, bytes)
+
+
+func _snapshot() -> PackedByteArray:
+	var heroes: Array[Dictionary] = []
+	for hero in _heroes():
+		heroes.append(hero.pose())
+	var rows: Array[Dictionary] = []
+	for id: int in _units:
+		if is_instance_valid(_units[id]):
+			rows.append(_pose_row(id))
+	return CoopProtocol.snapshot(now, heroes, rows)
 
 
 func _pose_row(id: int) -> Dictionary:

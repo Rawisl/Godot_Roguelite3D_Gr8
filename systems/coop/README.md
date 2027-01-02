@@ -58,7 +58,7 @@ Phòng công khai hiện trong danh sách. Phòng riêng tư chỉ vào bằng m
 | Một người gục | Thành mất một phần giá của chơi đơn, chia theo số người |
 | Rớt mạng | Giữ chỗ 60 giây, tự vào lại, giữ nguyên vàng và thẻ. Trong lúc đó không mua được thẻ trụ và không sửa được thành |
 | Độ khó | Có thêm người vào giữa trận thì tăng lên. Có người rời thì không giảm |
-| Thời gian | Luôn x1. Mở menu không dừng trận. Riêng lúc boss ra sân thì cả phòng dừng vài giây để cùng xem |
+| Thời gian | Luôn x1. Mở menu không dừng trận. Riêng lúc boss ra sân, vỡ giáp hay đổi hình thì cả phòng dừng vài giây để cùng xem; hai boss đổi cùng lúc thì chỉ quay một |
 
 ## Máy bắn đá và đèn hồn
 
@@ -118,7 +118,7 @@ Thêm hay sửa quái, chiêu, hiệu ứng thì đọc [EFFECTS.md](EFFECTS.md)
 - Hiệu ứng của thẻ bị động bên đồng đội.
 - Ma Kiếm không đổi phe được quái của server. Quái không đánh lại quân nó gọi lên.
 - Quân gọi lên chạy trên máy người cầm kiếm; máy khác chỉ thấy bản chiếu (`CoopHostCopies`): không ai đánh được, không gây sát thương. Chủ gục hay vào thành thì chúng tan. Chủ mất mạng quá 1 giây cũng tính là vắng, nên máy khác cho quân tan còn máy của chủ thì không.
-- Cảnh vỡ giáp, cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng nên bỏ qua. Kiếm vào tay ngay.
+- Cảnh rút kiếm và chậm hình khi boss gục: trận co-op không dừng cho chúng nên bỏ qua. Kiếm vào tay ngay.
 - Đồng đội bị hất lên chỉ thấy quái bay cao một mức cố định.
 - Lượt mặc cả ở Bàn Thờ Sống.
 

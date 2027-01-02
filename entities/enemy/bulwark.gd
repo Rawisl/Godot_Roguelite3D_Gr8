@@ -1832,6 +1832,13 @@ func _settle_clip() -> StringName:
 	return _idle_clip()
 
 
+## A co-op player's copy has not been through _start_armor_break_transition: its weapon is still to be lost.
+func ready_break(plan := {}) -> void:
+	super(plan)
+	if not armorless:
+		_break_gear(true)
+
+
 ## The weapon it lost leaves its hand as the armour does; the break's own sound carries it.
 func _burst() -> void:
 	throw_axe_now()

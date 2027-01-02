@@ -94,7 +94,7 @@ func _swing_doors(town: TownState, delta: float) -> void:
 	if doors == null:
 		return
 	var wanted := town.is_gate_open() and (town.is_open_to_arena()
-			or offset_of(_commander.global_position).length() <= OPEN_REACH)
+			or offset_of(_commander.global_position).length() <= OPEN_REACH) or _is_ally_at_the_gate()
 	var next := move_toward(_swing, 1.0 if wanted else 0.0, delta / SWING_SECONDS)
 	# Exactly, or the last sliver of a swing is skipped and the doors never quite shut.
 	if next == _swing:
@@ -102,6 +102,14 @@ func _swing_doors(town: TownState, delta: float) -> void:
 	_swing = next
 	doors.open = smoothstep(0.0, 1.0, _swing)
 	doors.apply()
+
+
+## True when another player's commander is seen in the gateway (co-op): the doors stand open for them too. The barrier
+## is this commander's alone and does not move for it.
+func _is_ally_at_the_gate() -> bool:
+	return get_tree().get_nodes_in_group(SkillActor.SHOWN).any(func(ally: Node) -> bool:
+		var body := ally as Node3D
+		return body != null and body.is_visible_in_tree() and offset_of(body.global_position).length() <= OPEN_REACH)
 
 
 func _update_enemy_collision(inside: bool) -> void:

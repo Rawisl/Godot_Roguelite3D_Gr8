@@ -86,8 +86,12 @@ func _on_cast_done() -> void:
 		health.heal_blocked.emit()
 	else:
 		rules.add_seal()
-	if cull(&"OFFERED"):
-		_show_offered()
+	if not cull(&"OFFERED"):
+		return
+	var word: Variant = CoopMode.word_of_unit(self)
+	if word != null:
+		CoopMode.tell(["given", word])
+	_show_offered()
 
 
 func _execute_attack_action() -> void:
@@ -171,9 +175,26 @@ func _close_cast() -> void:
 ## It breaks up into the altar, which lights once in answer.
 func _show_offered() -> void:
 	var middle := _altar.global_position
-	if not in_dark:
-		Husk.leave(get_parent(), get_node_or_null(^"Model") as Node3D, look_of_fx(), middle + Vector3.UP * SLAB_TOP, HUSK_TIME)
+	# A server has nobody to see it break up: every player's machine does that by a word of its own.
+	if not CoopMode.is_server():
+		show_given()
 	var answer := Mark.lay(get_parent(), middle + Vector3.UP * _floor_height(), _kneel_distance() + 0.5, ANSWER, look_of_fx(), ANSWER_TIME)
 	var way := global_position - middle
 	answer.rotation.y = atan2(-way.x, -way.z)
+
+
+## What is left of it goes into its altar. The copy on a co-op client was never sent to one: the nearest is it.
+func show_given() -> void:
+	var altar := _altar
+	if not is_instance_valid(altar):
+		var rules := DemonRules.find(get_tree())
+		altar = rules.nearest_altar(self) if rules != null else null
+	var model := get_node_or_null(^"Model") as Node3D
+	if altar == null or model == null:
+		return
+	if not in_dark:
+		Husk.leave(get_parent(), model, look_of_fx(), altar.global_position + Vector3.UP * SLAB_TOP, HUSK_TIME)
+	# The copy is not to be seen squashed as it dies as well.
+	if CoopMode.is_client():
+		model.visible = false
 #endregion

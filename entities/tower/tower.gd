@@ -150,6 +150,11 @@ func hold_fire_slow(id: StringName, pct: float, duration: float) -> bool:
 		_fire_slow_mark.visible = _is_fire_slowed()
 	return true
 
+## Co-op client: the fire is slowed as the server has it. 0 lifts the slow; it also runs out by itself when the server
+## is not heard any more.
+func follow_slow(pct: float) -> void:
+	hold_fire_slow(StatusComponent.FIRE_SLOW, pct, 1.0)
+
 ## 1 normally, below 1 while slowed. Multiplies the speed the cooldown runs out at.
 func get_fire_rate_mult() -> float:
 	var slow := 0.0
@@ -338,11 +343,20 @@ func get_dealt_mult() -> float:
 ## On when the commander is an aura source and within frontline_aura_radius (flat distance).
 ## 
 func _update_aura() -> void:
+	# On a co-op client the aura is the server's to give (follow_aura).
+	if CoopMode.is_client():
+		return
 	aura_active = is_inside_tree() and can_attack() and Heroes.all(get_tree()).any(_lends_aura)
+
+## Co-op client: the aura is on as the server has it.
+func follow_aura(on: bool) -> void:
+	aura_active = on
 
 ## The source turning off (Commander mode, stun, deploy, death) clears the flag in the
 ## same frame instead of waiting for the next scan.
 func _on_aura_changed(active: bool) -> void:
+	if CoopMode.is_client():
+		return
 	if not active:
 		aura_active = false
 	elif can_attack():
@@ -658,13 +672,16 @@ func _fire_laser(e: Enemy) -> void:
 	EventBus.sfx_requested.emit(&"tower_laser_shot", from, -1)
 	var info := _hit_enemy(e, float(_lv.damage) * TowerCards.laser_value(&"damage_mult", laser_level), at - from)
 	var burn := float(_lv.damage) * TowerCards.laser_value(&"burn_pct", laser_level)
-	if not info.immune and is_instance_valid(e) and not e.is_dead:
+	# A copy of the server's unit (net_link) is burnt and slowed there; done here it would pass for the player's own skill.
+	if not info.immune and is_instance_valid(e) and not e.is_dead and e.net_link == null:
 		LaserHole.ignite(e, burn, get_dealt_mult(), self)
 		TowerCards.apply_frost(e, TowerCards.card_level(get_tree(), TowerCards.FROST))
 	_shots_since_hole += 1
 	if _shots_since_hole < int(TowerCards.laser_value(&"hole_every", laser_level)):
 		return
 	_shots_since_hole = 0
+	if CoopMode.is_client():
+		return
 	var hole := LaserHole.new()
 	hole.setup(TowerCards.laser_value(&"hole_radius", laser_level), burn, get_dealt_mult(), self)
 	# Beside the shells, so it outlives a tower that falls.
@@ -679,6 +696,9 @@ func _shot_wait() -> float:
 ## Phao Trong Truong: when one is due, a gravity shell leaves instead of this shell or laser. False when
 ## the tower shoots as usual: no card, not due yet, or nobody on the ground within the shells' range.
 func _throw_gravity() -> bool:
+	# On a co-op client the server's tower throws them, and its shell is shown here (CoopThings).
+	if CoopMode.is_client():
+		return false
 	if data.id != &"cannon" or _gravity_t > 0.0:
 		return false
 	var card := TowerCards.card_level(get_tree(), TowerCards.GRAVITY)
@@ -704,6 +724,8 @@ func _throw_gravity() -> bool:
 ## Dan Khoi: when one is due, a smoke shell leaves instead of this shell or laser, at the thickest group that
 ## stands in no smoke yet. False when the tower shoots as usual.
 func _throw_smoke() -> bool:
+	if CoopMode.is_client():
+		return false
 	if data.id != &"cannon" or _smoke_t > 0.0:
 		return false
 	var card := TowerCards.card_level(get_tree(), TowerCards.SMOKE)
@@ -811,7 +833,7 @@ func burst_giant(pos: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		var e := node as Enemy
 		if e == null or not e.can_be_targeted() or e.in_hazard_room or e.get_untyped_resist() <= 0.0 \
-				or e.flat_hit_distance_sq(pos) > radius * radius:
+				or e.net_link != null or e.flat_hit_distance_sq(pos) > radius * radius:
 			continue
 		var out := e.global_position - pos
 		out.y = 0.0

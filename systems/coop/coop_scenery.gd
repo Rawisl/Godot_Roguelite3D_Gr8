@@ -83,7 +83,8 @@ const ECHOED: Dictionary[StringName, String] = {
 	&"dragon_trail": "res://art/vfx/dragon/dragon_trail.gd",
 	&"dragon_aura": "res://art/vfx/dragon/dragon_aura.gd",
 	&"brood_flames": "res://art/vfx/brood/brood_flames.gd",
-	&"cave_boss_fx": "res://levels/cave/enemies/boss_fx.gd"
+	&"cave_boss_fx": "res://levels/cave/enemies/boss_fx.gd",
+	&"soul_burn": "res://systems/darkness/soul_burn.gd",
 }
 ## What draws with the scripts above and is shown on the clients in its own way, or runs there as well.
 const DRAWN_THERE: Array[String] = ["res://entities/enemy/demon/demon_burst.gd", "res://entities/enemy/demon/demon_pool.gd",
@@ -105,7 +106,7 @@ const LIMB_CALLS: Array[StringName] = [&"act", &"strike", &"let_go", &"flinch", 
 	&"resume_slash", &"stop_all", &"set_eye_glow", &"set_eye_sparks", &"set_speed_lines", &"set_spit_emitting", &"roar",
 	&"slash", &"coil", &"end_motion", &"spit", &"splash", &"stop_move", &"break_armor",
 	&"_burn_low", &"_trail_sword", &"_trail_fire", &"_show_bar", &"_drop_bar", &"kindle", &"_lean_to", &"pour", &"loop",
-	&"end_loop", &"rage", &"hush", &"breathe_from", &"cue_from", &"wind", &"burn_at"]
+	&"end_loop", &"rage", &"hush", &"breathe_from", &"cue_from", &"wind", &"burn_at", &"show_ram"]
 const EACH_TICK: Array[StringName] = [&"aim", &"strain", &"heat", &"tremble", &"roll", &"sting", &"set_eye_glow",
 	&"set_eye_sparks", &"set_speed_lines"]
 ## Those of a later call on an effect (refine) that come each tick.
@@ -123,6 +124,7 @@ const POOL := preload("res://entities/enemy/poison_pool.tscn")
 const LOST := ["@lost"]
 ## Metres a second a crack runs on a client, as BossData.split_speed.
 const SPLIT_SPEED := 42.0
+const SiegeDirector := preload("res://levels/inferno/siege_director.gd")
 const WardBubble := preload("res://entities/enemy/skills/ward_bubble.gd")
 
 ## Server: something to show, as plain values for CoopProtocol.show.
@@ -479,7 +481,7 @@ func show(what: Array) -> void:
 				var here := (what[3] as Array).map(unpack)
 				if not here.any(func(value: Variant) -> bool: return value is Array and value == LOST):
 					(limb as Node).callv(what[2], here)
-		"thing", "thing_made", "thing_call", "thing_state", "thing_gone":
+		"thing", "thing_made", "thing_call", "thing_state", "thing_gone", "things_standing":
 			_things.show(what)
 		"necro":
 			_make_necro_burst(what[1], what[2], what[3])
@@ -514,6 +516,19 @@ func show(what: Array) -> void:
 					(bearer as Enemy).net_link.chain(what[2])
 		"thrower", "lamp":
 			CoopField.show(get_tree(), what)
+		"given":
+			var gone := _unit_said(what[1])
+			if gone != null and gone.has_method(&"show_given"):
+				gone.call(&"show_given")
+		"hop":
+			var jumper := _unit_said(what[1])
+			if jumper != null:
+				SiegeDirector.show_hop(jumper, what[2])
+		"taken":
+			var altar := _unit_said(what[1]) as LivingAltar
+			var taken := _unit_said(what[2])
+			if altar != null and taken != null:
+				altar.draw_in(taken)
 		"shed":
 			var unit: Node = unit_of.call(what[2])
 			var worn := unit.get_node_or_null(NodePath("CoopWorn%d" % what[1])) if unit != null else null
@@ -646,6 +661,12 @@ func unpack(value: Variant) -> Variant:
 			var items: Array = (value[3] as Array).map(unpack)
 			return LOST if items.has(LOST) else Array(items, value[1], value[2], null)
 	return value
+
+
+## Client: the copy of a unit the server named, null when there is none here.
+func _unit_said(word: Variant) -> Enemy:
+	var found: Variant = unpack(word)
+	return found as Enemy if typeof(found) == TYPE_OBJECT else null
 
 
 func _make_spot(at: Vector3) -> Marker3D:

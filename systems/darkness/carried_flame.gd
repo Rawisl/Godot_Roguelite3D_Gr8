@@ -52,7 +52,7 @@ func trail(hero: Node3D, delta: float) -> void:
 		visible = false
 		_motes.flow(false)
 		return
-	var goal := _place_by(hero)
+	var goal := place_by(hero)
 	# It does not fly across the map to a commander that was put somewhere else.
 	if not visible or global_position.distance_to(goal) > 6.0:
 		global_position = goal
@@ -64,6 +64,7 @@ func trail(hero: Node3D, delta: float) -> void:
 	_flame.scale = Vector3.ONE * maxf(_size * (1.0 + _flared), 0.01)
 
 
-func _place_by(hero: Node3D) -> Vector3:
+## Where it floats for that commander.
+func place_by(hero: Node3D) -> Vector3:
 	var facing: Vector3 = hero.call(&"model_facing") if hero.has_method(&"model_facing") else Vector3.FORWARD
 	return hero.global_position - facing.cross(Vector3.UP).normalized() * side - facing * behind + Vector3.UP * height

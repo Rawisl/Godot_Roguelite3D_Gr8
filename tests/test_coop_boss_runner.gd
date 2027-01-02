@@ -1238,6 +1238,8 @@ func test_centipede_shows() -> void:
 
 	_as(CoopMode.Role.CLIENT)
 	copy.follow_phase(&"EXPOSED")
+	assert_true(not (copy.flair.get(&"_embers") as CPUParticles3D).emitting, "the word of the phase alone takes no plates off")
+	copy.drop_armour(false)
 	assert_true((copy.flair.get(&"_embers") as CPUParticles3D).emitting, "the plates fly there as the armour goes")
 
 	_as(CoopMode.Role.SERVER)

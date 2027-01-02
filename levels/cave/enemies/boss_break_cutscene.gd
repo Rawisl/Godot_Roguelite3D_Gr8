@@ -132,6 +132,8 @@ const FLASH_SECONDS := 0.35
 const SHADE := 0.75
 ## Seconds before a press can skip it, so one already on its way does not.
 const SKIP_AFTER := 0.6
+## Seconds of a step of timing_of: the shot as it runs at sixty frames a second.
+const TIMING_STEP := 1.0 / 60.0
 const SCREEN := preload("res://levels/cave/enemies/fx/break_screen.gdshader")
 const ViewCut := preload("res://entities/enemy/cutscene/view_cut.gd")
 const RockSight := preload("res://entities/enemy/cutscene/demon/rock_sight.gd")
@@ -182,6 +184,10 @@ var _dip := ColorRect.new()
 var _speed := 1
 ## Standing still because something else holds the game.
 var _held := false
+## Co-op, on a player's machine: the server said how long the room stands (show), and the shot goes until it moves again.
+var _by_server := false
+## Seconds the room stood on for when that shot began.
+var _left := INF
 ## The player's screen_shake and reduce_flash settings.
 var _shake_scale := 1.0
 var _flashes := true
@@ -232,12 +238,98 @@ func _exit_tree() -> void:
 ## Stages the break of boss. Does nothing while one runs or while the game is paused; the break then
 ## plays where it is.
 func play(boss: StagedBoss) -> void:
+	if CoopMode.is_server():
+		_hold_room(boss)
+		return
+	# A player's machine films when the server says that the room stands (show).
+	if CoopMode.is_client():
+		return
 	if playing or not is_instance_valid(boss) or boss.is_dead or TimeManager.is_paused \
 			or not _can_stage(boss):
 		return
 	_previous = get_viewport().get_camera_3d()
 	if _previous == null:
 		return
+	_by_server = false
+	_speed = TimeManager.get_time_scale()
+	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
+	TimeManager.request_pause(TimeManager.REASON_BOSS_BREAK)
+	_film(boss)
+
+
+## A player's machine: the room stands left seconds more, as the server said, and boss's break is filmed meanwhile.
+func show(boss: StagedBoss, left: float, plan: Dictionary) -> void:
+	if playing or not is_instance_valid(boss) or boss.is_dead:
+		return
+	_previous = get_viewport().get_camera_3d()
+	if _previous == null:
+		return
+	boss.ready_break(plan)
+	if not _can_stage(boss):
+		return
+	_by_server = true
+	_left = left
+	_speed = TimeManager.get_time_scale()
+	_film(boss)
+
+
+## The co-op server draws nothing: the room stands for as long as the players watch the shot on their own machines, and
+## the boss is then left as the shot would have left it. With nothing to film, it breaks where it is, as ever.
+func _hold_room(boss: StagedBoss) -> void:
+	if not is_instance_valid(boss) or boss.is_dead:
+		return
+	var number := boss.coop_number()
+	if TimeManager.is_paused or not _can_stage(boss):
+		CoopMode.tell(["boss_break", number, 0.0, {}])
+		boss.crack_in_place()
+		return
+	var timing := timing_of(boss)
+	var plan := boss.break_plan()
+	boss.stand_for_break(true)
+	TimeManager.begin_boss_scene(timing.length)
+	CoopMode.tell(["boss_break", number, timing.length, plan])
+	await TimeManager.boss_scene_finished
+	if is_instance_valid(boss):
+		boss.finish_unseen(timing.clip)
+		boss.end_break_within(BREAK_LEFT)
+		boss.stand_for_break(false)
+
+
+## The shot of boss's break.
+static func shot_of(boss: StagedBoss) -> Dictionary:
+	var shot := boss.break_shot()
+	if shot.is_empty():
+		shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
+	if DemonScene.has(boss.break_style()):
+		shot = DemonScene.shot(boss.break_style(), (boss as DemonBoss).turn_shot())
+	return shot
+
+
+## {length, clip}: how long the shot of boss's break runs and the second of its break clip it leaves the boss at. It is
+## what _process does, without filming it.
+static func timing_of(boss: StagedBoss) -> Dictionary:
+	var shot := shot_of(boss)
+	if shot.get("directed", false):
+		return {"length": float(shot.length), "clip": float(shot.length)}
+	var burst_at := boss.break_burst_at()
+	var clip := boss.break_position()
+	var pace: float = shot.build
+	var longest: float = shot.get("longest", LONGEST)
+	var time := 0.0
+	var burst_time := -1.0
+	var out := INF
+	while time < minf(out + WAY_OUT, longest):
+		time += TIMING_STEP
+		clip += TIMING_STEP * pace
+		if burst_time < 0.0 and clip >= burst_at:
+			burst_time = time
+			out = time + float(shot.hitstop) + float(shot.hold)
+		pace = _speed_of(shot, burst_time >= 0.0, time - burst_time, burst_at - clip)
+	return {"length": time, "clip": clip}
+
+
+## The shot itself, with the battle already standing and _previous the camera it starts from.
+func _film(boss: StagedBoss) -> void:
 	playing = true
 	_boss = boss
 	_held = false
@@ -248,21 +340,17 @@ func play(boss: StagedBoss) -> void:
 	_shake = 0.0
 	_clip = boss.break_position()
 	_burst_time = 0.0
-	_shot = boss.break_shot()
-	if _shot.is_empty():
-		_shot = SHOTS.get(boss.break_style(), SHOTS[&"golem"])
+	_shot = shot_of(boss)
 	var colour: Color = BreakFx.STYLES.get(boss.break_style(), BreakFx.STYLES[&"golem"]).color
 	if DemonScene.has(boss.break_style()):
-		_shot = DemonScene.shot(boss.break_style(), (boss as DemonBoss).turn_shot())
 		colour = DemonScene.BOSSES[boss.break_style()]
 	_directed = _shot.get("directed", false)
 	_out = float(_shot.length) - WAY_OUT if _directed else INF
+	if _directed and _by_server:
+		_out = minf(_out, _left - WAY_OUT)
 	_kicks = (_shot.get("kicks", []) as Array).duplicate()
 	_again = (_shot.get("again", []) as Array).duplicate()
 	_screen_material.set_shader_parameter(&"flash_tint", colour.lerp(Color.WHITE, 0.75))
-	_speed = TimeManager.get_time_scale()
-	TimeManager.set_time_scale(TimeManager.SCALE_MIN)
-	TimeManager.request_pause(TimeManager.REASON_BOSS_BREAK)
 	# The blow that broke the armour has only just flashed it white, and that flash would hold.
 	get_tree().call_group(HitReactionManager.GROUP, &"end_flashes")
 	var model := boss.get_node(^"Model") as Node3D
@@ -305,7 +393,7 @@ func stop() -> void:
 			_boss.burst_break()
 		_boss.end_break_within(BREAK_LEFT)
 	# A run reset under the shot has dropped its hold, and its speed is not to be brought back.
-	var ours := TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
+	var ours := not _by_server and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK)
 	_give_back()
 	if ours:
 		TimeManager.restore_time_scale(_speed)
@@ -339,15 +427,21 @@ func _give_back() -> void:
 	_hidden.clear()
 	_rocks.give_back()
 	_bars.visible = false
-	TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
+	# The room's standing is the server's to end, also when the shot ends before it.
+	if not _by_server:
+		TimeManager.release_pause(TimeManager.REASON_BOSS_BREAK)
 
 
 ## The shot has the controls while it runs: nothing pressed reaches the game under it (the HUD key
 ## would bring the HUD back over the picture). Esc or a tap skips it; in its first moment neither
 ## does, and Esc opens the pause menu then. A click does not skip: it is the attack button.
+## One that a co-op room stands for cannot be skipped, and nothing opens over it.
 func _input(event: InputEvent) -> void:
 	if not playing or not event.is_pressed() or ScreenManager.has_dialog() \
 			or TimeManager.is_paused_besides(TimeManager.REASON_BOSS_BREAK):
+		return
+	if _by_server:
+		get_viewport().set_input_as_handled()
 		return
 	var esc := event.is_action_pressed(&"pause")
 	if esc and _time < SKIP_AFTER:
@@ -361,7 +455,8 @@ func _process(delta: float) -> void:
 	if not playing:
 		return
 	var longest: float = float(_shot.length) + 1.0 if _directed else float(_shot.get("longest", LONGEST))
-	if not is_instance_valid(_boss) or _boss.is_dead or _time >= minf(_out + WAY_OUT, longest) \
+	# One the room stands for does not run out by itself: every machine ends it as the room moves again.
+	if not is_instance_valid(_boss) or _boss.is_dead or not _by_server and _time >= minf(_out + WAY_OUT, longest) \
 			or not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_BREAK):
 		stop()
 		return
@@ -384,7 +479,7 @@ func _process(delta: float) -> void:
 		_burst_done = true
 		_burst_time = _time
 		if not _directed:
-			_out = _time + _shot.hitstop + _shot.hold
+			_out = _left - WAY_OUT if _by_server else _time + _shot.hitstop + _shot.hold
 		_boss.burst_break()
 		_let_sounds_play()
 		_shake = SHAKE
@@ -396,12 +491,16 @@ func _process(delta: float) -> void:
 func _clip_speed() -> float:
 	if _directed:
 		return 1.0
-	if _burst_done:
-		return 0.0 if _time - _burst_time < _shot.hitstop else float(_shot.after)
-	var left := _boss.break_burst_at() - _clip
+	return _speed_of(_shot, _burst_done, _time - _burst_time, _boss.break_burst_at() - _clip)
+
+
+## How fast the break clip runs: with left seconds of it before the armour goes, or since seconds after it has.
+static func _speed_of(shot: Dictionary, is_burst: bool, since: float, left: float) -> float:
+	if is_burst:
+		return 0.0 if since < float(shot.hitstop) else float(shot.after)
 	if left <= SNAP:
-		return _shot.snap
-	return lerpf(_shot.crawl, _shot.build, smoothstep(CRAWL - 0.15, CRAWL, left))
+		return shot.snap
+	return lerpf(shot.crawl, shot.build, smoothstep(CRAWL - 0.15, CRAWL, left))
 
 
 ## The bars and the shade as they are at _time; how far the view is the cutscene's own, 0 to 1.
@@ -457,7 +556,11 @@ func _show_moment() -> void:
 	if not _about:
 		var lens_yaw := _base_yaw + deg_to_rad(float(_shot.to) + 6.0 + _turned)
 		var face: float = deg_to_rad(_shot.face) if _shot.has("face") else FACE_OFF
-		_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - face, smoothstep(0.0, TURN, _time)))
+		var turned_to_lens := smoothstep(0.0, TURN, _time)
+		# Every machine's lens is its own and the server turns nobody: back the way it stood before the room moves.
+		if _by_server:
+			turned_to_lens *= 1.0 - smoothstep(_out, _out + WAY_OUT, _time)
+		_boss.snap_pose(lerp_angle(_boss_yaw, lens_yaw - face, turned_to_lens))
 
 	var charge := 1.0 if _burst_done else _boss.break_progress()
 	# After the burst: how far the view has sprung back, and drifted on.
@@ -622,7 +725,7 @@ func _clear_the_view() -> void:
 			_hidden.append(words)
 	var toward := Vector3(sin(_to.yaw), 0.0, cos(_to.yaw))
 	var units := get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"commander") \
-			+ get_tree().get_nodes_in_group(&"hazard_pillar")
+			+ get_tree().get_nodes_in_group(&"hazard_pillar") + get_tree().get_nodes_in_group(SkillActor.SHOWN)
 	if _boss is DemonBoss:
 		_rocks.clear(_boss, _shot, _base_yaw + deg_to_rad(_turned))
 	var far := 0.0

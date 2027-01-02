@@ -56,6 +56,18 @@ func take_over(clock: float) -> void:
 	_show()
 
 
+## What its light turns by.
+func light_clock() -> float:
+	return _clock
+
+
+## It closes back into a crack.
+func close() -> void:
+	EventBus.wave_cleared.disconnect(_on_wave_cleared)
+	remove_from_group(GROUP)
+	_shut_left = SHUT_TIME
+
+
 func _process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
@@ -84,8 +96,5 @@ func serves(wave_num: int) -> bool:
 
 
 func _on_wave_cleared(cleared: int) -> void:
-	if cleared < wave:
-		return
-	EventBus.wave_cleared.disconnect(_on_wave_cleared)
-	remove_from_group(GROUP)
-	_shut_left = SHUT_TIME
+	if cleared >= wave:
+		close()

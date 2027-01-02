@@ -4,7 +4,7 @@ extends Node
 ## two stand on the field for good, and on some waves a few of the units go to work one into the
 ## demons' hands. Wagons and a seized thrower count in the wave, which clears when they are gone and
 ## every unit is dead.
-## On a co-op client it only puts up the throwers: the server sends the rest.
+## On a co-op client it only puts up the throwers and the marked spots of wagons (follow): the server sends the rest.
 
 const WagonScript := preload("res://levels/inferno/siege_wagon.gd")
 const CatapultScript := preload("res://levels/inferno/siege_catapult.gd")
@@ -50,6 +50,8 @@ class WorkSpot extends Node3D:
 
 ## Wagons on the field or waiting to set off: {wagon, wait, lane, circle}.
 var _wagons: Array[Dictionary] = []
+## Co-op client: the circles that mark where wagons wait, by their place on the ground.
+var _circles: Dictionary[Vector2, SpawnCircle] = {}
 var _engines: Array[CatapultScript] = []
 ## The thrower the sappers are after, and they themselves.
 var _target: CatapultScript
@@ -62,6 +64,7 @@ var _spot_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group(CoopField.SIEGE)
 	if CoopMode.is_client():
 		set_physics_process(false)
 	else:
@@ -232,12 +235,7 @@ func _wait_to_set_off(entry: Dictionary, delta: float) -> void:
 	var wagon := entry.wagon as WagonScript
 	entry.wait = float(entry.wait) - delta
 	if float(entry.wait) <= WARN_LEAD and entry.circle == null:
-		var circle := CIRCLE.instantiate() as SpawnCircle
-		circle.radius = 2.8
-		add_child(circle)
-		circle.global_position = wagon.global_position
-		circle.warn(true)
-		entry.circle = circle
+		entry.circle = _mark_spot(wagon.global_position)
 	if float(entry.wait) > 0.0:
 		return
 	for other in _wagons:
@@ -247,6 +245,47 @@ func _wait_to_set_off(entry: Dictionary, delta: float) -> void:
 			return
 	_drop_circle(entry)
 	_set_off(wagon)
+
+
+func _mark_spot(at: Vector3) -> SpawnCircle:
+	var circle := CIRCLE.instantiate() as SpawnCircle
+	circle.radius = 2.8
+	add_child(circle)
+	circle.global_position = at
+	circle.warn(true)
+	return circle
+
+
+#region Co-op
+## Server: where the circles of the wagons yet to set off stand.
+func pack() -> PackedVector2Array:
+	var places := PackedVector2Array()
+	for entry in _wagons:
+		if is_instance_valid(entry.circle):
+			var at := (entry.circle as Node3D).global_position
+			places.append(Vector2(at.x, at.z))
+	return places
+
+
+## Client: those circles and no others.
+func follow(places: PackedVector2Array) -> void:
+	for place: Vector2 in _circles.keys():
+		if not place in places:
+			_circles[place].queue_free()
+			_circles.erase(place)
+	for place in places:
+		if not _circles.has(place):
+			_circles[place] = _mark_spot(Vector3(place.x, 0.0, place.y))
+
+
+## Server: every player's machine shows the jump of a unit let out. Not a Unit in the arguments: it may be gone by now.
+func _tell_hop(unit: Variant, from: Vector3) -> void:
+	if not is_instance_valid(unit):
+		return
+	var word: Variant = CoopMode.word_of_unit(unit)
+	if word != null:
+		CoopMode.tell(["hop", word, from])
+#endregion
 
 
 func _drop_circle(entry: Dictionary) -> void:
@@ -275,11 +314,15 @@ func _let_out(waves: WaveManager, wagon: WagonScript, scene: PackedScene) -> voi
 	var aside := back.cross(Vector3.UP) * _spot_rng.randf_range(-1.5, 1.5)
 	var unit := waves.spawn_held_unit(scene, wagon.global_position + back * 3.4 + aside, wagon.spawn_wave)
 	unit.lane_path = wagon.lane
-	_hop(unit, wagon.global_position + back * 2.0 + Vector3.UP * 1.4)
+	var from := wagon.global_position + back * 2.0 + Vector3.UP * 1.4
+	show_hop(unit, from)
+	# The unit has no number before the end of this frame (CoopServer): the word waits for it.
+	if CoopMode.is_server():
+		_tell_hop.call_deferred(unit, from)
 
 
 ## The unit's body jumps from the wagon's back to where it was put.
-func _hop(unit: Enemy, from: Vector3) -> void:
+static func show_hop(unit: Enemy, from: Vector3) -> void:
 	var body := unit.get_node_or_null(^"Model") as Node3D
 	if body == null:
 		return

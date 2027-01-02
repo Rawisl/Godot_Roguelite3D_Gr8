@@ -157,6 +157,11 @@ func shown_cards() -> Array:
 	return cards.filter(func(row: Array) -> bool: return not CoopCards.SWORDS.has(row[0]) or holds_card(row[0]))
 
 
+## The way the model faces, as CoopAlly.
+func model_facing() -> Vector3:
+	return Vector3(sin(yaw), 0.0, cos(yaw))
+
+
 func is_away() -> bool:
 	return flags & CoopProtocol.HERO_AWAY != 0 or silent > CoopServer.SILENT_AFTER
 

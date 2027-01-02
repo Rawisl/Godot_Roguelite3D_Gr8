@@ -354,6 +354,11 @@ func break_style() -> StringName:
 	return variant if variant != &"" else &"golem"
 
 
+## A co-op player's copy that saw no burst still shows the second phase.
+func _show_broken(_quiet := false) -> void:
+	_burst()
+
+
 ## The crevices and eyes come alight with the burst.
 func _burst() -> void:
 	var look := get_node_or_null(^"Model/Look")

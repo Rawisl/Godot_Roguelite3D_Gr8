@@ -236,6 +236,8 @@ var _spawn_zones: Array[Area3D] = []
 var _main_zone: Area3D = null
 ## The wave whose lane was last announced on wave_lane_chosen.
 var _lane_sent_for: int = -1
+## Wave -> the zone names said on wave_lane_chosen, until the wave has spawned its last unit.
+var _lanes_said: Dictionary[int, Array] = {}
 var spawn_zone_half_extents: Vector3 = Vector3(6.0, 2.0, 8.0)
 var enemy_container: Node3D = null
 
@@ -661,7 +663,27 @@ func _announce_lane(wave_num: int) -> void:
 		return
 	_lane_sent_for = wave_num
 	for zone in get_wave_zones(wave_num):
-		EventBus.wave_lane_chosen.emit(wave_num, StringName(zone.name))
+		_say_lane(wave_num, StringName(zone.name))
+
+
+func _say_lane(wave_num: int, lane: StringName) -> void:
+	var said: Array = _lanes_said.get_or_add(wave_num, [])
+	if not said.has(lane):
+		said.append(lane)
+	EventBus.wave_lane_chosen.emit(wave_num, lane)
+
+
+## [wave, zone name] of every lane said for a wave that still has units to send. A co-op server tells it in the state of
+## the run, so a player who comes in late sees the same warnings.
+func get_lit_lanes() -> Array:
+	var lit := []
+	for wave_num: int in _lanes_said.keys():
+		if wave_num <= _latest_started_wave and not has_queued_units(wave_num):
+			_lanes_said.erase(wave_num)
+			continue
+		for lane: StringName in _lanes_said[wave_num]:
+			lit.append([wave_num, lane])
+	return lit
 
 
 ## The lane curve of a zone: its "lane" metadata, else the curve that starts nearest to it.
@@ -2236,7 +2258,7 @@ func _is_block_lane(lane: Path3D, wave_num: int) -> bool:
 func _light_portal_lane(lane: Path3D, wave_num: int) -> void:
 	for zone in _spawn_zones:
 		if is_instance_valid(zone) and get_zone_lane_curve(zone) == lane and not get_wave_zones(wave_num).has(zone):
-			EventBus.wave_lane_chosen.emit(wave_num, StringName(zone.name))
+			_say_lane(wave_num, StringName(zone.name))
 
 
 func _portal_point(portal: Node3D) -> Vector3:

@@ -66,14 +66,11 @@ func _open() -> void:
 	_from = home
 	_height = home.y + WING_LIFT
 	_gravity = 2.0 * (_height + THROWN_UP * FALL) / (FALL * FALL)
-	_rest = MIDDLE
-	# Not on top of the commander.
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero != null and ((hero.global_position - _rest) * Vector3(1, 0, 1)).length() < 6.0:
-		_rest.z += -7.0 if hero.global_position.z > _rest.z else 7.0
-	if hero != null:
-		var to_hero := (hero.global_position - _rest) * Vector3(1, 0, 1)
-		_end_yaw = atan2(to_hero.x, to_hero.z)
+	var settled: Dictionary = dragon.shot_plan()
+	if settled.is_empty():
+		settled = plan(dragon, get_tree().get_first_node_in_group(&"commander") as Node3D)
+	_rest = settled.rest
+	_end_yaw = settled.yaw
 	_speed = (_rest - _from) * Vector3(1, 0, 1) / (FALL + SKID * 0.5)
 	_land = _from * Vector3(1, 0, 1) + _speed * FALL
 	_flight_yaw = atan2(_speed.x, _speed.z) if _speed.length() > 1.0 else dragon.rotation.y
@@ -391,6 +388,26 @@ func _cry() -> void:
 func _shut() -> void:
 	_smoke.emitting = false
 	_furrow.visible = false
-	dragon.position = _rest
-	dragon.rotation = Vector3(0.0, _end_yaw, 0.0)
-	clip(&"idle", 0.3)
+	leave(dragon, {"rest": _rest, "yaw": _end_yaw})
+
+
+## {rest, yaw}: where it comes to lie and the way it turns to once up, at the commander.
+static func plan(_dragon: Node3D, hero: Node3D) -> Dictionary:
+	var rest := MIDDLE
+	var yaw := PI / 2.0
+	if hero != null:
+		# Not on top of the commander.
+		if ((hero.global_position - rest) * Vector3(1, 0, 1)).length() < 6.0:
+			rest.z += -7.0 if hero.global_position.z > rest.z else 7.0
+		var to_hero := (hero.global_position - rest) * Vector3(1, 0, 1)
+		yaw = atan2(to_hero.x, to_hero.z)
+	return {"rest": rest, "yaw": yaw}
+
+
+static func leave(body: Node3D, ending: Dictionary) -> void:
+	if body.shape != 2:
+		body.wear(2)
+	body.position = ending.rest
+	body.rotation = Vector3(0.0, ending.yaw, 0.0)
+	body.anim_player.speed_scale = 1.0
+	body.anim_player.play(&"idle", 0.3)

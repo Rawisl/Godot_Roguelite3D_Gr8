@@ -11,7 +11,6 @@ const BroodScript := preload("res://levels/cave/brood.gd")
 const Events := preload("res://levels/cave/cave_events.gd")
 const BOMBER := preload("res://levels/cave/enemies/units/bomber.tscn")
 const BAT := preload("res://levels/cave/enemies/units/bat.tscn")
-const CIRCLE := preload("res://levels/arena/spawn_circle/spawn_circle.tscn")
 ## The wave the cocoons first fall on is rolled for each run between these; they are always met there.
 const FIRST_WAVE_MIN := 2
 const FIRST_WAVE_MAX := 4
@@ -216,15 +215,6 @@ func _drop(waves: WaveManager, wave: int, share: Array[PackedScene], at: Vector3
 	_broods.append(brood)
 	EventBus.enemy_spawned.emit(brood)
 	EventBus.enemy_count_changed.emit(waves.enemies_alive, waves.spawn_queue.size(), waves.total_wave_enemies)
-
-	var circle := CIRCLE.instantiate() as SpawnCircle
-	circle.radius = 2.6
-	add_child(circle)
-	circle.global_position = at
-	circle.warn(true)
-	get_tree().create_timer(BROOD_DATA.fall_seconds, false).timeout.connect(func() -> void:
-		circle.warn(false)
-		get_tree().create_timer(circle.fade_time, false).timeout.connect(circle.queue_free))
 
 
 ## The bombers of a rush, one after another out of the demon gate.

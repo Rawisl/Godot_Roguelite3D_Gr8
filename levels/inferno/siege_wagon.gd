@@ -95,7 +95,8 @@ func follow(state: Array) -> void:
 		data.gold_reward = state[3]
 
 
-## Client: a frame of its own, once the server's place for it is shown: the wheels, and the commander out of its way.
+## Client: a frame of its own, once the server's place for it is shown: the wheels, their dust, and the commander out of
+## its way.
 func roll_along(delta: float) -> void:
 	_shove_commander(delta)
 	var step := global_position - _seen_at
@@ -103,6 +104,8 @@ func roll_along(delta: float) -> void:
 	var rolled := step.dot(heading())
 	if absf(rolled) < 1.0:
 		_turn_wheels(rolled)
+		if rolled > 0.001:
+			_raise_dust(delta * TimeManager.arena_scale_for(self))
 #endregion
 
 
@@ -135,15 +138,11 @@ func _physics_process(delta: float) -> void:
 	travelled = minf(travelled + rolled, _stop_at())
 	_place()
 	_turn_wheels(rolled)
+	_raise_dust(delta)
 	_roll_clock -= delta
 	if _roll_clock <= 0.0:
 		_roll_clock = ROLL_EVERY
 		EventBus.sfx_requested.emit(&"siege_roll", global_position, -1)
-	_dust_clock += delta
-	if _dust_clock >= 0.45:
-		_dust_clock = 0.0
-		Fx.burst(get_parent(), global_position - heading() * 2.4 + Vector3.UP * 0.2, Color(0.32, 0.24, 0.21), 8, 2.0,
-				0.35, 0.9, -0.3)
 	if travelled >= _stop_at():
 		arrived = true
 		_ram()
@@ -157,6 +156,15 @@ func _turn_wheels(rolled: float) -> void:
 		var spin := Transform3D(Basis(Vector3.BACK, wheel.turn), Vector3.ZERO)
 		var hub: Vector3 = wheel.hub
 		node.transform = Transform3D(Basis(), hub) * spin * Transform3D(Basis(), -hub) * (wheel.base as Transform3D)
+
+
+## A puff behind the wheels, by game seconds rolled.
+func _raise_dust(delta: float) -> void:
+	_dust_clock += delta
+	if _dust_clock >= 0.45:
+		_dust_clock = 0.0
+		Fx.burst(get_parent(), global_position - heading() * 2.4 + Vector3.UP * 0.2, Color(0.32, 0.24, 0.21), 8, 2.0,
+				0.35, 0.9, -0.3)
 
 
 ## One still waiting out of sight has nothing to show: it is gone at once.
@@ -234,11 +242,19 @@ func _ram() -> void:
 	if fortress != null:
 		fortress.take_damage(DamageInfo.new(RAM_DAMAGE, Enums.DamageType.PHYSICAL, self))
 	EventBus.screen_shake_requested.emit(0.45, &"inferno_siege")
+	show_ram()
+
+
+## The body goes back, lunges at the gate and settles.
+func show_ram() -> void:
+	CoopMode.act_out(self, &"show_ram", [])
 	var blow := create_tween()
 	blow.tween_property($Model, "position:x", -0.6, 0.25)
 	blow.tween_property($Model, "position:x", 0.9, 0.1)
 	blow.tween_callback(func() -> void:
-		EventBus.sfx_requested.emit(&"siege_ram", global_position, -1)
+		# The server's own is heard on every machine.
+		if not CoopMode.is_client():
+			EventBus.sfx_requested.emit(&"siege_ram", global_position, -1)
 		Fx.burst(get_parent(), global_position + heading() * 3.0 + Vector3.UP * 1.3, Color(0.5, 0.45, 0.42), 30, 6.0, 0.25))
 	blow.tween_property($Model, "position:x", 0.0, 0.4)
 

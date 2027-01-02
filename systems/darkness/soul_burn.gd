@@ -21,6 +21,9 @@ var _tall := 1.0
 
 ## Sets an enemy on fire, or keeps one that burns already burning.
 static func set_on(unit: Enemy, seconds: float) -> SoulBurn:
+	# A unit with no number yet would go out as a place, and a place cannot be set on fire.
+	if CoopMode.word_of_unit(unit) != null:
+		CoopMode.echo(&"soul_burn", &"set_on", [unit, seconds])
 	var burn := unit.get_node_or_null(^"SoulBurn") as SoulBurn
 	if burn == null:
 		burn = sample()
@@ -69,6 +72,10 @@ func _end() -> void:
 
 
 func _process(delta: float) -> void:
+	# The copy of a unit on a co-op client does not say that it died.
+	var unit := get_parent() as Enemy
+	if unit != null and unit.is_dead:
+		_end()
 	delta *= TimeManager.arena_scale_for(self)
 	_left -= delta
 	if _left <= 0.0:

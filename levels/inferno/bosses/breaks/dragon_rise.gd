@@ -175,5 +175,12 @@ func _cry() -> void:
 
 func _shut() -> void:
 	_trail.emitting = false
-	dragon.position = Vector3(MIDDLE.x, UP_THERE, MIDDLE.z)
-	clip(&"hover", 0.0)
+	leave(dragon, {})
+
+
+static func leave(body: Node3D, _plan: Dictionary) -> void:
+	if body.shape != 1:
+		body.wear(1)
+	body.position = Vector3(MIDDLE.x, UP_THERE, MIDDLE.z)
+	body.anim_player.speed_scale = 1.0
+	body.anim_player.play(&"hover", 0.0)

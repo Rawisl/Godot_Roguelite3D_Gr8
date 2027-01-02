@@ -4,6 +4,7 @@ extends Node3D
 ## - the Inferno: its units and bosses are known to the players, a stone thrower serves one player at a time, stones
 ##   thrown and loosed by hand, the dragon in its three phases, a wagon and its load
 ## - the dark point: soul lamps with a load for each player, a burst, a tower the souls bring back
+## - the dark point: the roads a wave comes in by light up on a player's machine too
 ## - the whole room stands still while a boss comes in
 ## - effects and things that run by themselves are told by the server, and shown without harm
 ## - every unit of the Inferno comes out, is shown and falls on a player's machine, and the demons in the middle of a blow
@@ -20,6 +21,8 @@ var run: CoopHostRun
 var heroes: Array[CoopHeroProxy] = []
 var _told: Array[Array] = []
 var _link := Link.new()
+## The roads of each wave of the dark point on the server.
+var _roads_there: Array[Dictionary] = []
 
 
 class ErrorCounter extends Logger:
@@ -263,6 +266,8 @@ func test_dragon() -> void:
 func test_lamps() -> void:
 	print("[TEST] soul lamps on the server")
 	await _open(GameModeData.DARK_POINT)
+	for wave in range(1, GameConfig.victory_wave + 1):
+		_roads_there.append(_roads_of(run.waves, wave))
 	var lamps := SoulLamps.find(get_tree())
 	var rules := DemonRules.find(get_tree())
 	assert_true(lamps != null and _field()["lamps"]["fuel"].size() == lamps.lamps().size(), "the players hear of the lamps")
@@ -452,9 +457,10 @@ func _fall_mid_blow(client: CoopClient) -> void:
 			"every demon can fall in the middle of a blow (%d of %d, %d script errors)" % [fallen, demons, errors.count])
 
 
-func _copy(client: CoopClient, type: int, id: int) -> CoopPuppet:
+func _copy(client: CoopClient, type: int, id: int, at := Vector3(10.0, 0.0, 0.0), wave := 1) -> CoopPuppet:
 	var unit := (load(CoopProtocol.UNIT_SCENES[type]) as PackedScene).instantiate() as Enemy
-	unit.position = Vector3(10.0, 0.0, 0.0)
+	unit.position = at
+	unit.spawn_wave = wave
 	add_child(unit)
 	unit.health.restore_state(500.0, 500, 0.0)
 	var puppet := CoopPuppet.new()
@@ -491,7 +497,59 @@ func test_guest_lamps() -> void:
 	builds.follow(slot.slot_id, &"arrow", 1, 40)
 	assert_true(slot.state == Enums.SlotState.OCCUPIED and slot.tower.health.hp == 40, "and stands again when it does there")
 	await _fall_mid_blow(client)
+	await _light_roads(client)
 	await _close_guest(client)
+
+
+## Names of the roads that are lit, in order.
+func _lit_roads() -> Array[String]:
+	var lit: Array[String] = []
+	for node in find_children("Guide", "LaneGuide", true, false):
+		if (node as LaneGuide).is_lit():
+			lit.append(String((node as LaneGuide).lane))
+	lit.sort()
+	return lit
+
+
+## Name of the road of each spawn zone a wave uses, in order -> where that zone is.
+func _roads_of(waves: WaveManager, wave: int) -> Dictionary[String, Vector3]:
+	var roads: Dictionary[String, Vector3] = {}
+	for zone in waves.get_wave_zones(wave):
+		roads[String(zone.name)] = zone.global_position
+	roads.sort()
+	return roads
+
+
+## The units that came before have lit roads of their own.
+func _light_roads(client: CoopClient) -> void:
+	EventBus.wave_cleared.emit(GameConfig.victory_wave)
+	var type := CoopProtocol.UNIT_SCENES.find("res://entities/enemy/demon/offerling.tscn")
+	var is_same := true
+	var wrong := ""
+	for wave in range(1, GameConfig.victory_wave + 1):
+		var roads := _roads_of(client.run.waves, wave)
+		is_same = is_same and roads == _roads_there[wave - 1] and not roads.is_empty()
+		for road in roads:
+			_copy(client, type, 300 + wave, roads[road], wave).enemy.queue_free()
+		if _lit_roads() != Array(roads.keys(), TYPE_STRING, &"", null):
+			wrong = "wave %d: %s lit, %s used" % [wave, _lit_roads(), roads.keys()]
+		EventBus.wave_cleared.emit(wave)
+		if not _lit_roads().is_empty():
+			wrong = "wave %d: %s lit once it is over" % [wave, _lit_roads()]
+		await _frames(1)
+	assert_true(is_same, "a wave has the same roads here as on the server")
+	assert_true(wrong == "", "the roads its units come in by light up until it is over (%s)" % (wrong if wrong != "" else "all waves"))
+
+	# A unit that is called in the middle of a fight, off the roads of its wave, and one out of a portal on another road.
+	var own := _roads_of(client.run.waves, 1)
+	var other: Area3D = get_tree().get_nodes_in_group(&"spawn_zone").filter(func(zone: Node) -> bool: return not own.has(String(zone.name)))[0]
+	_copy(client, type, 400, other.global_position, 1).enemy.queue_free()
+	assert_true(_lit_roads().all(func(road: String) -> bool: return own.has(road)), "a unit away from the roads of its wave lights no other (%s)" % [_lit_roads()])
+	EventBus.wave_lane_chosen.emit(1, other.name)
+	_copy(client, type, 401, other.global_position, 1).enemy.queue_free()
+	assert_true(_lit_roads().has(String(other.name)), "a portal lights the road it stands on")
+	client.units.erase(400)
+	client.units.erase(401)
 
 
 func test_effects() -> void:
@@ -602,6 +660,7 @@ func test_intro() -> void:
 			client.clock.start(100.0)
 			client._run_signal(&"state_changed", {"index": CoopRelay.SIGNALS.find(&"state_changed"), "args": [&"BOSS_INTRO", &"COMBAT"]}, 0.0)
 			var before := client.clock.server_now()
+			var started := CoopClock.real_now()
 			var copy := _copy(client, type, 300 + type)
 			bosses += 1
 			staged += int(get_tree().paused and stage.playing)
@@ -612,7 +671,8 @@ func test_intro() -> void:
 			await TimeManager.boss_intro_finished
 			await _frames(2)
 			staged -= int(get_tree().paused or stage.playing)
-			if absf(client.clock.server_now() - before) > 0.15:
+			# The server stands for the whole intro, also where this one was cut short.
+			if absf(client.clock.server_now() - before - (CoopClock.real_now() - started) + length) > 0.15:
 				staged = -100
 			client.units.erase(300 + type)
 			copy.enemy.queue_free()

@@ -12,6 +12,7 @@ Server không vẽ gì. Thứ gì server không nói thì người chơi không 
 | Hiệu ứng đó còn hàm nối thêm, còn sửa về sau, hoặc boss giữ để hủy | Thêm `CoopMode.track(vật)` trước `return`; dòng đầu mỗi hàm sửa gọi `CoopMode.refine(self, &"<hàm>", [...])`. Hàm gọi mỗi tick thêm vào `REFINED_EACH_TICK` | `abyss_rupture.gd` |
 | Vật tự dựng từ biến trong `_ready` | Thêm file vào `CoopThings.BY_FIELDS` | `frost_shard.gd` |
 | Vật dựng bằng một hàm | Dòng đầu hàm gọi `CoopMode.repeat(self, &"<hàm>", [...])`, thêm file vào `CoopThings.BY_CALLS` | `rite_ring.gd` |
+| Vật dựng bằng hàm, đứng lâu trên sân và đụng tới người chơi | Như dòng trên, thêm vào `CoopThings.STANDING`, vật có `age()` và `catch_up()`. Người vào sau và người nối lại nhận một gói `things_standing` | `demon_gate.gd`, `stone_mound.gd` |
 | Vật đổi hình liên tục theo server | `pack()`, `follow()`, thêm file vào `CoopThings.BY_STATE` | `dragon_links.gd` |
 | Động tác, giọng, hiệu ứng treo lên boss rồi chỉnh tiếp | Dòng đầu gọi `CoopMode.act_out(self, &"<hàm>", [...])`, thêm tên vào `CoopScenery.LIMB_CALLS`. Gọi mỗi tick thì thêm vào `EACH_TICK` (hàm phải có ít nhất một tham số) | `centipede_flair.gd` |
 | Trạng thái riêng của quái | `pack()`, `follow()`, `roll_along()` | `skeletal_centipede.gd`, `dragon_egg.gd` |
@@ -23,8 +24,23 @@ Server không vẽ gì. Thứ gì server không nói thì người chơi không 
 | Nguy hiểm của thời tiết | Server chọn chỗ và lúc, tính sát thương lên quái, kể bằng `CoopMode.tell` (`BOLT`, `TORNADO`). Máy người chơi vẽ và tự xét chỉ huy của mình (`show_bolt`, `show_tornado`). Sương mù và hào quang trăng máu do từng máy tự tính | `weather_hazards.gd` |
 | Đồ boss hang băng dựng quanh mình | Tạo bằng `CaveBoss.set_up()` | `cave_boss.gd` |
 | Tác động lên người chơi (giữ, choáng, hút, mù) | Gọi hàm cùng tên trên tướng như chơi đơn; `CoopHeroProxy` chuyển sang máy người chơi | `coop_hero_proxy.gd` |
+| Đòn trúng Fortress và trụ | Không phải khai báo gì: `CoopBlows` ở server gộp các đòn của quái và những lần thành rung, máy người chơi phát lại `damaged` và `jarred` để tự vẽ. Máu vẫn theo world state | `coop_blows.gd` |
 
 Vật chém được (đống xương, đầu đóng băng, cầu tuyết, lưới nhện): máy người chơi gửi hướng vung kiếm (`Ask.SWING`), server xét có trúng không rồi báo mọi máy cùng cắt bản sao. Vật mới cần có `take_swing()` và `cut()`.
+
+### Hình ở Hỏa Ngục và Điểm Tối
+
+Thứ máy người chơi tự suy ra được thì không gửi thêm. Phần còn lại:
+
+| Gói hay khóa | Server gửi khi nào | Máy người chơi làm gì |
+| --- | --- | --- |
+| `given` | Một con tự hiến, hay tế đàn sống hết wave | `show_given()`: chép hình cho tan vào tế đàn hay xuống đất, ẩn `Model` của bản sao |
+| `taken` | Tế đàn sống nhận một con | `draw_in()`: vòng chữ bừng sáng, xác tan vào giữa |
+| `hop` | Quái ra khỏi xe công thành | `SiegeDirector.show_hop()` |
+| `wagons_due` (world state) | Mọi lần | Dựng và gỡ vòng báo xe cho khớp |
+| `seals` (world state) | Mọi lần, máy người chơi chỉ đọc lần đầu | Đặt số Dark Seal; sau đó theo tín hiệu |
+
+Một con chưa có mã thì không gửi gói về nó (`CoopMode.word_of_unit`). Server không tự vẽ cú nổ đèn hồn hay cột lửa dựng lại trụ: máy người chơi vẽ theo gói `lamp` và lúc trụ đứng lại, vẽ thêm lời `echo` của server thì thành hai lần.
 
 Boss xoay, nghiêng, nhảy hay lặn bằng nút `Model` thì server tự gửi (`CoopServer._tell_bodies`), xích `chain_fx.gd` cũng vậy. Boss tạo clip trong lúc đánh thì khai báo `make_all_clips()`, vì clip gửi đi bằng số thứ tự.
 
@@ -38,6 +54,11 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Hiệu ứng gọi từ hiệu ứng khác không gửi lần hai.
 - Đặt thuộc tính sau khi gọi hàm thì người chơi không biết: đổi thành hàm có `refine`, hoặc đặt trước khi gọi.
 - Bản sao không được làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
+- Gọi `apply_*` lên bản sao (`net_link != null`) là gửi lên server như kỹ năng của người chơi. Trụ và vật của trụ phải chặn, không thì mỗi người chơi thêm một lần tác động của trụ.
+
+## Cảnh dừng trận (boss ra sân, boss đổi thế trận)
+
+Server đứng đúng bằng độ dài cảnh và không vẽ, không rung, không phát tiếng gì của cảnh: nó chỉ gửi `boss_break` (quái nào, bao lâu, điều đã định sẵn) rồi đặt boss vào đúng chỗ cảnh kết thúc. Máy người chơi tự quay cảnh như chơi đơn, nên hiệu ứng của cảnh không cần khai báo và server không được gửi chúng. Hiệu ứng mới trong cảnh chỉ cần chạy được ở chơi đơn. Cảnh đổi chỗ, hướng hay hình của boss thì phải có phần server làm được mà không quay (`finish_unseen`, và với Viêm Long là `plan`, `leave`).
 
 ## Khi nào tăng `VERSION`
 
@@ -52,8 +73,7 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 ## Chưa gửi
 
 - Xoay ngực của boss hang lúc đứng nghỉ: chỉ vài độ, không thuộc chiêu nào.
-- Cổng và ụ đá của quái tinh anh (`demon_gate.gd`, `stone_mound.gd`): chưa làm.
-- Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
+- Chậm hình khi trúng: co-op không đổi tốc độ trận.
 - Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.
 - Ma Kiếm: mũi tên, đạn và hiệu ứng chiêu của quân gọi lên (kể cả boss) chỉ người cầm kiếm thấy; máy khác chỉ thấy động tác.
 - Boss hang băng được gọi lại (Vực Thẳm, Cai Ngục, Tư Tế) xoay cả model khi ra đòn: máy khác không thấy phần xoay.
