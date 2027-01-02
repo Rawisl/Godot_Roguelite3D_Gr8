@@ -8,13 +8,20 @@ extends Control
 ## in a small panel until closed. The panel's text is what a tester sends back.
 ## A line at the bottom shows all along how many pixels the phone has and how many the game draws.
 ##
-## Only with ?diag in the page address, so players never see it; a tester adds it to the link.
+## Only with ?diag in the page address, or once switched on by SWITCH_TAPS quick taps on the title of the settings
+## (TapSwitch), so players never see it. itch.io runs the game in a frame of its own, which never hears what was added to
+## the link of its page. The switch is kept in the browser, so the log is still on after a page that was killed.
 ## Outside a browser it keeps its records in `storage` instead, for tests.
 
 ## localStorage key of the running session's record.
 const SESSION_KEY := "gr8_diag_session"
 ## localStorage key of the last session that ended by force, kept until the panel is closed.
 const CRASH_KEY := "gr8_diag_crash"
+## localStorage key of the switch: "1" while it is on.
+const SWITCH_KEY := "gr8_diag_on"
+## Taps on the settings' title that switch the log on or off, and the most seconds between two of them.
+const SWITCH_TAPS := 7
+const SWITCH_GAP := 0.8
 ## Records kept in a session's history, newest last.
 const HISTORY := 30
 
@@ -43,6 +50,8 @@ var _session: Dictionary = {}
 var _clock := 0.0
 var _events: Array = []
 var _hitches: Array = []
+## Runs opened since the page was loaded.
+var _runs := 0
 ## Longest frame (real ms) since the last record.
 var _worst_ms := 0
 var _timer: Timer
@@ -50,11 +59,50 @@ var _panel: PanelContainer
 var _screen_line: Label
 
 
-## True where the log runs: a browser opened with ?diag.
+## True where the log runs: a browser opened with ?diag, or one it was switched on in.
 static func wanted() -> bool:
 	if not OS.has_feature("web"):
 		return false
-	return str(JavaScriptBridge.eval("window.location.search", true)).contains("diag")
+	return bool(JavaScriptBridge.eval("""(function () {
+		try { if (localStorage.getItem('%s') === '1') return true; } catch (e) {}
+		return location.search.indexOf('diag') !== -1;
+	})()""" % SWITCH_KEY, true))
+
+
+## Switches the log on or off, now and for the next visits. True when it is on now.
+static func switch(host: Node) -> bool:
+	for child in host.get_children():
+		if child is WebDiagnostics:
+			child._write(SWITCH_KEY, "")
+			child.mark_ended()
+			child.queue_free()
+			return false
+	var log := WebDiagnostics.new()
+	host.add_child(log)
+	log._write(SWITCH_KEY, "1")
+	return true
+
+
+## Counts quick taps on a control and switches the log after SWITCH_TAPS of them.
+class TapSwitch extends RefCounted:
+	var host: Node
+	var _taps := 0
+	var _last := -INF
+
+	func _init(target: Control, log_host: Node) -> void:
+		host = log_host
+		target.mouse_filter = Control.MOUSE_FILTER_STOP
+		target.gui_input.connect(_on_input)
+
+	func _on_input(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+			return
+		_taps = _taps + 1 if TimeManager.real_time - _last <= SWITCH_GAP else 1
+		_last = TimeManager.real_time
+		if _taps >= SWITCH_TAPS:
+			_taps = 0
+			WebDiagnostics.switch(host)
 
 
 func _ready() -> void:
@@ -73,9 +121,15 @@ func _ready() -> void:
 	_timer.start()
 	if OS.has_feature("web"):
 		_add_screen_line()
+	ScreenManager.screen_changed.connect(_on_screen_changed)
 	record()
 	if not crashed.is_empty():
 		_show_panel(report(crashed))
+
+
+func _on_screen_changed(scene_path: String) -> void:
+	if RunLoader.is_run_scene(scene_path):
+		_runs += 1
 
 
 func _on_timer() -> void:
@@ -195,8 +249,10 @@ func snapshot() -> Dictionary:
 	snap["canvas_h"] = window.size.y
 	snap["view_w"] = roundi(window.size.x * window.scaling_3d_scale)
 	snap["view_h"] = roundi(window.size.y * window.scaling_3d_scale)
+	snap["runs"] = _runs
 	var wm := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	if wm != null:
+		snap["map"] = str(GameModeData.of_run(get_tree()).id)
 		snap["wave"] = wm.current_wave
 		snap["state"] = Enums.WaveState.keys()[wm.wave_state]
 	if OS.has_feature("web"):
@@ -244,7 +300,7 @@ static func report(session: Dictionary) -> String:
 	var gl := "GPU bị mất (WebGL context lost) trước khi trang dừng" if session.get("gl_lost", false) else "GPU không báo mất"
 	var lines := PackedStringArray([
 		("Lần chơi trước có khựng (%s)" if session.get("reason", "") == "hitch" else "Lần chơi trước dừng đột ngột (%s)") % session.get("started", "?"),
-		"Lúc cuối: wave %s %s%s, %s quái, %s FPS, sau %s giây" % [_n(last.get("wave")), last.get("state", ""),
+		"Lúc cuối: màn thứ %s (%s), wave %s %s%s, %s quái, %s FPS, sau %s giây" % [_n(last.get("runs")), last.get("map", "ngoài trận"), _n(last.get("wave")), last.get("state", ""),
 				" (Hazard)" if last.get("hazard", false) else "", _n(last.get("enemies")), _n(last.get("fps")), last.get("t", "?")],
 		"Bộ nhớ WASM %s, GPU %s MB (texture %s MB), %s lượt vẽ" % [_mb(last.get("wasm_mb", -1)),
 				_n(last.get("video_mb")), _n(last.get("texture_mb")), _n(last.get("draws"))],
@@ -306,7 +362,8 @@ func mark_ended() -> void:
 func _check_last_session() -> void:
 	var raw := _read(SESSION_KEY)
 	var previous: Variant = JSON.parse_string(raw) if raw != "" else null
-	if previous is Dictionary and not bool(previous.get("ended", true)):
+	# A page whose picture was lost stands still until the player loads it again, which ends it as if on purpose.
+	if previous is Dictionary and (not bool(previous.get("ended", true)) or bool(previous.get("gl_lost", false))):
 		previous["reason"] = "killed"
 		_write(CRASH_KEY, JSON.stringify(previous))
 	elif previous is Dictionary and _longest_hitch(previous) >= SHOW_HITCH_MS:
