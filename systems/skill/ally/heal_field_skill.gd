@@ -75,7 +75,7 @@ func _pulse() -> void:
 	var amount := pulse_amount(get_tree(), value(&"heal_share"))
 	for friend in friends_in(get_tree(), global_position, value(&"radius")):
 		if (friend.get(&"health") as HealthComponent).heal_fractional(amount) > 0.0:
-			_show_plus(friend)
+			show_plus(friend)
 
 
 func _draw_ring(at: float) -> void:
@@ -85,7 +85,7 @@ func _draw_ring(at: float) -> void:
 
 
 ## A green plus rises over someone who got HP back.
-func _show_plus(friend: Node3D) -> void:
+static func show_plus(friend: Node3D) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * PLUS_SIZE
 	var plus := MeshInstance3D.new()

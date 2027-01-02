@@ -226,7 +226,6 @@ func bring(ids: Array[StringName], run_seed: int = 0) -> void:
 		ally.fell.connect(_on_fell.bind(slot))
 		ally.rest_changed.connect(func(on: bool) -> void: EventBus.ally_rest_changed.emit(slot, on))
 		ally.returned.connect(func() -> void: EventBus.ally_returned.emit(slot))
-		ally.life_lent.connect(func() -> void: EventBus.ally_lives_changed.emit(slot, ally.lives))
 		ally.health.hp_changed.connect(func(hp: int, max_hp: int) -> void: EventBus.ally_hp_changed.emit(slot, hp, max_hp))
 		EventBus.ally_joined.emit(slot, data)
 		EventBus.ally_lives_changed.emit(slot, ally.lives)
@@ -314,17 +313,13 @@ func can_stand(at: Vector3) -> bool:
 	return true
 
 
-## The life goes off the card at once and into the save, so closing the game does not bring it back. One the Healer lent was
-## never on the card.
+## The life goes off the card at once and into the save, so closing the game does not bring it back.
 func _on_fell(slot: int) -> void:
 	var ally := allies[slot]
 	ally.lives -= 1
-	if ally.has_lent_life:
-		ally.has_lent_life = false
-	else:
-		HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
-		if SaveManager.can_write:
-			SaveManager.save_now()
+	HeroCollection.lose_life(SaveManager.get_section(SaveManager.META), ally.data.id)
+	if SaveManager.can_write:
+		SaveManager.save_now()
 	if watched == slot:
 		watch(NOBODY)
 	if placing == slot and ally.lives <= 0:

@@ -961,7 +961,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | ally_bolt | Pháp Sư `#6B8CFF`, Trị Liệu Sư `#73F299` | Đạn phép của đồng minh | `art/materials/ally_bolt_mage.tres`, `ally_bolt_healer.tres` |
 | ally_heal | `#5BE37A` (cùng `heal`) | Vòng hồi máu của Trị Liệu Sư | `art/materials/ally_heal_ring.tres` |
 | ally_blessing | `#FF9F3A`, `#FFE9B8` | Vòng Chiến Ý của Trị Liệu Sư | `art/materials/ally_blessing_ring.tres`, `blessing_skill.gd` |
-| ally_revival | `#FFE27A`, `#8DFFB0` | Vòng Hồi Sinh của Trị Liệu Sư | `art/materials/ally_revival_ring.tres`, `revival_skill.gd` |
+| ally_undying_light | `#FFE27A`, `#FFF8DC` | Thánh Quang Bất Diệt của Trị Liệu Sư | `art/materials/ally_undying_ring.tres`, `undying_light_skill.gd` |
 | ally_maelstrom | `#FF9A3C`, `#FFE9C4`, lòng xoáy `#290F05` | Vực Xoáy của Hộ Vệ | `art/materials/ally_maelstrom_field.tres`, `maelstrom_skill.gd` |
 | ally_mage_skills | bão `#6BCCFF`, tuyết `#F2FBFF`, băng `#8AD4FF`; cầu lửa `#FF6A1A` ruột `#FFE58C`; cầu băng `#6CCBFF` ruột `#EAFBFF` | Bão Tuyết, Cầu Nguyên Tố, Thiên Thạch của Pháp Sư | `art/materials/ally_blizzard_ring.tres`, `ally_fire_ball.tres`, `ally_frost_ball.tres`, `ally_meteor_ring.tres`; `blizzard_skill.gd`, `LOOKS` và `ICE` trong `thrown_bomb_skill.gd` |
 | ally_archer_skills | vòng mưa và tên xuyên `#FFC73D`, tia `#FFF3C4`; Mắt Ưng `#2FE0C4`, `#E2FFF8` | Mưa Tên, Tên Xuyên Phá, Mắt Ưng của Cung Thủ | `art/materials/ally_arrow_rain_ring.tres`, `ally_hawk_eye_ring.tres`; `pierce_arrow_skill.gd`, `hawk_eye_skill.gd` |

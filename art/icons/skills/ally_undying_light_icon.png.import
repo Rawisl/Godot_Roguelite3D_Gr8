@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ysh1v1p5vuk0"
-path="res://.godot/imported/ally_revival_icon.png-649f44457d17122ca3e381c54b08d226.ctex"
+uid="uid://blrl2q44wb3jo"
+path="res://.godot/imported/ally_undying_light_icon.png-72e8a19ec3108da08b20d3175819a867.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/skills/ally_revival_icon.png"
-dest_files=["res://.godot/imported/ally_revival_icon.png-649f44457d17122ca3e381c54b08d226.ctex"]
+source_file="res://art/icons/skills/ally_undying_light_icon.png"
+dest_files=["res://.godot/imported/ally_undying_light_icon.png-72e8a19ec3108da08b20d3175819a867.ctex"]
 
 [params]
 

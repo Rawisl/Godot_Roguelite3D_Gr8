@@ -113,7 +113,7 @@ ally.role.tank,Đỡ đòn
 ally.swordmaster.desc,"Chém tầm gần, một nhát trúng nhiều kẻ địch. Chạy nhanh và tự dùng kỹ năng khi giao tranh."
 ally.mage.desc,"Gọi bão tuyết, ném cầu lửa hoặc cầu băng và gọi thiên thạch xuống đám đông. Máu ít nên tự lùi lại khi địch áp sát."
 ally.archer.desc,"Bắn tên xa nhất trong các đồng minh, thả mưa tên và bắn tên xuyên cả hàng địch. Tự lùi lại khi địch áp sát."
-ally.healer.desc,"Hồi máu, tăng sát thương và tạo giáp cho Cáo và đồng minh đứng gần. Đứng phía sau bắn đạn phép, sát thương thấp."
+ally.healer.desc,"Hồi máu, tăng sát thương, tạo giáp và giữ cho Cáo cùng đồng minh đứng gần không gục. Đứng phía sau bắn đạn phép, sát thương thấp."
 ally.tanker.desc,"Máu nhiều nhất trong các đồng minh. Khiêu khích, nhảy vào giữa đám đông và hút kẻ địch lại một chỗ. Di chuyển chậm nhất."
 skill.ally_heal_field.name,Vòng Sinh Mệnh
 skill.ally_heal_field.desc,"Vòng xanh đi theo người trong {duration}. Mỗi giây, Cáo và mọi đồng minh đứng trong vòng hồi máu bằng {heal_share:pct} máu tối đa của Cáo."
@@ -123,8 +123,8 @@ skill.ally_war_taunt.name,Khiêu Khích
 skill.ally_war_taunt.desc,"Buộc kẻ địch trong {radius} tấn công mình trong {taunt_time:num} giây. Trùm không bị khiêu khích."
 skill.ally_leap_slam.name,Nhảy Bổ
 skill.ally_leap_slam.desc,"Nhảy vào kẻ địch và đập xuống đất, gây {damage} sát thương trong {radius}, hất tung và làm choáng. Trùm chỉ chịu sát thương."
-skill.ally_revival.name,Vòng Hồi Sinh
-skill.ally_revival.desc,"Niệm ngay khi vừa mở kỹ năng. Mỗi đồng minh có thêm 1 mạng cho tới hết trận, khi gục sẽ đứng dậy tại chỗ với đầy máu. Chỉ dùng được {uses:num} lần mỗi trận."
+skill.ally_undying_light.name,Thánh Quang Bất Diệt
+skill.ally_undying_light.desc,"Trong {duration:num} giây, Cáo và đồng minh trong {radius} không thể tụt dưới 1 máu. Sau đó thánh quang bùng nổ: hồi cho mỗi người {heal_share:pct} máu tối đa của mình và gây {damage} sát thương cho kẻ địch trong vòng, cộng thêm toàn bộ sát thương phe mình đã nhận trong lúc đó (tối đa {bonus_cap:num}%)."
 skill.ally_maelstrom.name,Vực Xoáy
 skill.ally_maelstrom.desc,"Cắm khiên đứng vững {duration:num} giây, hút kẻ địch trong {radius} về sát mình và gây tổng cộng {damage} sát thương, rồi dậm đất làm choáng {stun:num} giây. Trong lúc đó chỉ nhận {guard:pct} sát thương. Trùm không bị hút hay choáng."
 skill.ally_blizzard.name,Bão Tuyết

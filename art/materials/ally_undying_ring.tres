@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://qhg6cghv46ap" path="res://art/shaders/aura_ring.gdshader" id="1_shader"]
 
 [resource]
-resource_name = "ally_revival_ring"
+resource_name = "ally_undying_ring"
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/ring_color = Color(1, 0.89, 0.48, 0.95)

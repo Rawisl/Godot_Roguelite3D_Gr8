@@ -181,7 +181,7 @@ var cues := {
 	# The ally heroes borrow sounds of the commander's skills.
 	&"ally_heal_field": [{"at": 0.0, "sounds": ["moon_mark.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.2}],
 	&"ally_blessing": [{"at": 0.0, "sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 4.0, "pitch": 1.15}],
-	&"ally_revival": [{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 4.0}],
+	&"ally_undying_light": [{"at": 0.0, "sounds": ["star_cast.ogg"], "volume_db": VOLUME_DB - 4.0}],
 	&"ally_maelstrom": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": 2.6, "volume_db": VOLUME_DB - 5.0, "pitch": 0.85}],
 	&"ally_blizzard": [{"at": 0.0, "sounds": ["ice_plant.ogg"], "volume_db": VOLUME_DB - 5.0}],
 	&"ally_element_ball": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": 0.5, "volume_db": VOLUME_DB - 9.0}],
@@ -242,8 +242,8 @@ var moment_cues := {
 		# The rock smash of Ground Pound, as that skill plays it, as the spikes thrust up. Nothing sounds after it.
 		&"burst": {"sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6, "offsets": {"ground_pound_3.ogg": 0.1}},
 	},
-	&"ally_revival": {
-		&"rise": {"sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 2.0},
+	&"ally_undying_light": {
+		&"burst": {"sounds": ["pact_full.ogg"], "volume_db": VOLUME_DB - 2.0},
 	},
 	&"ally_element_ball": {
 		&"burst": {"sounds": ["gravity_well_burst.ogg"], "fit": 1.0, "volume_db": VOLUME_DB - 5.0, "pitch": 1.1},

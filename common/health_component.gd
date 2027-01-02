@@ -23,6 +23,8 @@ var invulnerable: bool = false
 ## 0 turns each of them off.
 var min_hp: int = 0
 var max_hit: int = 0
+## While true no hit takes the last HP (UndyingLightSkill).
+var undying: bool = false
 ## Active skills are not held to max_hit.
 var max_hit_spares_skills: bool = false
 ## Fractional DoT damage carried between ticks.
@@ -71,7 +73,7 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 		if shell == 0:
 			shell_broken.emit()
 	var previous_hp := hp
-	_precise_hp = maxf(float(min_hp), _precise_hp - amount)
+	_precise_hp = maxf(float(_floor_hp()), _precise_hp - amount)
 	var damage_taken := previous_hp - hp + held
 
 	# Flag flips on first damage >= 1 from commander
@@ -139,9 +141,13 @@ func set_max_hp(value: int, heal_gain: bool = false) -> void:
 	hp_changed.emit(floori(_precise_hp), max_hp)
 
 
-## True while min_hp keeps every hit from taking anything.
+## True while min_hp or undying keeps every hit from taking anything.
 func is_at_floor() -> bool:
-	return min_hp > 0 and _precise_hp <= min_hp
+	return _floor_hp() > 0 and _precise_hp <= _floor_hp()
+
+
+func _floor_hp() -> int:
+	return maxi(min_hp, 1) if undying else min_hp
 
 
 func is_alive() -> bool:

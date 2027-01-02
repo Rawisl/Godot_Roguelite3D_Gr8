@@ -7,8 +7,6 @@ extends CharacterBody3D
 
 signal fell
 signal returned
-## The Healer gave it a life (lend_life).
-signal life_lent
 ## It took up its rest or gave it up, on its own when it falls on the way.
 signal rest_changed(on: bool)
 
@@ -26,7 +24,7 @@ const SKILL_CLIPS: Dictionary[StringName, StringName] = {
 	&"ally_blessing": &"ranged/Ranged_Magic_Summon",
 	&"ally_war_taunt": &"melee/Melee_Block_Attack",
 	&"ally_leap_slam": &"melee/Melee_1H_Attack_Jump_Chop",
-	&"ally_revival": &"ranged/Ranged_Magic_Spellcasting_Long",
+	&"ally_undying_light": &"ranged/Ranged_Magic_Spellcasting_Long",
 	&"ally_maelstrom": &"melee/Melee_Blocking",
 	&"ally_blizzard": &"ranged/Ranged_Magic_Raise",
 	&"ally_element_ball": &"ranged/Ranged_Magic_Shoot",
@@ -45,8 +43,6 @@ const LEAP_HEIGHT := 2.4
 const LEAP_STEP := 0.5
 ## Game seconds of their walk a blizzard or an arrow rain comes down ahead of a crowd.
 const ZONE_LEAD := 0.9
-## Game seconds it lies there before it rises with a life the Healer lent.
-const LENT_RISE_TIME := 1.5
 
 var data: AllyData
 var level := 1
@@ -54,8 +50,6 @@ var is_dead := false
 var respawn_left := 0.0
 ## Lives left on its card. AllySquad takes one as it falls; at 0 it stays down.
 var lives := 1
-## One of its lives came from the Healer (lend_life): the next fall takes that one and none of its card.
-var has_lent_life := false
 ## What the Healer's blessing does for it.
 var blessing := Blessing.new()
 ## Share of a blow it takes while it is braced (MaelstromSkill), 1 when it is not. Braced it cannot be pushed or stunned.
@@ -78,8 +72,6 @@ var is_inside := false
 
 var _anim: AnimationPlayer
 var _cooldowns: Array[float] = []
-## Casts so far of each skill that has only so many in a run.
-var _used: Dictionary[StringName, int] = {}
 var _swing_left := 0.0
 var _blow_left := -1.0
 var _swing_dir := Vector3.FORWARD
@@ -89,8 +81,6 @@ var _stun_left := 0.0
 var _knock := Vector3.ZERO
 var _knock_left := 0.0
 var _down_for := 0.0
-## Where it rises with a lent life; INF when it comes back to its zone.
-var _rise_at := Vector3.INF
 var _leap_left := 0.0
 var _leap_time := 0.0
 var _leap_to := Vector3.ZERO
@@ -148,21 +138,9 @@ func cooldown_left(index: int) -> float:
 	return _cooldowns[index]
 
 
-## False for a skill that is not open yet, a slot with none, and one that is used up for this run.
+## False for a skill that is not open yet or a slot with none.
 func can_cast(index: int) -> bool:
-	return data.skill_at(index) != null and data.is_skill_open(index, level) and uses_left(index) != 0
-
-
-## Casts left in this run, -1 for a skill without a limit.
-func uses_left(index: int) -> int:
-	var skill := data.skill_at(index)
-	if skill == null or not skill.values.has(&"uses"):
-		return -1
-	return maxi(0, int(skill.get_value(&"uses", 1)) - int(_used.get(skill.id, 0)))
-
-
-func use_up(id: StringName) -> void:
-	_used[id] = int(_used.get(id, 0)) + 1
+	return data.skill_at(index) != null and data.is_skill_open(index, level)
 
 
 ## Metres from it a target may be for the skill to be worth casting.
@@ -182,8 +160,8 @@ func skill_reach(index: int) -> float:
 func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 	var skill := data.skills[index]
 	match skill.id:
-		&"ally_revival":
-			return true
+		&"ally_undying_light":
+			return UndyingLightSkill.is_needed(get_tree(), global_position, skill.get_value(&"radius", 1), skill.get_value(&"below", 1))
 		&"ally_blessing", &"ally_hawk_eye":
 			return target != null and distance <= data.attack_range
 		&"ally_maelstrom":
@@ -203,12 +181,13 @@ func is_worth_casting(index: int, target: Enemy, distance: float) -> bool:
 	return target != null and distance <= skill_reach(index)
 
 
-## Its skills in the order it looks at them: the hawk eye first, so the other two gain by it.
+## Its skills in the order it looks at them: the hawk eye first, so the other two gain by it, and the undying light first,
+## since someone is about to fall.
 func skill_order() -> Array:
 	var order := range(data.skills.size())
 	for index in data.skills.size():
 		var skill := data.skill_at(index)
-		if skill != null and skill.id == &"ally_hawk_eye":
+		if skill != null and skill.id in [&"ally_hawk_eye", &"ally_undying_light"]:
 			order.erase(index)
 			order.push_front(index)
 	return order
@@ -496,7 +475,7 @@ func _shoot(ahead: Node3D) -> void:
 ## Casts one of its skills where it aims, whatever is left of the cooldown.
 func cast(index: int) -> void:
 	var skill := data.skill_at(index)
-	if skill == null or uses_left(index) == 0:
+	if skill == null:
 		return
 	_cooldowns[index] = data.skill_cooldowns[index]
 	_swing_left = 0.0
@@ -504,8 +483,6 @@ func cast(index: int) -> void:
 	_cast_left = data.cast_time
 	if skill.id == &"ally_leap_slam":
 		_cast_left = LeapSlamSkill.AIR_TIME + LeapSlamSkill.LAND_TIME
-	elif skill.id == &"ally_revival":
-		_cast_left = RevivalSkill.CHANNEL
 	elif skill.id == &"ally_maelstrom":
 		_cast_left = skill.get_value(&"duration", 1)
 	elif skill.id == &"ally_pierce_arrow":
@@ -535,8 +512,8 @@ func cast(index: int) -> void:
 		&"ally_leap_slam":
 			leap(aim_point if aim_point.is_finite() else global_position, LeapSlamSkill.AIR_TIME)
 			TimedSkill.spawn(LeapSlamSkill.new(), self, skill, 1, 1.0, global_position)
-		&"ally_revival":
-			TimedSkill.spawn(RevivalSkill.new(), self, skill, 1, 1.0, global_position)
+		&"ally_undying_light":
+			TimedSkill.spawn(UndyingLightSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_maelstrom":
 			TimedSkill.spawn(MaelstromSkill.new(), self, skill, 1, 1.0, global_position)
 		&"ally_hawk_eye":
@@ -651,8 +628,7 @@ func _fall() -> void:
 	_end_taunt()
 	end_rest()
 	blessing.end()
-	_rise_at = global_position if has_lent_life and lives > 1 else Vector3.INF
-	respawn_left = LENT_RISE_TIME if _rise_at.is_finite() else RULES.revive_time
+	respawn_left = RULES.revive_time
 	_down_for = 0.0
 	shield.end()
 	_leave_side()
@@ -675,27 +651,13 @@ func _lie(delta: float) -> void:
 		return
 	respawn_left = maxf(0.0, respawn_left - delta)
 	if respawn_left <= 0.0:
-		_come_back(_rise_at if _rise_at.is_finite() else fighter.home)
-		if _rise_at.is_finite():
-			RevivalLight.shine_on(self)
+		_come_back()
 
 
-## One life more for the rest of the run, not on its card. The next time it falls it rises where it lies. One that had no
-## life left rises with it now, at a spot.
-func lend_life(at: Vector3) -> void:
-	lives += 1
-	has_lent_life = true
-	life_lent.emit()
-	if is_dead and lives == 1:
-		_come_back(at)
-	if can_be_fought():
-		RevivalLight.shine_on(self)
-
-
-func _come_back(at: Vector3) -> void:
+func _come_back() -> void:
 	is_dead = false
 	respawn_left = 0.0
-	global_position = at
+	global_position = fighter.home
 	reset_physics_interpolation()
 	fighter.set_home(fighter.home)
 	_cooldowns.fill(0.0)
