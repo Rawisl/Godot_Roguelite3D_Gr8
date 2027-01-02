@@ -105,7 +105,6 @@ func _hurt_commander() -> void:
 	_commander.health.restore_state(_commander.health.max_hp * 0.5, _commander.health.max_hp, 0.0)
 
 
-## It rises again while it has a life from the Healer.
 func _fell_tanker() -> void:
 	_squad.allies[1].take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
 

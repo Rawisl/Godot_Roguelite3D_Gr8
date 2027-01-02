@@ -1,6 +1,6 @@
 extends Node3D
 ## Run headless: godot --headless res://tests/test_ally_skills_runner.tscn
-## The skills of the Healer (the healing circle, the blessing and the circle of revival), of the Tanker (the taunt, the
+## The skills of the Healer (the healing circle, the blessing and the undying light), of the Tanker (the taunt, the
 ## leap and the maelstrom), of the Mage
 ## (the blizzard, the ball and the meteor of fire or ice) and of the Archer (the arrow rain, the piercing arrow and the hawk eye),
 ## and when a hero casts them by itself. Nothing is written to disk.
@@ -66,7 +66,8 @@ func _ready() -> void:
 		test_cast_again,
 		test_aim,
 		test_throwers_by_themselves,
-		test_revival,
+		test_undying_light,
+		test_undying_by_itself,
 		test_maelstrom,
 		test_maelstrom_by_itself,
 	]
@@ -94,7 +95,7 @@ func _wait(seconds: float) -> void:
 
 
 ## These heroes at 0, 0, 0, the first at the highest level, and the commander at hero_at.
-func _fresh(ids: Array[StringName], hero_at := FAR, keeps_revival := false) -> AllyHero:
+func _fresh(ids: Array[StringName], hero_at := FAR) -> AllyHero:
 	for node in get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(TimedSkill.GROUP):
 		node.free()
 	_squad.bring([])
@@ -108,9 +109,6 @@ func _fresh(ids: Array[StringName], hero_at := FAR, keeps_revival := false) -> A
 		ally.global_position = Vector3.ZERO
 		ally.fighter.set_home(Vector3.ZERO)
 	_squad.allies[0].set_level(10)
-	if not keeps_revival:
-		# It would come first in every test.
-		_squad.allies[0].use_up(&"ally_revival")
 	_cast.clear()
 	await _wait(0.1)
 	return _squad.allies[0]
@@ -504,49 +502,75 @@ func _strike_down(ally: AllyHero) -> void:
 	ally.take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
 
 
-func test_revival() -> void:
-	print("\n--- The circle of revival ---")
-	var heroes: Dictionary = SaveManager.get_section(SaveManager.META)["heroes"]
-	var heard: Array = []
-	var hear := func(slot: int, lives: int) -> void: heard.append([slot, lives])
-	var healer := await _fresh([HEALER, TANKER], FAR, true)
+func test_undying_light() -> void:
+	print("\n--- The undying light ---")
+	var healer := await _fresh([HEALER, TANKER], Vector3(3, 0, 0))
 	var tanker := _squad.allies[1]
+	tanker.global_position = Vector3(0, 0, 3)
 	for ally in _squad.allies:
-		ally.lives = 1
-		heroes[String(ally.data.id)] = 1
-	EventBus.ally_lives_changed.connect(hear)
-	await _wait(0.3)
-	assert_true(_cast == [&"ally_revival"] and tanker.lives == 1, "with its level the Healer casts at once, no enemy needed (%s)" % [_cast])
-	await _wait(2.2)
-	assert_true(tanker.lives == 2 and healer.lives == 2 and heard.has([0, 2]) and heard.has([1, 2]), "then each ally has two lives, and the HUD hears of it")
-	assert_true(int(heroes[String(TANKER)]) == 1 and not healer.can_cast(2), "the card stays as it is, and it was the only cast of the run")
-	tanker.global_position = Vector3(4, 0, 4)
-	var at := tanker.global_position
+		ally.set_physics_process(false)
+	var near := _grunt(Vector3(5, 0, 2))
+	var far := _grunt(Vector3(0, 0, -12))
+	var skill := healer.data.skill_at(2)
+	var hero := _commander.health as HealthComponent
+	healer.cast(2)
+	await _wait(0.2)
+	var light := get_tree().get_nodes_in_group(TimedSkill.GROUP).filter(func(node: Node) -> bool: return node is UndyingLightSkill)[0] as UndyingLightSkill
+	hero.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
+	assert_true(hero.hp == hero.max_hp - 10 and light.gathered == 10, "a blow still takes HP, and is gathered (%d)" % light.gathered)
 	_strike_down(tanker)
-	assert_true(tanker.is_dead and tanker.lives == 1 and int(heroes[String(TANKER)]) == 1, "the first fall takes the lent life, none of the card")
-	await _wait(1.55)
-	assert_true(not tanker.is_dead and tanker.visible and _flat(tanker.global_position, at) < 0.5 and tanker.health.hp == tanker.health.max_hp,
-			"and it rises where it fell with full HP")
+	hero.take_damage(DamageInfo.new(1000000, Enums.DamageType.PHYSICAL))
+	hero.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL))
+	assert_true(tanker.health.hp == 1 and not tanker.is_dead and hero.hp == 1 and not _commander.is_dead, "no blow takes the last HP of an ally or the commander")
+	assert_true(light.bonus() == skill.get_value(&"bonus_cap", 1) and _lost(near) == 0, "what it gathers counts up to the cap, and nothing is hit yet")
+	await _wait(skill.get_value(&"duration", 1))
+	var share := skill.get_value(&"heal_share", 1)
+	assert_true(absi(hero.hp - roundi(1 + hero.max_hp * share)) <= 1 and absi(tanker.health.hp - roundi(1 + tanker.health.max_hp * share)) <= 1,
+			"the burst gives each a share of their own full HP (%d, %d)" % [hero.hp, tanker.health.hp])
+	var want := healer.get_attack() * (skill.get_value(&"damage", 1) + skill.get_value(&"bonus_cap", 1)) / 100.0
+	assert_true(absf(_lost(near) - want) <= 1.0 and _lost(far) == 0, "it hits those in the circle with the gathered damage on top (%d of %d)" % [_lost(near), want])
 	_strike_down(tanker)
-	await _wait(2.5)
-	assert_true(tanker.is_dead and tanker.lives == 0 and int(heroes[String(TANKER)]) == 0, "the second takes the one of its card, for good")
-	healer = await _fresh([HEALER, TANKER], FAR, true)
+	assert_true(tanker.is_dead and not hero.undying, "after it a blow kills again")
+
+	healer = await _fresh([HEALER, TANKER])
 	tanker = _squad.allies[1]
-	tanker.lives = 1
-	heroes[String(TANKER)] = 1
+	for ally in _squad.allies:
+		ally.set_physics_process(false)
+	near = _grunt(Vector3(5, 0, 0))
+	healer.cast(2)
+	await _wait(0.2)
+	tanker.global_position = Vector3(0, 0, 9)
+	await _wait(0.1)
 	_strike_down(tanker)
+	assert_true(tanker.is_dead, "one who leaves the circle is not kept alive")
+	await _wait(1.0)
+	healer.cast(2)
+	await _wait(0.2)
+	assert_true(healer.health.undying, "cast again the new one holds on")
+	await _wait(skill.get_value(&"duration", 1))
+	want = healer.get_attack() * skill.get_value(&"damage", 1) / 100.0
+	assert_true(absf(_lost(near) - want) <= 1.0, "with nothing gathered it deals its own damage, once (%d of %d)" % [_lost(near), want])
+
+
+func test_undying_by_itself() -> void:
+	print("\n--- The undying light by itself ---")
+	var healer := await _fresh([HEALER], Vector3(3, 0, 0))
+	var hero := _commander.health as HealthComponent
+	hero.restore_state(hero.max_hp * 0.3, hero.max_hp, 0.0)
 	await _wait(0.5)
-	_strike_down(healer)
-	await _wait(2.2)
-	assert_true(tanker.is_dead and healer.uses_left(2) == 1, "struck down in the cast the Healer gives nothing, and may try again")
-	healer._come_back(Vector3.ZERO)
-	await _wait(2.5)
-	assert_true(not tanker.is_dead and tanker.lives == 1, "one that had no life left rises with the new one")
-	healer = await _fresh([HEALER], FAR, true)
+	assert_true(not _cast.has(&"ally_undying_light"), "without an enemy it waits")
+	healer = await _fresh([HEALER], Vector3(3, 0, 0))
+	_grunt(Vector3(5, 0, 0))
+	hero.restore_state(hero.max_hp * 0.6, hero.max_hp, 0.0)
+	await _wait(0.5)
+	assert_true(not _cast.has(&"ally_undying_light"), "as it does while no one is badly hurt")
+	healer = await _fresh([HEALER], Vector3(3, 0, 0))
+	_grunt(Vector3(5, 0, 0))
+	hero.restore_state(hero.max_hp * 0.3, hero.max_hp, 0.0)
+	await _wait(0.5)
+	assert_true(not _cast.is_empty() and _cast[0] == &"ally_undying_light", "with both it comes before the healing circle (%s)" % [_cast])
 	healer.set_level(9)
-	healer._cooldowns.fill(0.0)
 	assert_true(not healer.can_cast(2), "below level 10 it is not open")
-	EventBus.ally_lives_changed.disconnect(hear)
 
 
 func test_maelstrom() -> void:
