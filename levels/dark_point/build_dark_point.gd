@@ -496,6 +496,17 @@ func _build_look() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.66, 0.66, 0.9)
 	environment.ambient_light_energy = 0.55
+	# A black sky and a fog nobody sees: without them everything drawn here takes shader versions of its own, and the swords
+	# and skills that were got ready in the light of the other maps compiled anew in the fight.
+	environment.sky = Sky.new()
+	environment.sky.sky_material = PanoramaSkyMaterial.new()
+	environment.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	# Where nothing stands the fog is all there is to see.
+	environment.fog_light_color = environment.background_color
+	environment.fog_density = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	_add(_level, world, "Environment")
