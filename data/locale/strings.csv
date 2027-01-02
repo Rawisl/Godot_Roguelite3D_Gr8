@@ -375,7 +375,6 @@ hud.xp.pending,+{count} lượt chọn
 hud.xp.tip,XP {xp}/{max}
 alert.level_up,Lên cấp {level} (+1 lượt chọn)
 hud.aura.tip,+{pct}% sát thương tower trong {radius} m
-hud.skill.locked,Khóa
 hud.skill.locked_tip,Chỉ dùng ở Frontline
 hud.skill.empty,Ô trống
 hud.skill.hide,Ẩn kỹ năng
