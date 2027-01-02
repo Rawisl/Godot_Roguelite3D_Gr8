@@ -81,6 +81,8 @@ var _run_load_path := ""
 
 ## On while the packs of that scene are on their way (LevelPacks), or its files are still being read (RunPreload).
 var _run_files_coming := false
+## What a lost run plays (hold_defeat_films).
+var _defeat_films: Array[Resource] = []
 
 ## Starts loading the next run's scene; a load of the other run scene is dropped first. On the web only fetch does, once
 ## the player has picked the map: its pack may not be there yet, and with no loading thread the menu would stand still.
@@ -354,6 +356,13 @@ func _end_tutorial_run(_end_type: StringName) -> void:
 	RunLoader.open_lessons = not RunLoader.lesson_to_lobby
 	RunLoader.lesson_to_lobby = false
 	change_state(AppState.MAIN_MENU)
+
+## Reads what a lost run plays, behind the loading screen of the run, and keeps it. Read as the fortress fell, the scripts
+## took some 13 MB for a moment, when a long fight had the memory at its fullest, and a web page had to ask for 54 MB more.
+func hold_defeat_films() -> void:
+	if _defeat_films.is_empty():
+		_defeat_films = [load(DEFEAT_OUTRO), load(RUN_OUTRO)]
+
 
 ## Lets F6 on any screen start from the matching state.
 func _sync_with_current_scene() -> void:

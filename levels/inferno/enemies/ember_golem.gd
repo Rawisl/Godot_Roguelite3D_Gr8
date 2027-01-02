@@ -104,5 +104,8 @@ func get_untyped_resist() -> float:
 func _on_skill_cancelled() -> void:
 	for fist in _fists:
 		if is_instance_valid(fist):
-			fist.drop()
+			if is_leaving:
+				fist.queue_free()
+			else:
+				fist.drop()
 	_fists.clear()

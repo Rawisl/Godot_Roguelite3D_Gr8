@@ -273,6 +273,7 @@ func _warm_run(scene_path: String, skills: Array[StringName]) -> void:
 	if sound_warmup != null:
 		sound_warmup.covered = true
 		sound_warmup.open_map(RunLoader.map_of(scene_path))
+	GameState.hold_defeat_films()
 	if OS.has_feature("web") and warm_shaders_on_first_run and not _warmed_maps.has(RunLoader.map_of(scene_path)):
 		await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
 	var walked := not _shaders_warmed

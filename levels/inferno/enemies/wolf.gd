@@ -403,7 +403,12 @@ func get_untyped_resist() -> float:
 
 func _on_skill_cancelled() -> void:
 	set_model_height(0.0)
-	if shade:
+	if is_leaving:
+		for other in _pack:
+			if is_instance_valid(other):
+				other.queue_free()
+		_pack.clear()
+	elif shade:
 		_burst.call_deferred()
 	else:
 		_scatter()

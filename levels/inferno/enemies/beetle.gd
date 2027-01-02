@@ -110,5 +110,8 @@ func lost_ball() -> void:
 func _on_skill_cancelled() -> void:
 	# Stopped while still scraping it together: what there is falls apart.
 	if skill == &"gather" and ball != null and is_instance_valid(ball):
-		ball.crumble()
+		if is_leaving:
+			ball.queue_free()
+		else:
+			ball.crumble()
 		ball = null

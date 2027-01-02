@@ -45,6 +45,9 @@ var _clip_at := 0.0
 var _clip_length := 0.0
 var _clip_speed := 0.0
 var _clip_hold := -1.0
+## On while the unit goes out of the tree, most often with the whole battlefield as a run is left. A skill cut off then
+## (_on_skill_cancelled) puts away what it had out and shows nothing: no effect can be added to a field that is going.
+var is_leaving := false
 ## The commander's body while a dash or a charge goes through it.
 var _passing: PhysicsBody3D
 
@@ -404,7 +407,9 @@ func cull(reason: StringName) -> bool:
 
 
 func _exit_tree() -> void:
+	is_leaving = true
 	cancel_skill()
+	is_leaving = false
 
 
 ## Red circle on the ground that fills over duration.
