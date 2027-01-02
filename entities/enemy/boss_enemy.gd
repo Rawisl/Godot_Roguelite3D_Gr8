@@ -212,8 +212,18 @@ func _tell_hp(armor: int, core: int, phase: StringName) -> void:
 
 
 func _tell_phase(phase: StringName) -> void:
-	if not is_ally:
-		EventBus.boss_phase_changed.emit(phase)
+	if is_ally:
+		return
+	EventBus.boss_phase_changed.emit(phase)
+	# The bar and the music follow the signal; the boss is named as well, or every other would turn with it.
+	if CoopMode.is_server() and coop_number() != 0:
+		CoopMode.tell(["boss_phase", coop_number(), phase])
+
+
+## Co-op server: the number the players know this unit by, 0 before they do.
+func coop_number() -> int:
+	var scenery := CoopMode.link as CoopScenery
+	return scenery.id_of.call(self) if scenery != null and scenery.id_of.is_valid() else 0
 
 
 func _init_boss_stats() -> void:
@@ -489,8 +499,13 @@ func follow_phase(phase: StringName, quiet := false) -> void:
 	var before := current_phase
 	current_phase = Enums.BossPhase.get(String(phase), current_phase)
 	phase_broken = current_phase != Enums.BossPhase.ARMORED
-	if before == Enums.BossPhase.ARMORED and phase_broken:
+	if before == Enums.BossPhase.ARMORED and phase_broken and _drops_armour_with_phase(quiet):
 		_show_broken(quiet)
+
+
+## Co-op client: whether the armour leaves the model with the word of the phase. Override.
+func _drops_armour_with_phase(_quiet: bool) -> bool:
+	return true
 
 
 ## Co-op: a copy made in the middle of the fight starts with the armour and the share of health the boss has left.

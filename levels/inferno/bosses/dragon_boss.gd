@@ -19,6 +19,9 @@ const LENT: Array[StringName] = [&"claw", &"roar_rise", &"sky_roar", &"fire_brea
 ## Its own names for the clips every unit plays as it dies or is stunned.
 const ALIASES := {&"Idle_A": &"idle", &"Hit_B": &"hit", &"Death_A": &"death"}
 const ENTRANCE := preload("res://levels/inferno/bosses/entrances/viem_long.gd")
+## Its changes of shape as scenes; a co-op server names one to the players by its place here.
+const SCENES: Array[GDScript] = [preload("res://levels/inferno/bosses/breaks/dragon_rise.gd"),
+		preload("res://levels/inferno/bosses/breaks/dragon_fall.gd")]
 ## Loaded as it is made: the mind names this script in turn.
 const MIND := "res://levels/inferno/bosses/dragon_fight_moves.gd"
 
@@ -33,6 +36,8 @@ var shape := 0
 var look: Node3D
 ## The change of shape playing as a scene, and whether a stage has taken it.
 var _scene: GDScript
+## Co-op: what the server settled of the scene (break_plan).
+var _plan := {}
 var _filmed := false
 
 
@@ -83,9 +88,6 @@ func wants_core_fx() -> bool:
 ## Gives a change of shape to the break stage, as a scene of its own. False when nobody takes it: the
 ## fight then plays the change itself.
 func film(scene: GDScript) -> bool:
-	# The fight of a co-op run goes on, and every player sees the change in it.
-	if CoopMode.is_on():
-		return false
 	_scene = scene
 	_crack_due = true
 	_burst_due = true
@@ -148,9 +150,44 @@ func break_view() -> Dictionary:
 
 
 func be_filmed(on: bool) -> void:
+	# A player's copy has put the new shape on itself, so the server's word of it will not make it take the new bones.
+	if CoopMode.is_client() and _filmed and not on:
+		mind.call(&"_take_bones")
 	_filmed = on
 	if not on:
 		_scene = null
+
+
+## Co-op server: which scene and what is settled of it, so that every machine films and ends it alike.
+func break_plan() -> Dictionary:
+	_plan = _scene.plan(self, mind.get(&"_hero"))
+	_plan["scene"] = SCENES.find(_scene)
+	return _plan
+
+
+## Co-op: a player's copy takes up the scene the server's stands for.
+func ready_break(plan := {}) -> void:
+	_plan = plan
+	_scene = SCENES[clampi(int(plan.get("scene", 0)), 0, SCENES.size() - 1)]
+	_crack_due = true
+	_burst_due = true
+
+
+## Co-op server: the fight waits for the scene as it does in a game of one.
+func stand_for_break(on: bool) -> void:
+	be_filmed(on)
+
+
+## Co-op server: the scene's ending, without the scene.
+func finish_unseen(_clip: float) -> void:
+	_crack_due = false
+	_burst_due = false
+	_scene.leave(self, _plan)
+
+
+## What was settled of the scene under way before it began; empty in a game of one.
+func shot_plan() -> Dictionary:
+	return _plan
 
 
 ## The stage is done with it, at its end or skipped: the scene leaves the dragon as the fight takes it on.
@@ -237,7 +274,7 @@ func _start_armor_break_transition() -> void:
 	phase_broken = true
 	untouchable = true
 	current_phase = Enums.BossPhase.TRANSITION
-	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	_tell_phase(&"TRANSITION")
 	EventBus.boss_hp_changed.emit(0, current_core_hp, &"TRANSITION")
 	phase1_over.emit()
 
@@ -255,7 +292,7 @@ func begin_phase(phase: int) -> void:
 	current_core_hp = max_core_hp
 	current_phase = [Enums.BossPhase.ARMORED, Enums.BossPhase.TRANSITION, Enums.BossPhase.EXPOSED][phase - 1]
 	health.hp = current_armor_hp + current_core_hp
-	EventBus.boss_phase_changed.emit(_get_phase_name())
+	_tell_phase(_get_phase_name())
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
 
 

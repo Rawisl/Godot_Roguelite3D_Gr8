@@ -660,6 +660,7 @@ func test_intro() -> void:
 			client.clock.start(100.0)
 			client._run_signal(&"state_changed", {"index": CoopRelay.SIGNALS.find(&"state_changed"), "args": [&"BOSS_INTRO", &"COMBAT"]}, 0.0)
 			var before := client.clock.server_now()
+			var started := CoopClock.real_now()
 			var copy := _copy(client, type, 300 + type)
 			bosses += 1
 			staged += int(get_tree().paused and stage.playing)
@@ -670,7 +671,8 @@ func test_intro() -> void:
 			await TimeManager.boss_intro_finished
 			await _frames(2)
 			staged -= int(get_tree().paused or stage.playing)
-			if absf(client.clock.server_now() - before) > 0.15:
+			# The server stands for the whole intro, also where this one was cut short.
+			if absf(client.clock.server_now() - before - (CoopClock.real_now() - started) + length) > 0.15:
 				staged = -100
 			client.units.erase(300 + type)
 			copy.enemy.queue_free()

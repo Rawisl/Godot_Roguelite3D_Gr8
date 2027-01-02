@@ -56,6 +56,10 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 - Bản sao không được làm ai bị thương: `BattleSide.foes` và `DemonStrike` trả về rỗng trên máy người chơi.
 - Gọi `apply_*` lên bản sao (`net_link != null`) là gửi lên server như kỹ năng của người chơi. Trụ và vật của trụ phải chặn, không thì mỗi người chơi thêm một lần tác động của trụ.
 
+## Cảnh dừng trận (boss ra sân, boss đổi thế trận)
+
+Server đứng đúng bằng độ dài cảnh và không vẽ, không rung, không phát tiếng gì của cảnh: nó chỉ gửi `boss_break` (quái nào, bao lâu, điều đã định sẵn) rồi đặt boss vào đúng chỗ cảnh kết thúc. Máy người chơi tự quay cảnh như chơi đơn, nên hiệu ứng của cảnh không cần khai báo và server không được gửi chúng. Hiệu ứng mới trong cảnh chỉ cần chạy được ở chơi đơn. Cảnh đổi chỗ, hướng hay hình của boss thì phải có phần server làm được mà không quay (`finish_unseen`, và với Viêm Long là `plan`, `leave`).
+
 ## Khi nào tăng `VERSION`
 
 Đổi gói tin, hoặc thêm, bớt, đổi thứ tự `UNIT_SCENES`, `ECHOED`, `BY_FIELDS`, `BY_CALLS`, `BY_STATE`, `SIGNALS`, `PROPS`, `WORN`, `CoopCards.CARDS`, `CoopCards.SWORDS` (chúng gửi đi bằng số thứ tự). Mỗi PR tăng một lần. Server và người chơi phải cùng `VERSION`.
@@ -69,7 +73,7 @@ Boss giữ người (Rết, Thiết Quyền): gọi `grab()`, `release_grab()` n
 ## Chưa gửi
 
 - Xoay ngực của boss hang lúc đứng nghỉ: chỉ vài độ, không thuộc chiêu nào.
-- Cảnh vỡ giáp và chậm hình khi trúng: co-op không dừng trận.
+- Chậm hình khi trúng: co-op không đổi tốc độ trận.
 - Mảnh giáp bay ra khi sóng kiếm Phá Giáp Trảm phá khiên hay kết giới (`guard_shatter`): tín hiệu `enemy_guard_broken` chỉ phát trên server, người mang lá cũng không thấy.
 - Ma Kiếm: mũi tên, đạn và hiệu ứng chiêu của quân gọi lên (kể cả boss) chỉ người cầm kiếm thấy; máy khác chỉ thấy động tác.
 - Boss hang băng được gọi lại (Vực Thẳm, Cai Ngục, Tư Tế) xoay cả model khi ra đòn: máy khác không thấy phần xoay.

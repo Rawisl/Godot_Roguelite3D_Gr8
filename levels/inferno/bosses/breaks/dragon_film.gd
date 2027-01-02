@@ -146,6 +146,17 @@ func _shut() -> void:
 	pass
 
 
+## What is settled of the scene before it begins, where the dragon goes after the commander hero. The co-op server
+## settles it for every machine.
+static func plan(_dragon: Node3D, _hero: Node3D) -> Dictionary:
+	return {}
+
+
+## Leaves the dragon as the fight takes it on. Every scene has its own, for the co-op server, which films nothing.
+static func leave(_dragon: Node3D, _plan: Dictionary) -> void:
+	pass
+
+
 func _length() -> float:
 	return (get_script().get_script_constant_map()["LENGTH"] as float)
 

@@ -47,9 +47,13 @@ const SCREEN_REASONS: Array[StringName] = [REASON_WEAPON_PICK, REASON_GUIDE, REA
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
+## A co-op fight stands at most this long for a boss's change.
+const LONGEST_SCENE := 9.0
 
 ## The boss intro ran its full time: the game runs again at the speed it had before.
 signal boss_intro_finished
+## A co-op fight goes on after standing for a boss's change (begin_boss_scene).
+signal boss_scene_finished
 ## The arena speed changed (Hazard room fight starts or ends).
 signal arena_scale_changed(scale: float)
 
@@ -79,6 +83,7 @@ var _screens_over_run: Dictionary[StringName, bool] = {}
 var _low_fps_time: float = 0.0
 ## Real seconds left of the boss intro pause; 0 when none is running.
 var _intro_left: float = 0.0
+var _scene_left: float = 0.0
 var _intro_resume_scale: int = SCALE_MIN
 
 ## Speed of the arena against game time: 1.0, or GameConfig.hazard_arena_time_scale while the
@@ -117,6 +122,7 @@ func _process(delta: float) -> void:
 		pausable_real_time += real_delta
 		game_time += delta
 	tick_boss_intro(real_delta)
+	tick_boss_scene(real_delta)
 	check_frame_rate(real_delta, Engine.get_frames_per_second())
 
 ## Real seconds of a _process delta of the running frame. delta is multiplied by Engine.time_scale as it was when the
@@ -171,6 +177,38 @@ func cut_boss_intro() -> void:
 	if _intro_left > 0.0:
 		_intro_left = INTRO_EPSILON
 
+## Co-op: the whole battle stands for so many seconds while a boss's armour gives way or it changes its shape, on the
+## server and on every player's machine alike, and boss_scene_finished tells the end. A second call while one runs
+## changes nothing.
+func begin_boss_scene(seconds: float) -> void:
+	if _scene_left > 0.0:
+		return
+	_scene_left = clampf(seconds, 0.0, LONGEST_SCENE)
+	if _scene_left > 0.0:
+		_add_pause(REASON_BOSS_BREAK)
+
+## Advances the scene by real seconds, as tick_boss_intro does the intro.
+func tick_boss_scene(real_delta: float) -> void:
+	if _scene_left <= 0.0 or _pause_requests.size() > 1:
+		return
+	_scene_left -= real_delta
+	if _scene_left > INTRO_EPSILON:
+		return
+	_scene_left = 0.0
+	release_pause(REASON_BOSS_BREAK)
+	boss_scene_finished.emit()
+
+## Drops a running scene without sending boss_scene_finished, for a run that is left or ends in the middle of one.
+func cancel_boss_scene() -> void:
+	if _scene_left <= 0.0:
+		return
+	_scene_left = 0.0
+	release_pause(REASON_BOSS_BREAK)
+
+## Seconds the battle still stands for a boss that comes in or changes, 0 while it does neither.
+func standing_left() -> float:
+	return maxf(_intro_left, _scene_left)
+
 ## Drops a running intro without sending boss_intro_finished, for a run that is left mid-intro.
 func cancel_boss_intro() -> void:
 	if _intro_left <= 0.0:
@@ -203,7 +241,7 @@ func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)
 
 ## Refused in a co-op run: the other player's fight goes on. A screen is still noted (is_screen_over_run). Only the intro
-## of a boss stops it, on the server and on every player's machine alike.
+## of a boss stops it, and a boss's change (begin_boss_scene), on the server and on every player's machine alike.
 func request_pause(reason: StringName) -> void:
 	if CoopMode.is_on() and reason != REASON_BOSS_INTRO:
 		if reason in SCREEN_REASONS:
@@ -212,6 +250,9 @@ func request_pause(reason: StringName) -> void:
 	if not REASONS.has(reason):
 		push_warning("TimeManager: unknown pause reason '%s'" % reason)
 		return
+	_add_pause(reason)
+
+func _add_pause(reason: StringName) -> void:
 	var was_paused := is_paused
 	_pause_requests[reason] = true
 	if not was_paused:
@@ -263,6 +304,7 @@ func reset_clocks() -> void:
 ## Used when leaving a run: drops every pause reason, back to x1, zeroes the clocks.
 func reset() -> void:
 	_intro_left = 0.0
+	_scene_left = 0.0
 	_pause_requests.clear()
 	_screens_over_run.clear()
 	_apply_pause(false)

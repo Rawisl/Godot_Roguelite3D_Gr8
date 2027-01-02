@@ -100,14 +100,70 @@ func _start_armor_break_transition() -> void:
 
 ## Plays the break from its beginning and calls the stage. Changes nothing about phase or numbers.
 func begin_break() -> void:
+	ready_break()
+	# The co-op server draws no crack: only one that nobody films is cracked where it is (crack_in_place).
+	_crack_due = not CoopMode.is_server()
+	# At the end of the frame: the blow that broke it may still be being dealt.
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, BREAK_STAGE, &"play", self)
+
+
+## The break at its start, its crack and its burst still to come. Also what a co-op player's copy does before its stage
+## films it; plan is what the server settled of the shot (break_plan).
+func ready_break(_plan := {}) -> void:
 	if anim_player != null and not anim_player.animation_finished.is_connected(_on_break_over):
 		anim_player.animation_finished.connect(_on_break_over)
 	_play_break()
 	_crack_due = true
 	_burst_due = true
 	_burst_left = break_burst_at()
-	# At the end of the frame: the blow that broke it may still be being dealt.
-	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, BREAK_STAGE, &"play", self)
+
+
+## Co-op server: what of the shot every machine must have alike, told with its length. Override.
+func break_plan() -> Dictionary:
+	return {}
+
+
+## Co-op server: the room begins to stand for this break, or has stopped. For a boss whose fight waits for its shot.
+func stand_for_break(_on: bool) -> void:
+	pass
+
+
+## Co-op server: nobody films this break, so its crack comes where it is.
+func crack_in_place() -> void:
+	_crack_due = true
+
+
+## Co-op server, once the room has stood as long as the players watched: the boss is left as the shot would have left it,
+## with the break clip at the second clip. Nothing of its burst is told: every player's machine made its own.
+func finish_unseen(clip: float) -> void:
+	_crack_due = false
+	_burst_due = false
+	var scenery := CoopMode.link as CoopScenery
+	var was_muted := scenery != null and scenery.relay.muted
+	if scenery != null:
+		scenery.relay.muted = true
+	_burst()
+	if scenery != null:
+		scenery.relay.muted = was_muted
+	if anim_player == null or not String(anim_player.current_animation).ends_with("/Break"):
+		return
+	var playing_clip := anim_player.current_animation
+	var length := anim_player.current_animation_length
+	anim_player.seek(minf(clip, length), true)
+	if clip >= length:
+		_on_break_over(playing_clip)
+
+
+## Co-op client: the armour leaves the model with nothing filmed. One that came without armour keeps what it holds.
+func drop_armour(quiet: bool) -> void:
+	if not armorless:
+		_show_broken(quiet)
+
+
+## Co-op: a staged boss's armour goes by the word of its break (drop_armour, or the shot's burst), not of its phase.
+## One made in the middle of the fight has it gone already.
+func _drops_armour_with_phase(quiet: bool) -> bool:
+	return quiet
 
 
 # A break clip is over before the fight runs again (a stage holds the battle), and a boss left on its

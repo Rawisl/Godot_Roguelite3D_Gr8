@@ -250,10 +250,6 @@ func on_signal(signal_name: StringName, args: Array) -> void:
 			_run_state.victory_reached = args[0] == GameState.VICTORY
 			# The Fortress falling here has ended it already.
 			_run_state.end_run(args[0])
-		&"boss_phase_changed":
-			for boss in get_tree().get_nodes_in_group(&"boss"):
-				if boss is BossEnemy:
-					(boss as BossEnemy).follow_phase(args[0])
 
 
 ## How the run stands on this machine, for the report of a test.
@@ -267,6 +263,10 @@ func get_report() -> Dictionary:
 
 func show(what: Array) -> void:
 	match what[0]:
+		"boss_phase":
+			var boss := scenery.unit_of.call(what[1]) as BossEnemy
+			if boss != null:
+				boss.follow_phase(what[2])
 		"call":
 			if what[1] != _slot:
 				ally_called.emit(what[1], what[2])

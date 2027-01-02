@@ -747,8 +747,20 @@ func begin_break() -> void:
 	super()
 
 
+func ready_break(plan := {}) -> void:
+	_turn_time = 0.0
+	super(plan)
+
+
 func _new_break_fx() -> BreakFx:
 	return DemonScene.of(break_style())
+
+
+## Co-op server: the shakes its turn has set for later belong to the shot, which a player's machine films.
+func finish_unseen(clip: float) -> void:
+	super(clip)
+	if felt != null:
+		felt.hush()
 
 
 ## The second stage begins with it, whatever share of its health is left.

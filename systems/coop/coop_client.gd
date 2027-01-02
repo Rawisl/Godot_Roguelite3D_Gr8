@@ -128,6 +128,8 @@ var _swings: Dictionary[int, Dictionary] = {}
 var _hero_clips: Dictionary = {}
 var _relay := CoopRelay.new()
 var _ping_left := 0.0
+## Just come into a run, or back into it: the next word of where it stands says whether the room stands.
+var _is_new_here := false
 var _pings := 0
 var _middle := Vector3.ZERO
 var _practice: Node = null
@@ -574,8 +576,22 @@ func _try_again(delta: float) -> void:
 			transport.join(_url)
 
 
+## Drops the standing a boss called for, when the fight it stands in is left or has ended. The shot is put away at
+## once, so that the view and the HUD are back before anything else takes them.
+func _drop_standing() -> void:
+	if is_inside_tree():
+		for group: StringName in [StagedBoss.BREAK_STAGE, &"boss_entrance_stage"]:
+			var stage := get_tree().get_first_node_in_group(group)
+			if stage != null and stage.get(&"playing"):
+				stage.call(&"stop")
+	TimeManager.cancel_boss_intro()
+	TimeManager.cancel_boss_scene()
+
+
 ## Everything that came over the line; the server sends it anew.
 func _forget_fight() -> void:
+	_drop_standing()
+	_is_new_here = true
 	for puppet: CoopPuppet in units.values():
 		puppet.enemy.queue_free()
 	units.clear()
@@ -646,6 +662,10 @@ func _on_packet(bytes: PackedByteArray) -> void:
 		if kind == CoopProtocol.Kind.SIGNAL and packet["index"] == CoopRelay.SIGNALS.find(&"run_ended"):
 			_names_at_end = names.duplicate()
 		_events.append(packet)
+		# A standing tree runs no frame of the fight: what is due by the moment on screen is run as it comes, so a
+		# boss that comes in right after the word of it is there to be shown.
+		if state == State.PLAYING and TimeManager.is_paused:
+			_run_events(_shown)
 		return
 	match kind:
 		CoopProtocol.Kind.WELCOME:
@@ -705,6 +725,7 @@ func _on_packet(bytes: PackedByteArray) -> void:
 			if run != null:
 				run.follow(packet["state"])
 				state_changed.emit()
+				_stand_with_the_room(packet)
 
 
 ## Building the world takes seconds in which nothing moves, so the word that it is coming is on screen first.
@@ -736,6 +757,7 @@ func _enter_run() -> void:
 	_events.clear()
 	_last_seq = -1
 	_quiet = 0.0
+	_is_new_here = true
 	_set_state(State.PLAYING)
 	_meet_allies()
 	transport.send(CoopTransport.SERVER, CoopProtocol.resync())
@@ -1105,8 +1127,8 @@ func _run_event(event: Dictionary, late: float) -> void:
 		CoopProtocol.Kind.HITS:
 			_show_hits(event["rows"])
 		CoopProtocol.Kind.SHOW:
-			# What cards a player holds is how things stand, not a moment that can pass. What a sword left lies on
-			# the field too, and has lain so much longer by now.
+			# What cards a player holds and the phase a boss is in are how things stand, not moments that can pass. What a
+			# sword left lies on the field too, and has lain so much longer by now.
 			var what: Array = event["what"]
 			var is_lying := str(what[0]) == "sword"
 			if is_lying:
@@ -1116,7 +1138,9 @@ func _run_event(event: Dictionary, late: float) -> void:
 			if is_standing:
 				for row: Array in what[1]:
 					row[2] = float(row[2]) + maxf(late, 0.0)
-			if run != null and (late <= TOO_LATE or is_lying or is_standing or str(what[0]) == "cards"):
+			if run != null and str(what[0]) == "boss_break":
+				_stand_for_break(what, event["at"])
+			elif run != null and (late <= TOO_LATE or is_lying or is_standing or str(what[0]) in ["cards", "boss_phase"]):
 				run.show(what)
 		CoopProtocol.Kind.HURT:
 			if run != null and event["target"] == slot and late <= TOO_LATE:
@@ -1170,6 +1194,10 @@ func _run_signal(signal_name: StringName, event: Dictionary, late: float) -> voi
 	# Before anybody hears of it, as on the server.
 	if signal_name == &"state_changed" and event["args"][0] == &"BOSS_INTRO" and late <= TOO_LATE:
 		_stand_for_intro()
+	# The owner of the room may give the run up while it stands for a boss: how it ended is not kept waiting.
+	if signal_name == &"run_ended" and TimeManager.standing_left() > 0.0:
+		_drop_standing()
+		_go_on()
 	# The local run ends itself, with its own numbers.
 	if signal_name != &"run_ended":
 		_relay.replay(event["index"], event["args"])
@@ -1179,10 +1207,74 @@ func _run_signal(signal_name: StringName, event: Dictionary, late: float) -> voi
 
 ## The whole room stands still while a boss comes in. The server does so for as long, and its clock with it.
 func _stand_for_intro() -> void:
+	# One who came in just as it began already stands for the rest of it (_stand_with_the_room): a second standing
+	# would wait for the first, and the first for it.
+	if TimeManager.standing_left() > 0.0:
+		return
 	TimeManager.begin_boss_intro()
-	clock.hold()
-	if not TimeManager.boss_intro_finished.is_connected(clock.go_on):
-		TimeManager.boss_intro_finished.connect(clock.go_on, CONNECT_ONE_SHOT)
+	clock.hold(GameConfig.boss_intro_duration)
+	if not TimeManager.boss_intro_finished.is_connected(_go_on):
+		TimeManager.boss_intro_finished.connect(_go_on, CONNECT_ONE_SHOT)
+
+
+## ["boss_break", unit, seconds, plan], sent at `at`: the room stands that long while a boss's armour gives way, and
+## the shot of it is filmed here. With no seconds the break plays where the boss is. One whose word comes late stands
+## for the rest of it, and much later than that the armour just goes.
+func _stand_for_break(what: Array, at: float) -> void:
+	var puppet: CoopPuppet = units.get(int(what[1]))
+	var boss: StagedBoss = puppet.enemy as StagedBoss if puppet != null else null
+	var length: float = what[2]
+	if length <= 0.0:
+		if boss != null:
+			boss.drop_armour(false)
+		return
+	# Already standing for the rest of this one (_stand_with_the_room): the clock is held for just that.
+	if TimeManager.standing_left() > 0.0:
+		if boss != null:
+			boss.drop_armour(true)
+		return
+	var missed := maxf(0.0, clock.render_time() - at)
+	if missed < 0.1:
+		missed = 0.0
+	var left := length - missed
+	clock.hold(length)
+	if left > 0.0:
+		TimeManager.begin_boss_scene(left)
+		if not TimeManager.boss_scene_finished.is_connected(_go_on):
+			TimeManager.boss_scene_finished.connect(_go_on, CONNECT_ONE_SHOT)
+		var stage := get_tree().get_first_node_in_group(StagedBoss.BREAK_STAGE)
+		if boss != null and stage != null and missed <= TOO_LATE:
+			stage.call(&"show", boss, left, what[3])
+			if stage.get(&"playing"):
+				return
+	else:
+		_go_on()
+	if boss != null:
+		boss.drop_armour(true)
+
+
+## Somebody who comes in, or back, while the room stands for a boss stands for the rest of it. Nothing is filmed.
+func _stand_with_the_room(packet: Dictionary) -> void:
+	if not _is_new_here or state != State.PLAYING:
+		return
+	_is_new_here = false
+	var left: float = packet["state"].get("standing", 0.0)
+	if left <= 0.0 or TimeManager.is_paused:
+		return
+	clock.start(packet["at"])
+	clock.hold(left)
+	TimeManager.begin_boss_scene(left)
+	if not TimeManager.boss_scene_finished.is_connected(_go_on):
+		TimeManager.boss_scene_finished.connect(_go_on, CONNECT_ONE_SHOT)
+	# What came with the word is there for the standing, the units above all.
+	_shown = packet["at"]
+	_run_events(_shown)
+
+
+## The server's clock runs again: a ping at once, to set ours by it.
+func _go_on() -> void:
+	clock.go_on()
+	_ping_left = 0.0
 
 
 func _begin_swing(event: Dictionary) -> void:

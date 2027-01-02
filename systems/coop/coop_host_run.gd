@@ -169,6 +169,7 @@ func get_world_state(heroes: Array[CoopHeroProxy]) -> Dictionary:
 	return {"waves": waves.get_followed(), "lanes": waves.get_lit_lanes(), "fort": [fortress.get_hp(), fortress.get_max_hp()], "towers": towers,
 		"left": builds.get_placements_left(), "ready": ready, "here": _voters(heroes).size(), "players": _players, "started": _started,
 		"restored": waves.current_wave in [_restored_wave, _rebuilt_wave], "field": CoopField.pack(get_tree()),
+		"standing": TimeManager.standing_left(),
 		"phase": GameState.wave_state, "cards": TowerCards.ALL.map(cards_left), "tables": _tables.duplicate(),
 		"card_levels": TowerCards.ALL.map(func(card: StringName) -> int: return int(_run_state.stat_stacks.get(card, 0)))}
 
