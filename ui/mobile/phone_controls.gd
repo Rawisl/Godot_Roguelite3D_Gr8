@@ -21,6 +21,9 @@ const AIM_DEAD_ZONE := 0.3
 ## the stick until it lifts; what stands on the field under it hears nothing.
 const WALK_CORNER := Vector2(0.36, 0.45)
 const WALK_CORNER_PORTRAIT := Vector2(0.55, 0.70)
+## Parts of the HUD whose buttons a second finger presses too (_button_under), the one on top first.
+const TAPPED_PARTS: Array[NodePath] = [^"../RevivePick", ^"../RewardPick", ^"../TutorialHint", ^"../HazardGuideButton", ^"../SpeedButtons",
+		^"../HazardHud", ^"../StartWaveButton", ^"../EmergencyRepair"]
 
 ## The gate button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
@@ -78,9 +81,9 @@ var _walk_point := Vector2.ZERO
 var _swap_origin := Vector2.ZERO
 var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
-## Fingers other than the first that came down on a button of the reward drawer, and where: only
-## the first finger is turned into a mouse click, so with it on the stick a card could not be bought.
-var _tray_taps: Dictionary[int, Vector2] = {}
+## Fingers other than the first that came down on a button of the HUD, and which: only the first finger
+## is turned into a mouse click, so with it on the stick a card could not be bought.
+var _second_taps: Dictionary[int, BaseButton] = {}
 ## The finger the engine turns into the mouse: the first one down while no other is (-1 for none).
 var _mouse_finger := -1
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
@@ -522,7 +525,7 @@ func _input(event: InputEvent) -> void:
 	if _handle_drawer_input(event):
 		get_viewport().set_input_as_handled()
 		return
-	if not clicks and _handle_tray_tap(event):
+	if not clicks and _handle_second_tap(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventScreenDrag or event is InputEventScreenTouch):
@@ -612,49 +615,54 @@ func _follow_mouse_finger(event: InputEvent) -> bool:
 	return clicks
 
 
-## A second finger tapping a card, the reroll, a skill to swap out, the tab of the reward drawer or the
-## potion presses it, while the first walks or aims (the first one is a click already).
-func _handle_tray_tap(event: InputEvent) -> bool:
+## A second finger tapping the potion, the speed button or another button of TAPPED_PARTS presses it, while the first
+## walks or aims (the first one is a click already). Like a click it counts wherever on the button it lifts: a thumb
+## slips a little.
+func _handle_second_tap(event: InputEvent) -> bool:
 	var touch := event as InputEventScreenTouch
-	if touch == null or TimeManager.is_paused or ScreenManager.has_dialog():
+	# In co-op the run goes on behind an open menu.
+	if touch == null or TimeManager.is_paused or ScreenManager.has_dialog() or GameState.is_menu_over_run() or TimeManager.is_screen_over_run():
 		return false
 	if touch.pressed:
 		if _fingers.has(touch.index):
 			return false
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * touch.position
-		if not _button_at(point).is_empty() or _tray_button_at(touch.position) == null:
+		var under := _button_under(touch.position) if _button_at(point).is_empty() else null
+		if under == null:
 			return false
-		_tray_taps[touch.index] = touch.position
+		_second_taps[touch.index] = under
 		return true
-	if not _tray_taps.has(touch.index):
+	if not _second_taps.has(touch.index):
 		return false
-	var from: Vector2 = _tray_taps[touch.index]
-	_tray_taps.erase(touch.index)
-	if not touch.canceled and from.distance_to(touch.position) <= 24.0 * _factor:
-		var button := _tray_button_at(touch.position)
-		if button != null:
-			button.pressed.emit()
+	# Untyped: the button may be gone by now.
+	var button: Variant = _second_taps[touch.index]
+	_second_taps.erase(touch.index)
+	if not touch.canceled and is_instance_valid(button) and _button_under(touch.position) == button:
+		button.pressed.emit()
 	return true
 
 
-## The potion, the scroll or the button of the reward drawer on top under a point of the screen, null for none.
-func _tray_button_at(screen_point: Vector2) -> BaseButton:
+## The potion, the scroll or the button of TAPPED_PARTS on top under a point of the screen, null for none.
+func _button_under(screen_point: Vector2) -> BaseButton:
 	for item: StringName in [TownSupplies.POTION, TownSupplies.SCROLL]:
 		var slot := _supplies.get_slot(item)
 		if slot.is_visible_in_tree() and not slot.disabled \
 				and slot._has_point(slot.get_global_transform_with_canvas().affine_inverse() * screen_point):
 			return slot
-	var tray := get_node_or_null(^"../RewardPick") as Control
-	if tray == null or not tray.is_visible_in_tree():
-		return null
-	var found: BaseButton = null
-	for node in tray.find_children("*", "BaseButton", true, false):
-		var button := node as BaseButton
-		if not button.is_visible_in_tree() or button.disabled or button.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+	for path in TAPPED_PARTS:
+		var part := get_node_or_null(path) as Control
+		if part == null or not part.is_visible_in_tree():
 			continue
-		if Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * screen_point):
-			found = button
-	return found
+		var found: BaseButton = null
+		for node: Node in [part] + part.find_children("*", "BaseButton", true, false):
+			var button := node as BaseButton
+			if button == null or not button.is_visible_in_tree() or button.disabled or button.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+				continue
+			if Rect2(Vector2.ZERO, button.size).has_point(button.get_global_transform_with_canvas().affine_inverse() * screen_point):
+				found = button
+		if found != null:
+			return found
+	return null
 
 
 func _handle_drawer_input(event: InputEvent) -> bool:

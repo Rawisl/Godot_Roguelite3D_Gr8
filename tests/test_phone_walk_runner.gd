@@ -37,6 +37,7 @@ func _ready() -> void:
 	await test_corner()
 	await test_corner_tap()
 	await test_potion()
+	await test_speed()
 	PhoneInput.enabled = was
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -69,6 +70,38 @@ func test_potion() -> void:
 	assert_true(drunk.size() == 1 and _goes(Vector2.RIGHT), "a second finger drinks once while the first walks on")
 	_touch(false)
 	await _frames()
+
+
+## The speed button takes a second finger too, also one that slips on it, but not one that leaves it.
+func test_speed() -> void:
+	print("\n[speed]")
+	var button := _root.get_node("SpeedButtons/Cycle") as Button
+	var middle := button.get_global_transform_with_canvas() * (button.size * 0.5)
+	var reach := button.get_global_transform_with_canvas().get_scale().x * button.size.x * 0.5
+	var was := TimeManager.get_time_scale()
+	_touch(true)
+	await _frames()
+	await _second_tap(middle, middle)
+	assert_true(TimeManager.get_time_scale() == was % TimeManager.SCALE_MAX + 1 and _goes(Vector2.RIGHT),
+			"A second finger changes the speed once while the first walks on")
+	TimeManager.set_time_scale(was)
+	await _second_tap(middle - Vector2(reach * 0.8, 0.0), middle + Vector2(reach * 0.8, 0.0))
+	assert_true(TimeManager.get_time_scale() == was % TimeManager.SCALE_MAX + 1, "also when it slips across the button")
+	TimeManager.set_time_scale(was)
+	await _second_tap(middle, middle + Vector2(0.0, reach * 3.0))
+	assert_true(TimeManager.get_time_scale() == was, "but not when it lifts beside it")
+	_touch(false)
+	await _frames()
+
+
+func _second_tap(from: Vector2, to: Vector2) -> void:
+	for down: bool in [true, false]:
+		var tap := InputEventScreenTouch.new()
+		tap.index = 1
+		tap.position = from if down else to
+		tap.pressed = down
+		get_viewport().push_input(tap, true)
+		await _frames()
 
 
 func assert_true(ok: bool, what: String) -> void:
