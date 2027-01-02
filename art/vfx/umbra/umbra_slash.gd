@@ -14,6 +14,7 @@ var _age := 0.0
 ## round way.
 static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, band: float = 1.4,
 		thick: float = 0.3, lean: float = 0.0, swing: float = 0.12, fade: float = 0.3) -> UmbraSlash:
+	CoopMode.echo(&"umbra_slash", &"sweep", [parent, middle, way, radius, arc_deg, look, band, thick, lean, swing, fade])
 	var slash := UmbraSlash.new()
 	slash.name = "Slash"
 	slash.mesh = AbyssShapes.crescent(radius, absf(arc_deg), minf(band, radius * 0.72), thick, 0.6, 0.0)

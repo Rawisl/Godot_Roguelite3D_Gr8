@@ -24,6 +24,7 @@ var _bodies: Array[MeshInstance3D] = []
 
 
 func repeat(maker: DemonBoss, area: DemonArea, m: DemonBossMove, delay: float) -> void:
+	CoopMode.repeat(self, &"repeat", [maker, area, m, delay])
 	rotation.y = maker.rotation.y
 	_area = area
 	_strike = maker.strike_of(m.power)
@@ -39,7 +40,8 @@ func repeat(maker: DemonBoss, area: DemonArea, m: DemonBossMove, delay: float) -
 		_bodies.append(mesh)
 	_model.show_second_sword(maker.stage >= 2)
 	_model.copy_pose(m.pose, 0.0, 0.0)
-	_area.mark(_delay)
+	if not CoopMode.is_client():
+		_area.mark(_delay)
 	_thin_to(0.0)
 	# Motes run together into its shape.
 	AbyssSparks.gather(get_parent(), global_position + Vector3.UP * 2.2, 3.2, FORM_TIME, 26, FX_LOOK)
@@ -62,7 +64,8 @@ func _physics_process(delta: float) -> void:
 	_struck = true
 	_strike.land_in(get_tree(), _area)
 	_show_cut()
-	EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
+	if not CoopMode.is_client():
+		EventBus.sfx_requested.emit(&"enemy_siege", global_position, -1)
 
 
 func _show_cut() -> void:
@@ -86,5 +89,5 @@ func _thin_to(share: float) -> void:
 
 ## Taken away before its cut, it takes its warning along.
 func _exit_tree() -> void:
-	if _strike != null and not _struck:
+	if _strike != null and not _struck and not CoopMode.is_client():
 		_area.unmark()

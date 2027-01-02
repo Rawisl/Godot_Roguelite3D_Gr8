@@ -2,7 +2,7 @@ class_name DodgeTrail
 extends Node
 ## What the commander shows while the dodge recharges, the speed-up after a dash: speed lines
 ## streaming behind it from feet to head, the lines of the Skeletal Centipede's roll. Child of the
-## commander; the commander calls set_active every tick.
+## commander, or of another player's effects; whoever holds it calls set_active every tick.
 
 ## The boss's speed lines material (boss_roll_line in art/palette.md).
 @export var lines_material: Material = preload("res://art/materials/boss_roll_speed_lines.tres")
@@ -17,6 +17,8 @@ extends Node
 ## Seconds the lines take to fade in and out.
 @export var line_fade_time: float = 0.12
 
+## The model the lines hang behind, set before this enters the tree; left empty, the parent's "Model" is looked for.
+var model: Node3D
 var _lines: RollSpeedLines
 var _lines_level: float = 0.0
 var _on: bool = false
@@ -28,7 +30,7 @@ func _ready() -> void:
 
 
 func set_active(on: bool) -> void:
-	if on == _on:
+	if _lines == null or on == _on:
 		return
 	_on = on
 	set_process(true)
@@ -45,7 +47,8 @@ func _process(delta: float) -> void:
 
 
 func _build_lines() -> void:
-	var model := get_parent().find_child("Model", true, false) as Node3D
+	if model == null:
+		model = get_parent().find_child("Model", true, false) as Node3D
 	if model == null:
 		return
 	_lines = RollSpeedLines.new()

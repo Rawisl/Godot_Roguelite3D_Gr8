@@ -19,10 +19,52 @@ const CRAWL_STEPS := 28
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _spots := PackedVector3Array()
+var _glow := 0.0
+
+
+## Co-op: points along it as the server tells them, and how they go from one word to the next.
+const TOLD := 10
+var _told_from: Array[Vector3] = []
+var _told_to: Array[Vector3] = []
 
 
 func _init() -> void:
 	top_level = true
+
+
+#region Co-op
+func pack() -> Array:
+	var points := PackedVector3Array()
+	for i in TOLD if not _spots.is_empty() else 0:
+		points.append(_spots[roundi(float(i) / (TOLD - 1) * (_spots.size() - 1))].snappedf(0.02))
+	var look := material_override
+	return [points, stout, snappedf(_glow, 0.1), look.resource_path if look != null else "", is_visible_in_tree()]
+
+
+func follow(state: Array) -> void:
+	stout = state[1]
+	glow(state[2])
+	visible = state[4]
+	if state[3] != "" and (material_override == null or material_override.resource_path != state[3]):
+		material_override = load(state[3]) as Material
+	var fresh := _told_to.is_empty()
+	_told_from.assign(Array(state[0]) if fresh else _told_to)
+	_told_to.assign(Array(state[0]))
+	go(1.0 if fresh else 0.0)
+
+
+## share of the way from the last word to this one.
+func go(share: float) -> void:
+	if _told_to.is_empty() or _told_from.size() != _told_to.size():
+		return
+	var way: Array[Vector3] = []
+	for i in _told_to.size():
+		way.append(_told_from[i].lerp(_told_to[i], share))
+	_from = way[0]
+	_to = way[-1]
+	_lay_evenly(way)
+	_draw()
+#endregion
 
 
 ## slack is how many metres the middle hangs below the straight line, shake how many the links tremble by, at a second of
@@ -139,6 +181,7 @@ func _draw() -> void:
 
 ## How hot the iron glows, 0 to 1. Nothing on a chain of another material.
 func glow(heat: float) -> void:
+	_glow = heat
 	ShaderParams.set_param(self, &"heat", heat)
 
 

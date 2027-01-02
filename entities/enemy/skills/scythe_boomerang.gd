@@ -39,6 +39,7 @@ func _ready() -> void:
 
 
 func launch(source: Node3D, from: Vector3, to: Vector3, scythe: Node3D) -> void:
+	CoopMode.repeat(self, &"launch", [source, from, to, scythe])
 	_source = weakref(source)
 	_for_ally = BattleSide.is_ally(source)
 	_unit_id = DamageInfo.enemy_id_of(source)
@@ -50,6 +51,12 @@ func launch(source: Node3D, from: Vector3, to: Vector3, scythe: Node3D) -> void:
 	add_child(_spinner)
 	if scythe != null:
 		_add_scythe_copy(scythe)
+		# On a player's machine nobody else takes it out of the thrower's hand.
+		if CoopMode.is_client():
+			scythe.hide()
+			tree_exiting.connect(func() -> void:
+				if is_instance_valid(scythe):
+					scythe.show())
 	var trail := MeshInstance3D.new()
 	trail.mesh = _band(hit_radius, hit_radius * 0.45, PI * 1.3)
 	trail.material_override = TRAIL_MATERIAL

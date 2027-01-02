@@ -24,6 +24,7 @@ var _flow := 0.0
 
 ## Runs for seconds; retie() or snap_off() changes that.
 static func link(parent: Node, from: Node3D, to: Node3D, look: DemonFxLook, seconds: float, thickness: float = 0.34) -> DemonBeam:
+	CoopMode.echo(&"demon_beam", &"link", [parent, from, to, look, seconds, thickness])
 	var beam := DemonBeam.new()
 	beam.name = "Beam"
 	beam.width = thickness
@@ -41,12 +42,14 @@ static func link(parent: Node, from: Node3D, to: Node3D, look: DemonFxLook, seco
 	beam._from = from
 	beam._to = to
 	beam._show()
+	CoopMode.track(beam)
 	return beam
 
 
 ## Winds it out of three strands instead of one ribbon, or out of whatever strands are given. Before the first set_lifts()
 ## call or after, it makes no odds.
 func wind(material: Material, look: DemonFxLook, strands: Mesh = null) -> DemonBeam:
+	CoopMode.refine(self, &"wind", [material, look, strands])
 	mesh = strands if strands != null else AbyssShapes.strands()
 	material_override = material
 	look.paint(self)
@@ -56,6 +59,7 @@ func wind(material: Material, look: DemonFxLook, strands: Mesh = null) -> DemonB
 
 ## Heights over the two ends' own positions, 1 m each unless said.
 func set_lifts(from_lift: Vector3, to_lift: Vector3) -> void:
+	CoopMode.refine(self, &"set_lifts", [from_lift, to_lift])
 	_from_lift = from_lift
 	_to_lift = to_lift
 	_show()
@@ -63,11 +67,13 @@ func set_lifts(from_lift: Vector3, to_lift: Vector3) -> void:
 
 ## Takes a new far end and runs on for seconds.
 func retie(to: Node3D, seconds: float) -> void:
+	CoopMode.refine(self, &"retie", [to, seconds])
 	_to = to
 	_left = seconds
 
 
 func snap_off() -> void:
+	CoopMode.refine(self, &"snap_off", [])
 	_left = minf(_left, FADE_TIME)
 
 

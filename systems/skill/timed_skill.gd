@@ -47,6 +47,9 @@ static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_leve
 
 
 func _ready() -> void:
+	# Those are signals of the local commander; CoopAllyFx ends the other player's skills.
+	if SkillActor.is_shown_only(caster):
+		return
 	if stops_with_cast():
 		EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.commander_died.connect(_on_commander_died)
@@ -55,7 +58,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	tick(delta)
+	SkillActor.play(caster, tick.bind(delta))
 
 
 ## delta is game time. Steps the skill from the time before to the time after.
@@ -224,10 +227,15 @@ static func later(node: Node, seconds: float, step: Callable) -> void:
 	if node == null or not node.is_inside_tree():
 		return
 	var ref: WeakRef = weakref(node)
+	var other: WeakRef = weakref(SkillActor.current) if SkillActor.current != null else null
 	node.get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
 		var alive: Object = ref.get_ref()
-		if alive != null and (alive as Node).is_inside_tree() and alive.get(&"is_dead") != true:
-			step.call())
+		if alive == null or not (alive as Node).is_inside_tree() or alive.get(&"is_dead") == true:
+			return
+		if other == null:
+			step.call()
+		elif other.get_ref() != null:
+			SkillActor.play(other.get_ref(), step))
 
 
 ## Slides every enemy in targets step metres towards centre over duration seconds, stopping

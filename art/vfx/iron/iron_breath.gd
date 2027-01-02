@@ -23,6 +23,7 @@ const GUST := 6
 
 ## Pours out of a marker on a model over a strip. Call it once it is in the tree.
 func pour(mouth: Node3D, area: DemonArea, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"pour", [mouth, area, look])
 	name = "Breath"
 	_mouth = mouth
 	_look = look
@@ -40,6 +41,7 @@ func pour(mouth: Node3D, area: DemonArea, look: DemonFxLook) -> void:
 
 
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	_age = maxf(_age, run_time + pour_time)
 
 

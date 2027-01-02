@@ -12,6 +12,7 @@ var _age := 0.0
 
 
 static func blow(parent: Node, from: Vector3, way: Vector3, reach: float, arc_deg: float, look: DemonFxLook, height: float = 1.6, seconds: float = 0.5) -> DragonGust:
+	CoopMode.echo(&"dragon_gust", &"blow", [parent, from, way, reach, arc_deg, look, height, seconds])
 	var gust := AbyssPool.take(parent, DragonGust) as DragonGust
 	gust.name = "Gust"
 	gust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -25,6 +25,7 @@ var _breaks := Callable()
 ## round way: 0 flat, 90 upright with its stroke coming down. turn moves the whole arc round in its own plane.
 static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook,
 		band: float = 1.4, thick: float = 0.45, lean: float = 0.0, swing: float = 0.14, turn: float = 0.0) -> AbyssBlade:
+	CoopMode.echo(&"abyss_blade", &"sweep", [parent, middle, way, radius, arc_deg, look, band, thick, lean, swing, turn])
 	var blade := _take(parent, middle, way, lean, look, swing)
 	blade.rotate_object_local(Vector3.UP, deg_to_rad(turn))
 	var deep := minf(band, radius * 0.72)
@@ -47,12 +48,14 @@ static func sweep(parent: Node, middle: Vector3, way: Vector3, radius: float, ar
 		AbyssSparks.throw_from(parent, AbyssSparks.Kind.EMBER, points, ways, count, look, speed)
 	blade._breaks = func(count: int, speed: float) -> void:
 		AbyssSparks.throw_from(parent, AbyssSparks.Kind.CHIP, points, ways, count, look, speed, 35.0)
+	CoopMode.track(blade)
 	return blade
 
 
 ## Straight from a point along way.
 static func thrust(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook,
 		thick: float = 0.4, swing: float = 0.1) -> AbyssBlade:
+	CoopMode.echo(&"abyss_blade", &"thrust", [parent, from, way, length, width, look, thick, swing])
 	var blade := _take(parent, from, way, 0.0, look, swing)
 	blade.mesh = AbyssShapes.spear(length, width * 1.25) if look.soft else AbyssShapes.lance(length, width, thick)
 	ShaderParams.set_param(blade, &"side", 1.0)
@@ -66,6 +69,7 @@ static func thrust(parent: Node, from: Vector3, way: Vector3, length: float, wid
 		AbyssSparks.throw_from(parent, AbyssSparks.Kind.EMBER, points, ways, count, look, speed)
 	blade._breaks = func(count: int, speed: float) -> void:
 		AbyssSparks.throw(parent, AbyssSparks.Kind.CHIP, from + way * length * 0.85, way, count, look, speed, 40.0, 0.3)
+	CoopMode.track(blade)
 	return blade
 
 
@@ -93,12 +97,14 @@ static func _take(parent: Node, at: Vector3, way: Vector3, lean: float, look: De
 
 ## Seconds it takes to break up after the stroke.
 func linger(seconds: float) -> AbyssBlade:
+	CoopMode.refine(self, &"linger", [seconds])
 	_fade = maxf(seconds, 0.05)
 	return self
 
 
 ## Hangs in the air whole for so long before it breaks up.
 func held(seconds: float) -> AbyssBlade:
+	CoopMode.refine(self, &"held", [seconds])
 	_hold = seconds
 	ShaderParams.set_param(self, &"tail", 90.0)
 	return self
@@ -106,6 +112,7 @@ func held(seconds: float) -> AbyssBlade:
 
 ## Waits so long before it is seen.
 func after(seconds: float) -> AbyssBlade:
+	CoopMode.refine(self, &"after", [seconds])
 	_wait = seconds
 	_show()
 	return self
@@ -113,6 +120,7 @@ func after(seconds: float) -> AbyssBlade:
 
 ## Embers thrown off its edge as it goes.
 func with_embers(count: int, speed: float = 7.0) -> AbyssBlade:
+	CoopMode.refine(self, &"with_embers", [count, speed])
 	if _embers.is_valid():
 		_embers.call(count, speed)
 	return self
@@ -120,6 +128,7 @@ func with_embers(count: int, speed: float = 7.0) -> AbyssBlade:
 
 ## Chips of the blade itself, flung on the way it was going.
 func with_chips(count: int, speed: float = 9.0) -> AbyssBlade:
+	CoopMode.refine(self, &"with_chips", [count, speed])
 	if _breaks.is_valid():
 		_breaks.call(count, speed)
 	return self
@@ -127,6 +136,7 @@ func with_chips(count: int, speed: float = 9.0) -> AbyssBlade:
 
 ## Goes along with a body that moves.
 func carried_by(body: Node3D) -> AbyssBlade:
+	CoopMode.refine(self, &"carried_by", [body])
 	_bearer = body
 	_from_bearer = global_position - body.global_position
 	return self
@@ -134,6 +144,7 @@ func carried_by(body: Node3D) -> AbyssBlade:
 
 ## Its rim trembles: the cut of something that is not quite there.
 func wavering(metres: float) -> AbyssBlade:
+	CoopMode.refine(self, &"wavering", [metres])
 	ShaderParams.set_param(self, &"waver", metres)
 	return self
 

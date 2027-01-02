@@ -27,6 +27,7 @@ var _round_by := 1.0
 
 func send(from: Vector3, way: Vector3, speed: float, length: float, radius: float, strike: DemonStrike, look: Material,
 		fx: DemonFxLook = null, depth: float = 0.0) -> void:
+	CoopMode.repeat(self, &"send", [from, way, speed, length, radius, strike, look, fx, depth])
 	super(from, way, speed, length, radius, strike, look, fx, depth)
 	scale = Vector3.ONE
 	_round_by = radius / sin(deg_to_rad(ARC * 0.5))

@@ -8,6 +8,7 @@ const LIFT := 0.07
 
 
 static func lay(parent: Node, area: DemonArea) -> DragonSear:
+	CoopMode.echo(&"dragon_sear", &"lay", [parent, area])
 	var sear := DragonSear.new()
 	sear.name = "Sear"
 	var plane := PlaneMesh.new()
@@ -18,10 +19,12 @@ static func lay(parent: Node, area: DemonArea) -> DragonSear:
 	sear.add_to_group(DarkVeil.SHOWN_GROUP)
 	parent.add_child(sear)
 	sear.move_to(area)
+	CoopMode.track(sear)
 	return sear
 
 
 func move_to(area: DemonArea) -> void:
+	CoopMode.refine(self, &"move_to", [area])
 	global_position = area.origin * Vector3(1.0, 0.0, 1.0) + area.way * area.reach * 0.5 + Vector3.UP * LIFT
 	rotation.y = atan2(area.way.x, area.way.z)
 	scale = Vector3(area.width, 1.0, area.reach)

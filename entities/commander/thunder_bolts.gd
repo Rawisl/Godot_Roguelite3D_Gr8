@@ -92,9 +92,11 @@ func tick(delta: float) -> void:
 
 
 func _land(column: Column) -> void:
-	_sound()
+	if SkillActor.is_heard(column.source):
+		_sound()
 	var world := get_world_3d()
-	if world == null or column.radius <= 0.0 or column.raw <= 0.0 or not is_instance_valid(column.source):
+	if world == null or column.radius <= 0.0 or column.raw <= 0.0 or not is_instance_valid(column.source) \
+			or SkillActor.is_shown_only(column.source):
 		return
 	_circle.radius = column.radius
 	_circle.height = hit_height

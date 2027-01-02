@@ -12,10 +12,12 @@ var _age := 0.0
 
 
 static func ring(parent: Node, at: Vector3, width: float, seconds: float = 0.4, bend: float = 0.02) -> void:
+	CoopMode.echo(&"dragon_haze", &"ring", [parent, at, width, seconds, bend])
 	_make(parent, at, width, seconds, bend, 0.0)
 
 
 static func heat(part: Node3D, width: float, seconds: float, bend: float = 0.012) -> void:
+	CoopMode.echo(&"dragon_haze", &"heat", [part, width, seconds, bend])
 	_make(part, part.global_position, width, seconds, bend, 1.0)
 
 

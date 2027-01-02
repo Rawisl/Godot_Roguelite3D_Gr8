@@ -26,11 +26,13 @@ var _flare_left := 0.0
 
 ## Flat on the ground, reach metres from the middle to the edge.
 static func lay(parent: Node, at: Vector3, reach: float, material: Material, colours: DemonFxLook, seconds: float) -> MeshInstance3D:
+	CoopMode.echo(&"demon_mark", &"lay", [parent, at, reach, material, colours, seconds])
 	return lay_strip(parent, at, Vector2.ONE * reach * 2.0, material, colours, seconds)
 
 
 ## The same with a width and a length of its own; the length runs along its +Z.
 static func lay_strip(parent: Node, at: Vector3, size: Vector2, material: Material, colours: DemonFxLook, seconds: float) -> MeshInstance3D:
+	CoopMode.echo(&"demon_mark", &"lay_strip", [parent, at, size, material, colours, seconds])
 	var plane := PlaneMesh.new()
 	plane.size = size
 	return _make(parent, at, plane, material, colours, seconds)
@@ -38,6 +40,7 @@ static func lay_strip(parent: Node, at: Vector3, size: Vector2, material: Materi
 
 ## Upright, middle at a point; turn it with rotation.
 static func stand(parent: Node, at: Vector3, size: Vector2, material: Material, colours: DemonFxLook, seconds: float) -> MeshInstance3D:
+	CoopMode.echo(&"demon_mark", &"stand", [parent, at, size, material, colours, seconds])
 	var quad := QuadMesh.new()
 	quad.size = size
 	return _make(parent, at, quad, material, colours, seconds)
@@ -45,6 +48,7 @@ static func stand(parent: Node, at: Vector3, size: Vector2, material: Material, 
 
 ## A round wall on the ground, reach metres from its middle and height metres high.
 static func wall(parent: Node, at: Vector3, reach: float, height: float, material: Material, colours: DemonFxLook, seconds: float) -> MeshInstance3D:
+	CoopMode.echo(&"demon_mark", &"wall", [parent, at, reach, height, material, colours, seconds])
 	var side := CylinderMesh.new()
 	side.top_radius = reach
 	side.bottom_radius = reach

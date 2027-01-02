@@ -49,6 +49,7 @@ func slash_point(targets: Array) -> Vector3:
 
 ## Shakes the ground round centre now. Returns the enemies hit.
 func blast(centre: Vector3) -> Array[Node3D]:
+	tell(&"blast", [centre])
 	if caster() == null:
 		return []
 	var info := sword_hit_info(value(&"burst_damage"), Vector3.ZERO)
@@ -60,12 +61,21 @@ func blast(centre: Vector3) -> Array[Node3D]:
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_dead or enemy.is_boss() or enemy.knockback_immune:
 			continue
-		if enemy.apply_launch(value(&"launch_height"), value(&"launch_stun")) and look != null:
-			look.counter(enemy)
+		if enemy.apply_launch(value(&"launch_height"), value(&"launch_stun")):
+			counter_foe(enemy)
 	if look != null:
 		look.quake(centre, radius, hit)
-	EventBus.sfx_requested.emit(&"wall_crumble", centre, -1)
+	sound(&"wall_crumble", centre)
 	return hit
+
+
+func pack_state() -> Array[int]:
+	return [charge]
+
+
+func follow_state(state: Array) -> void:
+	charge = state[0]
+	_show()
 
 
 func on_level_changed() -> void:

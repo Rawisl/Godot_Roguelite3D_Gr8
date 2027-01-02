@@ -8,6 +8,7 @@ extends Control
 ## fades and every digit that changes drops out for the new one. A click or key skips to the end.
 
 const SURVIVED := &"SURVIVED"
+const COOP_SCENE := "res://levels/coop/coop_game.tscn"
 const TIP_COUNT := 8
 
 const BOARD := preload("res://ui/screens/parts/run_board.gd")
@@ -93,7 +94,11 @@ func _ready() -> void:
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
 	_next.pressed.connect(_go_to_next_map)
-	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
+	if _is_coop():
+		_play_again.pressed.connect(_go_to_coop)
+		_main_menu.text = tr(&"coop.to_menu")
+	else:
+		_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go_to_map)
 	_style_summary()
@@ -179,6 +184,8 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_show_prestige(summary, balance)
 	_show_chests(summary)
 	_show_next_map(won, summary)
+	if bool(summary.get("coop", false)):
+		_hide_account()
 
 	_tip.visible = not survived
 	if _tip.visible:
@@ -209,6 +216,29 @@ func _show_chests(summary: Dictionary) -> void:
 		create_tween().tween_property(_chests_line, ^"modulate:a", 1.0, 0.6).set_delay(chests_delay)
 
 
+## A co-op run counts for no account: no prestige, chests, record or shop on its board, and
+## no next map, which would start a run alone.
+func _hide_account() -> void:
+	(%PrestigeStrip as Control).hide()
+	_chests_line.hide()
+	_record.hide()
+	_meta_shop.hide()
+	_next.hide()
+	_style_buttons()
+
+
+func _is_coop() -> bool:
+	return bool(GameState.last_run_summary.get("coop", false))
+
+
+## Again with others: back to the rooms.
+func _go_to_coop() -> void:
+	if ScreenManager.is_fading():
+		return
+	GameState.current = GameState.AppState.MAIN_MENU
+	ScreenManager.change_scene(COOP_SCENE)
+
+
 ## Only a won map of the campaign with an open map after it offers to go on.
 func _show_next_map(won: bool, summary: Dictionary) -> void:
 	_next_map = GameModeData.next_map(StringName(summary.get("mode", GameModeData.ENDLESS))) if won else &""
@@ -235,9 +265,9 @@ func _go_to_shop() -> void:
 		GameState.open_shop_in_menu = false
 
 
-## Back to the map of the menu, where the run was chosen.
+## Back to the map of the menu, where the run was chosen. A co-op run was chosen in a room: the menu alone.
 func _go_to_map() -> void:
-	GameState.open_map_in_menu = true
+	GameState.open_map_in_menu = not _is_coop()
 	_go(GameState.AppState.MAIN_MENU)
 	if GameState.current != GameState.AppState.MAIN_MENU:
 		GameState.open_map_in_menu = false

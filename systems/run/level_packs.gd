@@ -28,6 +28,8 @@ var may_open := Callable()
 
 var _states: Dictionary[StringName, State] = {}
 var _bytes: Dictionary[StringName, int] = {}
+## Packs opened as soon as they are in, whatever may_open says: pack -> true.
+var _at_once := {}
 
 
 ## The browser downloads: the page keeps count, starts a broken download again and writes the file (game_web.html).
@@ -108,6 +110,13 @@ func want(packs: Array[StringName]) -> void:
 		set_process(true)
 
 
+## The same for a page that waits for them in view, where a long frame does no harm (CoopLoader).
+func want_at_once(packs: Array[StringName]) -> void:
+	for pack in packs:
+		_at_once[pack] = true
+	want(packs)
+
+
 ## Waits for these packs; false when one of them could not be had. Asking again tries again.
 func bring(packs: Array[StringName]) -> bool:
 	want(packs)
@@ -142,7 +151,7 @@ func _process(_delta: float) -> void:
 			continue
 		if told[0] == State.HERE:
 			# One a frame.
-			if opened or pack != CLIPS and may_open.is_valid() and not may_open.call():
+			if opened or pack != CLIPS and not _at_once.has(pack) and may_open.is_valid() and not may_open.call():
 				_bytes[pack] = int(listed[pack]["size"])
 				coming += 1
 				continue

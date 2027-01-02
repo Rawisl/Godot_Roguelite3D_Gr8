@@ -21,6 +21,7 @@ var _look: DemonFxLook
 
 
 func tie(from: Node3D, to: Node3D, seconds: float, look: DemonFxLook, tightens: bool = false) -> void:
+	CoopMode.repeat(self, &"tie", [from, to, seconds, look, tightens])
 	_from = from
 	_to = to
 	_left = seconds

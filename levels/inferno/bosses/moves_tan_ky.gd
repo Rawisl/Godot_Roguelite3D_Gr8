@@ -50,6 +50,17 @@ func close_reach() -> float:
 	return 4.8
 
 
+func _pack_own() -> Variant:
+	return raging
+
+
+## Somebody who comes later finds it bareheaded already.
+func _follow_own(state: Variant, is_first: bool) -> void:
+	if is_first and state:
+		raging = true
+		_look_raging()
+
+
 ## From one move to the next a stage goes; what it wears since the rage does not.
 func _wear() -> Node3D:
 	if _kept == null:
@@ -108,8 +119,9 @@ func _trieu_quan() -> void:
 		Fx.rocks(_stage, graves[i] + Vector3.UP * 0.2, 12, 1.5, 0.22, graves[i].y)
 		Fx.dust(_stage, graves[i], 1.0, 12, Fx.ASH)
 		var knight := _call_up(KNIGHTS[i], graves[i])
-		knight.rotation.y = boss.rotation.y
-		_knights.append(knight)
+		if knight != null:
+			knight.rotation.y = boss.rotation.y
+			_knights.append(knight)
 	await _until(3.9)
 
 
@@ -125,7 +137,10 @@ func _goi_loc() -> void:
 		storms.append(_twister(_spot(spot.x, spot.y), [[0.3, 1.0, 3.2, 9.0], [0.5, 1.5, 3.6, 6.0]], 0.8))
 	if not await _until(1.75):
 		return
-	var aim := _on_ground(_hero.global_position) if _hero != null else _spot(0, 8)
+	var told: Variant = await _came_to("aim", _on_ground(_hero.global_position) if _hero != null else _spot(0, 8))
+	if told == null:
+		return
+	var aim: Vector3 = told
 	_warn_ring(aim, 1.8, 1.65)
 	if not await _until(1.85):
 		return
@@ -216,7 +231,7 @@ func _throw_off() -> void:
 ## The leap at the end of its rage, on its own.
 func _nhay_bo() -> void:
 	_boss_play("co_tan")
-	_boss_anim.seek(3.2, true)
+	_skip_clip_to(3.2)
 	_time = 3.2
 	await _leap()
 
@@ -225,7 +240,10 @@ func _nhay_bo() -> void:
 func _leap() -> void:
 	if not await _aim_until(3.7, 7.0):
 		return
-	var far := clampf(_away().length(), 4.0, 12.0)
+	var told: Variant = await _came_to("far", clampf(_away().length(), 4.0, 12.0))
+	if told == null:
+		return
+	var far: float = told
 	var struck := _spot(0, far)
 	_warn_ring(struck, 2.4, 1.1)
 	if not await _until(4.16):

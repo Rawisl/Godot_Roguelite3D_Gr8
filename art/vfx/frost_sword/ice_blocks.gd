@@ -6,6 +6,11 @@ const BLOCK := preload("res://art/vfx/frost_sword/ice_block.tscn")
 const LOOK := preload("res://art/materials/frost_sword_block.tres")
 ## Blocks of ice at once; more frozen enemies than that only wear the ice over their body.
 const MOST := 24
+## Every IceBlocks there is, so that one enemy stands in one block whoever froze it.
+const GROUP := &"ice_blocks"
+
+## Who froze them, for the sound of the ice as it breaks; null is this player's commander.
+var holder: Node3D
 
 var _blocks: Array[IceBlock] = []
 var _clock := 0.0
@@ -13,6 +18,7 @@ var _clock := 0.0
 
 func _ready() -> void:
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	add_to_group(GROUP)
 	# After the blocks have moved with their enemies.
 	process_priority = 1
 	top_level = true
@@ -30,20 +36,26 @@ func _ready() -> void:
 
 ## Closes one round an enemy that was frozen just now, unless it stands in one.
 func wrap(enemy: Enemy) -> void:
+	if get_tree().get_nodes_in_group(GROUP).any(func(other: IceBlocks) -> bool: return other.holds(enemy)):
+		return
 	var block: IceBlock = null
 	for each in _blocks:
-		if each.holds(enemy):
-			return
-		if block == null and each.is_free():
+		if each.is_free():
 			block = each
+			break
 	if block == null:
 		if _blocks.size() >= MOST:
 			return
 		block = BLOCK.instantiate() as IceBlock
 		add_child(block)
 		_blocks.append(block)
+	block.holder = holder
 	block.wrap(enemy)
 	_show_them()
+
+
+func holds(enemy: Enemy) -> bool:
+	return _blocks.any(func(block: IceBlock) -> bool: return block.holds(enemy))
 
 
 ## Enemies that stand in a block of ice now.

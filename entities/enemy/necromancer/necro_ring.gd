@@ -13,6 +13,7 @@ var _motes: CPUParticles3D
 
 
 func setup(radii: PackedFloat32Array, p_lifetime: float, material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [radii, p_lifetime, material])
 	lifetime = p_lifetime
 	for r in radii:
 		var disc := NecroFx.mesh_node(NecroFx.plane(r), material.duplicate() if material != null else null)

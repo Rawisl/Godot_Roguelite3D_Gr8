@@ -547,3 +547,64 @@ static func _room_centre(room: HazardRoom) -> Vector3:
 	var spawn := room.get_commander_spawn()
 	return spawn.global_position if spawn != null else room.global_position
 
+
+#region What a move sets up about it
+## Makes a piece and hangs it on the boss. A co-op server tells the players which stand and where, and their copies make
+## the same (CoopPuppet.set_up). how: its kind, then what that kind asks for.
+func set_up(how: Array) -> MeshInstance3D:
+	var piece := MeshInstance3D.new()
+	piece.top_level = how[0] != "shell"
+	match how[0]:
+		"spike":
+			piece.mesh = Fx.spike_mesh()
+			piece.material_override = Fx.ice_material()
+		"band":  # from and to, as angles; the inner radius; colour
+			piece.mesh = Fx._band(how[1], how[2], how[3], 1.0, false)
+			piece.material_override = Fx.glow_material(how[4])
+		"curtain":  # from and to; colour
+			piece.mesh = Fx.curtain(how[1], how[2])
+			piece.material_override = Fx.glow_material(how[3])
+		"shell":  # radius, sides, rings; colour
+			var shell := SphereMesh.new()
+			shell.radius = how[1]
+			shell.height = how[1] * 2.0
+			shell.radial_segments = how[2]
+			shell.rings = how[3]
+			piece.mesh = shell
+			piece.material_override = Fx.glow_material(how[4])
+		"gloom":  # size
+			var sheet := PlaneMesh.new()
+			sheet.size = how[1]
+			piece.mesh = sheet
+			var shade := StandardMaterial3D.new()
+			shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			shade.albedo_color = Color(0.01, 0.0, 0.04, 0.0)
+			# Under the warnings and effects.
+			shade.render_priority = -2
+			piece.material_override = shade
+		_:
+			piece.free()
+			return null
+	if how[0] in ["band", "curtain"] and how[-1] is bool:
+		# Over the red warnings and the dark floor.
+		(piece.material_override as StandardMaterial3D).render_priority = 3
+	if how[0] != "spike":
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.set_meta(&"piece", how)
+	add_child(piece)
+	if how[0] == "gloom":
+		piece.create_tween().tween_property(piece.material_override, "albedo_color:a", 0.5, 1.5)
+	return piece
+
+
+## Server: [number, how it is made, where] of each that stands.
+func pack_pieces() -> Array:
+	var rows := []
+	for child in get_children():
+		if child.has_meta(&"piece") and (child as Node3D).visible and not child.is_queued_for_deletion():
+			var at := (child as Node3D).transform
+			rows.append([hash(child.get_instance_id()), child.get_meta(&"piece"),
+					Transform3D(at.basis.x.snappedf(0.01), at.basis.y.snappedf(0.01), at.basis.z.snappedf(0.01), at.origin.snappedf(0.01))])
+	return rows
+#endregion

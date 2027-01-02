@@ -67,6 +67,8 @@ var _swollen := 0.0
 var _gapes := false
 var _arcs: Array[Arc] = []
 
+## Who holds the sword the dragon comes of.
+var holder: Node3D
 @onready var _spine: DragonSpine = (get_parent() as ThunderDragon).spine
 ## Skull, mane, eyes and jaw in one mesh (tools/thunder_dragon/join_head.gd); the shader opens the jaw.
 @onready var _head := $Head as MeshInstance3D
@@ -318,6 +320,8 @@ func _show_arcs() -> void:
 
 
 func _play(audio: AudioStreamPlayer) -> void:
+	if not SkillActor.is_heard(holder):
+		return
 	var base: float = audio.get_meta(&"pitch", 1.0)
 	audio.pitch_scale = base * randf_range(1.0 - SwordFx.SKILL_SFX.PITCH_JITTER, 1.0 + SwordFx.SKILL_SFX.PITCH_JITTER)
 	audio.play()

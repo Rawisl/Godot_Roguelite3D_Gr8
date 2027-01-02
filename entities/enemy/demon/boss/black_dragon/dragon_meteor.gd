@@ -27,12 +27,14 @@ var _last := Vector3.ZERO
 
 ## It comes out of a mouth so many seconds after it is called.
 func come_from(mouth: Node3D, after: float, arch: float) -> void:
+	CoopMode.repeat(self, &"come_from", [mouth, after, arch])
 	_mouth = mouth
 	_leaves = after
 	_arch = arch
 
 
 func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void:
+	CoopMode.repeat(self, &"fall", [at, radius, delay, strike])
 	super(at, radius, delay, strike)
 	DragonOmen.warn(self, global_position, radius, delay)
 	_rock.scale = Vector3.ONE * (1.15 if strength >= LARGE else 0.75)

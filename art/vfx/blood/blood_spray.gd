@@ -22,6 +22,7 @@ static var _curves: Array[Curve] = []
 ## Thrown from a point toward way, cone degrees round it, at speed metres a second.
 static func throw(parent: Node, kind: Kind, at: Vector3, way: Vector3, count: int, look: DemonFxLook, speed: float = 5.0,
 		cone: float = 40.0, radius: float = 0.15) -> BloodSpray:
+	CoopMode.echo(&"blood_spray", &"throw", [parent, kind, at, way, count, look, speed, cone, radius])
 	var spray := _take(parent, kind, count, look)
 	if spray == null:
 		return null
@@ -36,6 +37,7 @@ static func throw(parent: Node, kind: Kind, at: Vector3, way: Vector3, count: in
 ## Thrown from many points at once, each along a way of its own: off an edge, up along a ring.
 static func throw_from(parent: Node, kind: Kind, points: PackedVector3Array, ways: PackedVector3Array, count: int,
 		look: DemonFxLook, speed: float = 5.0, cone: float = 20.0) -> BloodSpray:
+	CoopMode.echo(&"blood_spray", &"throw_from", [parent, kind, points, ways, count, look, speed, cone])
 	if points.is_empty():
 		return null
 	var spray := _take(parent, kind, count, look)
@@ -53,6 +55,7 @@ static func throw_from(parent: Node, kind: Kind, points: PackedVector3Array, way
 ## Drawn in from radius metres round a point for so many seconds, curling as it goes. flat draws it in over the ground.
 static func gather(parent: Node, kind: Kind, at: Vector3, radius: float, seconds: float, count: int, look: DemonFxLook,
 		flat: bool = false) -> BloodSpray:
+	CoopMode.echo(&"blood_spray", &"gather", [parent, kind, at, radius, seconds, count, look, flat])
 	var spray := _take(parent, kind, count, look)
 	if spray == null:
 		return null
@@ -72,6 +75,7 @@ static func gather(parent: Node, kind: Kind, at: Vector3, radius: float, seconds
 	spray.tangential_accel_min = radius * 1.5
 	spray.tangential_accel_max = radius * 3.0
 	spray._life_left = seconds
+	CoopMode.track(spray)
 	return spray
 
 

@@ -250,11 +250,7 @@ func _tick_drops() -> void:
 	if _strikes == 0 and move_time >= _abyss_data().drop_warning - _abyss_data().drop_fall:
 		_strikes = 1
 		for at in _spots:
-			var spike := MeshInstance3D.new()
-			spike.mesh = Fx.spike_mesh()
-			spike.material_override = Fx.ice_material()
-			spike.top_level = true
-			add_child(spike)
+			var spike := set_up(["spike"])
 			spike.global_transform = Transform3D(Basis(Vector3.RIGHT, PI).scaled_local(Vector3(1.4, 3.4, 1.4)),
 					at + Vector3.UP * 14.0)
 			spike.create_tween().tween_property(spike, "global_position:y", 3.0, _abyss_data().drop_fall)
@@ -498,9 +494,7 @@ func _mark_opening() -> void:
 	var side := -1.0 if _ai_roll() < 0.5 else 1.0
 	_opening = atan2(to.z, to.x) + side * deg_to_rad(_roll_range(45.0, 80.0))
 	var half := deg_to_rad(_abyss_data().wave_opening) * 0.5
-	var lit := MeshInstance3D.new()
-	lit.mesh = Fx._band(_opening - half, _opening + half, 0.2, 1.0, false)
-	lit.material_override = Fx.glow_material(Color(LIGHT, 0.35))
+	var lit := set_up(["band", _opening - half, _opening + half, 0.2, Color(LIGHT, 0.35), true])
 	_add_mark(lit, global_position + Vector3.UP * 0.12)
 	lit.scale = Vector3.ONE * _abyss_data().wave_reach
 
@@ -541,12 +535,7 @@ func _wave_gone_by() -> bool:
 
 func _send_wave() -> void:
 	var half := deg_to_rad(_abyss_data().wave_opening) * 0.5
-	var wall := MeshInstance3D.new()
-	wall.mesh = Fx.curtain(_opening + half, _opening + TAU - half)
-	wall.material_override = Fx.glow_material(LILAC)
-	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wall.top_level = true
-	add_child(wall)
+	var wall := set_up(["curtain", _opening + half, _opening + TAU - half, LILAC])
 	wall.global_position = global_position + Vector3.UP * 0.05
 	_wave_rings.append({"node": wall, "radius": 1.2, "opening": _opening, "hit": false})
 
@@ -592,14 +581,10 @@ func _light_circles(target: Node3D) -> void:
 			_spots.append(at)
 	for at in _spots:
 		var radius := _abyss_data().eclipse_light_radius
-		var disc := MeshInstance3D.new()
-		disc.mesh = Fx._band(0.0, TAU, 0.0, 1.0, false)
-		disc.material_override = Fx.glow_material(Color(LIGHT, 0.9))
+		var disc := set_up(["band", 0.0, TAU, 0.0, Color(LIGHT, 0.9), true])
 		_add_mark(disc, at + Vector3.UP * 0.14)
 		disc.scale = Vector3.ONE * radius
-		var shaft := MeshInstance3D.new()
-		shaft.mesh = Fx.curtain(0.0, TAU)
-		shaft.material_override = Fx.glow_material(Color(LIGHT, 0.6))
+		var shaft := set_up(["curtain", 0.0, TAU, Color(LIGHT, 0.6), true])
 		_add_mark(shaft, at + Vector3.UP * 0.1)
 		shaft.scale = Vector3(radius, 3.2, radius)
 
@@ -629,11 +614,6 @@ func _is_lit(at: Vector3) -> bool:
 
 
 func _add_mark(mark: MeshInstance3D, at: Vector3) -> void:
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mark.top_level = true
-	# Over the red warnings and the dark floor.
-	(mark.material_override as StandardMaterial3D).render_priority = 3
-	add_child(mark)
 	mark.global_position = at
 	_marks.append(mark)
 
@@ -691,22 +671,8 @@ func _darken() -> void:
 	EventBus.screen_shake_requested.emit(0.5, &"cave_boss")
 	if in_hazard_room:
 		return
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(110.0, 60.0)
-	var shade := StandardMaterial3D.new()
-	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shade.albedo_color = Color(0.01, 0.0, 0.04, 0.0)
-	# Under the warnings and effects.
-	shade.render_priority = -2
-	_gloom = MeshInstance3D.new()
-	_gloom.mesh = sheet
-	_gloom.material_override = shade
-	_gloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_gloom.top_level = true
-	add_child(_gloom)
+	_gloom = set_up(["gloom", Vector2(110.0, 60.0)])
 	_gloom.global_position = Vector3(-3.0, 0.03, 0.0)
-	_gloom.create_tween().tween_property(shade, "albedo_color:a", 0.5, 1.5)
 
 
 func _on_boss_gone() -> void:

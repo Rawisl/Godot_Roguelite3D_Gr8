@@ -87,11 +87,44 @@ func _live(_delta: float) -> void:
 	pass
 
 
+# ---------------------------------------------------------------- co-op
+
+## The act, and what of the boss stays from one move to the next.
+func pack() -> Array:
+	return _pack_act() + [_pack_own()]
+
+
+func follow(state: Array) -> void:
+	_follow_own(state[5], _act_number < 0)
+	if not _follow_act(state):
+		return
+	cut()
+	if _act_name != &"" and has_method("_" + _act_name):
+		start(_act_name, _hero)
+
+
+func _pack_own() -> Variant:
+	return null
+
+
+func _follow_own(_state: Variant, _is_first: bool) -> void:
+	pass
+
+
+## A commander without status effects of its own stands for a co-op player.
+func _slow_hero(share: float, seconds: float) -> void:
+	if _hero is CoopHeroProxy:
+		(_hero as CoopHeroProxy).weigh_down(share, 0.0, seconds)
+	else:
+		_hero.status.apply(StatusComponent.SLOW, share, seconds, seconds)
+
+
 # ---------------------------------------------------------------- the clock
 
 func start(move: StringName, at: Node3D) -> void:
 	target = at
-	_hero = boss._get_valid_commander()
+	if not is_copy:
+		_hero = boss._get_valid_commander()
 	_new_stage()
 	push = Vector3.ZERO
 	open = false
@@ -99,6 +132,7 @@ func start(move: StringName, at: Node3D) -> void:
 	_token += 1
 	var token := _token
 	_time = 0.0
+	_begin_act(move)
 	await call(StringName("_" + move))
 	if token == _token:
 		running = false
@@ -108,6 +142,8 @@ func start(move: StringName, at: Node3D) -> void:
 ## Drops the running move. What it lit goes out by itself.
 func cut() -> void:
 	_token += 1
+	if not is_copy and _act_name != &"":
+		_begin_act(&"")
 	running = false
 	open = false
 	push = Vector3.ZERO
@@ -117,11 +153,14 @@ func cut() -> void:
 
 func tick(delta: float) -> void:
 	_time += delta * tempo
+	if is_copy and running and not is_instance_valid(_hero):
+		cut()
 	for glow: Array in _glows + _worn:
 		if is_instance_valid(glow[0]):
 			(glow[0] as Node3D).global_position = _on_bone(glow[1], glow[2])
 	if _camera.position.length() > 0.05:
-		EventBus.screen_shake_requested.emit(clampf(_camera.position.length() * 0.35, 0.05, 0.5), &"inferno_boss")
+		if not is_copy:
+			EventBus.screen_shake_requested.emit(clampf(_camera.position.length() * 0.35, 0.05, 0.5), &"inferno_boss")
 		_camera.position = Vector3.ZERO
 	_burn(delta)
 	_live(delta)
@@ -160,6 +199,8 @@ func _new_stage(linger := LINGER) -> void:
 
 
 func _boss_play(clip: String, _then := "") -> void:
+	if is_copy:
+		return
 	if _boss_anim.current_animation == clip:
 		_boss_anim.stop(true)
 	boss.play_anim(StringName(clip), tempo)
@@ -200,7 +241,7 @@ func _aim_until(till: float, rate := 5.0) -> bool:
 			if at == _hero and runner != null:
 				way += Vector3(runner.velocity.x, 0.0, runner.velocity.z).limit_length(LEAD_SPEED) * LEAD
 			if way.length() > 0.3:
-				boss.rotation.y = rotate_toward(boss.rotation.y, atan2(way.x, way.z), rate * _step)
+				_turn(rotate_toward(boss.rotation.y, atan2(way.x, way.z), rate * _step))
 		if not await _next():
 			return false
 	return true
@@ -209,7 +250,8 @@ func _aim_until(till: float, rate := 5.0) -> bool:
 # ---------------------------------------------------------------- warnings
 
 func _warned(at: Vector3) -> void:
-	boss._warnings.append([KIND, at])
+	if not is_copy:
+		boss._warnings.append([KIND, at])
 
 
 func _warn_ring(at: Vector3, radius: float, seconds: float) -> void:
@@ -235,6 +277,8 @@ func _mult(percent: float) -> float:
 
 ## Hits whoever stands within radius of at. At the Fortress the blow is on its wall instead.
 func _strike_ring(at: Vector3, radius: float, percent: float, knock := 3.0, way := Vector3.ZERO) -> bool:
+	if is_copy:
+		return false
 	if target != null and is_instance_valid(target) and not boss._is_hero(target):
 		boss.strike_building()
 	return boss._strike_hero(at, radius + BODY, _mult(percent), knock, way)
@@ -242,6 +286,8 @@ func _strike_ring(at: Vector3, radius: float, percent: float, knock := 3.0, way 
 
 ## Hits the commander in the sector of arc degrees round yaw.
 func _strike_sector(at: Vector3, yaw: float, reach: float, arc: float, percent: float, knock := 3.0) -> bool:
+	if is_copy:
+		return false
 	if target != null and is_instance_valid(target) and not boss._is_hero(target):
 		boss.strike_building()
 	return _in_sector(at, yaw, reach, arc) and _strike_them(percent, knock, (_hero.global_position - at) * Vector3(1, 0, 1))
@@ -253,7 +299,7 @@ func _strike_box(at: Vector3, yaw: float, length: float, width: float, percent: 
 
 
 func _strike_them(percent: float, knock: float, way := Vector3.ZERO) -> bool:
-	return _hero != null and boss._strike_foe(_hero, _hero.global_position, 1.0, _mult(percent), knock, way)
+	return not is_copy and _hero != null and boss._strike_foe(_hero, _hero.global_position, 1.0, _mult(percent), knock, way)
 
 
 func _in_sector(at: Vector3, yaw: float, reach: float, arc: float) -> bool:
@@ -274,7 +320,8 @@ func _in_box(at: Vector3, yaw: float, length: float, width: float) -> bool:
 ## Burning ground that costs whoever stands on it.
 func _burning(at: Vector3, radius: float, seconds: float, percent := 4.0) -> void:
 	Fx.fire_floor(_stage, at, radius, seconds)
-	_fires.append({"at": at, "radius": radius, "left": seconds - 0.3, "percent": percent})
+	if not is_copy:
+		_fires.append({"at": at, "radius": radius, "left": seconds - 0.3, "percent": percent})
 
 
 ## One burn at a time, however many patches lie over each other.
@@ -296,13 +343,16 @@ func _burn(delta: float) -> void:
 
 ## Fire that is no blow: it does not throw the commander, and is not one to parry.
 func _scorch(hero: Node3D, percent: float) -> void:
+	if is_copy:
+		return
 	var info := DamageInfo.new(maxi(1, roundi(boss.hit_damage() * _mult(percent))), boss.data.damage_type, boss)
 	info.is_dot = true
 	hero.take_damage(info)
 
 
 func _sfx(id: StringName, at := Vector3.INF) -> void:
-	EventBus.sfx_requested.emit(id, at if at.is_finite() else _here(), -1)
+	if not is_copy:
+		EventBus.sfx_requested.emit(id, at if at.is_finite() else _here(), -1)
 
 
 ## Ground broken by a heavy blow.
@@ -316,8 +366,10 @@ func _crash(at: Vector3, radius: float, sound := &"inf_slam") -> void:
 
 # ---------------------------------------------------------------- whom it calls up
 
-## Puts a unit of the running wave on the ground at a spot, fighting at once. It pays nothing.
+## Puts a unit of the running wave on the ground at a spot, fighting at once. It pays nothing. A copy calls nobody.
 func _call_up(scene: PackedScene, at: Vector3) -> Enemy:
+	if is_copy:
+		return null
 	var unit := scene.instantiate() as Enemy
 	unit.reward_scale = Vector4.ZERO
 	unit.in_hazard_room = boss.in_hazard_room

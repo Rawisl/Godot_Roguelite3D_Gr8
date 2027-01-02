@@ -35,6 +35,7 @@ var _hot_time := 0.8
 ## off one cluster after the other, lag seconds apart.
 static func fling(parent: Node, spots: Array[Vector3], piece: Mesh, look: Material, push: Vector3, spray: float, size: float = 1.0,
 		clusters: int = 1, lag: float = 0.06, heat: float = 1.0) -> IronDebris:
+	CoopMode.echo(&"iron_debris", &"fling", [parent, spots, piece, look, push, spray, size, clusters, lag, heat])
 	var debris := AbyssPool.take(parent, IronDebris) as IronDebris
 	debris._build()
 	debris._start(spots, push, spray, size, clusters, lag)

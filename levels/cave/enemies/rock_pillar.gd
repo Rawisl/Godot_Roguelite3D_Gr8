@@ -63,6 +63,7 @@ func _land() -> void:
 
 ## The boss has lined a charge up on it: it flashes and its stars swell.
 func flare() -> void:
+	CoopMode.repeat(self, &"flare", [])
 	Fx.flash(get_parent(), global_position + Vector3.UP * 2.0, Color(1.0, 0.85, 0.35), 3.2, 0.5)
 	if is_instance_valid(_stars):
 		var swell := _stars.create_tween()
@@ -71,6 +72,7 @@ func flare() -> void:
 
 
 func shatter() -> void:
+	CoopMode.repeat(self, &"shatter", [])
 	var holder := get_parent()
 	Rubble.burst(holder, global_position + Vector3.UP, 14, 5.0, 0.35)
 	Fx.cloud(holder, global_position + Vector3.UP * 0.6, 1.4, 14, 1.2, Fx.FROST)

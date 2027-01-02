@@ -75,10 +75,16 @@ var _trail_left := 0.0
 var _cling: ShadowShroud
 
 
+## Co-op: a sound the server's own has made.
+func hear(cue: StringName, pitch: float) -> void:
+	_voice.cue(cue, pitch)
+
+
 func _ready() -> void:
 	super()
 	_body = find_child("ShadowDragonModel", true, false) as ShadowDragonModel
 	_voice = VOICE.new()
+	_voice.name = "Voice"
 	add_child(_voice)
 	_voice.breathe()
 	_body.stepped.connect(func(_at: Vector3) -> void: _voice.cue(&"footstep"))
@@ -207,7 +213,7 @@ func _crack_ground(at: Vector3, reach: float) -> void:
 	for i in 5:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, turned + TAU * i / 5.0 + randf_range(-0.3, 0.3))
 		var tear := UmbraTear.lay(get_parent(), at + way * 0.4, way, reach * randf_range(0.6, 0.95), 0.7, look_of_fx(), CRACK_TIME * 0.8)
-		tear.ajar = 0.3
+		tear.opened_by(0.3)
 		_lend_free(tear)
 		beat(move_time + CRACK_TIME, func() -> void:
 			if is_instance_valid(tear):
@@ -253,6 +259,12 @@ func _step_out(spot: Vector3) -> void:
 
 
 ## side turns it a little off the commander, so no two of them look the same way.
+## A copy may be gone before the end of the tick it was made in.
+func _breathe_from(copy: Variant) -> void:
+	if is_instance_valid(copy):
+		_voice.breathe_from(copy)
+
+
 func _add_copy(spot: Vector3, side: float = 0.0) -> void:
 	var copy := (load(DOUBLE_PATH) as PackedScene).instantiate() as ShadowDouble
 	copy.layer = self
@@ -265,7 +277,8 @@ func _add_copy(spot: Vector3, side: float = 0.0) -> void:
 	copy.rotation.y += deg_to_rad(24.0) * side
 	copy.appear(0.5)
 	_show_risen(spot, copy.look_of_fx())
-	_voice.breathe_from(copy)
+	# A copy just made has no number yet: the server takes it in at the end of the tick.
+	_breathe_from.call_deferred(copy)
 
 
 ## A low column of shadow where one of them comes to stand.
@@ -285,7 +298,7 @@ func _spread_night(_area: DemonArea, _bled: bool, m: DemonBossMove) -> void:
 	_night.follows = self
 	_night.slow = own().night_slow
 	_night.linger = own().night_linger
-	_night.held.connect(func(_who: Node3D) -> void: _cling_on(own().night_linger))
+	_night.held.connect(func(who: Node3D) -> void: _cling_on(own().night_linger, who))
 	lend(_night, feet())
 	_night.spread(m.size, m.duration)
 	_night_scraps = UmbraScraps.orbit(get_parent(), self, m.size * 0.82, 0.9, m.duration, 20, 0.34, 0.7)
@@ -335,11 +348,12 @@ func _hands(m: DemonBossMove, target: Node3D) -> void:
 			var inward := middle - area.origin
 			hand.rotation.y = atan2(inward.x, inward.z) if inward.length_squared() > 0.1 else rotation.y + PI
 			if hit_once(area, m, blow[0], 0.0):
-				hand.grip(hero().get(&"status") as StatusComponent, own().grip_slow, own().grip_time)
+				var caught := wounded[0]
+				hand.grip(caught, own().grip_slow, own().grip_time)
 				_voice.cue(&"grab")
 				feel(&"grab", true)
-				UmbraWave.roll(get_parent(), hero().global_position, 1.3, look_of_fx(), 0.3, 0.25)
-				_cling_on(own().grip_time))
+				UmbraWave.roll(get_parent(), caught.global_position, 1.3, look_of_fx(), 0.3, 0.25)
+				_cling_on(own().grip_time, caught))
 	hold(m.gap * (m.count - 1) + m.windup + m.recover)
 
 
@@ -505,18 +519,53 @@ func _eclipse(m: DemonBossMove) -> void:
 		var who := hero()
 		if who == null or not _can_eclipse():
 			return
-		eclipse_left = m.duration
 		felt.calm()
 		feel(&"eclipse")
 		EventBus.sfx_requested.emit(&"shadow_eclipse", who.global_position, -1)
-		_voice.eclipse(true)
+		fall_dark(m.duration)
 		AbyssFlash.light(get_parent(), who.global_position + Vector3.UP * 2.5, look_of_fx(), own().eclipse_light * 2.0, 2.4, 0.3)
-		var halo := _halo_scene.instantiate() as EclipseHalo
-		lend(halo, who.global_position)
-		halo.ring(who, self, own().eclipse_light)
 		var past := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 		_lend_free(UmbraScraps.drift(get_parent(), who, own().eclipse_light + 1.0, 11.0, past, m.duration, 26)))
 	hold(m.windup + m.recover)
+
+
+## The light closes round the commander for so many seconds. On a co-op player's machine that is their own commander,
+## so each of them stands in a light of their own.
+func fall_dark(seconds: float) -> void:
+	CoopMode.act_out(self, &"fall_dark", [seconds])
+	eclipse_left = seconds
+	_voice.eclipse(true)
+	var who := hero()
+	if who == null:
+		return
+	var halo := _halo_scene.instantiate() as EclipseHalo
+	lend(halo, who.global_position)
+	halo.ring(who, self, own().eclipse_light)
+
+
+func end_dark() -> void:
+	CoopMode.act_out(self, &"end_dark", [])
+	eclipse_left = 0.0
+	_voice.eclipse(false)
+
+
+## Runs the eclipse down and holds the light in while it lasts. Only the server ends it.
+func _tick_eclipse(delta: float) -> void:
+	if eclipse_left <= 0.0:
+		return
+	eclipse_left -= delta
+	if eclipse_left <= 0.0 and not CoopMode.is_client():
+		end_dark()
+	var rule := DarknessRule.find(get_tree())
+	if rule != null:
+		rule.dim_commander(own().eclipse_light, ECLIPSE_TICK)
+
+
+## On a co-op player's machine, which runs no physics of the boss (CoopPuppet).
+func roll_along(delta: float) -> void:
+	if is_dead:
+		return
+	_tick_eclipse(delta * TimeManager.arena_scale_for(self))
 #endregion
 
 
@@ -584,11 +633,10 @@ func show_stream(m: DemonBossMove, line: DemonArea) -> void:
 		if i == 1:
 			mist.fade_time = 0.8
 			mist.flow_speed = 6.0
+			mist.vault = 0.35
+			mist.density = 0.55
 		get_parent().add_child(mist)
 		mist.pour(_body.mark("Mouth"), Vector3.ZERO, DemonArea.line(line.origin, line.way, line.reach, line.width * (1.0 if i == 0 else 1.2)), MIST_LOOK)
-		if i == 1:
-			ShaderParams.set_param(mist, &"vault", 0.35)
-			ShaderParams.set_param(mist, &"density", 0.55)
 		_mists.append(mist)
 	_billows = UmbraSmoke.stream(get_parent(), [_body.mark("Mouth")], 26, 1.9, MIST_LOOK, _pour_way(line), 0.95, 0.25, 1.0, 0.5)
 
@@ -705,11 +753,8 @@ func _stand_cut(piece: DemonArea) -> void:
 
 
 ## The skills are locked: shadow clings to the commander for as long.
-func lock_skills(seconds: float) -> void:
-	super(seconds)
-	var who := hero()
-	if who == null:
-		return
+func lock_skills(seconds: float, who: Node3D) -> void:
+	super(seconds, who)
 	_voice.cue(&"bind")
 	var shroud := ShadowShroud.new()
 	shroud.lock = get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
@@ -718,8 +763,7 @@ func lock_skills(seconds: float) -> void:
 
 
 ## Threads of shadow round the feet of the commander for as long as something of this dragon slows it.
-func _cling_on(seconds: float) -> void:
-	var who := hero()
+func _cling_on(seconds: float, who := hero()) -> void:
 	if who == null:
 		return
 	if is_instance_valid(_cling) and not _cling.is_queued_for_deletion():
@@ -736,7 +780,7 @@ func _afflict(who: Node3D, m: DemonBossMove) -> void:
 	if m.id != &"shadow_bite":
 		return
 	UmbraWave.roll(get_parent(), who.global_position, 1.5, look_of_fx(), 0.4, 0.3)
-	_cling_on(1.2)
+	_cling_on(1.2, who)
 #endregion
 
 
@@ -1024,14 +1068,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	_tick_trail(delta * TimeManager.arena_scale_for(self))
-	if eclipse_left <= 0.0:
-		return
-	eclipse_left -= delta * TimeManager.arena_scale_for(self)
-	if eclipse_left <= 0.0:
-		_voice.eclipse(false)
-	var rule := DarknessRule.find(get_tree())
-	if rule != null:
-		rule.dim_commander(own().eclipse_light, ECLIPSE_TICK)
+	_tick_eclipse(delta * TimeManager.arena_scale_for(self))
 
 
 ## Shadow takes hold of the feet of whoever walks into the trail of its dash.
@@ -1075,7 +1112,6 @@ func _on_cut(cut: DemonBossMove) -> void:
 	felt.hush()
 	_trail_left = 0.0
 	if cut.id == &"eclipse":
-		eclipse_left = 0.0
-		_voice.eclipse(false)
+		end_dark()
 	_take_back()
 #endregion

@@ -31,6 +31,7 @@ static var _lights: Dictionary = {}
 
 ## Crystals bloom out of the floor, the tallest in the middle, and burst into glints.
 static func crystal_blow(holder: Node, at: Vector3, radius: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"crystal_blow", [holder, at, radius])
 	Fx.flash(holder, at + Vector3.UP * 0.8, CYAN, radius * 1.7, 0.28)
 	Fx.cracks(holder, at, radius, 2.0)
 	Fx.ring(holder, at, radius * 1.2, CYAN, 0.45)
@@ -41,6 +42,7 @@ static func crystal_blow(holder: Node, at: Vector3, radius: float) -> void:
 
 ## A ring of crystals leaning outward, a small one at the foot of each, that burst after hold seconds.
 static func bloom(holder: Node, at: Vector3, radius: float, count: int, tall: float, delay: float, hold := 0.5) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"bloom", [holder, at, radius, count, tall, delay, hold])
 	var spots: Array = []
 	var start := randf() * TAU
 	for i in count:
@@ -53,6 +55,7 @@ static func bloom(holder: Node, at: Vector3, radius: float, count: int, tall: fl
 
 ## Crystals that run round with a sweep, from its right to its left, sweep degrees wide about yaw.
 static func crystal_sweep(holder: Node, at: Vector3, yaw: float, reach: float, sweep: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"crystal_sweep", [holder, at, yaw, reach, sweep])
 	var spots: Array = []
 	var count := maxi(6, roundi(sweep / 13.0))
 	for i in count:
@@ -81,6 +84,7 @@ static func _crystal_spot(spots: Array, place: Vector3, lean_to: Vector3, tall: 
 
 ## Slivers of light thrown up that hang and turn as they go out.
 static func glints(holder: Node, at: Vector3, count: int, spread: float, delay: float, color := CYAN) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"glints", [holder, at, count, spread, delay, color])
 	throw(holder, at, glint_mesh(), light(color), count, {"spread": spread, "rise": 1.5, "size": Vector3(0.13, 0.3, 0.13),
 			"seconds": 0.75, "delay": delay, "spin": 7.0, "drop": 0.3})
 
@@ -89,6 +93,7 @@ static func glints(holder: Node, at: Vector3, count: int, spread: float, delay: 
 
 ## Slabs of tomb stone heaved up round at in a wave of gold.
 static func tomb_blow(holder: Node, at: Vector3, radius: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"tomb_blow", [holder, at, radius])
 	Fx.flash(holder, at + Vector3.UP * 0.6, GOLD, radius * 1.5, 0.25)
 	Fx.cracks(holder, at, radius, 2.0, Color("fff1c4"), Color("ff9d1e"))
 	Fx.ring(holder, at, radius * 1.15, GOLD, 0.42, 0.22)
@@ -100,6 +105,7 @@ static func tomb_blow(holder: Node, at: Vector3, radius: float) -> void:
 
 ## Slabs standing up on a ring, faces outward, tipped back by the blow in the middle.
 static func slabs(holder: Node, at: Vector3, radius: float, count: int, tall: float, delay: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"slabs", [holder, at, radius, count, tall, delay])
 	var spots: Array = []
 	var start := randf() * TAU
 	for i in count:
@@ -113,6 +119,7 @@ static func slabs(holder: Node, at: Vector3, radius: float, count: int, tall: fl
 
 
 static func stones(holder: Node, at: Vector3, count: int, spread: float, size: float, push := Vector3.ZERO) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"stones", [holder, at, count, spread, size, push])
 	throw(holder, at, Rubble.boulder(), Rubble.stone(), count, {"spread": spread, "rise": 1.5, "size": Vector3.ONE * size,
 			"seconds": 0.8, "spin": 9.0, "push": push})
 
@@ -120,6 +127,7 @@ static func stones(holder: Node, at: Vector3, count: int, spread: float, size: f
 ## What a charge wears while it runs, for the boss to carry and drop with end_run: a bow wave of gold before its
 ## shields and dust behind. It faces +Z, as the boss does.
 static func run(boss: Node3D, size: float) -> Node3D:
+	CoopMode.echo(&"cave_boss_fx", &"run", [boss, size])
 	var root := Node3D.new()
 	boss.add_child(root)
 	for row in 2:
@@ -141,6 +149,7 @@ static func run(boss: Node3D, size: float) -> Node3D:
 	dust.position = Vector3(0.0, 0.3, -0.5 * size)
 	root.add_child(dust)
 	dust.emitting = true
+	CoopMode.track(root)
 	return root
 
 
@@ -148,6 +157,7 @@ static func run(boss: Node3D, size: float) -> Node3D:
 static func end_run(trail: Node3D) -> void:
 	if not is_instance_valid(trail) or trail.is_queued_for_deletion():
 		return
+	CoopMode.echo(&"cave_boss_fx", &"end_run", [trail])
 	var boss := trail.get_parent()
 	if boss != null and boss.is_inside_tree() and boss.get_parent() != null:
 		for dust: CPUParticles3D in trail.find_children("*", "CPUParticles3D", false, false):
@@ -161,6 +171,7 @@ static func end_run(trail: Node3D) -> void:
 
 ## Hot stakes driven up through the floor, sparks, and links torn off the chain.
 static func iron_blow(holder: Node, at: Vector3, radius: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"iron_blow", [holder, at, radius])
 	Fx.flash(holder, at + Vector3.UP * 0.5, EMBER, radius * 1.4, 0.24)
 	Fx.cracks(holder, at, radius, 2.2, Color("ffe2b0"), Color("ff4a08"))
 	Fx.ring(holder, at, radius * 1.15, EMBER, 0.45, 0.28)
@@ -174,6 +185,7 @@ static func iron_blow(holder: Node, at: Vector3, radius: float) -> void:
 
 
 static func stakes(holder: Node, at: Vector3, radius: float, count: int, tall: float, delay: float) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"stakes", [holder, at, radius, count, tall, delay])
 	var spots: Array = []
 	var start := randf() * TAU
 	for i in count:
@@ -187,6 +199,7 @@ static func stakes(holder: Node, at: Vector3, radius: float, count: int, tall: f
 
 ## Streaks that fly out from at and burn away.
 static func sparks(holder: Node, at: Vector3, count: int, spread: float, push := Vector3.ZERO, color := EMBER) -> void:
+	CoopMode.echo(&"cave_boss_fx", &"sparks", [holder, at, count, spread, push, color])
 	throw(holder, at, glint_mesh(), light(color), count, {"spread": spread, "rise": 1.1, "size": Vector3(0.1, 0.8, 0.1),
 			"seconds": 0.5, "along": true, "push": push})
 

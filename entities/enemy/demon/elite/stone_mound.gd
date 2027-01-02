@@ -15,6 +15,7 @@ var _look: DemonFxLook
 
 
 func rise(seconds: float, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"rise", [seconds, look])
 	_life = seconds
 	_look = look
 	add_to_group(DarkVeil.SHOWN_GROUP)

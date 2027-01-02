@@ -246,6 +246,11 @@ func start_cast() -> void:
 	if is_casting() or _cast_rest_left > 0.0:
 		return
 	_leave_fight()
+	show_cast()
+
+
+## The channel and its bar, without the rest of it: a co-op client shows no more.
+func show_cast() -> void:
 	cast_left = maxf(demon().cast_time, 0.0)
 	_cast_bar = CAST_BAR.instantiate() as DemonCastBar
 	add_child(_cast_bar)
@@ -401,7 +406,9 @@ func cancel_blow() -> void:
 		return
 	blow_left = -1.0
 	_blow_rest_left = demon().blow_rest * CUT_REST_SHARE
-	_blow_area.unmark()
+	# The copy of a co-op run winds up by the server's clock and marks no ground of its own.
+	if _blow_area != null:
+		_blow_area.unmark()
 	_drop_charges()
 
 
@@ -428,17 +435,17 @@ func _land_blow() -> void:
 	_recover_left = demon().blow_recover
 	var strike := DemonStrike.new(self, maxi(1, roundi(hit_damage() * _blow_power)))
 	strike.push = demon().blow_push
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	var before := _hero_hp(hero)
+	var before := Heroes.hp_of_all(get_tree())
 	var hits := strike.land_in(get_tree(), _blow_area)
-	var bled := _hero_hp(hero) < before
+	var wounded := Heroes.wounded_since(before)
 	_sound_attack(&"enemy_siege")
 	_show_burst()
-	if bled and demon().blow_pull > 0.0:
-		hero.call(&"apply_pull", global_position, demon().blow_pull * 2.0 / PULL_TIME, PULL_TIME)
+	if demon().blow_pull > 0.0:
+		for hero in wounded:
+			hero.call(&"apply_pull", global_position, demon().blow_pull * 2.0 / PULL_TIME, PULL_TIME)
 	if demon().pool_seconds > 0.0:
 		_lay_pool()
-	_after_blow(hits, hero if bled else null)
+	_after_blow(hits, wounded[0] if not wounded.is_empty() else null)
 
 
 ## What the blow of this kind does besides its damage. hits is all it touched, bled the commander when it lost
@@ -525,8 +532,7 @@ func _lay_pool() -> void:
 
 
 func _hero_hp(hero: Node3D) -> int:
-	var hero_health := hero.get(&"health") as HealthComponent if hero != null else null
-	return hero_health.hp if hero_health != null else 0
+	return Heroes.hp_of(hero)
 #endregion
 
 

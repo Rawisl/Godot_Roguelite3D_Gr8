@@ -42,6 +42,9 @@ const REASON_BOSS_ARMOR := &"BOSS_ARMOR"
 const REASON_OPENING := &"OPENING"
 const REASONS: Array[StringName] = [REASON_OPENING, REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO, REASON_HAZARD_OUTRO, REASON_VICTORY_OUTRO, REASON_WARMUP, REASON_BOSS_BREAK, REASON_BOSS_WHEEL, REASON_SWORD_DRAW, REASON_BOSS_ARMOR, REASON_SKILL_DETAIL]
 
+## The pauses of a screen the player answers with the mouse.
+const SCREEN_REASONS: Array[StringName] = [REASON_WEAPON_PICK, REASON_GUIDE, REASON_BOSS_WHEEL]
+
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
 
@@ -70,6 +73,8 @@ var _delta_scale: float = 0.0
 var _counted_frame: int = -1
 var _counted_scale: float = 1.0
 var _pause_requests: Dictionary = {}  # used as a set
+## SCREEN_REASONS asked for in a co-op run, which goes on behind their screens; used as a set.
+var _screens_over_run: Dictionary[StringName, bool] = {}
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
 ## Real seconds left of the boss intro pause; 0 when none is running.
@@ -178,7 +183,7 @@ func get_time_scale() -> int:
 
 ## Returns false and changes nothing when paused or when level is not 1..3.
 func set_time_scale(level: int) -> bool:
-	if is_paused or level < SCALE_MIN or level > SCALE_MAX:
+	if CoopMode.is_on() or is_paused or level < SCALE_MIN or level > SCALE_MAX:
 		return false
 	_apply_time_scale(level)
 	return true
@@ -197,7 +202,13 @@ func restore_time_scale(level: int) -> void:
 func reset_time_scale() -> void:
 	_apply_time_scale(SCALE_MIN)
 
+## Refused in a co-op run: the other player's fight goes on. A screen is still noted (is_screen_over_run). Only the intro
+## of a boss stops it, on the server and on every player's machine alike.
 func request_pause(reason: StringName) -> void:
+	if CoopMode.is_on() and reason != REASON_BOSS_INTRO:
+		if reason in SCREEN_REASONS:
+			_screens_over_run[reason] = true
+		return
 	if not REASONS.has(reason):
 		push_warning("TimeManager: unknown pause reason '%s'" % reason)
 		return
@@ -208,10 +219,15 @@ func request_pause(reason: StringName) -> void:
 
 ## The game resumes only when no reason is left.
 func release_pause(reason: StringName) -> void:
+	_screens_over_run.erase(reason)
 	if not _pause_requests.erase(reason):
 		return
 	if not is_paused:
 		_apply_pause(false)
+
+## Whether a screen that waits for the mouse is up over a run that goes on.
+func is_screen_over_run() -> bool:
+	return not _screens_over_run.is_empty()
 
 func has_pause_reason(reason: StringName) -> bool:
 	return _pause_requests.has(reason)
@@ -248,6 +264,7 @@ func reset_clocks() -> void:
 func reset() -> void:
 	_intro_left = 0.0
 	_pause_requests.clear()
+	_screens_over_run.clear()
 	_apply_pause(false)
 	_stop = 1.0
 	_stop_ready_at = 0.0
@@ -271,13 +288,18 @@ func wait_real(seconds: float) -> Signal:
 
 ## Set by the beginner run around the first revive, and back to 1.0 after it.
 func set_slow(factor: float) -> void:
+	if CoopMode.is_on():
+		factor = 1.0
 	_slow = factor
 	_apply_engine_scale()
 
 
 ## Keeps the game at speed or slower, whatever speed the player chose, until release_speed; 1.0 is the normal
-## speed. The slowest hold counts. The chosen speed itself does not change, so it is back on release.
+## speed. The slowest hold counts. The chosen speed itself does not change, so it is back on release. Nothing slows a
+## co-op run.
 func hold_speed(holder: StringName, speed: float) -> void:
+	if CoopMode.is_on():
+		return
 	_speed_holds[holder] = speed
 	_apply_engine_scale()
 
@@ -292,7 +314,7 @@ func release_speed(holder: StringName) -> void:
 ## the UI do not. A hit stop already running is lengthened when this one is longer, never stacked, and none starts
 ## within HIT_STOP_GAP after the last one ended. Nothing happens while paused.
 func hit_stop(seconds: float) -> void:
-	if seconds <= 0.0 or is_paused:
+	if seconds <= 0.0 or is_paused or CoopMode.is_on():
 		return
 	var now := TimeManager.real_time
 	var until := now + minf(seconds, HIT_STOP_MAX)

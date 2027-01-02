@@ -18,6 +18,7 @@ var _left := 0.0
 
 ## Both together: heavy lumps out along the ground and light ones above them. way leans them one way.
 static func burst(parent: Node, at: Vector3, radius: float, weight: float, look: DemonFxLook, way := Vector3.ZERO) -> void:
+	CoopMode.echo(&"iron_dust", &"burst", [parent, at, radius, weight, look, way])
 	puff(parent, Kind.HAZE, at, radius, clampi(roundi((6.0 + radius * 2.2) * weight), 5, 20), look, 3.4 + 3.4 * weight, way)
 	puff(parent, Kind.LOW, at, radius, clampi(roundi((3.0 + radius * 0.9) * weight), 2, 9), look, 3.0 + 3.2 * weight, way)
 	puff(parent, Kind.HIGH, at, radius * 0.7, clampi(roundi((5.0 + radius * 1.4) * weight), 4, 15), look, 4.0 + 3.0 * weight, way)
@@ -25,6 +26,7 @@ static func burst(parent: Node, at: Vector3, radius: float, weight: float, look:
 
 ## Smoke driven before a front that runs out to reach in seconds.
 static func ring(parent: Node, at: Vector3, reach: float, seconds: float, look: DemonFxLook) -> void:
+	CoopMode.echo(&"iron_dust", &"ring", [parent, at, reach, seconds, look])
 	var count := clampi(roundi(reach * 2.4), 8, 26)
 	if not ParticleBudget.has_room(parent.get_tree(), count, true):
 		return
@@ -51,6 +53,7 @@ static func ring(parent: Node, at: Vector3, reach: float, seconds: float, look: 
 
 
 static func puff(parent: Node, kind: Kind, at: Vector3, radius: float, count: int, look: DemonFxLook, speed: float, way := Vector3.ZERO) -> void:
+	CoopMode.echo(&"iron_dust", &"puff", [parent, kind, at, radius, count, look, speed, way])
 	if not ParticleBudget.has_room(parent.get_tree(), count, true):
 		return
 	var dust := AbyssPool.take(parent, IronDust) as IronDust

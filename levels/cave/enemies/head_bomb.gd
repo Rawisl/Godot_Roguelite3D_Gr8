@@ -37,8 +37,16 @@ func setup(source: Enemy, numbers: IceGiantData, from: Vector3, to: Vector3, hea
 
 func _ready() -> void:
 	super()
+	if _head == null:
+		_head = _head_of_copy()
 	add_child(_head)
 	global_position = _from
+
+
+## On a player's machine: the server cannot send the head, but the giant is there as well.
+func _head_of_copy() -> Node3D:
+	var look := _source.get_node_or_null(^"Model/Look") if is_instance_valid(_source) else null
+	return look.call(&"copy_head", 0) if look != null else Node3D.new()
 
 
 func _can_be_cut() -> bool:
@@ -77,7 +85,8 @@ func _lie() -> void:
 	_head.position.y = 0.6
 	Fx.cracks(get_parent(), _to, 1.4)
 	Fx.cloud(get_parent(), _to + Vector3.UP * 0.2, 0.8, 10, 0.8, Fx.PALE)
-	if not for_ally:
+	# The warning of the server's own reaches the players by itself.
+	if not for_ally and not CoopMode.is_client():
 		EventBus.telegraph_started.emit(WARNING, _to, _radius, _numbers.head_fuse)
 
 
@@ -87,7 +96,8 @@ func _on_cut() -> void:
 
 
 func _on_broken() -> void:
-	EventBus.telegraph_cancelled.emit(WARNING, _to)
+	if not CoopMode.is_client():
+		EventBus.telegraph_cancelled.emit(WARNING, _to)
 	Fx.shards(get_parent(), global_position + Vector3.UP * 0.7, 18, 2.4, 0.35, 0.6)
 	Fx.cloud(get_parent(), global_position + Vector3.UP * 0.5, 0.9, 12, 1.0, Fx.PALE)
 	EventBus.sfx_requested.emit(&"ward_break", global_position, -1)
@@ -117,5 +127,5 @@ func _blow_up() -> void:
 
 func _exit_tree() -> void:
 	# Taken off the field before it went off.
-	if _lies and not _done:
+	if _lies and not _done and not CoopMode.is_client():
 		EventBus.telegraph_cancelled.emit(WARNING, _to)

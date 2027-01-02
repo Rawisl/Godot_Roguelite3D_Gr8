@@ -34,16 +34,17 @@ func _ready() -> void:
 
 
 ## Sets fire to the ground from a point along way. raw is the sword's base damage, rate the attack speed
-## against the plain one.
+## against the plain one; age is for a fire shown here that was lit so many seconds ago.
 func lay(from: Vector3, way: Vector3, weapon: WeaponData, raw: float, dealt_mult: float,
-		damage_type: Enums.DamageType, rate := 1.0) -> void:
+		damage_type: Enums.DamageType, rate := 1.0, age := 0.0) -> void:
 	var flat := Vector3(way.x, 0.0, way.z).normalized()
 	var strip := Strip.new()
 	strip.life = weapon.get_param(&"ground_duration")
 	strip.length = weapon.get_param(&"ground_length")
 	strip.width = weapon.get_param(&"ground_width")
-	if flat.is_zero_approx() or strip.life <= 0.0 or strip.length <= 0.0:
+	if flat.is_zero_approx() or age >= strip.life or strip.length <= 0.0:
 		return
+	strip.age = age
 	strip.stands = Transform3D(Basis(Vector3.UP.cross(flat), Vector3.UP, flat), from)
 	strip.turns = arms_of(weapon)
 	strip.spread_time = spread_time / maxf(rate, 0.1)
@@ -51,11 +52,20 @@ func lay(from: Vector3, way: Vector3, weapon: WeaponData, raw: float, dealt_mult
 	strip.dealt_mult = dealt_mult
 	strip.damage_type = damage_type
 	strip.flames = _take_flames()
-	strip.flames.burn(strip.stands, strip.turns, strip.length, strip.width, strip.life, strip.spread_time)
+	strip.flames.burn(strip.stands, strip.turns, strip.length, strip.width, strip.life, strip.spread_time, age)
 	if _strips.is_empty():
 		_clock = 0.0
 	_strips.append(strip)
 	set_physics_process(true)
+
+
+## Every fire goes out now, over the flames' own fade.
+func put_out() -> void:
+	for strip in _strips:
+		strip.flames.put_out()
+		_spare.append(strip.flames)
+	_strips.clear()
+	set_physics_process(false)
 
 
 ## The ways the fire runs from the blow, in radians round the one straight ahead.
@@ -99,7 +109,8 @@ func tick(delta: float) -> void:
 
 func _burn() -> void:
 	var world := get_world_3d()
-	if world == null:
+	# Another player's fire, shown here, burns nobody.
+	if world == null or SkillActor.is_shown_only(get_parent()):
 		return
 	var burnt: Dictionary[Node3D, bool] = {}
 	# The latest strip first: its numbers are the sword's of now.

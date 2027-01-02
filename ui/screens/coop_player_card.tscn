@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://b60v6ib58bkno"]
+
+[ext_resource type="Script" uid="uid://d3j3w4n770jdm" path="res://ui/screens/coop_player_card.gd" id="1_card"]
+[ext_resource type="PackedScene" uid="uid://3vgtx1s6fd1r" path="res://ui/screens/coop_load_bar.tscn" id="3_load"]
+[ext_resource type="Texture2D" uid="uid://drji2pfhcad5s" path="res://ui/icons/room_key.svg" id="4_key"]
+
+[sub_resource type="StyleBoxFlat" id="plate"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13, 0.085, 0.06, 0.88)
+
+[node name="CoopPlayerCard" type="PanelContainer"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("plate")
+script = ExtResource("1_card")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Who" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Key" type="TextureRect" parent="Rows/Who"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_key")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PlayerName" type="Label" parent="Rows/Who"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9647, 0.9176, 0.8157, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 30
+text_overrun_behavior = 3
+
+[node name="Ping" type="Label" parent="Rows/Who"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 21
+
+[node name="Load" parent="Rows" instance=ExtResource("3_load")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4

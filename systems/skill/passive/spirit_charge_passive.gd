@@ -9,8 +9,12 @@ extends PassiveEffect
 
 const AURA_STRENGTH := 0.7
 const AURA_PRIORITY := 30
+## Seconds a copy sticks nothing in a unit whose swords have just burst: the server sends the hit that made them burst
+## after the word of the burst.
+const COPY_LAG := 0.1
 
-## Per enemy (instance id): {target, swords, left (seconds they stay), rest (seconds before it breaks again)}.
+## Per enemy (instance id): {target, swords, left (seconds they stay), rest (seconds before it breaks again),
+## lag (a copy: seconds left of COPY_LAG)}.
 var _stuck: Dictionary[int, Dictionary] = {}
 
 
@@ -33,6 +37,8 @@ func swords_in(target: Node3D) -> int:
 func stick(enemy: Enemy) -> void:
 	var key := enemy.get_instance_id()
 	var entry: Dictionary = _stuck.get(key, {"target": enemy, "swords": 0, "left": 0.0, "rest": 0.0})
+	if float(entry.get("lag", 0.0)) > 0.0:
+		return
 	entry.swords = int(entry.swords) + 1
 	entry.left = value(&"sword_time")
 	_stuck[key] = entry
@@ -40,31 +46,44 @@ func stick(enemy: Enemy) -> void:
 	if look != null:
 		look.props.stuck.stick(enemy, int(entry.swords) - 1)
 		look.spirit_step(enemy.global_position + Vector3.UP, int(entry.swords))
-	if int(entry.swords) >= int(value(&"swords")):
-		burst(enemy)
+	# A copy waits for the word to burst.
+	if int(entry.swords) >= int(value(&"swords")) and not is_copy():
+		burst(enemy, int(entry.swords))
+
+
+func on_copy_hit(unit: Node3D) -> void:
+	var enemy := unit as Enemy
+	if enemy != null and not enemy.is_dead:
+		stick(enemy)
 
 
 func on_hit_landed(target: Node3D, info: DamageInfo) -> void:
 	if info.is_skill and not info.is_dot and is_instance_valid(target) and target is Enemy and swords_in(target) > 0:
-		burst(target)
+		burst(target, swords_in(target))
 
 
-## Bursts the swords stuck in enemy.
-func burst(enemy: Enemy) -> void:
-	var entry: Dictionary = _stuck.get(enemy.get_instance_id(), {})
-	var count := int(entry.get("swords", 0))
-	if count <= 0:
+## Bursts the count swords stuck in enemy.
+func burst(enemy: Enemy, count: int) -> void:
+	if enemy == null or count <= 0:
 		return
+	tell(&"burst", [enemy, count])
+	var key := enemy.get_instance_id()
+	var entry: Dictionary = _stuck.get(key, {"target": enemy, "swords": 0, "left": 0.0, "rest": 0.0})
 	entry.swords = 0
 	entry.left = 0.0
+	if is_copy():
+		entry.lag = COPY_LAG
+		_stuck[key] = entry
+	var most := maxi(int(value(&"swords")), 1)
+	# A copy that joined late may have fewer stuck than burst.
+	count = mini(count, most)
 	var look := fx()
 	if look != null:
 		look.props.stuck.burst(enemy)
 		look.spirit_burst(enemy.global_position + Vector3.UP, count, look.props.stuck.burst_time, way_to(enemy))
-	EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
-	if enemy.is_dead:
+	sound(&"sword_hit_armor", enemy.global_position)
+	if is_copy() or enemy.is_dead:
 		return
-	var most := maxi(int(value(&"swords")), 1)
 	var way := way_to(enemy)
 	var info := sword_hit_info(value(&"burst_damage") * count / most, way)
 	var share := value(&"boss_hp_share") if enemy.is_boss() else value(&"hp_share")
@@ -74,8 +93,7 @@ func burst(enemy: Enemy) -> void:
 		return
 	if enemy.break_poise(way, 0.0):
 		entry.rest = value(&"break_rest")
-		if look != null:
-			look.counter(enemy)
+		counter_foe(enemy)
 
 
 func on_removed() -> void:
@@ -92,6 +110,7 @@ func _physics_process(delta: float) -> void:
 		var entry: Dictionary = _stuck[key]
 		entry.left = float(entry.left) - delta
 		entry.rest = maxf(0.0, float(entry.rest) - delta)
+		entry.lag = maxf(0.0, float(entry.get("lag", 0.0)) - delta)
 		# Untyped: the enemy may have been freed since.
 		var target = entry.target
 		var gone: bool = not is_instance_valid(target) or target.is_dead
@@ -100,5 +119,5 @@ func _physics_process(delta: float) -> void:
 		if int(entry.swords) > 0 and fx() != null:
 			fx().props.stuck.drop(target)
 		entry.swords = 0
-		if gone or float(entry.rest) <= 0.0:
+		if gone or (float(entry.rest) <= 0.0 and float(entry.lag) <= 0.0):
 			_stuck.erase(key)

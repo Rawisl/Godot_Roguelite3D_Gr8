@@ -84,6 +84,9 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 	# Read first: the blow is turned by the hide inside.
 	var raw := info.amount if info != null else 0
 	var taken := super(damage_input, damage_type)
+	# On a co-op client the hide is the server's to break.
+	if net_link != null:
+		return taken
 	if not cracked and taken > 0 and info != null:
 		if not info.is_dot:
 			sfx(&"inf_clank")

@@ -31,6 +31,7 @@ var _start: Vector3 = Vector3.ZERO
 
 func setup(p_radius: float, p_windup: float, p_speed: float, portal_radius: float,
 		portal_material: Material, rock_material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_radius, p_windup, p_speed, portal_radius, portal_material, rock_material])
 	radius = p_radius
 	windup = p_windup
 	speed = p_speed
@@ -69,6 +70,12 @@ func _face(point: Vector3) -> void:
 	_portal.global_basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
 
 
+## Whether the rock waits for the server to say where it is to land.
+func launch(to: Vector3) -> void:
+	target = to
+	windup = _t
+
+
 func tick(delta: float) -> bool:
 	_t += delta
 	_portal.rotate_object_local(Vector3.UP, delta * 1.6)
@@ -83,13 +90,18 @@ func tick(delta: float) -> bool:
 		_start = _rock.global_position
 		_trail.global_position = _start
 		_trail.emitting = true
-		target = on_launch.call(_start) if on_launch.is_valid() else (aim_fn.call() if aim_fn.is_valid() else global_position)
+		if on_launch.is_valid():
+			target = on_launch.call(_start)
+			CoopMode.repeat(self, &"launch", [target])
+		elif target == Vector3.ZERO:
+			target = aim_fn.call() if aim_fn.is_valid() else global_position
 		_face(target)
 	_portal.scale = Vector3.ONE * maxf(0.01, 1.0 - (_t - windup) * 2.0)
 	var to := target - _rock.global_position
 	var step := speed * delta
 	if to.length() <= step:
-		on_land.call(target, radius)
+		if on_land.is_valid():
+			on_land.call(target, radius)
 		return false
 	_rock.global_position += to.normalized() * step
 	_rock.scale = Vector3.ONE * clampf(_rock.global_position.distance_to(_start) / maxf(0.01, grow_distance), 0.01, 1.0)

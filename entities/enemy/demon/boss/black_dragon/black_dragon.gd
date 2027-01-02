@@ -78,6 +78,11 @@ var _trails: Array[Node] = []
 var _portals: Array[DragonPortal] = []
 
 
+## Co-op: a sound the server's own has made.
+func hear(cue: StringName) -> void:
+	_sfx.play(cue)
+
+
 func _ready() -> void:
 	super()
 	_body = find_child("BlackDragonModel", true, false) as BlackDragonModel

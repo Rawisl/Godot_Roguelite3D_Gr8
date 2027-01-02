@@ -53,6 +53,7 @@ func bind(skeleton: Skeleton3D) -> void:
 ## Plays the blade clip of a strike (la1_vfx, la2_vfx, la3_vfx, combo_vfx) at the boss's
 ## attack speed.
 func play_slash(anim: StringName, speed: float = 1.0) -> void:
+	CoopMode.act_out(self, &"play_slash", [anim, speed])
 	_reset_blades()
 	_vfx_player.play(anim, -1.0, speed)
 
@@ -64,11 +65,13 @@ func hold_slash() -> void:
 
 ## Holds the clip like hold_slash() while the boss steps between combo hits.
 func detach_slash() -> void:
+	CoopMode.act_out(self, &"detach_slash", [])
 	hold_slash()
 
 
 ## Carries on the held blade clip from at_time (its own seconds) at the given speed.
 func resume_slash(at_time: float, speed: float = 1.0) -> void:
+	CoopMode.act_out(self, &"resume_slash", [at_time, speed])
 	var anim := _vfx_player.assigned_animation
 	if anim == &"":
 		return
@@ -78,6 +81,7 @@ func resume_slash(at_time: float, speed: float = 1.0) -> void:
 
 ## Stops every effect: blade glow, sparks, eyes, speed lines and the spit.
 func stop_all() -> void:
+	CoopMode.act_out(self, &"stop_all", [])
 	_vfx_player.stop()
 	_reset_blades()
 	set_eye_glow(0.0)
@@ -88,6 +92,7 @@ func stop_all() -> void:
 
 ## Lights the eye spheres and the halos drawn over them (0 dark, 1 full).
 func set_eye_glow(value: float) -> void:
+	CoopMode.act_out(self, &"set_eye_glow", [value])
 	for eye in _eyes:
 		ShaderParams.set_param(eye, &"glow", value)
 	for halo in _eye_halos:
@@ -95,15 +100,18 @@ func set_eye_glow(value: float) -> void:
 
 
 func set_eye_sparks(on: bool) -> void:
+	CoopMode.act_out(self, &"set_eye_sparks", [on])
 	for sparks in _eye_sparks:
 		sparks.emitting = on
 
 
 func set_speed_lines(value: float) -> void:
+	CoopMode.act_out(self, &"set_speed_lines", [value])
 	ShaderParams.set_param(_speed_lines, &"intensity", value)
 
 
 func set_spit_emitting(on: bool) -> void:
+	CoopMode.act_out(self, &"set_spit_emitting", [on])
 	for particles in _spit_particles:
 		particles.emitting = on
 

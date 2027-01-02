@@ -26,6 +26,7 @@ var _cracked := false
 
 ## Call it once it is in the tree.
 func lay(look: Material, radius: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"lay", [look, radius, seconds])
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	mesh = plane
@@ -38,6 +39,7 @@ func lay(look: Material, radius: float, seconds: float) -> void:
 
 ## It cracks and goes out where it lies.
 func crack() -> void:
+	CoopMode.repeat(self, &"crack", [])
 	_cracked = true
 	follows = null
 	_left = BREAK_TIME

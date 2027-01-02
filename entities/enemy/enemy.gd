@@ -317,6 +317,9 @@ var chase_commander_only: bool = false
 ## True while this unit fights for the commander (HeroAlly): its foes are the wild units, it pays nothing, no wave
 ## counts it and no tower minds it. Set before the unit enters the tree, or by HeroAlly on one that is already there.
 var is_ally: bool = false
+## Set by HeroAlly on an ally before it falls when its commander is gone: no death of its own plays, HeroAlly takes it
+## down into the ground and away.
+var melts_away: bool = false
 ## The units that fight for the commander now; a wild unit goes for the nearest of them or the commander.
 static var allies: Array[Enemy] = []
 ## The foe this unit took last (get_valid_commander) and the time until which it keeps it.
@@ -333,6 +336,10 @@ var _restart_avoidance: bool = false
 var killer_source: StringName = &"OTHER"
 ## The blow that took its last HP; null for a death without one.
 var _last_blow: DamageInfo
+## Who dealt the hit that named killer_source: the commander or the tower.
+var last_hitter: Node = null
+## Co-op client: the other player made this kill. It pays the same, but is no kill of this commander.
+var killed_by_ally: bool = false
 var _charge_impacts: Dictionary[int, bool] = {}
 var _charge_hit_ready_at: float = 0.0
 var _charge_detour_until: float = -INF
@@ -349,7 +356,6 @@ var _hero_unreachable_time: float = 0.0
 var _march_mult: float = 1.0
 var _march_jitter: float = NAN
 var _march_fortress: Node3D = null
-var _march_hero: Node3D = null
 var _fall_count: int = 0
 var wait_timer: float = 0.0
 var _wait_phase: WaitPhase = WaitPhase.NOT_MOVED
@@ -439,6 +445,12 @@ var has_struck: bool = false
 signal ward_changed(on: bool)
 ## True while the next hit is taken whole by a ward (grant_ward).
 var has_ward: bool = false
+## Co-op server: a swing at the hero began, or was cut short before it landed.
+signal swing_started(windup: float)
+signal swing_cut
+## Co-op client: set on a copy of a unit the server runs. Hits, effects and taunts go there instead of
+## landing here.
+var net_link: CoopPuppet = null
 ## Knight: the one invulnerable window was used, and the game seconds it has left.
 var invuln_used: bool = false
 var _invuln_timer: float = 0.0
@@ -702,14 +714,13 @@ func is_hidden_from_towers() -> bool:
 	return besieging or is_in_stealth()
 
 
-## True for a stealth unit until its first blow lands, except within stealth_reveal_radius of the commander.
+## True for a stealth unit until its first blow lands, except within stealth_reveal_radius of a commander.
 func is_in_stealth() -> bool:
 	if data == null or not data.is_stealth or has_struck:
 		return false
 	if data.stealth_reveal_radius <= 0.0 or not is_inside_tree():
 		return true
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	return hero == null or _flat_distance_to(hero) > data.stealth_reveal_radius
+	return not Heroes.any_within(get_tree(), global_position, data.stealth_reveal_radius)
 
 
 ## Puts a ward on the unit that takes the next hit whole, whoever deals it. It does not stack, and
@@ -1372,11 +1383,15 @@ func _is_stuck_tracked() -> bool:
 	return not _is_blocked_by_commander()
 
 
-## The commander standing right in front of the unit. Waiting behind it is not being stuck.
+## A commander standing right in front of the unit. Waiting behind it is not being stuck.
 func _is_blocked_by_commander() -> bool:
-	var cmd := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if cmd == null or cmd == current_target:
-		return false
+	for hero: Node3D in Heroes.all(get_tree()):
+		if hero != current_target and _stands_in_the_way(hero):
+			return true
+	return false
+
+
+func _stands_in_the_way(cmd: Node3D) -> bool:
 	var to_cmd := cmd.global_position - global_position
 	to_cmd.y = 0.0
 	if to_cmd.length() > COMMANDER_BLOCK_RADIUS:
@@ -1689,7 +1704,8 @@ func change_state(new_state: Enums.EnemyState) -> void:
 			_end_aloft()
 			_hide_stun_halo()
 			_thaw()
-			_play_death_anim()
+			if not melts_away:
+				_play_death_anim()
  
 func _physics_process(delta: float) -> void:
 	if is_dead:
@@ -1823,9 +1839,7 @@ func _march_target_mult() -> float:
 		_march_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
 	if _march_fortress != null and _flat_distance_to(_march_fortress) <= GameConfig.lane_march_end_distance:
 		return 1.0
-	if not is_instance_valid(_march_hero):
-		_march_hero = get_tree().get_first_node_in_group(&"commander") as Node3D
-	if _march_hero != null and _flat_distance_to(_march_hero) <= data.aggro_range + GameConfig.lane_march_hero_margin:
+	if Heroes.any_within(get_tree(), global_position, data.aggro_range + GameConfig.lane_march_hero_margin):
 		return 1.0
 	return maxf(1.0, GameConfig.lane_march_mult * (1.0 + _march_jitter_value()))
 
@@ -1966,6 +1980,8 @@ func _shake_off_effects() -> void:
 ## spawning units and when the hit cannot hurt the unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
 ## get_untyped_resist.
 func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.SLOW, pct, duration, Vector3.ZERO, damage_type, source)
 	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0 or pct <= 0.0:
 		return false
 	var resist := get_untyped_resist() if damage_type < 0 else float(call(&"get_resist", damage_type))
@@ -2007,6 +2023,8 @@ func is_lunging() -> bool:
 
 ## Stops a lunge where it is and freezes the unit for seconds when it can be frozen. True when a lunge was stopped.
 func break_lunge(seconds: float) -> bool:
+	if net_link != null:
+		return net_link.is_lunging() and net_link.send_effect(CoopProtocol.Effect.LUNGE, seconds, 0.0)
 	if is_dead or spawn_grace or is_boss() or is_effect_warded() or not is_lunging():
 		return false
 	_cut_lunge()
@@ -2048,6 +2066,46 @@ func reveal() -> void:
 #endregion
 
 
+#region What a player's cards see of it, also when the server of a co-op run has the unit
+func seems_lunging() -> bool:
+	return net_link.is_lunging() if net_link != null else is_lunging()
+
+
+func seems_channeling() -> bool:
+	return net_link.is_channeling() if net_link != null else is_channeling()
+
+
+func break_channel() -> void:
+	if net_link != null:
+		net_link.send_effect(CoopProtocol.Effect.CHANNEL, 0.0, 0.0)
+	else:
+		interrupt_channel()
+
+
+## Shows a hidden unit and has one that sits up on something come down. True when it does.
+func bring_down() -> bool:
+	if net_link != null:
+		net_link.send_effect(CoopProtocol.Effect.DOWN, 0.0, 0.0)
+		return false
+	reveal()
+	return not is_dead and pull_down()
+
+
+## Which of its models it wears, for a unit that changes them: each has clips of its own.
+func model_number() -> int:
+	return 0
+
+
+## The blow that took its last HP, on a co-op client the last one heard of; null without one.
+func last_blow() -> DamageInfo:
+	return _last_blow
+
+
+func remember_blow(info: DamageInfo) -> void:
+	_last_blow = info
+#endregion
+
+
 ## Whether one of these sources slows it now.
 func is_slowed_by(sources: Array[StringName]) -> bool:
 	return sources.any(func(source: StringName) -> bool: return _slows.has(source))
@@ -2081,6 +2139,8 @@ static func slow_total(slows: Dictionary) -> float:
 ## Wound: the unit takes pct more damage for duration game seconds. A new hit only refreshes the
 ## time (and the share, when the card level went up); it never stacks.
 func apply_wound(pct: float, duration: float) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.WOUND, pct, duration)
 	if is_dead or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
 		return false
 	wound_pct = pct
@@ -2126,6 +2186,8 @@ func get_hit_mult() -> float:
 ## The unit gets pct less from every heal for duration game seconds. Sources never add up: the strongest
 ## one counts, and a weaker one takes over when it ends first. Bosses heal by their own rules and are left out.
 func apply_heal_cut(pct: float, duration: float, source: StringName) -> bool:
+	if net_link != null:
+		return net_link.seal_healing(pct, duration, source)
 	if is_dead or spawn_grace or is_boss() or is_effect_warded() or pct <= 0.0 or duration <= 0.0:
 		return false
 	_heal_cuts[source] = {"pct": minf(pct, 1.0), "left": duration}
@@ -2164,6 +2226,10 @@ func add_shock(limit: int, duration: float, stun: float) -> bool:
 ## cause names the ticks for the run statistics.
 func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType, source: Node = null, dealt_mult: float = 1.0,
 		from_skill := false, typeless := false, cause: StringName = &"") -> bool:
+	if net_link != null:
+		# way.x says that it is the fire of a skill; its name goes along as the source.
+		return net_link.send_effect(CoopProtocol.Effect.BURN, raw_total * dealt_mult, duration,
+				Vector3.RIGHT if from_skill else Vector3.ZERO, damage_type, cause)
 	if is_dead or spawn_grace or is_effect_warded() or duration <= 0.0 or raw_total <= 0.0:
 		return false
 	var resist := get_untyped_resist() if typeless else float(call(&"get_resist", damage_type))
@@ -2620,6 +2686,8 @@ func _send_swing_telegraph(windup: float) -> void:
 		return
 	if is_boss():
 		return
+	if not is_ally:
+		swing_started.emit(windup)
 	_swing_marked = not is_ally
 	_swing_mark_pos = global_position
 	_swing_mark_step = Vector3.ZERO
@@ -2654,6 +2722,7 @@ func _cancel_swing_mark() -> void:
 	if not _swing_marked:
 		return
 	_swing_marked = false
+	swing_cut.emit()
 	EventBus.telegraph_cancelled.emit(SWING_MARK, _swing_mark_pos)
 
 
@@ -2712,6 +2781,12 @@ func _execute_melee_strike() -> void:
 		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
 		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
 				_get_attack_point(current_target))
+	# Co-op server: the player's own machine judges the hit, against what that player sees.
+	if at_hero and current_target.has_method(&"judge_swing"):
+		current_target.call(&"judge_swing", self, _melee_reach() - _attack_lunge(), data.attack_arc_deg)
+		_lunge_left = 0.0
+		_lunge_started = false
+		return
 	if dist > _melee_reach():
 		return
 	if _is_hero(current_target) and not _in_swing_arc(current_target):
@@ -2934,12 +3009,12 @@ func _get_valid_commander() -> Node3D:
 	return _foe
 
 
-## The commander itself, null while it cannot be fought.
+## The commander this unit would go for: the nearest it can fight, but a taunt holds it to the one who cried. Null while
+## none can be fought.
 func _get_valid_hero() -> Node3D:
-	var cmd := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if cmd != null and _is_target_valid(cmd):
-		return cmd
-	return null
+	if taunted_by_player and _is_hero(current_target) and _is_target_valid(current_target):
+		return current_target
+	return Heroes.pick(Heroes.all(get_tree()).filter(_is_target_valid), global_position, current_target)
 
 
 ## Lets go of a unit a mode made work at a spot (the Inferno's sappers): the hold ends and it picks a target again.
@@ -3553,6 +3628,9 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 
 
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
+	if net_link != null:
+		net_link.send_taunt(commander_node, duration)
+		return
 	if is_dead or spawn_grace or is_in_spawn_zone or is_effect_warded():
 		return
 	if commander_node == null or not is_instance_valid(commander_node):
@@ -3591,6 +3669,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
  
 	if info == null:
 		return 0
+	if net_link != null:
+		return net_link.send_hit(info)
 	# Nothing its own side does hurts an ally.
 	if is_ally and BattleSide.is_hero_side(info.source):
 		return 0
@@ -3654,6 +3734,9 @@ func get_taken_mult(info: DamageInfo = null) -> float:
 ## Staggers the enemy and pushes it about `distance` metres along `direction`.
 ## Bosses and knockback-immune units ignore it, like any knockback.
 func apply_displacement(direction: Vector3, distance: float) -> void:
+	if net_link != null:
+		net_link.send_effect(CoopProtocol.Effect.PUSH, distance, 0.0, direction)
+		return
 	var stagger := GameConfig.enemy_stagger_time
 	if stagger <= 0.0:
 		return
@@ -3686,7 +3769,7 @@ func _ignores_knockback() -> bool:
 
 ## Drops provocation and taunt, and picks a new target by the normal priorities if the commander was the target.
 func release_commander_aggro() -> void:
-	if is_dead:
+	if is_dead or net_link != null:
 		return
 	provoked_by_player = false
 	provoked_timer = 0.0
@@ -3812,6 +3895,9 @@ func _update_hero_rules(delta: float) -> void:
 				hero_mode = HeroMode.OPEN
 
 func apply_knockback(force_vector: Vector3) -> void:
+	if net_link != null:
+		net_link.send_effect(CoopProtocol.Effect.KNOCK, 0.0, 0.0, force_vector)
+		return
 	if _ignores_knockback():
 		return
 	var kb_dir := force_vector
@@ -3885,6 +3971,8 @@ func _begin_poise_break() -> void:
 func break_poise(direction: Vector3, distance: float) -> bool:
 	if max_poise() <= 0 or is_dead or is_reviving or spawn_grace or is_effect_warded() or _holds_its_siege():
 		return false
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.POISE, distance, 0.0, direction)
 	if not is_poise_broken():
 		_begin_poise_break()
 	direction.y = 0.0
@@ -3935,6 +4023,8 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 ## pull (pull true) also stops its own steps while it lasts. Refused for bosses, knockback-immune
 ## units and dead or spawning ones. Returns whether it slides.
 func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.PULL if pull else CoopProtocol.Effect.SLIDE, duration, 0.0, offset)
 	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune or is_effect_warded():
 		return false
 	var flat := Vector3(offset.x, 0.0, offset.z)
@@ -3949,6 +4039,8 @@ func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 ## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
 ## be stunned for enemy_stun_immunity_time. Refused for bosses and dead, reviving or spawning units.
 func apply_stun(duration: float) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.STUN, duration, 0.0)
 	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or is_effect_warded() or duration <= 0.0:
 		return false
 	if stun_immunity_timer > 0.0:
@@ -4004,6 +4096,8 @@ func apply_stun_push(offset: Vector3, duration: float) -> bool:
 ## Freezes the unit for duration game seconds: a stun (apply_stun, with its cap and cool-down) with its
 ## animation paused and ice over its meshes. Refused when the stun is.
 func apply_freeze(duration: float) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.FREEZE, duration, 0.0)
 	if not apply_stun(duration):
 		return false
 	frozen_timer = maxf(frozen_timer, minf(duration, GameConfig.enemy_stun_max_time))
@@ -4013,6 +4107,8 @@ func apply_freeze(duration: float) -> bool:
 
 ## A freeze that waits for no cool-down, left by a stun, another freeze or itself. Refused where a stun is for another reason.
 func apply_freeze_anew(duration: float) -> bool:
+	if net_link != null:
+		return net_link.send_effect(CoopProtocol.Effect.FREEZE_ANEW, duration, 0.0)
 	var rest := stun_immunity_timer
 	stun_immunity_timer = 0.0
 	if apply_freeze(duration):
@@ -4026,6 +4122,8 @@ func apply_freeze_anew(duration: float) -> bool:
 ## else a unit that cannot be stunned yet is not thrown either. One no blow can push is only stunned. Refused where a
 ## stun is.
 func apply_launch(height: float, stun: float, push := Vector3.ZERO) -> bool:
+	if net_link != null:
+		return net_link.launch(height, stun, push)
 	if is_reviving:
 		return false
 	if is_thrown_up():
@@ -4035,13 +4133,18 @@ func apply_launch(height: float, stun: float, push := Vector3.ZERO) -> bool:
 		return false
 	if knockback_immune or time <= 0.0:
 		return true
-	if _aloft == null:
-		_aloft = EnemyFlight.new(get_node_or_null(^"Model") as Node3D)
-	_aloft.throw_up(height)
+	fly_up(height)
 	push.y = 0.0
 	if not push.is_zero_approx():
 		_start_slide(push, time * 0.9)
 	return true
+
+
+## The flight of its model alone.
+func fly_up(height: float) -> void:
+	if _aloft == null:
+		_aloft = EnemyFlight.new(get_node_or_null(^"Model") as Node3D)
+	_aloft.throw_up(height)
 
 
 ## Keeps a unit that was thrown up at a height for seconds: what holds it (a whirlwind) tells it anew each tick.
@@ -4240,7 +4343,9 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	# The hit that takes HP to 0 names the killer; true damage is scripted, not a kill.
 	if info != null and not info.is_true:
 		killer_source = &"HERO" if info.is_from_commander() else &"TOWER"
-		if info.is_from_commander() and not is_boss() and PassiveRunner.cleanses_dead(get_tree() if is_inside_tree() else null):
+		last_hitter = info.source
+		if info.is_from_commander() and not is_boss() and (PassiveRunner.cleanses_dead(get_tree() if is_inside_tree() else null) \
+				or (is_instance_valid(info.source) and info.source.get(&"cleanses_dead") == true)):
 			cleansed = true
 	# A unit about to revive is not killed yet.
 	if info == null or info.is_true or _will_revive():
@@ -4452,7 +4557,7 @@ func _grant_kill_rewards() -> void:
 			rs.add_mithril(mithril)
 		xp = _get_kill_xp(tree) * reward_scale.y * GameModeData.of_run(tree).xp_mult
 	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
-			global_position, source, hit_by_commander, false)
+			global_position, &"ALLY" if killed_by_ally else source, hit_by_commander, false)
 
 
 ## enemy_died for a unit gone without a kill: a self-destruct, a cull, a victory removal.

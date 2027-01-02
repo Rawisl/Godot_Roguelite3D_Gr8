@@ -44,7 +44,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	tick(delta)
+	SkillActor.play(caster, tick.bind(delta))
 
 
 ## delta is game time (scaled by TimeManager, stopped by Pause).

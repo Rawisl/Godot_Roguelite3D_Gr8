@@ -38,16 +38,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick = TICK
 	_puff()
-	var prey := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if prey == null or not prey.has_method(&"take_damage"):
-		return
-	if Vector2(prey.global_position.x - global_position.x, prey.global_position.z - global_position.z).length() > _radius:
-		return
 	var source: Node = _thrower if is_instance_valid(_thrower) else null
-	prey.take_damage(DamageInfo.new(_damage, _type, source))
-	if prey.has_method(&"apply_slow_status"):
-		prey.apply_slow_status()
+	for prey: Node3D in Heroes.all(get_tree()):
+		if not prey.has_method(&"take_damage") \
+				or Vector2(prey.global_position.x - global_position.x, prey.global_position.z - global_position.z).length() > _radius:
+			continue
+		prey.take_damage(DamageInfo.new(_damage, _type, source))
+		if prey.has_method(&"apply_slow_status"):
+			prey.apply_slow_status()
 
 
 func _puff() -> void:
-	Fx.Cave.cloud(get_parent(), global_position + Vector3.UP * 0.5, _radius * 0.7, 8, 0.8, COLOUR)
+	Fx.puff(get_parent(), global_position + Vector3.UP * 0.5, _radius * 0.7, 8, 0.8, COLOUR)

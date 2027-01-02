@@ -42,10 +42,23 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	return dealt
 
 
-func _crack() -> void:
+## Struck: it jolts, glows and stands crooked.
+func _lean_to(lean: Vector3) -> void:
+	CoopMode.act_out(self, &"_lean_to", [lean])
 	_struck = 1.0
 	_hot = 1.0
-	_lean = Vector3(randf_range(-CROOKED, CROOKED), 0.0, CROOKED * (1.0 if randf() < 0.5 else -1.0))
+	_lean = lean
+
+
+## On a co-op player's machine, which runs no physics of it (CoopPuppet): it rises and settles there too.
+func roll_along(delta: float) -> void:
+	delta *= TimeManager.arena_scale_for(self)
+	age += delta
+	_tick_prop(delta)
+
+
+func _crack() -> void:
+	_lean_to(Vector3(randf_range(-CROOKED, CROOKED), 0.0, CROOKED * (1.0 if randf() < 0.5 else -1.0)))
 	if not is_instance_valid(dragon):
 		return
 	dragon.sound(&"stake_hit")

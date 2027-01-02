@@ -23,6 +23,7 @@ var _smoke: AbyssSparks
 
 
 static func over(pool: DemonPool, area: DemonArea, seconds: float, look: DemonFxLook, tall: float = 0.9, spread: float = 0.2) -> BroodFlames:
+	CoopMode.echo(&"brood_flames", &"over", [pool, area, seconds, look, tall, spread])
 	var flames := BroodFlames.new()
 	flames.name = "Flames"
 	flames._seconds = seconds
@@ -33,6 +34,7 @@ static func over(pool: DemonPool, area: DemonArea, seconds: float, look: DemonFx
 	pool.add_child(flames)
 	flames.global_transform = Transform3D(Basis.IDENTITY, area.origin * Vector3(1.0, 0.0, 1.0))
 	flames._plant(area, look, tall)
+	CoopMode.track(flames)
 	return flames
 
 

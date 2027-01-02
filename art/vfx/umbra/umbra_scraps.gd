@@ -28,40 +28,50 @@ var _left := INF
 
 ## Drawn from radius metres round a point of a body, winding into it, one after the other until seconds are over.
 static func pull(parent: Node, into: Node3D, lift: Vector3, radius: float, seconds: float, count: int, size: float = 0.3) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"pull", [parent, into, lift, radius, seconds, count, size])
 	var scraps := _make(parent, Way.PULL, count, size, maxf(seconds * 0.45, 0.15), seconds * 0.55)
 	if scraps == null:
 		return null
 	scraps._lead(into, lift)
 	for i in count:
 		scraps._spots.append(_round(randf_range(0.7, 1.0) * radius))
-	return scraps._begin()
+	scraps._begin()
+	CoopMode.track(scraps)
+	return scraps
 
 
 ## Drawn over the ground into a point that stays.
 static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, count: int, size: float = 0.35) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"pull_in", [parent, at, radius, seconds, count, size])
 	var scraps := _make(parent, Way.PULL, count, size, maxf(seconds * 0.5, 0.15), seconds * 0.5)
 	if scraps == null:
 		return null
 	scraps._goal = at
 	for i in count:
 		scraps._spots.append(_round(randf_range(0.8, 1.0) * radius) * Vector3(1.0, 0.12, 1.0) + Vector3.UP * 0.2)
-	return scraps._begin()
+	var made := scraps._begin()
+	CoopMode.track(made)
+	return made
 
 
 ## Thrown out from points at up to speed metres a second, low; up adds to that. They slow down and go out where they are.
 static func scatter(parent: Node, spots: Array[Vector3], speed: float, up: float, size: float = 0.45, life: float = 0.6, lag: float = 0.0,
 		push := Vector3.ZERO) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"scatter", [parent, spots, speed, up, size, life, lag, push])
 	var scraps := _make(parent, Way.SCATTER, spots.size(), size, life, lag)
 	if scraps == null:
 		return null
 	scraps._spots = spots.slice(0, scraps._sizes.size())
 	for i in scraps._spots.size():
 		scraps._pushes.append(_round(speed * randf_range(0.4, 1.0)) * Vector3(1.0, 0.25, 1.0) + Vector3.UP * up * randf_range(0.2, 1.0) + push)
-	return scraps._begin()
+	var made := scraps._begin()
+	CoopMode.track(made)
+	return made
 
 
 ## Come off a body at points, the large ones first, and wind down into a point on the ground.
 static func melt(parent: Node, spots: Array[Vector3], into: Vector3, seconds: float, size: float = 0.6) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"melt", [parent, spots, into, seconds, size])
 	var scraps := _make(parent, Way.MELT, spots.size(), size, maxf(seconds * 0.8, 0.3), seconds * 0.6)
 	if scraps == null:
 		return null
@@ -71,11 +81,14 @@ static func melt(parent: Node, spots: Array[Vector3], into: Vector3, seconds: fl
 	scraps._sizes.reverse()
 	for i in scraps._spots.size():
 		scraps._pushes.append(_round(randf_range(0.8, 2.0)))
-	return scraps._begin()
+	var made := scraps._begin()
+	CoopMode.track(made)
+	return made
 
 
 ## Turn round a body at radius and up to height over it for so many seconds; stop() ends it before.
 static func orbit(parent: Node, round_it: Node3D, radius: float, height: float, seconds: float, count: int, size: float = 0.22, turn: float = 1.6) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"orbit", [parent, round_it, radius, height, seconds, count, size, turn])
 	var scraps := _make(parent, Way.ORBIT, count, size, seconds, 0.0)
 	if scraps == null:
 		return null
@@ -83,12 +96,15 @@ static func orbit(parent: Node, round_it: Node3D, radius: float, height: float, 
 	scraps._turn = turn
 	for i in count:
 		scraps._spots.append(Vector3(radius * randf_range(0.85, 1.1), randf() * height + FLOOR, TAU * i / count))
-	return scraps._begin()
+	scraps._begin()
+	CoopMode.track(scraps)
+	return scraps
 
 
 ## Blown past a body at arm's length and further, along way, again and again for so many seconds; never nearer to it than
 ## clear metres.
 static func drift(parent: Node, past: Node3D, clear: float, reach: float, way: Vector3, seconds: float, count: int, size: float = 0.5) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"drift", [parent, past, clear, reach, way, seconds, count, size])
 	var scraps := _make(parent, Way.DRIFT, count, size, seconds, 0.0)
 	if scraps == null:
 		return null
@@ -98,17 +114,22 @@ static func drift(parent: Node, past: Node3D, clear: float, reach: float, way: V
 	for i in count:
 		var side := (1.0 if i % 2 == 0 else -1.0) * randf_range(clear, reach)
 		scraps._spots.append(Vector3(side, randf_range(0.4, 3.2), randf()))
-	return scraps._begin()
+	scraps._begin()
+	CoopMode.track(scraps)
+	return scraps
 
 
 ## Come up off the ground and hang there, trembling, until they drop.
 static func hover(parent: Node, spots: Array[Vector3], height: float, seconds: float, size: float = 0.4) -> UmbraScraps:
+	CoopMode.echo(&"umbra_scraps", &"hover", [parent, spots, height, seconds, size])
 	var scraps := _make(parent, Way.HOVER, spots.size(), size, seconds, 0.0)
 	if scraps == null:
 		return null
 	scraps._spots = spots.slice(0, scraps._sizes.size())
 	scraps._lift = Vector3.UP * height
-	return scraps._begin()
+	scraps._begin()
+	CoopMode.track(scraps)
+	return scraps
 
 
 static func _round(radius: float) -> Vector3:
@@ -154,12 +175,14 @@ func _begin() -> UmbraScraps:
 
 
 func paint(material: Material) -> UmbraScraps:
+	CoopMode.refine(self, &"paint", [material])
 	material_override = material
 	return self
 
 
 ## Lets what is there go out in a moment.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	_left = minf(_left, 0.2)
 
 

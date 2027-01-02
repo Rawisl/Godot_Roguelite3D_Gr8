@@ -351,8 +351,7 @@ func _grasp(m: DemonBossMove) -> void:
 	priest.beat(m.windup, func() -> void:
 		priest._marks.clear()
 		priest.show_blow()
-		var who := priest.hero()
-		var before := priest._hero_hp(who)
+		var before := Heroes.hp_of_all(priest.get_tree())
 		var blow := priest.strike_of(m.power)
 		for area in areas:
 			blow.spared.append_array(blow.land_in(priest.get_tree(), area))
@@ -360,11 +359,11 @@ func _grasp(m: DemonBossMove) -> void:
 			DemonDust.puff(priest.get_parent(), area, VOID_LOOK, 0.8)
 		if not areas.is_empty():
 			priest.sound(&"void_slam", areas[0].origin)
-		var held := who != null and priest._hero_hp(who) < before
-		if held:
+		var held := Heroes.wounded_since(before)
+		for who in held:
 			priest._afflict(who, m)
 		if not areas.is_empty():
-			priest.feel(m.id, held, who.global_position if held else areas[0].origin))
+			priest.feel(m.id, not held.is_empty(), held[0].global_position if not held.is_empty() else areas[0].origin))
 	priest.beat(m.windup + HAND_STAYS, func() -> void:
 		if not areas.is_empty():
 			priest.sound(&"void_close", areas[0].origin))

@@ -28,6 +28,8 @@ var mind: Node3D
 var flying := false
 ## Nothing at all hurts it: the change of phase, and the fire round its dive.
 var untouchable := false
+## Which of LOOKS it wears.
+var shape := 0
 var look: Node3D
 ## The change of shape playing as a scene, and whether a stage has taken it.
 var _scene: GDScript
@@ -46,6 +48,7 @@ func _ready() -> void:
 
 ## Puts on the shape of a phase, 0 to 2.
 func wear(phase: int) -> void:
+	shape = phase
 	if look != null:
 		look.get_parent().remove_child(look)
 		look.queue_free()
@@ -80,6 +83,9 @@ func wants_core_fx() -> bool:
 ## Gives a change of shape to the break stage, as a scene of its own. False when nobody takes it: the
 ## fight then plays the change itself.
 func film(scene: GDScript) -> bool:
+	# The fight of a co-op run goes on, and every player sees the change in it.
+	if CoopMode.is_on():
+		return false
 	_scene = scene
 	_crack_due = true
 	_burst_due = true
@@ -199,6 +205,24 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 ## Out of reach, nothing of it can be taken either.
 func lose_current_hp_share(share: float) -> int:
 	return 0 if flying or untouchable else super(share)
+
+
+func model_number() -> int:
+	return shape
+
+
+## Co-op: what a player's machine cannot see of the fight, and there, as the server has it.
+func pack() -> Array:
+	return mind.call(&"pack")
+
+
+func follow(state: Array) -> void:
+	mind.call(&"follow", state)
+
+
+## Co-op: the end of a player's copy. Its clip comes with the unit's death.
+func fall_here() -> void:
+	mind.call(&"show_end")
 
 
 ## It cannot be called back to fight for the commander.

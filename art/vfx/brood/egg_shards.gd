@@ -16,6 +16,7 @@ var _facts: Array[Array] = []
 
 
 static func fly(parent: Node, at: Vector3) -> EggShards:
+	CoopMode.echo(&"egg_shards", &"fly", [parent, at])
 	var shards := EggShards.new()
 	shards.name = "EggShards"
 	var many := MultiMesh.new()

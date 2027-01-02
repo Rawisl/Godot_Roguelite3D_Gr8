@@ -34,6 +34,11 @@ func take_damage(_info: Variant) -> void:
 	pass
 
 
+## Seconds it still stands, for the stand-in a co-op server puts in its place.
+func time_left() -> float:
+	return maxf(0.0, DURATION - elapsed)
+
+
 func _ready() -> void:
 	super._ready()
 	var aim: Variant = caster.get(&"aim_dir")

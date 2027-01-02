@@ -21,6 +21,7 @@ var _crest_material: ShaderMaterial
 
 
 func setup(p_max_radius: float, p_speed: float, p_width: float, material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_max_radius, p_speed, p_width, material])
 	max_radius = p_max_radius
 	speed = p_speed
 	width = p_width

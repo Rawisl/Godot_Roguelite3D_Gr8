@@ -25,6 +25,7 @@ var _age := 0.0
 
 ## It waits at from, then is on its way for seconds.
 func go(from: Vector3, to: Vector3, wait: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"go", [from, to, wait, seconds])
 	_from = from
 	_to = to
 	_wait = maxf(wait, 0.0)

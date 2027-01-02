@@ -22,15 +22,18 @@ var _stay := 0.25
 
 ## Along the ground from a point, no wider than width. Call burst() when it breaks open, or close().
 static func lay(parent: Node, from: Vector3, way: Vector3, length: float, width: float, look: DemonFxLook, crack_time: float = 0.4) -> UmbraTear:
+	CoopMode.echo(&"umbra_tear", &"lay", [parent, from, way, length, width, look, crack_time])
 	var tear := UmbraTear.new()
 	tear.mesh = UmbraShapes.tear(length, width)
 	tear._crack_time = maxf(crack_time, 0.02)
 	tear._start(parent, Vector3(from.x, LIFT, from.z), Basis(Vector3.UP, atan2(way.x, way.z)), length, look)
+	CoopMode.track(tear)
 	return tear
 
 
 ## A gash of so many metres that stands over a point for a blink.
 static func stand(parent: Node, at: Vector3, height: float, width: float, look: DemonFxLook, seconds: float = 0.16) -> UmbraTear:
+	CoopMode.echo(&"umbra_tear", &"stand", [parent, at, height, width, look, seconds])
 	var eye := parent.get_viewport().get_camera_3d()
 	var way := (eye.global_position - at) * Vector3(1.0, 0.0, 1.0) if eye != null else Vector3.BACK
 	var tear := UmbraTear.new()
@@ -58,8 +61,16 @@ func _start(parent: Node, at: Vector3, facing: Basis, length: float, look: Demon
 	_show()
 
 
+## How wide it stands as a warning, set after it is laid.
+func opened_by(share: float) -> UmbraTear:
+	CoopMode.refine(self, &"opened_by", [share])
+	ajar = share
+	return self
+
+
 ## Breaks open from end to end over seconds, stays open a moment and closes.
 func burst(seconds: float, stay: float = 0.25) -> void:
+	CoopMode.refine(self, &"burst", [seconds, stay])
 	_burst_at = _age
 	_burst_time = maxf(seconds, 0.02)
 	_stay = stay

@@ -6,6 +6,8 @@ extends Node
 ## skill casts. Cards are taken, levelled and removed through the same reward signals as the other cards.
 ## The cards' looks go through one PassiveCardFx child (fx): each swing it collects the cards' requests for the
 ## blade, and the cards add and take away their own lasting blade glows.
+## A runner whose caster is another player's fox is a copy (CoopAllyFx): it hears nothing of this player's game, and
+## what it holds and does is what the server says.
 
 const PASSIVES: Array[SkillData] = [
 	preload("res://data/skills/fourth_edge.tres"),
@@ -31,11 +33,14 @@ var fx: PassiveCardFx
 
 
 func _ready() -> void:
-	add_to_group(&"passive_runner")
 	fx = PassiveCardFx.new()
 	fx.name = "PassiveCardFx"
 	fx.caster = caster
 	add_child(fx)
+	set_physics_process(is_copy())
+	if is_copy():
+		return
+	add_to_group(&"passive_runner")
 	EventBus.run_started.connect(reset)
 	EventBus.reward_picked.connect(_on_card_levelled)
 	EventBus.skill_granted.connect(_on_skill_granted)
@@ -47,6 +52,55 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.commander_died.connect(_on_commander_died)
+
+
+func is_copy() -> bool:
+	return SkillActor.is_shown_only(caster)
+
+
+## A copy ticks its cards itself, so that all they do counts as the other player's.
+func _physics_process(delta: float) -> void:
+	for effect: PassiveEffect in _effects.values():
+		if effect.has_method(&"_physics_process"):
+			SkillActor.play(caster, Callable(effect, &"_physics_process").bind(delta))
+
+
+## The held cards a co-op run tells the others of, as rows of [card, level, state] (CoopCards).
+func shown_rows() -> Array:
+	var rows: Array = []
+	for card: StringName in CoopCards.CARDS:
+		var effect := get_effect(card)
+		if effect != null:
+			rows.append([card, effect.level, effect.pack_state()])
+	return rows
+
+
+## A copy: the owner's card does move.
+func show_move(card_id: StringName, move: StringName, args: Array) -> void:
+	var effect := get_effect(card_id)
+	if effect == null:
+		return
+	SkillActor.play(caster, func() -> void:
+		fx.begin_swing()
+		effect.callv(move, args)
+		fx.apply_swing())
+
+
+## A copy: the owner begins a plain swing, as the cards hear of it on the owner's machine.
+func show_swing(swing: Dictionary) -> void:
+	SkillActor.play(caster, _on_swing_started.bind(swing))
+
+
+## A copy: the owner's sword hit unit.
+func show_hit(unit: Node3D) -> void:
+	for effect: PassiveEffect in _effects.values():
+		SkillActor.play(caster, effect.on_copy_hit.bind(unit))
+
+
+## A copy: the owner has killed.
+func show_kill() -> void:
+	for effect: PassiveEffect in _effects.values():
+		SkillActor.play(caster, effect.on_copy_kill)
 
 
 ## Start of a run: no passive card.
@@ -74,6 +128,9 @@ func set_card_level(card_id: StringName, new_level: int) -> void:
 		effect.name = String(card_id).to_pascal_case()
 		_effects[card_id] = effect
 		add_child(effect)
+		# Only now: a node turns its ticking on as it becomes ready.
+		if is_copy():
+			effect.set_physics_process(false)
 	effect.level = new_level
 	effect.on_level_changed()
 

@@ -18,6 +18,8 @@ const FIELD := preload("res://art/vfx/twin_blades/twin_tornado_field.tscn")
 const HOLD_TIME := 0.12
 ## Seconds between two looks for more enemies.
 const LOOK_EVERY := 0.06
+## Seconds of each step when one is run through at once (skip).
+const SKIP_STEP := 1.0 / 60.0
 
 ## Metres from the middle of the big one the small ones come out of it.
 @export var rise_at := 0.5
@@ -85,9 +87,10 @@ func call_up(from: Vector3, way: Vector3, weapon: WeaponData, caster: Node3D) ->
 	_quiet = 0.0
 	_wind.volume_db = _wind_db
 	_wind.pitch_scale = randf_range(0.95, 1.05)
-	_wind.play()
 	_howl.pitch_scale = randf_range(0.9, 1.1)
-	_howl.play()
+	if SkillActor.is_heard(_caster):
+		_wind.play()
+		_howl.play()
 	set_physics_process(true)
 	if weapon.get_param(&"storm_time") <= 0.0:
 		_break_storm()
@@ -120,7 +123,20 @@ func _break_storm() -> void:
 		run.look = _field.raise(run.at, run.way * run.speed)
 		_runs.append(run)
 	_split.pitch_scale = randf_range(1.15, 1.25)
-	_split.play()
+	if SkillActor.is_heard(_caster):
+		_split.play()
+
+
+## Runs through so many seconds at once, for one that was called up a while ago. Its bursts of sound are past.
+func skip(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0:
+		var step := minf(left, SKIP_STEP)
+		tick(step)
+		_field.advance(step)
+		left -= step
+	for sound: AudioStreamPlayer in [_howl, _split, _boom]:
+		sound.stop()
 
 
 func _is_caster_down() -> bool:
@@ -158,7 +174,8 @@ func tick(delta: float) -> void:
 		_drag(run, delta)
 	if boom:
 		_boom.pitch_scale = randf_range(0.96, 1.04)
-		_boom.play()
+		if SkillActor.is_heard(_caster):
+			_boom.play()
 	_runs = _runs.filter(func(run: Run) -> bool: return not run.over)
 	if not is_out():
 		_quiet += delta / maxf(quiet_time, 0.01)
@@ -208,7 +225,8 @@ func _take_hold(run: Run) -> void:
 func _enemies_near(at: Vector3, radius: float) -> Array[Enemy]:
 	var near: Array[Enemy] = []
 	var world := get_world_3d()
-	if world == null or radius <= 0.0:
+	# Another player's whirlwinds, shown here, move nobody.
+	if world == null or radius <= 0.0 or SkillActor.is_shown_only(_caster):
 		return near
 	_circle.radius = radius
 	_circle.height = hit_height
@@ -243,7 +261,10 @@ func _drag(run: Run, delta: float) -> void:
 		var step := goal - enemy.global_position
 		step.y = 0.0
 		step = step.limit_length((run.speed_now() + draw_in) * delta)
-		enemy.apply_skill_slide(step / maxf(first, 0.01), HOLD_TIME, true)
+		if enemy.net_link != null:
+			enemy.net_link.drag(step, run.height, delta)
+		else:
+			enemy.apply_skill_slide(step / maxf(first, 0.01), HOLD_TIME, true)
 		enemy.hold_aloft(run.height, HOLD_TIME)
 		kept.append(enemy)
 	run.caught = kept

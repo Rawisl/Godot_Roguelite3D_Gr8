@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const COOP_SCENE := "res://levels/coop/coop_game.tscn"
 const MOBILE_LAYOUT := preload("res://ui/mobile/menu_layout.tres")
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
@@ -38,6 +39,10 @@ var _chest_screen: ChestScreen
 var _book_screen: PlayBookScreen
 var _collection_screen: SkillCollectionScreen
 var _upgrade_screen: SkillUpgradeScreen
+## Whether the menu asks the room service for its version as it opens; off where nobody looks at it.
+var asks_coop_version: bool = DisplayServer.get_name() != "headless"
+## Off once the service has told another version than this game's.
+var _can_play_coop := true
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row. The last row of the
 ## first page must end inside the lettering, or it is not drawn.
@@ -52,6 +57,7 @@ var _upgrade_screen: SkillUpgradeScreen
 @onready var _layout: Control = %Layout
 @onready var _title: Label3D = %Title
 @onready var _menu_page: Control = %Rows
+@onready var _coop: Button = %Coop
 @onready var _play: Button = %Play
 @onready var _replay_row: Button = %ReplayTutorial
 @onready var _training_row: Button = %Training
@@ -78,6 +84,7 @@ func _ready() -> void:
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
+	_coop.text = tr(GameModeData.load_mode(GameModeData.COOP).name_key)
 	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
@@ -88,12 +95,15 @@ func _ready() -> void:
 	_name_corner_button(_leaderboard, &"menu.leaderboard")
 	_name_corner_button(_credits, &"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _settings, _quit])
-	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _coop, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _settings, _quit])
+	for button: Button in [_play, _coop, _replay_row, _training_row, _meta_shop, _collection_row, _cards_row, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	_bind_rows(_rows)
 	_set_up_card_page()
 	_play.pressed.connect(_open_play_book)
+	_coop.pressed.connect(_open_coop)
+	if asks_coop_version:
+		_ask_coop_version()
 	_replay_row.pressed.connect(_open_lessons)
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
@@ -232,6 +242,43 @@ func _close_play_book() -> void:
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_leaving_menu = false
 	_play.grab_focus()
+
+
+## Several players: the way into a room, which is a scene of its own.
+func _open_coop() -> void:
+	if _leaving_menu or ScreenManager.is_fading() or ScreenManager.has_dialog():
+		return
+	if not _can_play_coop:
+		ScreenManager.show_notice(&"mode.coop", &"coop.invalid_version")
+		return
+	_leaving_menu = true
+	if not ScreenManager.level_packs.holds(COOP_SCENE):
+		_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		if not await ScreenManager.bring_page_packs(COOP_SCENE):
+			_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+			_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+			_leaving_menu = false
+			_coop.grab_focus()
+			return
+	ScreenManager.change_scene(COOP_SCENE)
+
+
+## With another version than the room service no room can be entered. Without an answer the row stays as it is: the page of
+## rooms tells what is wrong with the line.
+func _ask_coop_version() -> void:
+	var rooms := CoopRooms.new()
+	add_child(rooms)
+	var answer := await rooms.list()
+	rooms.queue_free()
+	if answer["ok"]:
+		_take_coop_version(int(answer["data"].get("version", 0)))
+
+
+func _take_coop_version(version: int) -> void:
+	_can_play_coop = version == CoopProtocol.VERSION
+	_coop.set_dimmed(not _can_play_coop)
+	_coop.tooltip_text = "" if _can_play_coop else tr(&"coop.invalid_version")
 
 
 func _drop_book_screen() -> void:

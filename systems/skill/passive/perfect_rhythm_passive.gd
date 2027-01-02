@@ -22,6 +22,8 @@ const HOLD_AFTER_STRIKE := 0.05
 const CUE_MARGIN := 0.5
 ## A boss strikes from further off: `area_reach` times this for one.
 const BOSS_REACH := 2.0
+## Seconds a copy waits longer for the hits of a perfect blow: the server sends them after the word of it.
+const COPY_LAG := 0.15
 
 ## Perfect blows struck and blows parried while held, for the tests.
 var perfect_count := 0
@@ -30,29 +32,56 @@ var _hold_left := 0.0
 var _parry_left := 0.0
 var _rest := 0.0
 var _swing := {}
+## A copy: the blade time of the perfect swing being shown, and whether its hit has flashed.
+var _shine_strike := 0.0
+var _flashed := false
 
 
-func _ready() -> void:
+func listen() -> void:
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph)
 	EventBus.telegraph_started.connect(_on_telegraph)
 
 
 func on_swing_started(swing: Dictionary) -> void:
+	if is_copy():
+		# The owner's card says which swing is perfect; this one may be it, so its light stays on top.
+		if _hold_left > 0.0:
+			_light(_shine_strike)
+		return
 	_swing = swing
 	_parry_left = value(&"parry_window")
 	if not is_perfect(swing):
 		_clear()
 		return
 	perfect_count += 1
-	var strike := float(swing.get("strike_in", 0.0))
-	_hold_left = strike + HOLD_AFTER_STRIKE
+	shine(float(swing.get("strike_in", 0.0)))
+
+
+## The swing just started is a perfect one, its blade strike seconds from landing.
+func shine(strike: float) -> void:
+	tell(&"shine", [strike])
+	_hold_left = strike + HOLD_AFTER_STRIKE + (COPY_LAG if is_copy() else 0.0)
+	_shine_strike = strike
+	_flashed = false
 	var block := stat_block()
 	if block != null:
 		block.set_mul(&"basic_attack_damage", data.id, value(&"perfect_mult"))
-	var look := fx()
-	if look != null:
-		look.request_swing(look.rhythm_color, 1.3, 50, BLADE_RUN, strike + BLADE_AFTER)
-		look.rhythm_perfect()
+	_light(strike)
+	if fx() != null:
+		fx().rhythm_perfect()
+
+
+func _light(strike: float) -> void:
+	if fx() != null:
+		fx().request_swing(fx().rhythm_color, 1.3, 50, BLADE_RUN, strike + BLADE_AFTER)
+
+
+func on_copy_hit(unit: Node3D) -> void:
+	if _hold_left <= 0.0 or _flashed or fx() == null:
+		return
+	_flashed = true
+	fx().rhythm_impact(unit.global_position + Vector3.UP * 1.0)
+	sound(&"sword_hit_armor", caster().global_position)
 
 
 func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void:
@@ -63,7 +92,7 @@ func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void
 		var target: Node3D = targets[0]
 		look.rhythm_impact(target.global_position + Vector3.UP * 1.0)
 		if caster() != null:
-			EventBus.sfx_requested.emit(&"sword_hit_armor", caster().global_position, -1)
+			sound(&"sword_hit_armor", caster().global_position)
 	if int(_swing.get("combo_step", 0)) == FINISHER:
 		return
 	# This runs when the blade lands; the beat is when the swing ends.
@@ -107,6 +136,9 @@ func _is_close(dealer: Enemy) -> bool:
 
 ## Cuts across dealer for percent of a sword hit and breaks its poise.
 func riposte(dealer: Enemy, percent: float) -> void:
+	tell(&"riposte", [dealer, percent])
+	if dealer == null:
+		return
 	_rest = value(&"parry_rest")
 	var who := caster()
 	var way := way_to(dealer)
@@ -118,7 +150,7 @@ func riposte(dealer: Enemy, percent: float) -> void:
 	var look := fx()
 	if look != null:
 		look.riposte(who.global_position, at, way)
-	EventBus.sfx_requested.emit(&"parry_clash", at, -1)
+	sound(&"parry_clash", at)
 
 
 func _on_melee_telegraph(_kind: StringName, origin: Vector3, _forward: Vector3, reach: float, _arc: float, _width: float,

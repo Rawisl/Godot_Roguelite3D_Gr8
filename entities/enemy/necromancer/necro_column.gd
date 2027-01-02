@@ -21,6 +21,7 @@ var _head: MeshInstance3D
 
 
 func setup(p_fall_time: float, p_splash_radius: float, beam_material: Material, splash_material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_fall_time, p_splash_radius, beam_material, splash_material])
 	fall_time = p_fall_time
 	splash_radius = p_splash_radius
 	add_to_group(&"necro_hitzone")

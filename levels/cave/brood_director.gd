@@ -64,7 +64,8 @@ func _ready() -> void:
 
 
 func _on_wave_started(wave: int, is_boss: bool) -> void:
-	if not is_boss:
+	# In a co-op run the server drops them.
+	if not is_boss and not CoopMode.is_client():
 		# The queue and its counts are settled once start_combat has returned.
 		_seed_wave.call_deferred(wave)
 

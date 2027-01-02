@@ -23,6 +23,7 @@ var _look: DemonFxLook
 
 
 static func light(parent: Node, area: DemonArea, look: DemonFxLook, seconds: float, pool: Node, height: float = 1.0) -> DragonBlaze:
+	CoopMode.echo(&"dragon_blaze", &"light", [parent, area, look, seconds, pool, height])
 	var blaze := AbyssPool.take(parent, DragonBlaze) as DragonBlaze
 	blaze.name = "Blaze"
 	blaze.global_position = Vector3(0.0, 0.04, 0.0)

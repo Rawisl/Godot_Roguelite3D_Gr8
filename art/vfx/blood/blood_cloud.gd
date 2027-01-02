@@ -26,6 +26,7 @@ var _carried: Node3D
 ## bend is how far to the side its way bows out.
 static func carry(parent: Node, from: Vector3, to: Vector3, size: Vector2, close: float, travel: float, open: float, bend: float,
 		look: DemonFxLook) -> BloodCloud:
+	CoopMode.echo(&"blood_cloud", &"carry", [parent, from, to, size, close, travel, open, bend, look])
 	var cloud := BloodCloud.new()
 	cloud.name = "BloodCloud"
 	cloud._from = from
@@ -52,11 +53,13 @@ static func carry(parent: Node, from: Vector3, to: Vector3, size: Vector2, close
 	cloud.global_transform = Transform3D.IDENTITY
 	look.paint(cloud)
 	cloud._show()
+	CoopMode.track(cloud)
 	return cloud
 
 
 ## Hides a body as soon as it has closed over it, and shows it again where it opens, or when it is gone too soon.
 func hide_in_it(body: Node3D) -> BloodCloud:
+	CoopMode.refine(self, &"hide_in_it", [body])
 	_carried = body
 	return self
 

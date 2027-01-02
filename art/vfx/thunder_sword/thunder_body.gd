@@ -43,6 +43,8 @@ const HIPS_HIGH := 0.5
 @export var leap := Vector2(1.5, 2.8)
 @export var leaps := 12
 
+## Who wears it.
+var holder: Node3D
 var _phase := Phase.REST
 var _age := 0.0
 var _until_next := 0.0
@@ -135,7 +137,8 @@ func burn_out() -> void:
 		_add(Vector3.UP * randf_range(0.5, 1.1) + out * 0.3, out * randf_range(leap.x, leap.y), randf_range(0.0, 0.16), randf_range(0.2, 0.36))
 	if not _calm:
 		_burst(_sparks)
-	_audio.play()
+	if SkillActor.is_heard(holder):
+		_audio.play()
 
 
 func is_blazing() -> bool:

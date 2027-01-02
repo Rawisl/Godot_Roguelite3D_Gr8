@@ -155,6 +155,9 @@ func _strike_down(unit: DemonEnemy) -> void:
 ## A cut does not chip it: it turns it round.
 func take_damage(damage_input: Variant, _p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var info := damage_input as DamageInfo
+	# The copy on a player's machine does not know how far it is: the server does.
+	if net_link != null:
+		return net_link.send_hit(info) if info != null and not info.is_dot else 0
 	if is_dead or _way != Way.OUT or info == null or info.is_dot or not info.is_from_commander():
 		return 0
 	_turn_back()

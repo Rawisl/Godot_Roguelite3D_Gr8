@@ -91,12 +91,14 @@ static func impact(unit: Enemy, hero: Node3D = null) -> void:
 
 
 static func spark(holder: Node, at: Vector3, colour: Color, size := 1.0) -> void:
+	CoopMode.echo(&"blow_fx", &"spark", [holder, at, colour, size])
 	Fx.flash(holder, at, colour, size, 0.13)
 	_sparks(holder, at, 5, 3.0, colour)
 
 
 ## Three parallel scratches swept across the front.
 static func claw(holder: Node, at: Vector3, yaw: float, reach: float, colour: Color) -> void:
+	CoopMode.echo(&"blow_fx", &"claw", [holder, at, yaw, reach, colour])
 	for i in 3:
 		Fx.Cave.arc(holder, at + Vector3.UP * (0.24 * i - 0.24), yaw, reach - 0.05 * absf(i - 1.0), colour, 85.0, 0.6,
 				0.12, 0.2)
@@ -104,6 +106,7 @@ static func claw(holder: Node, at: Vector3, yaw: float, reach: float, colour: Co
 
 ## A thin streak stabbed out along yaw.
 static func needle(holder: Node, at: Vector3, yaw: float, length: float, colour: Color) -> void:
+	CoopMode.echo(&"blow_fx", &"needle", [holder, at, yaw, length, colour])
 	var root := Fx.Cave._root(holder, at)
 	root.rotation.y = yaw
 	var material := Fx.Cave.glow_material(colour)

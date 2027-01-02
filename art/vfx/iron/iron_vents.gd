@@ -15,6 +15,7 @@ var _last := 0.0
 
 ## places are [point, second the crack is there, way it runs] and more, as AbyssRupture reckons them.
 static func out_of(parent: Node, places: Array[Array], count: int, tall: float, height: float, look: DemonFxLook) -> void:
+	CoopMode.echo(&"iron_vents", &"out_of", [parent, places, count, tall, height, look])
 	if places.is_empty() or count <= 0:
 		return
 	var vents := AbyssPool.take(parent, IronVents) as IronVents

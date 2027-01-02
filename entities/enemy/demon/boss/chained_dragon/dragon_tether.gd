@@ -45,7 +45,22 @@ func setup(p_dragon: ChainedDragon) -> void:
 	_dragon = p_dragon
 
 
+## Co-op: the anchor as it stands. Its chains are told by themselves.
+func pack() -> Array:
+	return [global_position.snappedf(0.01), snappedf(rotation.y, 0.01), snappedf(_model.rotation.x, 0.01), snappedf(_model.position.y, 0.01)]
+
+
+func follow(state: Array) -> void:
+	global_position = state[0]
+	rotation.y = state[1]
+	_model.rotation.x = state[2]
+	_model.position.y = state[3]
+
+
 func _ready() -> void:
+	if CoopMode.is_client():
+		set_process(false)
+		return
 	for ankle in ANKLES:
 		var links := LINKS.instantiate() as DragonLinks
 		links.stout = THICK

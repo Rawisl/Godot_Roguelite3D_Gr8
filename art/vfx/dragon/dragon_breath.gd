@@ -23,6 +23,7 @@ var _halo: DragonHalo
 
 ## throat is half its width at the mouth in metres; fill below 1 keeps it narrower than the ground of the blow.
 static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook, seconds: float, fill: float = 1.0, throat: float = 0.4) -> DragonBreath:
+	CoopMode.echo(&"dragon_breath", &"pour", [parent, mouth, area, look, seconds, fill, throat])
 	var breath := AbyssPool.take(parent, DragonBreath) as DragonBreath
 	breath.name = "Breath"
 	breath._mouth = mouth
@@ -50,20 +51,24 @@ static func pour(parent: Node, mouth: Node3D, area: DemonArea, look: DemonFxLook
 	for side: float in [-1.0, 1.0]:
 		var aside := area.way.cross(Vector3.UP) * side
 		DragonSmoke.puff(parent, area.origin + area.way * area.reach * 0.55 + aside * half * fill + Vector3.UP * 0.6, (area.way + aside * 0.5 + Vector3.UP * 0.7), 5, look, 4.5, half * 0.6)
+	CoopMode.track(breath)
 	return breath
 
 
 ## Straight down from a mouth over the middle of a circle, and out over the ground to its edge.
 static func bloom(parent: Node, mouth: Node3D, centre: Vector3, radius: float, look: DemonFxLook, seconds: float) -> DragonBreath:
+	CoopMode.echo(&"dragon_breath", &"bloom", [parent, mouth, centre, radius, look, seconds])
 	var breath := pour(parent, mouth, DemonArea.line(centre, Vector3.BACK, radius, 3.5), look, seconds, 1.0, 0.55)
 	breath._fill(84)
 	ShaderParams.set_param(breath, &"radial", 1.0)
 	breath._light.position = Vector3(0.0, 2.5, 0.0)
+	CoopMode.track(breath)
 	return breath
 
 
 ## Swings it while it pours: from a point on the ground under the mouth, along way. touch is TOUCH's.
 func aim(origin: Vector3, way: Vector3, reach: float, touch: float = TOUCH) -> void:
+	CoopMode.refine(self, &"aim", [origin, way, reach, touch])
 	global_position = origin * Vector3(1.0, 0.0, 1.0)
 	rotation.y = atan2(way.x, way.z)
 	ShaderParams.set_param(self, &"reach", reach)
@@ -111,6 +116,7 @@ func _process(delta: float) -> void:
 
 ## Lets go of the mouth now.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	_seconds = minf(_seconds, _age)
 	if is_instance_valid(_halo):
 		_halo.stop()

@@ -27,6 +27,8 @@ var _wait := 0.0
 var _weapon: WeaponData
 var _rng := RandomNumberGenerator.new()
 var _calls := 0
+## What the other players of a co-op run are told of those out there.
+var _shared := CoopHostShare.new()
 
 @onready var _call := $Call as AudioStreamPlayer
 @onready var _turned := $Turned as AudioStreamPlayer
@@ -96,15 +98,23 @@ func _physics_process(delta: float) -> void:
 
 ## delta is game time.
 func tick(delta: float) -> void:
+	if _is_commander_gone():
+		_melt_all()
+		return
 	_wait -= delta
 	while _wait <= 0.0 and not _waiting.is_empty():
 		_wait += one_every
 		var one: Dictionary = _waiting.pop_front()
-		_take_in(HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _weapon.get_param(&"ally_time")), _weapon)
+		var ally := HeroAlly.call_up(one["unit"], _field(), one["at"], one["yaw"], _weapon.get_param(&"ally_time"))
+		_take_in(ally, _weapon)
+		if CoopMode.is_client():
+			_shared.came(ally)
 	var many := _out.size()
 	_out = _out.filter(_is_out)
 	if _out.size() != many:
 		_tell()
+	if CoopMode.is_client():
+		_shared.tick(delta)
 	if _waiting.is_empty() and _out.is_empty():
 		set_physics_process(false)
 
@@ -112,6 +122,27 @@ func tick(delta: float) -> void:
 func _take_in(ally: HeroAlly, weapon: WeaponData) -> void:
 	ally.arm(weapon.get_param(&"ally_blast_radius"), weapon.get_param(&"ally_blast_mult"))
 	_out.append(ally)
+	_tell()
+
+
+## In a co-op run its units go with a commander that falls or goes into the quarter. Alone they stay.
+func _is_commander_gone() -> bool:
+	if not CoopMode.is_client():
+		return false
+	var commander := get_parent()
+	return commander.get(&"is_dead") == true or (commander.has_method(&"is_in_town") and commander.call(&"is_in_town") == true)
+
+
+## Those out there melt, those that have not come up yet never do.
+func _melt_all() -> void:
+	for ally: Variant in _out:
+		if _is_out(ally):
+			(ally as HeroAlly).melt()
+	_out.clear()
+	for one in _waiting:
+		(one["unit"] as Enemy).free()
+	_waiting.clear()
+	set_physics_process(false)
 	_tell()
 
 

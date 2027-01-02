@@ -27,7 +27,7 @@ var _met_guard := false
 var _struck_one := false
 
 
-func _ready() -> void:
+func listen() -> void:
 	EventBus.damage_immune.connect(_on_damage_immune)
 	EventBus.enemy_guard_broken.connect(_on_guard_broken)
 
@@ -72,6 +72,16 @@ func on_swing_struck(_combo_step: int, direction: Vector3) -> void:
 	_show()
 
 
+func pack_state() -> Array[int]:
+	return [count, int(primed)]
+
+
+func follow_state(state: Array) -> void:
+	count = state[0]
+	primed = state[1] != 0
+	_show()
+
+
 func on_level_changed() -> void:
 	_show()
 
@@ -103,6 +113,7 @@ func _on_struck(enemy: Node3D, point: Vector3, bolt: PassiveBolt) -> void:
 
 ## Sends one wave along dir from the commander. Null when the commander is gone.
 func fire(dir: Vector3) -> PassiveBolt:
+	tell(&"fire", [dir])
 	var who := caster()
 	if who == null:
 		return null
@@ -124,7 +135,7 @@ func fire(dir: Vector3) -> PassiveBolt:
 	if fx() != null:
 		fx().edge_release(who.global_position, dir)
 		_play_wave(dir, width, distance)
-	EventBus.sfx_requested.emit(&"sword_finisher", who.global_position, -1)
+	sound(&"sword_finisher", who.global_position)
 	return bolt
 
 
@@ -133,6 +144,6 @@ func _play_wave(dir: Vector3, width: float, distance: float) -> void:
 	var who := caster()
 	if who == null or not who.is_inside_tree():
 		return
-	var waves := who.get_tree().get_first_node_in_group(&"skill_fx")
-	if waves != null and waves.has_method(&"play_sword_wave"):
-		waves.call(&"play_sword_wave", who.global_position, dir, width, distance, SPEED, START)
+	var waves := fx().skill_effects()
+	if waves != null:
+		waves.play_sword_wave(who.global_position, dir, width, distance, SPEED, START)

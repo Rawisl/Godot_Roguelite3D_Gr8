@@ -127,8 +127,8 @@ func _show_ring(index: int, middle: float, outer: float) -> void:
 
 
 ## What it throws bristles with its own crystals in place of the cave's ice.
-func _make_rock(size: float) -> void:
-	super(size)
+func _shape_rock() -> void:
+	super()
 	for shard: MeshInstance3D in _rock.get_children():
 		shard.mesh = BossFx.crystal_mesh()
 		shard.material_override = BossFx.body()
@@ -148,17 +148,8 @@ func _show_ward(on: bool) -> void:
 	if _ward == null:
 		if not on:
 			return
-		var shell := SphereMesh.new()
-		shell.radius = 2.2
-		shell.height = 4.4
-		shell.radial_segments = 8
-		shell.rings = 4
-		_ward = MeshInstance3D.new()
-		_ward.mesh = shell
-		_ward.material_override = Fx.glow_material(Color(0.35, 0.85, 1.0, 0.2))
-		_ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ward = set_up(["shell", 2.2, 8, 4, Color(0.35, 0.85, 1.0, 0.2)])
 		_ward.position.y = 1.8
-		add_child(_ward)
 	_ward.visible = on and not is_dead
 
 

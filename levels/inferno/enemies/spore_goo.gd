@@ -16,6 +16,9 @@ static func cling(prey: Node3D, seconds: float) -> void:
 	if prey == null or not prey.has_method(&"silence"):
 		return
 	prey.silence(seconds)
+	# The stand-in of a player on a co-op server: that player's own machine shows it.
+	if prey.get(&"silenced_left") == null:
+		return
 	if prey.get_node_or_null(^"SporeGoo") != null:
 		return
 	var goo: Node3D = new()

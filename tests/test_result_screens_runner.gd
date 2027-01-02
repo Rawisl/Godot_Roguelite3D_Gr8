@@ -148,6 +148,8 @@ func _test_next_map_button() -> void:
 			[&"campaign", &"FORTRESS_DESTROYED"], [&"campaign", &"ABANDONED"]]:
 		var screen := await _open_result(row[0], row[1])
 		_check(not screen._next.visible and screen._play_again.has_focus(), "%s ending in %s has no next map" % row)
+	var together := await _open_result(&"campaign", GameState.VICTORY, true)
+	_check(not together._next.visible and together._play_again.has_focus(), "a map won with others has no next map, which would start a run alone")
 	flags["campaign_done"] = false
 	var locked := await _open_result(&"campaign", GameState.VICTORY)
 	_check(not locked._next.visible and locked._play_again.has_focus(), "no button while the next map is still locked")
@@ -169,13 +171,13 @@ func _test_next_map_button() -> void:
 
 
 ## The run end screen of a run of this mode, its opening played out.
-func _open_result(mode: StringName, end_type: StringName) -> Control:
+func _open_result(mode: StringName, end_type: StringName, is_coop := false) -> Control:
 	var won := end_type == GameState.VICTORY
 	GameState.current = GameState.AppState.RUN_END
 	GameState.last_run_end_type = end_type
 	GameState.last_run_summary = {"mode": mode, "run_result": &"SURVIVED" if won else &"DEFEAT", "victory_reached": won,
 		"wave_index": 18 if won else 7, "waves_cleared": 18 if won else 6, "run_elapsed": 640.0, "run_kills": 182,
-		"commander_level": 5, "prestige_pending": 30, "wave_prestige_buffer": 8, "start_mult": 1.0, "prestige_gain": 12}
+		"commander_level": 5, "prestige_pending": 30, "wave_prestige_buffer": 8, "start_mult": 1.0, "prestige_gain": 12, "coop": is_coop}
 	get_tree().change_scene_to_file(RUN_END_SCENE)
 	await get_tree().scene_changed
 	var screen := get_tree().current_scene as Control

@@ -88,7 +88,7 @@ func _resolve(pull: Dictionary) -> void:
 		await _fill_empty_account()
 	elif cloud_revision > local_revision or tied_conflict:
 		var preserve_local := local_revision > 0 and other_device
-		if preserve_local and not _keep_conflict_copy(SaveManager.data, local_revision, device):
+		if preserve_local and not _keep_conflict_copy(SaveManager.account_data(), local_revision, device):
 			return
 		if SaveManager.apply_synced(cloud_data, cloud_revision) == OK:
 			_set_state(SYNCED)
@@ -113,7 +113,7 @@ func _keep_conflict_copy(data: Dictionary, revision: int, device: String) -> boo
 ## account's own save on this machine or, when it has none, the guest's, which then moves into the
 ## account and leaves the guest empty, so it can never be uploaded to a second account.
 func _fill_empty_account() -> void:
-	var local: Dictionary = SaveManager.data
+	var local: Dictionary = SaveManager.account_data()
 	var from_guest := false
 	if not _has_local_progress(local):
 		local = SaveManager.read_guest_data()
@@ -138,7 +138,7 @@ func _fill_empty_account() -> void:
 		await _push()
 
 func _push() -> void:
-	var result: Dictionary = await api.push_save(SaveManager.get_revision(), SaveManager.get_device_id(), SaveManager.data)
+	var result: Dictionary = await api.push_save(SaveManager.get_revision(), SaveManager.get_device_id(), SaveManager.account_data())
 	if result.get("ok", false):
 		_set_state(SYNCED)
 	elif result.get("conflict", false):

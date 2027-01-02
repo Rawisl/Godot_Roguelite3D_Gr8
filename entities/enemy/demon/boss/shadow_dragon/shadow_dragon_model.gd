@@ -211,6 +211,7 @@ func _dress_double() -> void:
 
 #region Being told
 func strike() -> void:
+	CoopMode.act_out(self, &"strike", [])
 	# It is thrown open by itself once it is out of the ground.
 	if _motion != &"emerge":
 		super()
@@ -218,22 +219,26 @@ func strike() -> void:
 
 ## Comes out of the motion now, whatever is left of it.
 func let_go() -> void:
+	CoopMode.act_out(self, &"let_go", [])
 	_let_go = true
 
 
 ## Turns its mouth so many degrees off the way it faces, to its left with a positive one.
 func aim(degrees: float) -> void:
+	CoopMode.act_out(self, &"aim", [degrees])
 	_aim = degrees
 
 
 ## The breath in it is spent: it does not go on with the pose of it.
 func breathe_out() -> void:
+	CoopMode.act_out(self, &"breathe_out", [])
 	if _blown < INF:
 		_sustain = minf(_sustain, maxf(_seconds - _blown, 0.0))
 
 
 ## Goes into the ground over seconds, the head first.
 func dive(seconds: float) -> void:
+	CoopMode.act_out(self, &"dive", [seconds])
 	_order = GOES_IN
 	_dive_to = 1.0
 	_dive_time = maxf(seconds, 0.01)
@@ -241,6 +246,7 @@ func dive(seconds: float) -> void:
 
 ## Comes out of the ground over seconds, the back first.
 func emerge(seconds: float) -> void:
+	CoopMode.act_out(self, &"emerge", [seconds])
 	_order = COMES_OUT
 	_dive = 1.0
 	_dive_to = 0.0
@@ -250,6 +256,7 @@ func emerge(seconds: float) -> void:
 
 ## Comes apart into splinters over seconds, from the feet up or all of it at once.
 func shatter(seconds: float, from_feet: bool = false) -> void:
+	CoopMode.act_out(self, &"shatter", [seconds, from_feet])
 	_set_hide(&"climbs", 1.0 if from_feet else 0.0)
 	_gone_to = 1.0
 	_gone_time = maxf(seconds, 0.01)
@@ -257,6 +264,7 @@ func shatter(seconds: float, from_feet: bool = false) -> void:
 
 ## The splinters come together again.
 func gather(seconds: float) -> void:
+	CoopMode.act_out(self, &"gather", [seconds])
 	_set_hide(&"climbs", 0.0)
 	_gone = 1.0
 	_gone_to = 0.0
@@ -328,10 +336,12 @@ func stand_whole() -> void:
 ## Lights up the edges of its wings (Veins), the spines (Ridge), the claws (Claws) or its throat (Maw), for as long as it is
 ## not told otherwise.
 func light_up(part: String, strength: float) -> void:
+	CoopMode.act_out(self, &"light_up", [part, strength])
 	_light_goal[part] = maxf(strength, _resting_light(part))
 
 
 func lights_out() -> void:
+	CoopMode.act_out(self, &"lights_out", [])
 	for part in _light_goal:
 		_light_goal[part] = _resting_light(part)
 

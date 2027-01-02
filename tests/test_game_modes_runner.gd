@@ -537,6 +537,15 @@ func test_mode_page() -> void:
 	var menu := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate()
 	add_child(menu)
 	await get_tree().process_frame
+	assert_true(menu._rows.slice(0, 2) == [menu._play, menu._coop], "Playing with others stands right under playing alone")
+	menu._take_coop_version(CoopProtocol.VERSION + 1)
+	menu._coop.pressed.emit()
+	for i in 2:
+		await get_tree().process_frame
+	assert_true(menu._coop._dimmed and ScreenManager.has_dialog() and not menu._leaving_menu, "With another version than the room service that row is dim and only says so")
+	await _close_dialogs()
+	menu._take_coop_version(CoopProtocol.VERSION)
+	assert_true(not menu._coop._dimmed and menu._can_play_coop, "With the same version it is open")
 	var room: MenuRoom = menu._room
 	var start_view := room.view_camera().global_transform
 	var book := await _open_book(menu)

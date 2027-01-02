@@ -10,6 +10,8 @@ var radius := 0.5
 var cuts_left := 2
 ## Left by a unit that fights for the commander: the sword leaves it alone and it hurts the wild units.
 var for_ally := false
+## Whose sword cut it last.
+var cut_by: Node3D
 var _done := false
 
 
@@ -19,8 +21,23 @@ func _ready() -> void:
 
 
 func _on_swing(_combo_step: int, direction: Vector3) -> void:
-	if _done or for_ally or not _can_be_cut() or not _is_swung_at(direction):
+	# The copy on a player's machine is cut when the server says so.
+	if not CoopMode.is_client():
+		take_swing(get_tree().get_first_node_in_group(&"commander") as Node3D, direction)
+
+
+## The sword of hero went that way. Returns whether it was a cut.
+func take_swing(hero: Node3D, direction: Vector3) -> bool:
+	if _done or for_ally or not _can_be_cut() or not _is_swung_at(hero, direction):
+		return false
+	cut(hero, direction)
+	return true
+
+
+func cut(hero: Node3D, _direction: Vector3) -> void:
+	if _done:
 		return
+	cut_by = hero
 	cuts_left -= 1
 	if cuts_left <= 0:
 		_done = true
@@ -29,8 +46,7 @@ func _on_swing(_combo_step: int, direction: Vector3) -> void:
 		_on_cut()
 
 
-func _is_swung_at(direction: Vector3) -> bool:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
+func _is_swung_at(hero: Node3D, direction: Vector3) -> bool:
 	if hero == null:
 		return false
 	var to := global_position - hero.global_position
