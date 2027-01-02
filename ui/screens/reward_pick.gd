@@ -98,6 +98,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in CARDS:
 		_build_holder(i)
+	_show_tray(opened)
 	_swap = SWAP_SCENE.instantiate()
 	_swap.name = "SwapChoice"
 	add_child(_swap)
@@ -149,6 +150,11 @@ func is_showing() -> bool:
 ## The cards on screen now, for tests.
 func get_cards() -> Array[RewardCard]:
 	return _cards
+
+
+func _show_tray(on_screen: bool) -> void:
+	for card in _cards:
+		card.on_screen = on_screen
 
 
 func _build_holder(i: int) -> void:

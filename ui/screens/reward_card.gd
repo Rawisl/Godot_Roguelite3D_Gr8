@@ -80,6 +80,16 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var price_flash_modulate := Color(1.9, 1.7, 1.2)
 @export var price_flash_time := 0.4
 
+## False while the card waits out of view, as in the shut drawer: a locked card then copies no screen and the tier's
+## streak rests. The copy is made wherever the card lies, and on a phone each one costs as much as a full screen picture.
+var on_screen := true:
+	set(value):
+		on_screen = value
+		if _grey_copy != null:
+			_grey_copy.visible = _locked and on_screen
+		if _badge != null:
+			_badge.set_process(on_screen)
+
 var _card: Dictionary = {}
 var _picked := false
 var _reduced_motion := false
@@ -160,7 +170,7 @@ func _set_locked(value: bool) -> void:
 	_locked = value
 	_lock.visible = value
 	_grey.visible = value
-	_grey_copy.visible = value
+	_grey_copy.visible = value and on_screen
 	if value:
 		add_theme_stylebox_override(&"disabled", get_theme_stylebox(&"normal"))
 	elif not _picked:

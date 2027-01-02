@@ -396,6 +396,13 @@ func test_drawer_follows_the_set() -> void:
 	assert_true(price > 0 and (cards[0].get_node("Price/Row/Amount") as Label).text == str(price), "the first card shows its price")
 	assert_true(cards[0].disabled and tray.roll.disabled, "with no gold the first cards and the reroll are greyed out")
 	assert_true(not tray.available and not tray.all_available, "with no gold the first set leaves the tab dark")
+	var copies := func() -> int: return cards.filter(func(card: RewardCard) -> bool: return (card.get_node("GreyCopy") as CanvasItem).visible).size()
+	tray.expand()
+	assert_true(copies.call() == cards.size(), "the grey cards copy the screen as soon as the drawer opens")
+	tray.collapse()
+	assert_true(copies.call() == cards.size(), "and while it slides shut")
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	assert_true(copies.call() == 0, "but not once it is shut")
 	env.gold.add(5000)
 	await get_tree().process_frame
 	assert_true(cards[0].visible and cards[2].visible, "the three cards are filled")
@@ -420,6 +427,22 @@ func test_drawer_follows_the_set() -> void:
 		pulses.append(tray.neon_pulse())
 		await get_tree().create_timer(tray.neon_period / 12.0, true, false, true).timeout
 	assert_true(pulses.max() - pulses.min() > 0.5, "the tab's outline and arrow glow swell and fade")
+	var drawn := [0]
+	tray.tab.draw.connect(func() -> void: drawn[0] += 1)
+	tray.tab.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(drawn[0] > 0 and tray._tab_steps.x >= 0 and tray._tab_steps.y >= 0, "the tab shows a step of its glow and of its mark")
+	tray.set_process(false)
+	TimeManager.set_process(false)
+	tray._tab_steps = tray._steps_now()
+	drawn[0] = 0
+	for i in 5:
+		tray.beat_alert()
+		await get_tree().process_frame
+	assert_true(drawn[0] == 0, "and is not drawn again within a step")
+	TimeManager.set_process(true)
+	tray.set_process(true)
 	var phase := tray._beat_phase()
 	assert_true(phase >= 0.0 and phase < 1.0, "the mark's beat runs through 0..1 on real time")
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)

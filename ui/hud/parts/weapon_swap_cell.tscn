@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cd00oy7njbg3q" path="res://ui/hud/parts/weapon_swap_cell.gd" id="1_cell"]
 [ext_resource type="Script" uid="uid://cnwq4xwphuih7" path="res://ui/hud/parts/cooldown_sweep.gd" id="2_sweep"]
+[ext_resource type="Script" path="res://ui/hud/parts/round_picture.gd" id="21_round"]
 [ext_resource type="Resource" uid="uid://0of5ymd8bg30" path="res://data/weapons/sword_base.tres" id="3_w0"]
 [ext_resource type="Resource" uid="uid://6a14w2y61wji" path="res://data/weapons/frost.tres" id="4_w1"]
 [ext_resource type="Resource" uid="uid://cl7fghhytp172" path="res://data/weapons/chain_lightning.tres" id="5_w2"]
@@ -53,7 +54,6 @@ color = Color(0.9686, 0.8941, 0.749, 0.7)
 
 [node name="Content" type="Control" parent="."]
 unique_name_in_owner = true
-clip_children = 1
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
@@ -61,24 +61,22 @@ offset_right = 92.0
 offset_bottom = 92.0
 mouse_filter = 2
 
-[node name="OldIcon" type="TextureRect" parent="Content"]
+[node name="OldIcon" type="Control" parent="Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
 offset_right = 119.0
 offset_bottom = 119.0
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("21_round")
 
-[node name="Icon" type="TextureRect" parent="Content"]
+[node name="Icon" type="Control" parent="Content"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 119.0
 offset_bottom = 119.0
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("21_round")
 
 [node name="Sweep" type="Control" parent="."]
 unique_name_in_owner = true
