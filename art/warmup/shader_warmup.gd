@@ -46,6 +46,13 @@ const BOOT_SHADERS_PER_FRAME := 8
 const QUICK_BATCH := 0.08
 const MOST_ITEMS := 32
 const SUBMIT_SHARE := 0.3
+## A gentle warm-up gives a frame longer than this, in seconds, at most MOST_BREATHS short ones to recover: the boot
+## screen's fox is drawn 24 times a second.
+const LONG_FRAME := 1.0 / 24.0
+const MOST_BREATHS := 2
+## Folders read_folders reads in a frame. A gentle warm-up's reading takes its files as the desktop boot does, by
+## BOOT_SHADERS_PER_FRAME.
+const FOLDERS_PER_FRAME := 4
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
 ## Group of run UI parts with warm_up() and end_warm_up().
@@ -63,6 +70,13 @@ const PARTICLE_AMOUNT := 8
 ## Material -> true.
 static var kept := {}
 
+## What is in the folders read so far: folder -> its names, as ResourceLoader.list_directory() gives them. The lists are
+## asked for many times, and reading the folders anew held the web's boot screen for over three seconds each time.
+static var _listings: Dictionary[String, PackedStringArray] = {}
+
+## True while what moves on screen must not stutter at all (the boot screen's fox runs in): gentle warm-ups wait.
+static var resting := false
+
 var list: ShaderWarmupList
 ## False for a warm-up behind which the player sees and uses the game (the menu's): it must not
 ## let the engine skip anything.
@@ -78,6 +92,9 @@ var items_per_frame := 0
 ## Lets the batches grow while they draw quickly: shaders the driver has kept from an earlier launch cost next to nothing,
 ## and a few items a frame would only make that launch wait for frames.
 var grows := false
+## Something moves on screen meanwhile (the web boot screen's fox): the files are read over several frames and no batch
+## holds more than items_per_frame.
+var gentle := false
 ## Desktop boot only. Leave run, menu and Web scheduling unchanged.
 var slice_boot_work := false
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
@@ -98,7 +115,13 @@ func _ready() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
-	var found := await _collect_boot() if slice_boot_work else collect(list, live_root)
+	var found: Dictionary
+	if slice_boot_work:
+		found = await _collect_boot()
+	elif gentle:
+		found = await _collect_in_steps(_sources(list))
+	else:
+		found = collect(list, live_root)
 	keep(found)
 	var jobs: Array[Callable] = []
 	for entry: Array in found["meshes"]:
@@ -127,6 +150,12 @@ func _ready() -> void:
 		for index in range(0, canvas.size(), BOOT_MAX_BATCH):
 			_add_canvas(canvas.slice(index, index + BOOT_MAX_BATCH))
 			await WarmupView.frame_drawn(get_tree())
+	elif gentle and WarmupView.shaders_pending() < 0:
+		# This browser compiles each in the frame that first draws it.
+		for material: Material in found["canvas"]:
+			await rested(get_tree())
+			_add_canvas([material])
+			await WarmupView.frame_drawn(get_tree())
 	else:
 		_add_canvas(found["canvas"])
 	_add_ui_scenes()
@@ -141,7 +170,7 @@ func _ready() -> void:
 	elif behind:
 		WarmupView.allow_background_hidden(self)
 	var background := (covered or behind) and WarmupView.shaders_pending() >= 0
-	if background:
+	if background and not gentle:
 		per_batch *= BACKGROUND_BATCH
 	if slice_boot_work:
 		per_batch = 1
@@ -149,6 +178,8 @@ func _ready() -> void:
 	var share := SUBMIT_SHARE if background else 1.0
 	var done := 0
 	while true:
+		if gentle:
+			await rested(get_tree())
 		# A batch at a time, each in groups of its own that go once drawn, so no frame compiles
 		# much and a page waiting on the warm-up can still move its bar between batches.
 		var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
@@ -163,6 +194,11 @@ func _ready() -> void:
 		var began := TimeManager.real_time
 		for i in FRAMES:
 			await WarmupView.frame_drawn(get_tree())
+		if gentle:
+			for i in MOST_BREATHS:
+				await get_tree().process_frame
+				if get_process_delta_time() < LONG_FRAME:
+					break
 		if slice_boot_work:
 			per_batch = mini(per_batch * 2, BOOT_MAX_BATCH) if TimeManager.real_time - began < BOOT_QUICK_BATCH else 1
 		elif grows and not background:
@@ -223,25 +259,33 @@ func _collect_boot() -> Dictionary:
 		sources = _scanner.wait_to_finish()
 	else:
 		sources = _sources(list)
+	var found := await _collect_in_steps(sources)
+	await get_tree().process_frame
+	return found
+
+
+## collect() of these sources, a few files in each frame.
+func _collect_in_steps(sources: Array[SampleSource]) -> Dictionary:
 	var found := _empty_samples()
 	var seen := {}
 	var shaders := 0
 	for source in sources:
-		var path := source.path
-		var resource: Resource
-		if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
-			while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await get_tree().process_frame
-			resource = ResourceLoader.load_threaded_get(path)
-		else:
-			resource = load(path)
+		var resource: Resource = await _load_threaded(source.path) if slice_boot_work else load(source.path)
 		source.collect_resource.call(resource, found, seen)
 		shaders = shaders + 1 if source.collect_resource == _collect_shader else BOOT_SHADERS_PER_FRAME
-		if shaders >= BOOT_SHADERS_PER_FRAME:
+		if shaders >= BOOT_SHADERS_PER_FRAME or resting:
 			shaders = 0
 			await get_tree().process_frame
-	await get_tree().process_frame
+			await rested(get_tree())
 	return found
+
+
+func _load_threaded(path: String) -> Resource:
+	if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path) != OK:
+		return load(path)
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(path)
 
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
@@ -426,11 +470,44 @@ static func _material_from(resource: Resource, mode: Shader.Mode) -> Material:
 	return null
 
 
+## Reads folders and all in them ahead of _files_in, a few in each frame.
+static func read_folders(tree: SceneTree, folders: Array) -> void:
+	var left := folders.duplicate()
+	var read := 0
+	while not left.is_empty():
+		var folder: String = left.pop_back()
+		for name in _names_in(folder):
+			if name.ends_with("/"):
+				left.append(folder.path_join(name).trim_suffix("/"))
+		read += 1
+		if read >= FOLDERS_PER_FRAME or resting:
+			read = 0
+			await tree.process_frame
+			await rested(tree)
+
+
+## Returns once nothing rests any more.
+static func rested(tree: SceneTree) -> void:
+	while resting:
+		await tree.process_frame
+
+
+## New files came in (LevelPacks): the folders are read again.
+static func forget_folders() -> void:
+	_listings.clear()
+
+
+static func _names_in(folder: String) -> PackedStringArray:
+	if not _listings.has(folder):
+		_listings[folder] = ResourceLoader.list_directory(folder)
+	return _listings[folder]
+
+
 ## Resource paths with one of the extensions under folder and its subfolders. Goes through
 ## ResourceLoader so exported (remapped) files are found too.
 static func _files_in(folder: String, extensions: Array) -> Array:
 	var paths := []
-	for name in ResourceLoader.list_directory(folder):
+	for name in _names_in(folder):
 		var path := folder.path_join(name)
 		if name.ends_with("/"):
 			paths.append_array(_files_in(path.trim_suffix("/"), extensions))

@@ -6,6 +6,7 @@ extends Control
 ## that runs out of memory) never says goodbye: the page-hide handler marks a session that ends on
 ## purpose, so a session found unmarked on the next start ended by force, and its last record shows
 ## in a small panel until closed. The panel's text is what a tester sends back.
+## A line at the bottom shows all along how many pixels the phone has and how many the game draws.
 ##
 ## Only with ?diag in the page address, so players never see it; a tester adds it to the link.
 ## Outside a browser it keeps its records in `storage` instead, for tests.
@@ -46,6 +47,7 @@ var _hitches: Array = []
 var _worst_ms := 0
 var _timer: Timer
 var _panel: PanelContainer
+var _screen_line: Label
 
 
 ## True where the log runs: a browser opened with ?diag.
@@ -69,6 +71,8 @@ func _ready() -> void:
 	_timer.timeout.connect(_on_timer)
 	add_child(_timer)
 	_timer.start()
+	if OS.has_feature("web"):
+		_add_screen_line()
 	record()
 	if not crashed.is_empty():
 		_show_panel(report(crashed))
@@ -147,6 +151,26 @@ func record() -> void:
 			peak[key] = snap.get(key, -1)
 			peak[key + "_wave"] = snap.get("wave", 0)
 	_write(SESSION_KEY, JSON.stringify(_session))
+	if _screen_line != null:
+		_screen_line.text = "%s, %s FPS" % [screen_text(snap), _n(snap.fps)]
+
+
+func _add_screen_line() -> void:
+	_screen_line = Label.new()
+	_screen_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_screen_line.add_theme_font_size_override(&"font_size", 24)
+	_screen_line.add_theme_constant_override(&"outline_size", 8)
+	_screen_line.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	add_child(_screen_line)
+	_screen_line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_screen_line.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+
+## The pixels of a record: "Màn 3x, vẽ 2x: canvas 1704×786, 3D 1278×590".
+static func screen_text(snap: Dictionary) -> String:
+	return "Màn %sx, vẽ %sx: canvas %s×%s, 3D %s×%s" % [_n(snap.get("ratio")), _n(snap.get("ratio_drawn")),
+			_n(snap.get("canvas_w")), _n(snap.get("canvas_h")), _n(snap.get("view_w")), _n(snap.get("view_h"))]
 
 
 ## The state of the game right now.
@@ -163,6 +187,14 @@ func snapshot() -> Dictionary:
 		"app": str(GameState.current),
 		"wave": 0,
 	}
+	var ratios := QualitySettings.pixel_ratios()
+	var window := get_tree().root
+	snap["ratio"] = snappedf(ratios.x, 0.01)
+	snap["ratio_drawn"] = snappedf(ratios.y, 0.01)
+	snap["canvas_w"] = window.size.x
+	snap["canvas_h"] = window.size.y
+	snap["view_w"] = roundi(window.size.x * window.scaling_3d_scale)
+	snap["view_h"] = roundi(window.size.y * window.scaling_3d_scale)
 	var wm := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	if wm != null:
 		snap["wave"] = wm.current_wave
@@ -216,6 +248,7 @@ static func report(session: Dictionary) -> String:
 				" (Hazard)" if last.get("hazard", false) else "", _n(last.get("enemies")), _n(last.get("fps")), last.get("t", "?")],
 		"Bộ nhớ WASM %s, GPU %s MB (texture %s MB), %s lượt vẽ" % [_mb(last.get("wasm_mb", -1)),
 				_n(last.get("video_mb")), _n(last.get("texture_mb")), _n(last.get("draws"))],
+		screen_text(last),
 		"Cao nhất: WASM %s (wave %s), GPU %s MB (wave %s), %s quái (wave %s)" % [_mb(peak.get("wasm_mb", -1)),
 				_n(peak.get("wasm_mb_wave")), _n(peak.get("video_mb")), _n(peak.get("video_mb_wave")),
 				_n(peak.get("enemies")), _n(peak.get("enemies_wave"))],

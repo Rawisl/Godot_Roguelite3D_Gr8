@@ -379,6 +379,7 @@ func get_setting(key: StringName, default_value: Variant = null) -> Variant:
 func load_settings() -> Error:
 	# A player with no settings.cfg gets the defaults of the machine applied too, not only the stored rows.
 	QualitySettings.apply(&"shadow_quality", QualitySettings.current(&"shadow_quality"))
+	DisplaySettings.apply(&"max_fps", DisplaySettings.current(&"max_fps"))
 	if not FileAccess.file_exists(settings_path):
 		return OK
 	var config := ConfigFile.new()

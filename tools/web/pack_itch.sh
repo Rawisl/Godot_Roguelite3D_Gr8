@@ -11,11 +11,16 @@
 # First asks how many shaders each build lets the browser compile at once (tools/web/lazy_shaders.js), behind a loading
 # screen and while the player is in the menu or a fight. PC_SHADERS, PC_SHADERS_IN_USE, PHONE_SHADERS and
 # PHONE_SHADERS_IN_USE answer ahead of time; with no one to ask, the numbers in lazy_shaders.js stay.
+#
+# Both builds use the project's patched web template, fetched by tools/web/web_template.py (which see, also for
+# WEB_TEMPLATE=stock and a template built by hand).
 set -euo pipefail
 
 GODOT="${1:?usage: pack_itch.sh <godot executable> [output folder]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${2:-$ROOT/../web_itch}"
+# The most pixels to a point of the page the phone build draws (patch_web_build.py).
+PHONE_PIXEL_RATIO="${PHONE_PIXEL_RATIO:-2}"
 
 # shaders_at_once <what for> <name in lazy_shaders.js> <number given>: prints the number to use, the one given, else what is
 # typed, else the one in lazy_shaders.js.
@@ -50,21 +55,31 @@ mkdir -p "$OUT"
 rm -rf "$OUT/pc" "$OUT/mobile" "$OUT/shared" "$OUT/index.html" "$OUT/web_itch.zip"
 mkdir -p "$OUT/pc" "$OUT/mobile"
 
+# A fresh clone has nothing imported yet.
+echo "Import project..."
+"$GODOT" --headless --path "$ROOT" --import > /dev/null 2>&1 || true
+# export_presets.cfg goes back as it was, even when the export fails.
+restore_template() {
+	python "$ROOT/tools/web/web_template.py" restore
+}
+trap restore_template EXIT
+python "$ROOT/tools/web/web_template.py" apply "$GODOT"
 "$GODOT" --headless --path "$ROOT" --export-release "Web PC" "$OUT/pc/index.html"
-# The phone build gets the large textures at half size (tools/web/mobile_textures.py); the import
+# The phone build gets the large textures at half size and lossy 2D art (tools/web/mobile_textures.py); the import
 # files go back as they were afterwards, even when the export fails.
 restore_textures() {
 	python "$ROOT/tools/web/mobile_textures.py" restore
 	"$GODOT" --headless --path "$ROOT" --import > /dev/null 2>&1 || true
 }
-trap restore_textures EXIT
+trap 'restore_textures; restore_template' EXIT
 python "$ROOT/tools/web/mobile_textures.py" apply
 "$GODOT" --headless --path "$ROOT" --import > /dev/null 2>&1
 "$GODOT" --headless --path "$ROOT" --export-release "Web Mobile" "$OUT/mobile/index.html"
 restore_textures
+restore_template
 trap - EXIT
 python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PC_SHADERS" "--shaders-in-use=$PC_SHADERS_IN_USE" "$OUT/pc"
-python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "$OUT/mobile"
+python "$ROOT/tools/web/patch_web_build.py" "--shaders-at-once=$PHONE_SHADERS" "--shaders-in-use=$PHONE_SHADERS_IN_USE" "--max-pixel-ratio=$PHONE_PIXEL_RATIO" "$OUT/mobile"
 python "$ROOT/tools/web/share_builds.py" "$OUT"
 cp "$ROOT/export_templates/itch_index.html" "$OUT/index.html"
 
@@ -82,4 +97,9 @@ print(f"unpacked: {size:.0f} MB of the 500 MB itch.io takes")
 if size > 500:
     sys.exit("too large for itch.io: make the builds smaller")
 PY
+if grep -q godotShadersSync "$OUT/pc/index.js"; then
+	echo "engine: patched template"
+else
+	echo "engine: Godot's own template (see the 'web template' lines above)"
+fi
 echo "itch upload: $OUT/web_itch.zip"

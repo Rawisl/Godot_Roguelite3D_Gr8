@@ -176,6 +176,10 @@ jobs:
           fi
           echo "All UIDs are unique."
 
+      # 8. Lớp dịch shader của bản web, chạy với WebGL giả nên không cần build
+      - name: Test the Web Shader Layer
+        run: node tools/web/test_lazy_shaders.mjs
+
   # JOB 2: Import project, load every script/scene/resource, run fast logic runners (Godot 4.7)
   godot-syntax-check:
     name: Godot 4 Engine & Syntax Check

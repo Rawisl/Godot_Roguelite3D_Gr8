@@ -40,6 +40,9 @@ globalThis.gr8LazyShaders = function (gl) {
 	// rest wait their turn, so a phone does not hold hundreds of them. patch_web_build.py can set other numbers.
 	const MOST_AT_ONCE = 12;
 	const MOST_IN_USE = 12;
+	// Milliseconds of a frame spent taking over programs the browser has finished, one program at the least: a dozen at once
+	// held the boot screen's fox for half a second.
+	const TAKE_OVER_MS = 8;
 	// Programs made, compiled for real, and refused by the browser, and pieces of text held; for the console and the
 	// measurements.
 	const stats = globalThis.gr8Shaders = {made: 0, compiled: 0, failed: 0, pieces: 0};
@@ -93,6 +96,8 @@ globalThis.gr8LazyShaders = function (gl) {
 
 	// Godot's shaders are told apart by names in their source: what is drawn anew every frame (3D objects, the 2D
 	// canvas) and the particle step. The rest, the sky's light among it, may be drawn a single time and never left out.
+	// Nor is the canvas in Godot's own form: the logo and the text of a loading screen are drawn with it, and it has few
+	// programs. One with code of the game's own waits like a 3D object: a warm-up draws dozens of them in a frame.
 	// Every shader of a 3D object names RENDER_SHADOWS; the ones that draw a shadow map define it.
 	// Worked out the first time it is asked, which is before the program starts to compile and its source is let go.
 	const kindOf = (program) => {
@@ -100,8 +105,9 @@ globalThis.gr8LazyShaders = function (gl) {
 		if (!state.kind) {
 			const texts = state.shaders.map(textOf);
 			const has = (name) => texts.some((text) => text.includes(name));
-			const isInterface = has('canvas_data');
-			state.kind = {isInterface, isRedrawn: isInterface || has('mat4 world_transform;'),
+			const isInterface = has('uniform CanvasData');
+			const hasOwnCode = has('#define FRAGMENT_CODE_USED') || has('#define VERTEX_CODE_USED');
+			state.kind = {isInterface, isRedrawn: (isInterface && hasOwnCode) || has('mat4 world_transform;'),
 				movesParticles: has('emission_transform'), castsShadow: has('#define RENDER_SHADOWS')};
 		}
 		return state.kind;
@@ -181,9 +187,13 @@ globalThis.gr8LazyShaders = function (gl) {
 			urgent.clear();
 			queued.clear();
 		}
+		const until = performance.now() + TAKE_OVER_MS;
 		for (const program of [...started]) {
 			if (real.getProgramParameter(program, COMPLETION_STATUS)) {
 				build(program);
+				if (performance.now() >= until) {
+					break;
+				}
 			}
 		}
 		const most = globalThis.godotShadersBackground === true ? MOST_AT_ONCE : MOST_IN_USE;
@@ -340,7 +350,16 @@ globalThis.gr8LazyShaders = function (gl) {
 			then(program);
 		}
 	});
-	wrap('getParameter', (then) => (name) => (name === CURRENT_PROGRAM ? current : then(name)));
+	// Whether the scissor, blending, culling, depth and stencil tests are on; all are off in a new context. The engine asks
+	// for the scissor at the end of every frame (blitOffscreenFramebuffer), and the browser only answers once the graphics
+	// process has done all it was given: over half of the long frames while shaders compiled went into that wait.
+	const switches = new Map([3089, BLEND, 2884, 2929, 2960].map((what) => [what, false]));
+	wrap('getParameter', (then) => (name) => {
+		if (name === CURRENT_PROGRAM) {
+			return current;
+		}
+		return switches.has(name) ? switches.get(name) : then(name);
+	});
 
 	wrap('endTransformFeedback', (then) => () => {
 		if (skipsStep) {
@@ -366,6 +385,9 @@ globalThis.gr8LazyShaders = function (gl) {
 		wrap(name, (then) => (what) => {
 			if (what === BLEND) {
 				blends = on;
+			}
+			if (switches.has(what)) {
+				switches.set(what, on);
 			}
 			then(what);
 		});

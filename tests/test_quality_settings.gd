@@ -103,6 +103,8 @@ func _run() -> void:
 		and is_equal_approx(window.scaling_3d_scale, 0.75))
 	EventBus.settings_changed.emit(&"settings", &"render_scale", 30)
 	_check("an unknown scale is ignored", is_equal_approx(window.scaling_3d_scale, 0.75))
+	_check("a phone keeps its 3D pixels when the canvas has fewer", is_equal_approx(3.0 * 0.5, 2.0 * QualitySettings.phone_scale(3.0, 2.0))
+		and is_equal_approx(QualitySettings.phone_scale(2.0, 2.0), 0.5) and is_equal_approx(QualitySettings.phone_scale(4.5, 2.0), 1.0))
 	_check("the row has its text", tr(&"settings.gfx.render_scale") != "settings.gfx.render_scale")
 	tab._preset.item_selected.emit(0)
 

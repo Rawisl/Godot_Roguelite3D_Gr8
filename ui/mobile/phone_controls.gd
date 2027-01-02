@@ -87,6 +87,7 @@ var _mouse_finger := -1
 @onready var _passive: Control = $"../SkillBar/PassiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
 @onready var _battle_cry: Control = $"../BattleCryCell"
+@onready var _supplies: SuppliesBar = $"../SuppliesBar"
 @onready var _deck: WaveDeck = $"../WaveDeckSlot"
 @onready var _wheel: WeaponWheel = $"../WeaponWheel"
 @onready var _toasts: Control = $"../AlertLayer/ToastColumn"
@@ -222,11 +223,12 @@ func _layout() -> void:
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:
 		_place(weather, at.call(0.86 if portrait else 0.69, 0.14 if portrait else 0.082), 0.6 * unit)
-	# The potion and the scroll sit right of the status plate, next to the health they fill.
-	var supplies: Control = $"../SuppliesBar"
-	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
+	# The potion (and the scroll, where there is one) sits over the gap between the sword swap and the taunt, in reach of
+	# the thumb that fights.
+	_supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
+	var supplies_width := _supplies.get_combined_minimum_size().x
+	_supplies.global_position = swap_center + Vector2(0.5, -0.9) * unit - Vector2(supplies_width, 84.0) * 0.5 * _supplies.scale
 	var plate := ($"../StatusPlate" as Control).get_global_rect()
-	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
 	# The wave's cards hang under the commander's portrait against the left edge, clear of the skill
 	# drawer at the bottom; their list opens downward over the field.
 	_place(_deck, Vector2.ZERO, 0.84 * unit)
@@ -610,8 +612,8 @@ func _follow_mouse_finger(event: InputEvent) -> bool:
 	return clicks
 
 
-## A second finger tapping a card, the reroll, a skill to swap out or the tab of the reward drawer
-## presses it, while the first walks or aims (the first one is a click already).
+## A second finger tapping a card, the reroll, a skill to swap out, the tab of the reward drawer or the
+## potion presses it, while the first walks or aims (the first one is a click already).
 func _handle_tray_tap(event: InputEvent) -> bool:
 	var touch := event as InputEventScreenTouch
 	if touch == null or TimeManager.is_paused or ScreenManager.has_dialog():
@@ -635,8 +637,13 @@ func _handle_tray_tap(event: InputEvent) -> bool:
 	return true
 
 
-## The button of the reward drawer on top under a point of the screen, null for none.
+## The potion, the scroll or the button of the reward drawer on top under a point of the screen, null for none.
 func _tray_button_at(screen_point: Vector2) -> BaseButton:
+	for item: StringName in [TownSupplies.POTION, TownSupplies.SCROLL]:
+		var slot := _supplies.get_slot(item)
+		if slot.is_visible_in_tree() and not slot.disabled \
+				and slot._has_point(slot.get_global_transform_with_canvas().affine_inverse() * screen_point):
+			return slot
 	var tray := get_node_or_null(^"../RewardPick") as Control
 	if tray == null or not tray.is_visible_in_tree():
 		return null

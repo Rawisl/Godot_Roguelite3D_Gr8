@@ -5,12 +5,15 @@ extends RefCounted
 ##   window_mode: WINDOWED or FULLSCREEN
 ##   resolution: Vector2i, the window size while windowed
 ##   vsync: bool
-##   max_fps: 0 for no limit
+##   max_fps: 0 for no limit, PHONE_FPS on a phone until the player picks one
 
 const WINDOWED := 0
 const FULLSCREEN := 1
 const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const FPS_LIMITS: Array[int] = [60, 120, 0]
+const FPS_LIMITS: Array[int] = [30, 60, 120, 0]
+## A browser draws at the refresh rate of the screen, and many phones have one of 90 or 120 Hz: every frame past this
+## one only makes the phone hot, and a hot phone slows itself down.
+const PHONE_FPS := 60
 const DEFAULTS := {
 	&"window_mode": WINDOWED,
 	&"resolution": Vector2i(1280, 720),
@@ -47,8 +50,11 @@ static func apply(key: StringName, value: Variant) -> void:
 
 ## Current value of a window setting: the one set last and valid, or the default.
 static func current(key: StringName) -> Variant:
-	var value: Variant = GameState.get_setting(key, DEFAULTS.get(key))
-	return value if is_valid(key, value) else DEFAULTS.get(key)
+	var value: Variant = GameState.get_setting(key, default_value(key))
+	return value if is_valid(key, value) else default_value(key)
+
+static func default_value(key: StringName) -> Variant:
+	return PHONE_FPS if key == &"max_fps" and PhoneInput.enabled else DEFAULTS.get(key)
 
 static func is_valid(key: StringName, value: Variant) -> bool:
 	match key:

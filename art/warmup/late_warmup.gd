@@ -12,7 +12,8 @@ extends Node
 ## the waves instead and no wait grows for it. Off the web all its bosses are drawn behind that card, so no intro is held:
 ## the shaders are kept on disk there, and only the first launch waits long for them.
 ## Where the engine can compile ahead, the shaders of what shows late in a run (WarmupOrder) are drawn during the fight too,
-## the soonest first, and no loading screen waits for them.
+## the soonest first, and no loading screen waits for them. A skill the player has just taken goes before all that: it may
+## be cast in a moment.
 
 ## A part was drawn; for tests.
 signal part_drawn(part: ShaderWarmupList)
@@ -51,11 +52,33 @@ var _done_paths := {}
 var _sorted_run: RunWarmup
 var _opening: ShaderWarmupList
 var _boss_lists: Dictionary[StringName, ShaderWarmupList] = {}
+## Skills just taken whose shaders are still to be drawn, and whether that is going on.
+var _taken: Array[StringName] = []
+var _draws_taken := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	EventBus.boss_intro_started.connect(_on_boss_intro_started)
+	EventBus.reward_picked.connect(func(id: StringName, _kind: StringName, _level: int) -> void: _on_skill_taken(id))
+	EventBus.skill_granted.connect(func(id: StringName, _kind: StringName, _level: int, _slot: int) -> void: _on_skill_taken(id))
+
+
+## The shaders of a skill that no loading screen drew, a top tier one or one from outside the pool, would hold the page for
+## up to a second at its first cast.
+func _on_skill_taken(id: StringName) -> void:
+	if list == null or not list.skill_files.has(id) or id in _taken or ScreenManager.is_skill_warmed(id) or not _compiles_ahead():
+		return
+	_taken.append(id)
+	if _draws_taken:
+		return
+	_draws_taken = true
+	while not _taken.is_empty():
+		for part in _undrawn(list.skill_list([_taken[0]])).shader_parts():
+			if await _draw(part, false):
+				_mark_drawn(part)
+		_taken.pop_front()
+	_draws_taken = false
 
 
 func _on_boss_intro_started(boss_id: StringName, wave_index: int) -> void:
@@ -143,6 +166,8 @@ func _draw_later(later: ShaderWarmupList) -> void:
 	var ordered := WarmupOrder.sorted(_undrawn(later), list, wave_script(get_tree()), WarmupOrder.OPENING_WAVES + 1)
 	for part in ordered.shader_parts():
 		await get_tree().create_timer(LATER_GAP, true, false, true).timeout
+		while _draws_taken:
+			await get_tree().process_frame
 		if number != _run_number:
 			return
 		var left := _undrawn(part)

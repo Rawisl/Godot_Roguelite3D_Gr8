@@ -27,6 +27,8 @@ const SHADOW_ATLAS := {SHADOW_OFF: 2048, SHADOW_LOW: 2048, SHADOW_HIGH: 4096}
 
 const RENDER_SCALES: Array[int] = [50, 75, 100]
 ## A phone draws at up to three device pixels a point: the 3D at half size keeps its buffers to a quarter.
+## Of the phone's own pixels: where the page draws fewer (gr8MaxPixelRatio, tools/web/patch_web_build.py), the share of
+## those goes up and the 3D stays as sharp.
 const PHONE_SCALE := 50
 
 const PARTICLE_LIMITS: Array[int] = [500, 1500, 3000]
@@ -151,8 +153,26 @@ static func apply(key: StringName, value: Variant) -> void:
 
 ## Draws the 3D of the window at the current render scale.
 static func apply_render_scale() -> void:
-	var percent := PHONE_SCALE if RunPreload.is_phone_web() else int(current(&"render_scale"))
-	(Engine.get_main_loop() as SceneTree).root.scaling_3d_scale = percent / 100.0
+	var scale := int(current(&"render_scale")) / 100.0
+	if RunPreload.is_phone_web():
+		var ratios := pixel_ratios()
+		scale = phone_scale(ratios.x, ratios.y)
+	(Engine.get_main_loop() as SceneTree).root.scaling_3d_scale = scale
+
+
+## Share of the canvas a phone draws the 3D at, for a screen of `ratio` pixels to a point and a canvas of `drawn`.
+static func phone_scale(ratio: float, drawn: float) -> float:
+	return minf(PHONE_SCALE / 100.0 * ratio / maxf(drawn, 0.01), 1.0)
+
+
+## Pixels to a point of the page in a browser: those of the screen (x) and those the canvas has (y).
+static func pixel_ratios() -> Vector2:
+	if not OS.has_feature("web"):
+		return Vector2.ONE
+	var raw := str(JavaScriptBridge.eval("(window.devicePixelRatio || 1) + ',' + (window.gr8MaxPixelRatio || 0)", true))
+	var ratio := maxf(raw.get_slice(",", 0).to_float(), 0.1)
+	var most := raw.get_slice(",", 1).to_float()
+	return Vector2(ratio, minf(ratio, most) if most > 0.0 else ratio)
 
 
 ## Shadow casting of the sun lights under root for the current shadow row. A light the scene

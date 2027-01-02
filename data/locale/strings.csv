@@ -1840,8 +1840,8 @@ phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất
 phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
 phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
-phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."
-phone.hint.use_scroll,"Chỉ huy đã được đưa ra ngoài thành.\nChạm ô cuộn cạnh thanh máu.\nĐứng yên tới khi niệm xong, bị đánh là ngắt."
+phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh nút đổi kiếm.\nDùng được ở mọi nơi, cả trong chợ."
+phone.hint.use_scroll,"Chỉ huy đã được đưa ra ngoài thành.\nChạm ô cuộn cạnh nút đổi kiếm.\nĐứng yên tới khi niệm xong, bị đánh là ngắt."
 phone.hint.use_scroll_inside,"Cuộn chỉ niệm được ngoài thành.\nRa khỏi cổng trước, rồi mới chạm ô cuộn."
 phone.interact.enter,Vào chợ
 phone.interact.leave,Ra trận
@@ -1910,7 +1910,7 @@ tutorial.lesson.fortress.title,Thành & vật phẩm
 tutorial.lesson.fortress.desc,Sửa thành khi bị phá và uống bình máu.
 tutorial.lesson.fortress.why,Thành hết máu là thua cả ván. Cáo hết máu thì gục xuống và mất thời gian hồi sinh.
 tutorial.lesson.fortress.how,"Khi máu thành tụt, bấm {repair} để sửa thành bằng Mithril. Bấm {potion} để uống bình máu."
-phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh khung nhân vật để hồi máu."
+phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh nút đổi kiếm để hồi máu."
 tutorial.lesson.fortress.done,sửa thành và uống bình máu
 hud.wave_hidden,WAVE ???
 enemy.necromancer,Necromancer

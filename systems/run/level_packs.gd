@@ -159,6 +159,7 @@ func _process(_delta: float) -> void:
 			source.open(pack)
 		if told[0] == State.HERE and ProjectSettings.load_resource_pack(told[2]):
 			_states[pack] = State.HERE
+			ShaderWarmup.forget_folders()
 			arrived.emit(pack)
 		else:
 			push_warning("LevelPacks: could not get %s" % listed[pack]["file"])

@@ -241,14 +241,14 @@ func _list_under(starts: PackedStringArray, left_out: PackedStringArray) -> Shad
 
 ## [scene paths, shader paths] the list names, its folders read.
 func _listed_files() -> Array:
-	var scene_paths := Array(scenes)
+	# A file named here may lie in the pack of a map that is not there yet (LevelPacks); what a folder lists is there.
+	var scene_paths := Array(scenes).filter(ResourceLoader.exists)
 	for folder in scene_folders:
 		scene_paths.append_array(ShaderWarmup._files_in(folder, ["tscn", "scn"]))
-	var shader_paths := Array(shader_files)
+	var shader_paths := Array(shader_files).filter(ResourceLoader.exists)
 	for folder in shader_folders:
 		shader_paths.append_array(ShaderWarmup._files_in(folder, ["gdshader", "tres", "material"]))
-	# A file named here may lie in the pack of a map that is not there yet (LevelPacks).
-	return [scene_paths.filter(ResourceLoader.exists), shader_paths.filter(ResourceLoader.exists)]
+	return [scene_paths, shader_paths]
 
 
 static func _shader_part(paths: PackedStringArray) -> ShaderWarmupList:
