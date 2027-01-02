@@ -116,8 +116,14 @@ func test_leap() -> void:
 	var hp := lord.current_core_hp
 	lord.take_damage(sword_hit(20))
 	assert_true(lord.current_core_hp < hp, "the sword still reaches it")
+	var lowest := [lord.global_position.y]
+	var watch := func() -> void: lowest[0] = minf(lowest[0], lord.global_position.y)
+	get_tree().physics_frame.connect(watch)
 	await until_move(land + 0.1)
 	assert_true(hurt() and lord.lift == 0.0, "it lands on who stays")
+	await over()
+	get_tree().physics_frame.disconnect(watch)
+	assert_true(lowest[0] > -0.2 and lord.is_on_floor(), "and never sinks into the ground (%.2f m)" % lowest[0])
 	var wave := land + lord.own().leap_wave_after
 	# Out, in, and out again.
 	await setup()
