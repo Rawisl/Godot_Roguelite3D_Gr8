@@ -28,6 +28,7 @@ var _kind := 0
 
 ## The first band takes first_time to fill, the others what the priest's numbers say.
 func start(priest: SacrificeHierophant, m: DemonBossMove, first_time: float, kind: int = 0) -> void:
+	CoopMode.repeat(self, &"start", [priest, m, first_time, kind])
 	_kind = clampi(kind, 0, KINDS - 1)
 	_priest = priest
 	_move = m

@@ -4,6 +4,7 @@ extends Node
 ## two stand on the field for good, and on some waves a few of the units go to work one into the
 ## demons' hands. Wagons and a seized thrower count in the wave, which clears when they are gone and
 ## every unit is dead.
+## On a co-op client it only puts up the throwers: the server sends the rest.
 
 const WagonScript := preload("res://levels/inferno/siege_wagon.gd")
 const CatapultScript := preload("res://levels/inferno/siege_catapult.gd")
@@ -61,8 +62,11 @@ var _spot_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	EventBus.wave_started.connect(_on_wave_started)
-	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	if CoopMode.is_client():
+		set_physics_process(false)
+	else:
+		EventBus.wave_started.connect(_on_wave_started)
+		EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	for site: Vector3 in Decor.CATAPULT_SITES:
 		var engine := CatapultScript.new()
 		engine.position = site

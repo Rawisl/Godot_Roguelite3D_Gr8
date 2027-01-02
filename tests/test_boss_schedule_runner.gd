@@ -33,6 +33,7 @@ func _ready() -> void:
 	await test_boss_wave_pays_like_a_normal_one()
 	await test_an_escort_pays_like_the_same_unit()
 	await test_boss_wave_past_the_victory_wave()
+	await test_wave_gold_in_coop()
 	await test_looks_follow_the_schedule()
 	await test_flags_count_from_the_last_boss()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -300,6 +301,35 @@ func test_boss_wave_past_the_victory_wave() -> void:
 	assert_true(_wm.is_boss_wave(wave) and scale.is_equal_approx(Vector4(1.0, left, left, left)),
 			"Past the victory wave the units of a boss wave pay full gold and little else (%s)" % scale)
 	await _teardown()
+
+
+## The units more players bring pay in full, with a boss on the wave or not.
+func test_wave_gold_in_coop() -> void:
+	var off := ""
+	for id: StringName in GameModeData.CAMPAIGN_MAPS:
+		for players in [3, 5]:
+			await _setup(id, 1)
+			var rules := _rs.mode.duplicate() as GameModeData
+			CoopScaling.load_default().apply(rules, _rs.mode, players)
+			_rs.mode = rules
+			var boss_id: StringName = rules.boss_pool[0]
+			for wave in range(3, GameConfig.victory_wave):
+				_wm._reward_scales.clear()
+				_wm.fixed_bosses = {wave: boss_id} as Dictionary[int, StringName]
+				var with_boss := _wm.get_reward_scale(wave)
+				_wm._reward_scales.clear()
+				_wm.fixed_bosses = {GameConfig.victory_wave: boss_id} as Dictionary[int, StringName]
+				var plain := _wm.get_reward_scale(wave)
+				var own := _wm.generate_wave_composition(wave, 1, rules.enemy_count_mult)
+				var share: float = _wm.wave_script.get_reward_share(wave).x
+				var want := _wm._reward_totals(own).x * share
+				# Units at their full reward may fall a little short: a wave at its cap drops its cheapest ones.
+				var paid := _wm._reward_totals(_wm.generate_wave_composition(wave, 1)).x * plain.x
+				if not is_equal_approx(with_boss.x, plain.x) or paid > want * 1.02 \
+						or (paid < want * 0.98 and plain.x < share * 0.999):
+					off = "%s, %d players, wave %d: escorts x%.3f, plain x%.3f, the wave pays %.0f of %.0f" % [id, players, wave, with_boss.x, plain.x, paid, want]
+			await _teardown()
+	assert_true(off == "", "In co-op a wave pays for the units its players bring, and an escort like any unit (%s)" % (off if off != "" else "all maps"))
 
 
 func test_looks_follow_the_schedule() -> void:

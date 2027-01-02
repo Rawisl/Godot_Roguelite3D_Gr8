@@ -61,6 +61,20 @@ func on_enemy_killed(_world_pos: Vector3) -> void:
 		_rests[i] = maxf(0.0, _rests[i] - value(&"kill_cut"))
 
 
+## Whether the foxes fight along: a copy glows and dims with the owner's.
+func pack_state() -> Array[int]:
+	return [int(roused > 0.0)]
+
+
+func follow_state(state: Array) -> void:
+	# It counts nothing down by itself.
+	roused = INF if state[0] != 0 else 0.0
+
+
+func on_copy_kill() -> void:
+	on_enemy_killed(Vector3.ZERO)
+
+
 func on_commander_died() -> void:
 	_hunts.clear()
 	roused = 0.0
@@ -102,27 +116,41 @@ static func is_hard_to_reach(enemy: Enemy) -> bool:
 
 ## Sends the fox whose turn it is after prey.
 func hunt(prey: Enemy) -> void:
+	tell(&"hunt", [prey])
+	if prey == null or _foxes.is_empty():
+		return
+	var turn := _next
+	if is_copy():
+		# The moves may arrive closer together than they were made: the next fox that is at home goes.
+		turn = -1
+		for i in _foxes.size():
+			if not _is_out(_foxes[(_next + i) % _foxes.size()]):
+				turn = (_next + i) % _foxes.size()
+				break
+		if turn < 0:
+			return
 	wait = value(&"hunt_time")
-	var fox := _foxes[_next]
-	_rests[_next] = value(&"fox_rest")
-	_next = (_next + 1) % _foxes.size()
+	var fox := _foxes[turn]
+	_rests[turn] = value(&"fox_rest")
+	_next = (turn + 1) % _foxes.size()
 	_hunts.append({"fox": fox, "prey": prey, "left": fox.pounce(prey)})
-	EventBus.sfx_requested.emit(&"assassin_dash", caster().global_position, -1)
+	sound(&"assassin_dash", caster().global_position)
 
 
 func bite(prey: Enemy) -> void:
 	var way := way_to(prey)
 	var countered := is_hard_to_reach(prey)
-	prey.reveal()
+	if prey.net_link == null and not is_copy():
+		prey.reveal()
 	prey.take_damage(sword_hit_info(value(&"bite_damage"), way))
-	if not prey.is_dead and prey.pull_down():
+	if not prey.is_dead and prey.bring_down():
 		prey.apply_skill_slide(-way * DRAG, DRAG_TIME, true)
 	var look := fx()
 	if look != null:
 		look.fox_bite(prey.global_position + Vector3.UP, way)
-		if countered:
-			look.counter(prey)
-	EventBus.sfx_requested.emit(&"sword_hit_bone", prey.global_position, -1)
+	if countered:
+		counter_foe(prey)
+	sound(&"sword_hit_bone", prey.global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -153,5 +181,6 @@ func _tick_hunts(delta: float) -> void:
 		if float(run.left) > 0.0:
 			continue
 		_hunts.remove_at(i)
-		if can_act() and is_instance_valid(run.prey) and not run.prey.is_dead:
+		# The copy still shows the bite of a unit whose death has arrived first.
+		if can_act() and is_instance_valid(run.prey) and (is_copy() or not run.prey.is_dead):
 			bite(run.prey)

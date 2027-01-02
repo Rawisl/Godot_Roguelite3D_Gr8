@@ -35,6 +35,7 @@ var _uvs: PackedVector2Array = PackedVector2Array()
 
 
 func setup(p_radius: float, p_tick_interval: float, p_lifetime: float, material: Material, smoke_material: Material = null) -> void:
+	CoopMode.repeat(self, &"setup", [p_radius, p_tick_interval, p_lifetime, material, smoke_material])
 	_smoke_material = smoke_material
 	radius = p_radius
 	tick_interval = p_tick_interval

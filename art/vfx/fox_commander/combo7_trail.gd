@@ -21,6 +21,8 @@ const LAST_BLOW := &"Combo7_7"
 
 var player: AnimationPlayer
 var fox: Node3D
+## Who swings, when not this machine's commander: heard from near only, and not while they are away.
+var holder: Node3D
 ## False while the sword cuts and sounds its own way (SwordFx): only the dust of the last blow is left.
 var plain_cuts := true
 
@@ -82,7 +84,8 @@ func _process(delta: float) -> void:
 		if finisher:
 			_swing_audio.pitch_scale *= SKILL_SFX.FINISHER_PITCH
 		if plain_cuts:
-			_swing_audio.play()
+			if holder == null or (holder.is_visible_in_tree() and SkillActor.is_heard(holder)):
+				_swing_audio.play()
 			_spawn(path)
 
 

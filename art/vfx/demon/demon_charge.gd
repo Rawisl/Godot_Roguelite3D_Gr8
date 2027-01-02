@@ -17,6 +17,7 @@ var _spin := 0.0
 ## Hangs on part (a hand, a jaw, a blade) at offset in that part's own space, and gathers for seconds. size is its width
 ## in metres at the end, whatever the scale of the part.
 static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float = 1.0, offset := Vector3.ZERO) -> DemonCharge:
+	CoopMode.echo(&"demon_charge", &"gather", [part, seconds, look, size, offset])
 	var charge := DemonCharge.new()
 	charge.name = "Charge"
 	charge._seconds = maxf(seconds, 0.05)
@@ -29,11 +30,13 @@ static func gather(part: Node3D, seconds: float, look: DemonFxLook, size: float 
 	charge.position = offset
 	look.paint(charge)
 	charge._show()
+	CoopMode.track(charge)
 	return charge
 
 
 ## Lets go early: the wind-up was cut short.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	if _fading < 0.0:
 		_fading = 0.0
 

@@ -56,6 +56,26 @@ func is_holding() -> bool:
 	return is_instance_valid(_held)
 
 
+func held() -> Node3D:
+	return _held if is_holding() else null
+
+
+func torn() -> float:
+	return float(_presses) / _boss.cdata.grab_presses if is_holding() else 0.0
+
+
+## A co-op player's copy: the bar over whom the server's own holds.
+func show_held(who: Node3D, share: float) -> void:
+	if who == null:
+		if is_instance_valid(_meter):
+			_meter.queue_free()
+		_meter = null
+		return
+	if not is_instance_valid(_meter):
+		_meter = BossMeter.open(_boss.get_parent(), who, METER_HEIGHT, &"hud.grab_struggle", METER_COLOR)
+	_meter.set_fill(share)
+
+
 func cool_down(delta: float) -> void:
 	cooldown_left = maxf(0.0, cooldown_left - delta)
 
@@ -303,6 +323,10 @@ func _turn_away(delta: float) -> void:
 	var away := (_boss.global_position - fortress.global_position).slide(Vector3.UP)
 	if away.length_squared() > 0.04:
 		_boss.rotation.y = rotate_toward(_boss.rotation.y, atan2(away.x, away.z), deg_to_rad(_boss.cdata.grab_drag_turn_deg) * delta)
+
+
+func is_dazed() -> bool:
+	return is_instance_valid(_stars)
 
 
 ## The move stops here, whatever it was doing.

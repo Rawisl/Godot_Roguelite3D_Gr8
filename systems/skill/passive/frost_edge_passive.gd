@@ -22,6 +22,19 @@ var _grow_left := 0.0
 var _look_left := 0.0
 
 
+func pack_state() -> Array[int]:
+	return [shards]
+
+
+func follow_state(state: Array) -> void:
+	shards = state[0]
+	_show()
+
+
+func on_copy_hit(unit: Node3D) -> void:
+	chill(unit)
+
+
 func on_level_changed() -> void:
 	shards = int(value(&"shards"))
 	var look := fx()
@@ -53,21 +66,36 @@ func chill(target: Node3D) -> bool:
 	_cold[key] = entry
 	if float(entry.rest) > 0.0:
 		return false
+	var stacks := int(value(&"stacks"))
 	entry.layers = int(entry.layers) + 1
-	var look := fx()
-	if int(entry.layers) < int(value(&"stacks")):
-		if look != null:
-			look.frost_layer(target, int(entry.layers))
+	# A copy stops short of the last layer: it freezes when the owner's card says so.
+	if is_copy():
+		entry.layers = mini(int(entry.layers), stacks - 1)
+	if int(entry.layers) < stacks:
+		if fx() != null:
+			fx().frost_layer(target, int(entry.layers))
 		return false
+	var holds := target.has_method(&"apply_freeze") and bool(target.call(&"apply_freeze", value(&"freeze")))
+	freeze(target, holds)
+	return holds
+
+
+## The cold on target closes into ice, its layers used up. holds: the freeze took hold of it, which only the owner's card knows.
+func freeze(target: Node3D, holds: bool) -> void:
+	tell(&"freeze", [target, holds])
+	if target == null:
+		return
+	var key := target.get_instance_id()
+	var entry: Dictionary = _cold.get(key, {"target": target, "layers": 0, "left": value(&"layer_time"), "rest": 0.0})
+	_cold[key] = entry
 	entry.layers = 0
 	entry.rest = value(&"cooldown")
-	var frozen := target.has_method(&"apply_freeze") and bool(target.call(&"apply_freeze", value(&"freeze")))
-	if frozen:
+	if holds:
 		_weaken(target)
+	var look := fx()
 	if look != null:
-		look.frost_freeze(target, value(&"freeze") if frozen else 0.0)
-		EventBus.sfx_requested.emit(&"sword_hit_armor", target.global_position, -1)
-	return frozen
+		look.frost_freeze(target, value(&"freeze") if holds else 0.0)
+		sound(&"sword_hit_armor", target.global_position)
 
 
 ## A stronger wound already on it stays.
@@ -90,22 +118,29 @@ func guard() -> void:
 	if fx() != null:
 		fx().props.shards.watch(near[0].global_position if not near.is_empty() else Vector3.INF)
 	for enemy in near:
-		if not enemy.is_lunging():
+		if not enemy.seems_lunging():
 			continue
 		if shards <= 0:
 			return
-		if not enemy.break_lunge(value(&"freeze")):
-			continue
-		if shards >= int(value(&"shards")):
-			_grow_left = value(&"shard_time")
-		shards -= 1
-		_weaken(enemy)
-		var look := fx()
-		if look != null:
-			look.frost_guard(enemy, value(&"freeze"))
-			look.counter(enemy)
-		EventBus.sfx_requested.emit(&"sword_hit_armor", enemy.global_position, -1)
-		_show()
+		if enemy.break_lunge(value(&"freeze")):
+			strike_lunge(enemy)
+
+
+## A shard flies at enemy, whose lunge is lost.
+func strike_lunge(enemy: Enemy) -> void:
+	tell(&"strike_lunge", [enemy])
+	if enemy == null:
+		return
+	if shards >= int(value(&"shards")):
+		_grow_left = value(&"shard_time")
+	shards = maxi(shards - 1, 0)
+	_weaken(enemy)
+	var look := fx()
+	if look != null:
+		look.frost_guard(enemy, value(&"freeze"))
+	counter_foe(enemy)
+	sound(&"sword_hit_armor", enemy.global_position)
+	_show()
 
 
 func on_removed() -> void:
@@ -130,16 +165,18 @@ func _show() -> void:
 func _physics_process(delta: float) -> void:
 	if caster() == null or data == null:
 		return
-	if shards < int(value(&"shards")):
-		_grow_left -= delta
-		if _grow_left <= 0.0:
-			shards += 1
-			_grow_left = value(&"shard_time")
-			_show()
-	_look_left -= delta
-	if _look_left <= 0.0:
-		_look_left = LOOK_INTERVAL
-		guard()
+	# A copy has as many shards as the owner says.
+	if not is_copy():
+		if shards < int(value(&"shards")):
+			_grow_left -= delta
+			if _grow_left <= 0.0:
+				shards += 1
+				_grow_left = value(&"shard_time")
+				_show()
+		_look_left -= delta
+		if _look_left <= 0.0:
+			_look_left = LOOK_INTERVAL
+			guard()
 	for key in _cold.keys():
 		var entry: Dictionary = _cold[key]
 		entry.left = float(entry.left) - delta

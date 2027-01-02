@@ -14,6 +14,8 @@ var _wave_locked := false
 var _paused := false
 
 func _ready() -> void:
+	# Two players share one clock, which always runs at x1.
+	visible = not CoopMode.is_on()
 	_cycle.focus_mode = Control.FOCUS_NONE
 	_cycle.pressed.connect(_on_pressed)
 	EventBus.time_scale_changed.connect(func(_scale: int) -> void: refresh())

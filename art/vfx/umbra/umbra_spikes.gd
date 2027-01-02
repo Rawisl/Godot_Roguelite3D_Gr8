@@ -21,6 +21,7 @@ var _age := 0.0
 
 ## Over the ground of a blow. height is metres of the tallest, spread the seconds from the first to the last.
 static func rise(parent: Node, area: DemonArea, height: float = 1.3, spread: float = 0.22, hold: float = 0.2, share: float = 1.0) -> UmbraSpikes:
+	CoopMode.echo(&"umbra_spikes", &"rise", [parent, area, height, spread, hold, share])
 	var ground := area.reach * area.width
 	if area.shape == DemonArea.Shape.CIRCLE:
 		ground = PI * area.reach * area.reach
@@ -44,6 +45,7 @@ static func rise(parent: Node, area: DemonArea, height: float = 1.3, spread: flo
 	spikes._begin()
 	if share >= 0.3:
 		spikes._smoke(area, height, spread)
+	CoopMode.track(spikes)
 	return spikes
 
 
@@ -67,6 +69,7 @@ func _begin() -> void:
 
 
 func paint(material: Material) -> UmbraSpikes:
+	CoopMode.refine(self, &"paint", [material])
 	material_override = material
 	return self
 

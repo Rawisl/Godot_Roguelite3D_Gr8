@@ -343,6 +343,13 @@ func delete_account() -> Dictionary:
 	return response
 
 
+## The session, for a service of the game that asks the backend whose it is; empty for a guest. Send it over
+## TLS only.
+func access_token() -> String:
+	var fresh := await _ensure_fresh()
+	return _access_token if fresh["ok"] else ""
+
+
 func _ensure_fresh() -> Dictionary:
 	if not is_signed_in():
 		return {"ok": true}

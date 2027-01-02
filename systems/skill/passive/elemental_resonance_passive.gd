@@ -37,6 +37,19 @@ func is_active() -> bool:
 	return left > 0.0
 
 
+func pack_state() -> Array[int]:
+	return [hits, int(magic_ready), int(is_active()), int(_rest > 0.0)]
+
+
+func follow_state(state: Array) -> void:
+	hits = state[0]
+	magic_ready = state[1] != 0
+	# A copy counts nothing down by itself.
+	left = INF if state[2] != 0 else 0.0
+	_rest = INF if state[3] != 0 else 0.0
+	_show()
+
+
 func on_level_changed() -> void:
 	_show()
 
@@ -76,10 +89,16 @@ func on_sword_hit(_combo_step: int, direction: Vector3, targets: Array) -> void:
 func on_skill_cast(_skill_id: StringName, _origin: Vector3) -> void:
 	if is_active() or _rest > 0.0:
 		return
+	charge_magic()
+	_try_start()
+
+
+## A cast fills the magic orb.
+func charge_magic() -> void:
+	tell(&"charge_magic", [])
 	magic_ready = true
 	if fx() != null:
 		fx().resonance_cast(true)
-	_try_start()
 
 
 func on_debuff(from: Node3D) -> bool:
@@ -99,9 +118,11 @@ func _try_start() -> void:
 
 
 func start() -> void:
+	tell(&"start", [])
 	hits = 0
 	magic_ready = false
-	left = value(&"duration")
+	# A copy ends it when the owner's card says so.
+	left = INF if is_copy() else value(&"duration")
 	_gone = 0.0
 	_gap_left = 0.0
 	var who := caster()
@@ -122,16 +143,16 @@ func _answer(from: Node3D) -> void:
 	var who := caster()
 	var at := from.global_position if is_instance_valid(from) else who.global_position
 	burst_at(at, Vector3.ZERO)
-	if fx() != null:
-		fx().counter(from if is_instance_valid(from) else who)
+	counter_foe(from if is_instance_valid(from) else who)
 
 
 ## A burst at centre. Returns the enemies hit.
 func burst_at(centre: Vector3, direction: Vector3) -> Array[Node3D]:
+	tell(&"burst_at", [centre, direction])
 	var hit := _strike(centre, direction, {})
 	if fx() != null:
 		fx().resonance_burst(centre, value(&"radius"), hit)
-	EventBus.sfx_requested.emit(&"enemy_explode", centre, -1)
+	sound(&"enemy_explode", centre)
 	return hit
 
 
@@ -172,7 +193,7 @@ func _tick_echoes(delta: float) -> void:
 			fx().resonance_echo(at, value(&"radius"))
 	# Many at once are one sound.
 	if not due.is_empty():
-		EventBus.sfx_requested.emit(&"enemy_explode", due[0].at, -1)
+		sound(&"enemy_explode", due[0].at)
 
 
 func on_commander_died() -> void:

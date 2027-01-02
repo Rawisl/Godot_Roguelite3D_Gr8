@@ -65,8 +65,7 @@ func _on_pile_scattered() -> void:
 		return
 	is_reviving = false
 	health.hp = 1
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	take_damage(DamageInfo.new(health.max_hp, Enums.DamageType.PHYSICAL, hero))
+	take_damage(DamageInfo.new(health.max_hp, Enums.DamageType.PHYSICAL, _pile.cut_by))
 
 
 func _clear_pile() -> void:

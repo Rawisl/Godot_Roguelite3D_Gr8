@@ -103,6 +103,8 @@ var _run_end_summary: Dictionary = {}
 var _saved_run_end_summary: Dictionary = {}
 ## True once recover_interrupted_run() ran in this session, so a later call never settles the run being played.
 var _recovery_checked: bool = false
+## The account as it stood when hold() was called; empty while saves are written as usual.
+var _held: Dictionary = {}
 
 func _ready() -> void:
 	set_repository(LocalSaveRepository.new(guest_path), true)
@@ -432,6 +434,29 @@ func set_update_log_skipped(version: String) -> Error:
 	flags["update_log_skipped"] = version
 	return save()
 
+## From here to release() nothing reaches the account: a co-op run counts for nobody, and whatever it marks
+## on the way (a run in progress, pages of the encyclopedia) is forgotten again.
+func hold() -> void:
+	if not _held.is_empty():
+		return
+	_flush_pending()
+	_held = {"data": data.duplicate(true), "recorded": _run_recorded, "end": _run_end_summary, "saved_end": _saved_run_end_summary}
+
+
+func release() -> void:
+	if _held.is_empty():
+		return
+	data = _held["data"]
+	_run_recorded = _held["recorded"]
+	_run_end_summary = _held["end"]
+	_saved_run_end_summary = _held["saved_end"]
+	_save_pending = false
+	var was_synced: bool = _held.get("synced", false)
+	_held = {}
+	if was_synced:
+		_tell_synced()
+
+
 ## Asks for a save without blocking: requests made in the same frame become one write of the latest data.
 func request_save() -> void:
 	if _request_queued:
@@ -481,6 +506,9 @@ func use_owner(user_id: String, claim_legacy: bool = false) -> void:
 	var loaded := repository as LocalSaveRepository
 	if user_id == owner_id and loaded != null and loaded.path == save_path_for(user_id):
 		return
+	# What a co-op run keeps aside is the old account's: it goes back first, and the new one's is kept in its place.
+	var was_held := not _held.is_empty()
+	release()
 	if _save_pending and can_write:
 		_save_pending = false
 		_write()
@@ -490,6 +518,8 @@ func use_owner(user_id: String, claim_legacy: bool = false) -> void:
 	set_repository(LocalSaveRepository.new(path), true)
 	owner_id = user_id
 	load_save()
+	if was_held:
+		hold()
 	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
 
 ## The guest file without an owner field was written before saves had owners. When a session
@@ -555,10 +585,14 @@ func get_device_id() -> String:
 	return String(_envelope_extras["device_id"])
 
 func has_sync_changes(synced: Dictionary) -> bool:
-	return AccountApi.data_for_sync(data) != AccountApi.data_for_sync(_with_synced_sections(synced))
+	return AccountApi.data_for_sync(account_data()) != AccountApi.data_for_sync(_with_synced_sections(synced))
+
+## What belongs to the account: during a co-op run not what the run has marked meanwhile.
+func account_data() -> Dictionary:
+	return _held["data"] if not _held.is_empty() else data
 
 func _with_synced_sections(synced: Dictionary) -> Dictionary:
-	var candidate := data.duplicate(true)
+	var candidate := account_data().duplicate(true)
 	for section in AccountApi.data_for_sync({}):
 		var value: Variant = synced.get(section)
 		if value is Dictionary:
@@ -568,6 +602,31 @@ func _with_synced_sections(synced: Dictionary) -> Dictionary:
 
 ## Writes the account's profile, meta and flags at the cloud revision. The run flag stays local.
 func apply_synced(synced: Dictionary, revision: int) -> Error:
+	if not _held.is_empty():
+		return _apply_synced_to_held(synced, revision)
+	var error := _store_synced(synced, revision)
+	if error == OK:
+		_tell_synced()
+	return error
+
+## During a co-op run the account is written past the run, which goes on with what it has; release() brings it back.
+func _apply_synced_to_held(synced: Dictionary, revision: int) -> Error:
+	var held := _held
+	var played := data
+	_held = {}
+	data = held["data"]
+	var error := _store_synced(synced, revision)
+	held["data"] = data
+	held["synced"] = held.get("synced", false) or error == OK
+	data = played
+	_held = held
+	return error
+
+func _tell_synced() -> void:
+	save_loaded.emit()
+	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
+
+func _store_synced(synced: Dictionary, revision: int) -> Error:
 	var previous_data := data
 	var previous_extras := _envelope_extras.duplicate(true)
 	data = _with_synced_sections(synced)
@@ -577,9 +636,6 @@ func apply_synced(synced: Dictionary, revision: int) -> Error:
 	if error != OK:
 		data = previous_data
 		_envelope_extras = previous_extras
-		return error
-	save_loaded.emit()
-	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
 	return error
 
 ## Keeps the copy that lost a sync in save.conflict.bak.
@@ -620,6 +676,8 @@ func _flush_request() -> void:
 	save()
 
 func _write() -> Error:
+	if not _held.is_empty():
+		return OK
 	var envelope := _envelope_extras.duplicate(true)
 	envelope["revision"] = int(_envelope_extras.get("revision", 0)) + 1
 	envelope["updated_at"] = _get_updated_at()

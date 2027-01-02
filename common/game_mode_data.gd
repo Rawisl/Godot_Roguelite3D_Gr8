@@ -8,6 +8,8 @@ const ENDLESS := &"endless"
 const NIGHTMARE := &"nightmare"
 const CAVE := &"cave"
 const INFERNO := &"inferno"
+## Several players on a server (CoopMode). Only the name of the menu row: a co-op run plays by the rules of its map.
+const COOP := &"coop"
 const DARK_POINT := &"dark_point"
 const PATH := "res://data/config/game_modes/%s.tres"
 ## The maps of the campaign in story order.
@@ -83,6 +85,8 @@ const CAMPAIGN_MAPS: Array[StringName] = [CAMPAIGN, CAVE, INFERNO, DARK_POINT]
 ## Extra HP factor of the ordinary units by wave (entry 0 is wave 1), on top of enemy_hp_mult; 1 past the end.
 ## Bosses have boss_hp_scale. A unit that is harder by this pays no more gold, unlike a heavier wave.
 @export var unit_hp_by_wave: Array[float] = []
+## Units of a normal wave next to the campaign's; they pay in full, unlike ScaleConfig.enemy_count_mult.
+@export var enemy_count_mult: float = 1.0
 @export var damage_to_commander_mult: float = 1.0
 @export var damage_to_fortress_mult: float = 1.0
 ## The same for the hits of ordinary units alone, on top of damage_to_fortress_mult: a boss keeps its own.

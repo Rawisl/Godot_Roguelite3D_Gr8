@@ -23,11 +23,13 @@ static var _arm: Mesh
 
 ## Within metres of its middle, for so many seconds.
 func reach(metres: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"reach", [metres, seconds])
 	_rise(metres * 0.35, metres * 0.75, seconds, COUNT, 1.0, 0.0)
 
 
 ## A ring of them that many metres out that lean in over the middle and pull: size times as long.
 func drag_down(metres: float, seconds: float, count: int, size: float) -> void:
+	CoopMode.repeat(self, &"drag_down", [metres, seconds, count, size])
 	_pulls = true
 	_rise(metres * 0.85, metres * 1.1, seconds, count, size, 0.62)
 

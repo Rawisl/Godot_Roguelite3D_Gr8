@@ -1785,6 +1785,17 @@ Lôi Kiếm vẫn là kiếm dài với sáu nhát và đòn cuối như cũ. Đ
 - Quân trong cảnh đo không kháng phép. Boss kháng phép vẫn giảm sát thương của mọi kiếm trừ kiếm thường và nửa vật lý của Ma Kiếm.
 - Chưa chạy bot sau đổi.
 
+## 2027-01-01: máu quái theo số người chơi co-op
+
+| Tham số | File | Cũ (1 / 2 / 3 / 4 / 5 người) | Mới |
+| --- | --- | --- | --- |
+| Máu quái | `coop_scaling.tres` (`enemy_hp`) | 1 / 1.15 / 1.45 / 1.75 / 2.05 | 1 / 2 / 3.25 / 4.5 / 6 |
+| Máu boss | `coop_scaling.tres` (`boss_hp`, đã bỏ) | 1 / 1.6 / 2.2 / 2.8 / 3.4 | dùng chung `enemy_hp` |
+
+- Máu chia cho số người: 1 / 1 / 1.08 / 1.13 / 1.2, nên cả nhóm cùng đánh thì hạ một con lâu bằng hoặc hơn chơi đơn một chút.
+- Số lượng quái, sát thương của quái và giá mỗi lần gục giữ nguyên. Sát thương trụ không tăng theo số người.
+- Chưa chơi thử.
+
 ## 2027-01-02: Mithril và vàng của lính ở wave boss
 
 ### Lý do

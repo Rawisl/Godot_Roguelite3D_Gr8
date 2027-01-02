@@ -1,0 +1,5 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://0wul6uwnvyoq"]
+
+[resource]
+resource_name = "coop_tavern_mug"
+albedo_color = Color(0.5, 0.29, 0.14, 1)

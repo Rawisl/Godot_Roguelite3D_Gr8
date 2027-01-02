@@ -11,6 +11,7 @@ var _age := 0.0
 
 
 func follow(unit: Node3D, metres: float, seconds: float) -> void:
+	CoopMode.repeat(self, &"follow", [unit, metres, seconds])
 	_unit = unit
 	_seconds = maxf(seconds, 0.05)
 	_circle.scale = Vector3(metres * 2.0, 1.0, metres * 2.0)

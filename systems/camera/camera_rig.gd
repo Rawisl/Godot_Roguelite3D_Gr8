@@ -330,7 +330,7 @@ func toggle_view() -> void:
 		return
 	if _intro or _run_over:
 		return
-	if TimeManager.is_paused or ScreenManager.has_dialog():
+	if TimeManager.is_paused or ScreenManager.has_dialog() or GameState.is_menu_over_run():
 		return
 	# Practice can require a specific direction, even between two inputs in one frame.
 	var guide := BeginnerRun.find(get_tree())
@@ -1113,7 +1113,8 @@ func _zoom_chase(notches: float) -> void:
 func _wants_captured_cursor() -> bool:
 	if not is_third_person():
 		return false
-	if TimeManager.is_paused or ScreenManager.has_dialog():
+	# A co-op run goes on behind the menu and the screens that pause a run of one player.
+	if TimeManager.is_paused or ScreenManager.has_dialog() or GameState.is_menu_over_run() or TimeManager.is_screen_over_run():
 		return false
 	if get_tree().get_first_node_in_group(&"frees_cursor") != null:
 		return false

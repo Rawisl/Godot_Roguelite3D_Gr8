@@ -14,6 +14,7 @@ var _age := 0.0
 
 
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, height: float = 0.6, seconds: float = 0.35) -> UmbraWave:
+	CoopMode.echo(&"umbra_wave", &"roll", [parent, at, reach, look, height, seconds])
 	var wave := UmbraWave.new()
 	wave.name = "Wave"
 	wave.mesh = AbyssShapes.shock()

@@ -69,6 +69,9 @@ var channeling := false
 
 var _swords: Array[DemonProp] = []
 var _bar: DemonCastBar
+## A co-op player's copy: how long the channel it shows is, and how far along.
+var _bar_seconds := 0.0
+var _bar_age := 0.0
 var _channel_from := 0.0
 ## Blows still to come of a chain, 0 when the move is none.
 var _blows_left := 0
@@ -510,16 +513,50 @@ func _final_duel(m: DemonBossMove, target: Node3D) -> void:
 		channeling = true
 		_pulse_left = 0.0
 		_channel_from = move_time
-		_bar = CAST_BAR.instantiate() as DemonCastBar
-		add_child(_bar)
-		_bar.position.y = BAR_HEIGHT
-		_bar.scale = Vector3.ONE * BAR_SCALE)
+		_show_bar(m.duration))
 	var done := own().plant_windup + m.duration
 	beat(done, func() -> void:
 		_end_channel()
 		_ripple(feet() + Vector3.UP * HEART, 7.0))
 	# Its arms stay up between the two: see CARRIED_POSES.
 	strike(done, m, func() -> DemonArea: return ground_of(m, target))
+
+
+## The bar over its head while it channels, so many seconds long.
+func _show_bar(seconds: float) -> void:
+	CoopMode.act_out(self, &"_show_bar", [seconds])
+	_bar_seconds = seconds
+	_bar_age = 0.0
+	_bar = CAST_BAR.instantiate() as DemonCastBar
+	add_child(_bar)
+	_bar.position.y = BAR_HEIGHT
+	_bar.scale = Vector3.ONE * BAR_SCALE
+
+
+func _drop_bar() -> void:
+	CoopMode.act_out(self, &"_drop_bar", [])
+	if is_instance_valid(_bar):
+		_bar.queue_free()
+	_bar = null
+
+
+## On a co-op player's machine, which runs no physics of the boss (CoopPuppet): the bar fills, and the planted swords,
+## whose copies arrive bare, are given their steel.
+func roll_along(delta: float) -> void:
+	delta *= TimeManager.arena_scale_for(self)
+	if is_instance_valid(_bar):
+		_bar_age += delta
+		_bar.show_progress(_bar_age / maxf(_bar_seconds, 0.01))
+	var index := 0
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var sword := node as DemonProp
+		if sword == null or sword.data == null or sword.data.id != &"planted_sword":
+			continue
+		var stand := sword.get_node_or_null(^"Model")
+		if stand != null and not stand.has_node(^"Steel"):
+			_forge(sword, index)
+		index += 1
+	_drop_steel(delta)
 
 
 func _plant_swords() -> void:
@@ -589,9 +626,7 @@ func _on_sword_broken(sword: DemonProp) -> void:
 
 func _end_channel() -> void:
 	channeling = false
-	if is_instance_valid(_bar):
-		_bar.queue_free()
-	_bar = null
+	_drop_bar()
 	for sword: Variant in _threads.keys():
 		_cut_thread(sword)
 	for tie: Variant in _ties:
@@ -755,6 +790,7 @@ func _leave_ghosts(start: float, seconds: float) -> void:
 
 
 func _leave_ghost() -> void:
+	CoopMode.act_out(self, &"_leave_ghost", [])
 	var model := get_node_or_null(^"Model") as Node3D
 	if model == null or in_dark:
 		return
@@ -814,6 +850,7 @@ func _show_landing(area: DemonArea) -> void:
 
 ## Fire and black smoke roll off it while it is in the air.
 func _trail_fire(on: bool) -> void:
+	CoopMode.act_out(self, &"_trail_fire", [on])
 	if on and _wake.is_empty():
 		for kind: AbyssSparks.Kind in [AbyssSparks.Kind.EMBER, AbyssSparks.Kind.SMOKE]:
 			var trail := AbyssSparks.stream(get_node(^"Model"), kind, 26 if kind == AbyssSparks.Kind.EMBER else 14, look_of_fx())
@@ -876,6 +913,7 @@ func _fire_of(part_name: String) -> AbyssBladeFire:
 
 
 func _glow_blade(part_name: String, seconds: float, strength: float, runs_up: bool = false) -> void:
+	CoopMode.act_out(self, &"_glow_blade", [part_name, seconds, strength, runs_up])
 	var fire := _fire_of(part_name)
 	if fire != null:
 		fire.charge(seconds, strength, runs_up)
@@ -887,12 +925,14 @@ func show_blade_fire(part_name: String, seconds: float, strength: float) -> void
 
 
 func _trail_sword(on: bool) -> void:
+	CoopMode.act_out(self, &"_trail_sword", [on])
 	var fire := _fire_of("Weapon")
 	if fire != null:
 		fire.trail_on(on)
 
 
 func _burn_low(strength: float) -> void:
+	CoopMode.act_out(self, &"_burn_low", [strength])
 	var fire := _fire_of("Weapon")
 	if fire != null:
 		fire.burn_low(strength)

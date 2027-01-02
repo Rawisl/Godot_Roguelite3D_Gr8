@@ -39,6 +39,7 @@ var _rain: CPUParticles3D
 
 func setup(p_target: Node3D, p_speed: float, p_lifetime: float, p_spacing: float, p_height: float, p_drip_time: float,
 		radius: float, ring_radius: float, cloud_material: Material, drip_material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_target, p_speed, p_lifetime, p_spacing, p_height, p_drip_time, radius, ring_radius, cloud_material, drip_material])
 	target = p_target
 	speed = p_speed
 	lifetime = p_lifetime

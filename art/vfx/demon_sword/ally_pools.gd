@@ -50,7 +50,8 @@ static func blow_up(ally: HeroAlly, reach: float) -> void:
 	blast.reach = reach
 	blast.own = ally.own
 	pools._blasts.append(blast)
-	pools._be_heard()
+	if ally.is_heard():
+		pools._be_heard()
 
 
 static func _beside(ally: HeroAlly) -> AllyPools:

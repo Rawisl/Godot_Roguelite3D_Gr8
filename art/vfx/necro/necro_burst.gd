@@ -7,6 +7,8 @@ extends NecroSpell
 var lifetime: float = 1.0
 ## Counts its own time and frees itself, for a burst the boss no longer ticks.
 var self_timed: bool = false
+## Which of the functions below made it and with what, for the players of a co-op run.
+var recipe := []
 
 var _t: float = 0.0
 var _updates: Array[Callable] = []
@@ -158,6 +160,7 @@ func skulls(count: int, ring_radius: float, size: float, climb: float, soul_colo
 ## A rock or a column hitting the ground: everything stays inside radius.
 static func impact(radius: float, heavy: bool) -> NecroBurst:
 	var burst := NecroBurst.new(1.3 if heavy else 0.7)
+	burst.recipe = [&"impact", [radius, heavy]]
 	burst.shockwave(radius, 0.3)
 	burst.flash(radius * (1.2 if heavy else 0.8))
 	if heavy:
@@ -172,6 +175,7 @@ static func impact(radius: float, heavy: bool) -> NecroBurst:
 ## A small spray of crystal: a star hitting, the boss leaving a spot.
 static func pop(size: float) -> NecroBurst:
 	var burst := NecroBurst.new(0.45)
+	burst.recipe = [&"pop", [size]]
 	burst.flash(size * 1.6, 0.0, 0.18)
 	burst.debris(6, &"star", size * 0.25, size * 3.5)
 	return burst
@@ -180,6 +184,7 @@ static func pop(size: float) -> NecroBurst:
 ## The summons clawing out: a soul-green rune, bones and skulls.
 static func eruption(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(1.1)
+	burst.recipe = [&"eruption", [radius]]
 	burst.sigil(radius * 1.6, Vector3.ZERO, Color(0.2, 0.72, 0.55), NecroFx.SOUL)
 	burst.spikes(6, radius, radius * 0.9, &"bone")
 	burst.skulls(1, 0.0, radius * 0.9, radius * 2.2, true)
@@ -190,6 +195,7 @@ static func eruption(radius: float) -> NecroBurst:
 ## The ground breaking under a phantom's slam: a crown of stone inside the hit circle.
 static func crown(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(1.0)
+	burst.recipe = [&"crown", [radius]]
 	burst.shockwave(radius, 0.28)
 	burst.scorch(radius)
 	var spike_height := 0.5 + radius * 0.14
@@ -203,6 +209,7 @@ static func crown(radius: float) -> NecroBurst:
 ## A crescent swept across a claw's box: length along +Z, width across, both centred on the node.
 static func slash(length: float, width: float, height: float) -> NecroBurst:
 	var burst := NecroBurst.new(0.28)
+	burst.recipe = [&"slash", [length, width, height]]
 	var arc := NecroFx.mesh_node(NecroFx.crescent(), NecroFx.energy({&"tile_u": 2.0, &"scroll": 6.0}))
 	var reach := maxf(length, width) * 0.5
 	burst.part(arc, func(_t: float, k: float) -> void:
@@ -215,6 +222,7 @@ static func slash(length: float, width: float, height: float) -> NecroBurst:
 ## A ring snapping shut on the boss as the vortex yanks.
 static func collapse(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(0.35)
+	burst.recipe = [&"collapse", [radius]]
 	var ring := NecroFx.ground(NecroFx.BAND, radius, {&"band_inner": 0.8})
 	ring.position.y = 0.1
 	burst.part(ring, func(_t: float, k: float) -> void:
@@ -226,6 +234,7 @@ static func collapse(radius: float) -> NecroBurst:
 ## The ground turning in toward the boss over the vortex's windup: how far it reaches and which way.
 static func whirl(radius: float, duration: float) -> NecroBurst:
 	var burst := NecroBurst.new(duration + 0.1)
+	burst.recipe = [&"whirl", [radius, duration]]
 	var streaks := NecroFx.ground(NecroFx.WHIRL, radius)
 	streaks.position.y = 0.08
 	burst.part(streaks, func(t: float, k: float) -> void:
@@ -242,6 +251,7 @@ static func whirl(radius: float, duration: float) -> NecroBurst:
 ## A drip of poison landing.
 static func splash(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(0.4)
+	burst.recipe = [&"splash", [radius]]
 	burst.shockwave(radius, 0.35)
 	burst.debris(4, &"crystal", 0.22, 2.6)
 	return burst
@@ -250,6 +260,7 @@ static func splash(radius: float) -> NecroBurst:
 ## The rune where a summon is about to come out, drawing itself over the windup.
 static func mark(radius: float, duration: float) -> NecroBurst:
 	var burst := NecroBurst.new(duration)
+	burst.recipe = [&"mark", [radius, duration]]
 	var circle := NecroFx.ground(NecroFx.SIGIL, radius, {&"color_mid": Color(0.2, 0.72, 0.55),
 			&"color_light": NecroFx.SOUL, &"spin": 2.0})
 	circle.position.y = 0.1
@@ -266,6 +277,7 @@ static func mark(radius: float, duration: float) -> NecroBurst:
 ## The last shield's cage: bones round the fallen boss, and a rune that runs out as the shield does.
 static func cage(radius: float, duration: float) -> NecroBurst:
 	var burst := NecroBurst.new(duration)
+	burst.recipe = [&"cage", [radius, duration]]
 	var clock := NecroFx.ground(NecroFx.SIGIL, radius * 1.35, {&"spin": 0.6})
 	clock.position.y = 0.08
 	burst.part(clock, func(t: float, k: float) -> void:
@@ -279,6 +291,7 @@ static func cage(radius: float, duration: float) -> NecroBurst:
 ## The boss touching down for stage two.
 static func landing(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(0.9)
+	burst.recipe = [&"landing", [radius]]
 	burst.sigil(radius * 0.8)
 	burst.shockwave(radius, 0.4)
 	burst.dust(14, radius * 0.8, radius * 0.16)
@@ -289,6 +302,7 @@ static func landing(radius: float) -> NecroBurst:
 ## The ground bursting open under the portal's pillar, out to its radius.
 static func eruption_ring(radius: float) -> NecroBurst:
 	var burst := NecroBurst.new(1.1)
+	burst.recipe = [&"eruption_ring", [radius]]
 	burst.shockwave(radius, 0.4)
 	burst.shockwave(radius, 0.4, 0.18)
 	burst.scorch(radius)
@@ -300,6 +314,7 @@ static func eruption_ring(radius: float) -> NecroBurst:
 ## The boss coming apart: its souls go free.
 static func soul_release(size: float) -> NecroBurst:
 	var burst := NecroBurst.new(2.4)
+	burst.recipe = [&"soul_release", [size]]
 	burst.sigil(size * 2.6)
 	burst.flash(size * 3.0, size * 1.2, 0.35)
 	burst.shockwave(size * 4.0, 0.5)

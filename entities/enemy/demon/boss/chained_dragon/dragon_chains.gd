@@ -81,6 +81,7 @@ func show_torn(shown: bool) -> void:
 
 ## How hot they are to get, 0 to 1. The heat runs from the collar to the ends.
 func heat_up(to: float) -> void:
+	CoopMode.act_out(self, &"heat_up", [to])
 	_heat_goal = to
 
 
@@ -124,6 +125,7 @@ func _listen(i: int, delta: float) -> void:
 
 ## Lets them hang again; they fly on with what speed they have first.
 func rest() -> void:
+	CoopMode.act_out(self, &"rest", [])
 	_swing = Callable()
 	_traced.assign([false, false])
 	_heat_goal = 0.0
@@ -135,6 +137,7 @@ func rest() -> void:
 
 
 func tremble(metres: float) -> void:
+	CoopMode.act_out(self, &"tremble", [metres])
 	for one in _long:
 		one.shiver = metres
 
@@ -144,6 +147,7 @@ func tremble(metres: float) -> void:
 ## the side they go round. They begin where they are, so that a second whirl takes up the first. It goes on until
 ## throw_back() or rest().
 func whirl(seconds: float, reach: float, way: float) -> void:
+	CoopMode.act_out(self, &"whirl", [seconds, reach, way])
 	var out := (_long[0].end() - _model.global_position) * Vector3(1.0, 0.0, 1.0)
 	_whirl = {"age": 0.0, "turn": atan2(out.x, out.z) if out.length_squared() > 0.01 else 0.0, "pace": 0.0, "wide": out.length()}
 	for one in _long:
@@ -177,6 +181,7 @@ func _lead_round(bend: float, high: float, hold: float) -> void:
 
 ## Lets a whirl go: they are snatched back a little, fly on by themselves and come down.
 func throw_back() -> void:
+	CoopMode.act_out(self, &"throw_back", [])
 	if _whirl.is_empty() or not _swing.is_valid():
 		rest()
 		return
@@ -193,6 +198,7 @@ func throw_back() -> void:
 
 ## Lets both trail behind it over the ground while it runs, for seconds.
 func drag(seconds: float) -> void:
+	CoopMode.act_out(self, &"drag", [seconds])
 	var state := {"left": seconds, "age": 0.0}
 	for one in _long:
 		one.stout = 1.25
@@ -216,6 +222,7 @@ func drag(seconds: float) -> void:
 
 ## Lashes both over the ground behind it, along a way, from one side to the other.
 func lash(way: Vector3, reach: float, wide: float, seconds: float) -> void:
+	CoopMode.act_out(self, &"lash", [way, reach, wide, seconds])
 	var state := {"age": 0.0}
 	for one in _long:
 		one.stout = WIELDED
@@ -241,6 +248,7 @@ func lash(way: Vector3, reach: float, wide: float, seconds: float) -> void:
 
 ## Draws both back, coiling, ready to be thrown at those two places.
 func draw_back(ends: Array[Vector3]) -> void:
+	CoopMode.act_out(self, &"draw_back", [ends])
 	var state := {"age": 0.0}
 	for one in _long:
 		one.stout = WIELDED
@@ -259,6 +267,15 @@ func draw_back(ends: Array[Vector3]) -> void:
 				var spin: float = state.age * 13.0 + PI * i
 				var sling := (side * cos(spin) + Vector3.UP * sin(spin)) * 0.75 * drawn * along
 				return from - way * sin(PI * along * 0.8) * 2.1 * drawn + side * 1.5 * along + Vector3.UP * (0.7 * along * drawn) + sling, 0.3)
+
+
+## The same at two places, or at one it has caught, wherever that goes.
+func throw_at(ends: Array[Vector3], caught: Node3D, seconds: float) -> void:
+	CoopMode.act_out(self, &"throw_at", [ends, caught, seconds])
+	throw_out(func(side: int) -> Vector3:
+		if not is_instance_valid(caught):
+			return ends[side]
+		return caught.global_position + Vector3.UP * (0.75 + 0.45 * side), seconds)
 
 
 ## Throws both: their heads are where tip says for each side after seconds, and stay there, the chains taut.

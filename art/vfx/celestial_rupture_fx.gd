@@ -107,6 +107,8 @@ func play(origin: Vector3, radius: float, delay: float, tier: int) -> void:
 
 
 func _on_skill_moment(skill_id: StringName, moment: StringName, point: Vector3) -> void:
+	if _feel != null and not _feel.is_ours():
+		return
 	if skill_id != SKILL_ID or (moment != &"strike" and moment != &"pulse"):
 		return
 	var cast := _waiting_cast(point)

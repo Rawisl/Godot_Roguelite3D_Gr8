@@ -47,6 +47,25 @@ func _physics_process(delta: float) -> void:
 		InfernoFx.dust(get_parent(), global_position, 1.0, 5)
 
 
+#region Co-op
+## Its moves are played over on the players' machines, for their looks (boss_stage.gd).
+func pack() -> Array:
+	return moves.pack()
+
+
+func follow(state: Array) -> void:
+	moves.follow(state)
+
+
+func roll_along(delta: float) -> void:
+	if is_dead:
+		if moves.running:
+			moves.cut()
+		return
+	moves.tick(delta * TimeManager.arena_scale_for(self))
+#endregion
+
+
 func _get_attack_interval() -> float:
 	return super() * GAP_SHARE
 

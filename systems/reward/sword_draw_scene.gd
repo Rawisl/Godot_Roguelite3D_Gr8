@@ -147,7 +147,8 @@ func play(hero: COMMANDER, sword: PlantedSword) -> void:
 	_sword = sword
 	_sword.take_hold()
 	_previous = get_viewport().get_camera_3d()
-	if _previous == null or GameState.get_setting(&"reduced_motion", false) == true:
+	# The fight of a co-op run goes on: no time for a scene.
+	if _previous == null or GameState.get_setting(&"reduced_motion", false) == true or CoopMode.is_on():
 		gripped.emit()
 		_sword.hand_over()
 		_sword.burst()

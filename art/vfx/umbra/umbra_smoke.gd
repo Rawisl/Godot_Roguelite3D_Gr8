@@ -36,6 +36,7 @@ static var _quad: QuadMesh
 ## A puff of count round a point, thrown by push and up to spray metres a second any other way.
 static func puff(parent: Node, at: Vector3, count: int, radius: float, size: float, look: DemonFxLook, push := Vector3.UP * 1.4,
 		life: float = 0.9, spray: float = 1.2, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"puff", [parent, at, count, radius, size, look, push, life, spray, heat])
 	var smoke := _make(parent, count, size, life, look)
 	smoke._heat = heat
 	for i in count:
@@ -43,11 +44,14 @@ static func puff(parent: Node, at: Vector3, count: int, radius: float, size: flo
 		smoke._spots.append(at + out * radius * sqrt(randf()) + Vector3.UP * randf() * size * 0.3)
 		smoke._pushes.append(push * randf_range(0.6, 1.2) + out * spray * randf_range(0.4, 1.0))
 		smoke._births.append(randf() * life * 0.12)
-	return smoke._begin(look)
+	var made := smoke._begin(look)
+	CoopMode.track(made)
+	return made
 
 
 ## A roll of smoke that runs out over the ground to reach metres in seconds.
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, seconds: float = 0.5, size: float = 1.5, count: int = 0, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"roll", [parent, at, reach, look, seconds, size, count, heat])
 	var many := count if count > 0 else clampi(roundi(reach * 3.2), 9, 26)
 	var smoke := _make(parent, many, size, seconds * 1.7, look)
 	smoke._heat = heat
@@ -64,6 +68,7 @@ static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, sec
 ## Left along a line one after the other as something runs down it in seconds.
 static func along(parent: Node, from: Vector3, way: Vector3, length: float, width: float, count: int, size: float, look: DemonFxLook,
 		seconds: float, life: float = 0.9, push := Vector3.UP * 0.7, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"along", [parent, from, way, length, width, count, size, look, seconds, life, push, heat])
 	var smoke := _make(parent, count, size, life, look)
 	smoke._heat = heat
 	var side := way.cross(Vector3.UP)
@@ -72,11 +77,14 @@ static func along(parent: Node, from: Vector3, way: Vector3, length: float, widt
 		smoke._spots.append(from + way * length * share + side * randf_range(-0.5, 0.5) * width + Vector3.UP * size * randf_range(0.1, 0.35))
 		smoke._pushes.append(push * randf_range(0.5, 1.2) + side * randf_range(-0.8, 0.8))
 		smoke._births.append(seconds * share)
-	return smoke._begin(look)
+	var made := smoke._begin(look)
+	CoopMode.track(made)
+	return made
 
 
 ## Drawn in from radius metres round a point, thicker and faster toward the end of seconds.
 static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, count: int, size: float, look: DemonFxLook, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"pull_in", [parent, at, radius, seconds, count, size, look, heat])
 	var smoke := _make(parent, count, size, maxf(seconds * 0.55, 0.2), look)
 	smoke._heat = heat
 	smoke._goal = at
@@ -86,12 +94,15 @@ static func pull_in(parent: Node, at: Vector3, radius: float, seconds: float, co
 		smoke._spots.append(at + out + Vector3.UP * randf_range(-0.2, 0.5) * radius * 0.5)
 		smoke._pushes.append(Vector3.ZERO)
 		smoke._births.append(seconds * 0.45 * i / count)
-	return smoke._begin(look)
+	var made := smoke._begin(look)
+	CoopMode.track(made)
+	return made
 
 
 ## Keeps coming off parts of a body, left behind where it was born; stop() ends it. throw is in the world.
 static func stream(parent: Node, sources: Array[Node3D], count: int, size: float, look: DemonFxLook, throw: Vector3, life: float = 1.1,
 		loose: float = 0.4, thick: float = 1.0, heat: float = 0.0) -> UmbraSmoke:
+	CoopMode.echo(&"umbra_smoke", &"stream", [parent, sources, count, size, look, throw, life, loose, thick, heat])
 	var smoke := _make(parent, count, size, life, look)
 	smoke._sources = sources
 	smoke._throw = throw
@@ -103,7 +114,9 @@ static func stream(parent: Node, sources: Array[Node3D], count: int, size: float
 		smoke._spots.append(Vector3.ZERO)
 		smoke._pushes.append(Vector3.ZERO)
 		smoke._births.append(life * i / count)
-	return smoke._begin(look)
+	smoke._begin(look)
+	CoopMode.track(smoke)
+	return smoke
 
 
 static func _make(parent: Node, count: int, size: float, life: float, look: DemonFxLook) -> UmbraSmoke:
@@ -138,11 +151,13 @@ func _begin(_look: DemonFxLook) -> UmbraSmoke:
 
 ## A stream turns to another way, from now on.
 func aim(throw: Vector3) -> void:
+	CoopMode.refine(self, &"aim", [throw])
 	_throw = throw
 
 
 ## Nothing new comes; what is in the air goes out.
 func stop() -> void:
+	CoopMode.refine(self, &"stop", [])
 	_runs = false
 
 

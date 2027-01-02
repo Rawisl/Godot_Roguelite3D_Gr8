@@ -14,6 +14,10 @@ const BINARY := ["scn", "res", "glb", "gltf", "fbx", "blend", "obj", "material",
 const LISTS: Array[String] = ["res://art/warmup/shader_warmup_list.gd", "res://art/warmup/web_shader_warmup.tres", "res://art/warmup/dark_point_warmup.tres"]
 ## Files that name others without opening them: the credits.
 const SILENT: Array[String] = ["res://art/credits/game_credits.gd"]
+## Folder of the co-op run's scripts, which name files of every map but open only those of the map the room plays, once
+## its packs are here (CoopLoader). Of what they open, only what lies in the folders below is their own.
+const COOP := "res://systems/coop/"
+const COOP_OWN: Array[String] = ["res://levels/coop/", "res://art/ui/maps/"]
 const HEAVY := ["png", "jpg", "jpeg", "webp", "svg", "exr", "hdr", "wav", "ogg", "mp3", "ttf", "otf", "glb", "gltf", "fbx"]
 
 ## How one file refers to another. NEEDS: it is not whole without it (a preload, a part of a scene). TYPED: a script names a
@@ -112,6 +116,15 @@ func _read_links() -> void:
 				else:
 					(_names.get_or_add(path, {}) as Dictionary)[text] = true
 	_link_built_paths()
+	for path in links:
+		for needed: String in links[path].keys():
+			if links[path][needed] == OPENS and not _is_its_own(path, needed):
+				links[path].erase(needed)
+
+
+## Whether what this script opens comes with it.
+static func _is_its_own(script: String, path: String) -> bool:
+	return not script.begins_with(COOP) or COOP_OWN.any(func(folder: String) -> bool: return path.begins_with(folder))
 
 
 ## Finds a place for the files nothing is seen to lead to.
@@ -328,6 +341,8 @@ func _link_built_paths() -> void:
 
 
 func _link_folder(script: String, folder: String, namers: PackedStringArray) -> void:
+	if not _is_its_own(script, folder):
+		return
 	var pattern := _format.sub(folder, "*", true)
 	if folder.ends_with("/"):
 		pattern += "*"

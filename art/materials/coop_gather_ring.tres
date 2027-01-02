@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://hcr26w5qsq28"]
+
+[ext_resource type="Shader" uid="uid://b86iit8k0ta87" path="res://art/shaders/revive_fire_ring.gdshader" id="1_ring"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ring")
+shader_parameter/fire_color = Color(1, 0.76, 0.28, 1)
+shader_parameter/elapsed = 0.0
+shader_parameter/radius = 0.0

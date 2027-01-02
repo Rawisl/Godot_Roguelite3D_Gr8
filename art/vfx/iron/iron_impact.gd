@@ -23,6 +23,7 @@ var _ruptures: Array[AbyssRupture] = []
 
 ## Flash, wave, cracks and dust over the ground of a blow. weight 0.5 is a light one, 1.6 the heaviest.
 static func strike(parent: Node, area: DemonArea, look: DemonFxLook, weight: float = 1.0) -> IronImpact:
+	CoopMode.echo(&"iron_impact", &"strike", [parent, area, look, weight])
 	var impact := IronImpact.new()
 	impact._parent = parent
 	impact._area = area

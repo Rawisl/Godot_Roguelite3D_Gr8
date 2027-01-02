@@ -18,8 +18,9 @@ const MAPS: Dictionary[StringName, Array] = {
 	&"dark_point": ["res://levels/dark_point/dark_point_game.tscn", "res://levels/dark_point/comic/dark_point_intro.tscn",
 			"res://ui/screens/winning_outro.tscn"],
 }
-## Files that the menu's code names but opens only in a run or after one.
+## Files that the menu's code names but opens only in a run or after one, and the co-op rooms, which are built on the run.
 const IN_RUN: Array[String] = [
+	"res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn",
 	"res://ui/screens/defeat_outro.gd", "res://ui/screens/run_outro.tscn",
 	"res://audio/music/Morning.ogg", "res://audio/music/Crusade - Heavy Industry.ogg", "res://audio/music/Killers.ogg",
 	"res://audio/music/Silver Blue Light.ogg",

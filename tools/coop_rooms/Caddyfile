@@ -1,0 +1,4 @@
+# TLS in front of the room service. Replace the name with the server's own.
+rooms.example.com {
+	reverse_proxy 127.0.0.1:8780
+}

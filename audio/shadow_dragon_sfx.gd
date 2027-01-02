@@ -93,6 +93,7 @@ static func _looped(stream: AudioStreamWAV) -> AudioStreamWAV:
 
 
 func cue(cue_name: StringName, pitch: float = 1.0) -> void:
+	CoopMode.act_out(get_parent(), &"hear", [cue_name, pitch])
 	if not is_inside_tree() or _clock - _last_at.get(cue_name, -1.0) < LEAST_GAP:
 		return
 	_last_at[cue_name] = _clock
@@ -108,6 +109,7 @@ func cue(cue_name: StringName, pitch: float = 1.0) -> void:
 
 ## A cue once from somewhere else than the dragon.
 func cue_from(who: Node3D, cue_name: StringName) -> void:
+	CoopMode.act_out(self, &"cue_from", [who, cue_name])
 	var player := _new_player(who)
 	var takes := _streams[cue_name]
 	player.stream = takes[randi() % takes.size()]
@@ -127,6 +129,7 @@ func _free_voice() -> int:
 
 ## The move is cut short: what announced it stops.
 func hush() -> void:
+	CoopMode.act_out(self, &"hush", [])
 	for i in VOICES:
 		if CUT_SHORT.has(_playing[i]):
 			_voices[i].stop()
@@ -138,6 +141,7 @@ func breathe() -> void:
 
 ## A false copy breathes too, through a wall and from where it stands, until it is gone.
 func breathe_from(copy: Node3D) -> void:
+	CoopMode.act_out(self, &"breathe_from", [copy])
 	var player := _new_player(copy)
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.stream = _looped(FALSE_BREATH)
@@ -148,6 +152,7 @@ func breathe_from(copy: Node3D) -> void:
 
 ## The breath that pours, for as long as it does.
 func pour(on: bool) -> void:
+	CoopMode.act_out(self, &"pour", [on])
 	_pours = on
 	if on and not _pour.playing:
 		_pour.volume_db = -60.0

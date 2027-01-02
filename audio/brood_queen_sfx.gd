@@ -60,21 +60,36 @@ func listen_to(queen: BroodQueen) -> void:
 
 ## Fire that crackles for as long as the ground burns.
 func burn(pool: DemonPool) -> void:
+	CoopMode.act_out(self, &"burn_at", [pool.global_position, pool._left])
+	var fire := _light_fire(pool.global_position)
+	if fire != null:
+		pool.tree_exiting.connect(_fade_out.bind(fire, true))
+
+
+## The crackle of ground that burns for so many seconds, for a co-op player's copy, which has no pool to follow.
+func burn_at(spot: Vector3, seconds: float) -> void:
+	var fire := _light_fire(spot)
+	if fire != null:
+		create_tween().tween_callback(_fade_out.bind(fire, true)).set_delay(seconds)
+
+
+func _light_fire(spot: Vector3) -> AudioStreamPlayer3D:
 	_fires = _fires.filter(func(fire: Variant) -> bool: return is_instance_valid(fire))
 	if _fires.size() >= MOST_FIRES or not is_inside_tree():
-		return
+		return null
 	var fire := new_player()
-	fire.global_position = pool.global_position + Vector3.UP
+	fire.global_position = spot + Vector3.UP
 	fire.stream = stream_of(BURN)
 	fire.volume_db = SILENT
 	fire.play(_rng.randf() * 2.0)
 	_fires.append(fire)
 	create_tween().tween_property(fire, ^"volume_db", BURN_DB, FADE)
-	pool.tree_exiting.connect(_fade_out.bind(fire, true))
+	return fire
 
 
 ## Air round her while she flies.
 func wind(blows: bool) -> void:
+	CoopMode.act_out(self, &"wind", [blows])
 	if blows and is_inside_tree():
 		if _wind == null:
 			_wind = new_player()

@@ -61,6 +61,7 @@ var _charge_shards: Array[MeshInstance3D] = []
 
 func setup(p_width: float, p_max_length: float, p_aim_time: float, p_lock_time: float,
 		fire_material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_width, p_max_length, p_aim_time, p_lock_time, fire_material])
 	width = p_width
 	max_length = p_max_length
 	aim_time = p_aim_time

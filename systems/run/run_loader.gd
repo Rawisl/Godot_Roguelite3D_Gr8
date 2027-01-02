@@ -15,6 +15,8 @@ const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 const CAVE_SCENE := "res://levels/cave/cave_game.tscn"
 ## The inferno mode's run: the same run on the ash plain.
 const INFERNO_SCENE := "res://levels/inferno/inferno_game.tscn"
+## The co-op scenes, which hold the run scene as a child: a player's machine and the server.
+const COOP_SCENES: Array[String] = ["res://levels/coop/coop_game.tscn", "res://levels/coop/coop_server.tscn"]
 ## The dark point map's own run scene.
 const DARK_POINT_SCENE := "res://levels/dark_point/dark_point_game.tscn"
 
@@ -68,6 +70,11 @@ static func scene_path() -> String:
 	var mode: StringName = _pending.mode.id if _pending != null else mode_id
 	if lesson != &"":
 		return RUN_SCENE
+	return scene_of(mode)
+
+
+## The run scene of a mode's map.
+static func scene_of(mode: StringName) -> String:
 	match mode:
 		GameModeData.CAVE:
 			return CAVE_SCENE
@@ -104,8 +111,13 @@ static func map_of(path: String) -> StringName:
 	return &"arena"
 
 
+## The page of rooms, which opens its run later by itself: nothing of a run is made ready for it as it opens.
+static func opens_run_later(path: String) -> bool:
+	return path == COOP_SCENES[0]
+
+
 static func is_run_scene(path: String) -> bool:
-	return path in RUN_SCENES
+	return path in RUN_SCENES or path in COOP_SCENES
 
 
 ## The training room opens once the account has played a real run to its end.
@@ -228,6 +240,14 @@ static func build_player_config() -> RunConfig:
 	_drop_free_supplies(config)
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
+	return config
+
+
+## The config every player and the server of a co-op run build from the same seed and map: no account goes into it,
+## so all start alike. The rules are a copy of the map's, because they grow with the players (CoopScaling).
+static func build_coop_config(run_seed: int, map: StringName = GameModeData.CAMPAIGN) -> RunConfig:
+	var config := RunConfig.create_default(run_seed, MetaUpgrades.get_run_modifiers({}))
+	config.mode = GameModeData.load_mode(map).duplicate() as GameModeData
 	return config
 
 

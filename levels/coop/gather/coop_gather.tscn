@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b300tpw25ol75"]
+
+[ext_resource type="Script" uid="uid://rx5kbck8juve" path="res://levels/coop/gather/coop_gather.gd" id="1_gather"]
+
+[node name="CoopGather" type="Node3D" unique_id=225386693]
+script = ExtResource("1_gather")

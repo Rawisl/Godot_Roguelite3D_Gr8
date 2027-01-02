@@ -15,6 +15,7 @@ var _look: DemonFxLook
 
 ## It faces toward a point, for so many seconds. width is in metres.
 static func open(parent: Node, at: Vector3, toward: Vector3, width: float, look: DemonFxLook, seconds: float) -> DragonPortal:
+	CoopMode.echo(&"dragon_portal", &"open", [parent, at, toward, width, look, seconds])
 	var portal := DragonPortal.new()
 	portal.name = "Portal"
 	var quad := QuadMesh.new()
@@ -28,10 +29,12 @@ static func open(parent: Node, at: Vector3, toward: Vector3, width: float, look:
 	portal.hang(at, toward)
 	look.paint(portal)
 	portal._show()
+	CoopMode.track(portal)
 	return portal
 
 
 func hang(at: Vector3, toward: Vector3) -> void:
+	CoopMode.refine(self, &"hang", [at, toward])
 	global_position = at
 	if at.distance_squared_to(toward) > 0.01:
 		look_at(toward, Vector3.UP if absf((toward - at).normalized().y) < 0.98 else Vector3.RIGHT)
@@ -39,6 +42,7 @@ func hang(at: Vector3, toward: Vector3) -> void:
 
 ## Something comes out of it.
 func flare() -> void:
+	CoopMode.refine(self, &"flare", [])
 	_heat = 1.0
 	var out := -global_basis.z
 	AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, global_position, out, 6, _look, 11.0, 34.0, 0.4)

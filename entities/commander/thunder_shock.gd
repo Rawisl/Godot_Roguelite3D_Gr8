@@ -55,7 +55,8 @@ func send(at: Vector3, weapon: WeaponData, caster: Node3D, kind := &"shock") -> 
 	set_physics_process(true)
 	_look.send(at, _radius, _time)
 	_audio.pitch_scale = float(_audio.get_meta(&"pitch", 1.0)) * randf_range(0.94, 1.06)
-	_audio.play()
+	if SkillActor.is_heard(caster):
+		_audio.play()
 
 
 ## Share of the way the front has come after a share of its time: fast at first.
@@ -82,7 +83,8 @@ func tick(delta: float) -> void:
 
 func _find(at: Vector3) -> void:
 	var world := get_world_3d()
-	if world == null or _radius <= 0.0 or _raw <= 0.0:
+	# Another player's wave, shown here, reaches nobody.
+	if world == null or _radius <= 0.0 or _raw <= 0.0 or SkillActor.is_shown_only(_caster):
 		return
 	_circle.radius = _radius
 	_circle.height = hit_height

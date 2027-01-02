@@ -19,6 +19,7 @@ var _age := 0.0
 
 ## rise makes the arcs of eggs thrown one after another differ.
 func fly(from: Vector3, to: Vector3, seconds: float, rise: float = RISE) -> void:
+	CoopMode.repeat(self, &"fly", [from, to, seconds, rise])
 	_from = from
 	_to = to
 	_seconds = maxf(seconds, 0.05)

@@ -59,6 +59,7 @@ func spot(at: String) -> Vector3:
 
 ## Plays one of its own sounds.
 func sound(cue: StringName, pitch: float = 1.0) -> void:
+	CoopMode.act_out(self, &"sound", [cue, pitch])
 	if not is_instance_valid(_voice):
 		if not is_inside_tree():
 			return

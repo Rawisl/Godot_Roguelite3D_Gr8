@@ -115,6 +115,8 @@ const MAX_HIT_FLASHES := 6
 @export var flash_step := 0.02
 
 var caster: Node3D
+## The skill effects of the player whose cards these are, when that is not this machine's own (group "skill_fx").
+var skill_fx: SkillFxManager
 var _sprites: SkillSprites
 var _blade: MeshInstance3D
 var _blade_mat: ShaderMaterial
@@ -359,6 +361,9 @@ func _find_mount() -> Node3D:
 
 ## Tells the HUD how many of most steps card has gathered; most 0 takes its steps off. time_share fills a bar, -1 none.
 func tell_steps(card: StringName, lit: int, most: int, time_share: float, color: Color) -> void:
+	# The steps of another player's card are not this player's to read.
+	if SkillActor.is_shown_only(caster):
+		return
 	var said := [lit, most, snappedf(time_share, 0.05)]
 	if _told.get(card, []) == said:
 		return
@@ -369,9 +374,13 @@ func tell_steps(card: StringName, lit: int, most: int, time_share: float, color:
 ## A card answered what target was about to do or had up: the same sign for every card, a gold-white mark that breaks
 ## over its head.
 func counter(target: Node3D) -> void:
-	if not is_instance_valid(target) or not target.is_inside_tree():
-		return
-	var at := target.global_position + Vector3.UP * counter_height
+	if is_instance_valid(target) and target.is_inside_tree():
+		counter_at(target.global_position)
+
+
+## The same sign where the one it answers stood.
+func counter_at(point: Vector3) -> void:
+	var at := point + Vector3.UP * counter_height
 	# The mark stands for a moment, then breaks.
 	_sprites.spawn(SkillSprites.KIND_GLYPH, at, Vector3.ZERO, 1.2, 0.2, counter_color)
 	bursts.after(0.12, func() -> void:
@@ -380,13 +389,17 @@ func counter(target: Node3D) -> void:
 	if _time - _counter_at < COUNTER_GAP:
 		return
 	_counter_at = _time
-	EventBus.sfx_requested.emit(&"ward_break", target.global_position, -1)
+	if SkillActor.is_heard(caster):
+		EventBus.sfx_requested.emit(&"ward_break", point, -1)
 
 
 # --- Impacts ---
 
 ## One jolt for a blow of that weight: a hit stop and a shake. Blows that land together are felt once.
 func impact(weight: Weight) -> void:
+	# Another player's blows neither hold nor shake this screen.
+	if SkillActor.is_shown_only(caster):
+		return
 	if _time - float(_felt.at) < impact_gap and weight <= int(_felt.weight):
 		return
 	_felt = {"at": _time, "weight": weight}
@@ -446,9 +459,16 @@ func hit_flash(point: Vector3, color: Color, dir: Vector3, sparks := 3, size := 
 
 # --- Fourth Edge ---
 
+## Who draws the active skills of these cards' player, null when nobody does.
+func skill_effects() -> SkillFxManager:
+	if is_instance_valid(skill_fx):
+		return skill_fx
+	return get_tree().get_first_node_in_group(&"skill_fx") as SkillFxManager if is_inside_tree() else null
+
+
 ## The colours of a slash now, the same as for the active skills: steel, or those of the sword in hand when it has an element.
 func slash_palette() -> SkillPalette:
-	var skills := get_tree().get_first_node_in_group(&"skill_fx") as SkillFxManager if is_inside_tree() else null
+	var skills := skill_effects()
 	return skills.slash_palette() if skills != null else STEEL
 
 
@@ -675,7 +695,8 @@ func riposte(from: Vector3, at: Vector3, way: Vector3) -> void:
 	var guard := from + way * clampf(gap * 0.5, 0.5, 1.0) + Vector3.UP * 1.1
 	bursts.play(&"parry_spark", _spark_quad(), PARRY_SPARK, Transform3D(Basis.IDENTITY, guard), parry_spark_life,
 			parry_spark_size, parry_spark_size * 1.15, {&"seed": _rng.randf(), &"flicker": _flicker})
-	_parry_feel.play(&"parry", true, Vector3.INF, 1.0, way)
+	if not SkillActor.is_shown_only(caster):
+		_parry_feel.play(&"parry", true, Vector3.INF, 1.0, way)
 	# A few that fall to the floor, already on their way in the frame the hit stop holds.
 	for i in 10:
 		var out := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(0.1, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()

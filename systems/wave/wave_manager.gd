@@ -328,6 +328,8 @@ func _ready() -> void:
 	TimeManager.boss_intro_finished.connect(_on_boss_intro_finished)
 	_setup_container.call_deferred()
 	_fallback_waves_cleared = maxi(0, current_wave - 1)
+	if CoopMode.is_client():
+		return
 	start_prep()
 	# The HUD is not ready yet on the first PREP; tell it again once it is.
 	_send_wave_preview.call_deferred()
@@ -932,6 +934,9 @@ func get_wave_curse_id(wave_num: int) -> StringName:
 
 
 func _on_next_wave_requested() -> void:
+	if CoopMode.is_client():
+		CoopMode.ask(CoopProtocol.Ask.NEXT_WAVE)
+		return
 	var rs := _get_run_state()
 	if rs != null and rs.is_training:
 		return
@@ -1212,6 +1217,7 @@ func _pay_cycle_bonus(seconds_left: float, boss_wave: int) -> void:
 	var rs := _get_run_state()
 	if rs != null and mithril > 0:
 		rs.add_mithril(mithril)
+	CoopMode.tell(["bonus", gold, mithril])
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.cycle_bonus",
 			{"gold": gold, "mithril": mithril, "seconds": floori(seconds_left)})
 
@@ -1532,7 +1538,7 @@ func _scripted_units(wave_num: int, count_mult: float = 1.0) -> Array[Dictionary
 func get_count_mult(wave_num: int) -> float:
 	if not is_scripted_wave(wave_num) or _is_guided_wave(wave_num):
 		return 1.0
-	return maxf(_scale_config().enemy_count_mult, 1.0)
+	return maxf(_scale_config().enemy_count_mult, 1.0) * _mode().enemy_count_mult
 
 
 ## Share of its kill rewards each flag unit of wave_num pays, as (gold, XP, prestige, Mithril
@@ -1550,18 +1556,17 @@ func get_reward_scale(wave_num: int) -> Vector4:
 	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
 		var left := 1.0 - GameConfig.boss_reward_share
 		return Vector4(1.0, left, left, left)
-	if is_equal_approx(get_count_mult(wave_num), 1.0):
-		return Vector4.ONE
 	_reward_scales[wave_num] = _plain_reward_scale(wave_num)
 	return _reward_scales[wave_num]
 
 
 ## Share of its kill rewards a flag unit of wave_num pays when no boss comes. Counted on the WaveScript units, so it
-## reads the same whether or not a boss is on the wave.
+## reads the same whether or not a boss is on the wave. The units the mode itself adds pay in full.
 func _plain_reward_scale(wave_num: int) -> Vector4:
-	if is_equal_approx(get_count_mult(wave_num), 1.0):
+	var own := _mode().enemy_count_mult
+	if not is_scripted_wave(wave_num) or _is_guided_wave(wave_num) or is_equal_approx(get_count_mult(wave_num), own):
 		return Vector4.ONE
-	var units := _scripted_units(wave_num)
+	var units := _scripted_units(wave_num, own)
 	var more := _scripted_units(wave_num, get_count_mult(wave_num))
 	_drop_past_cap(units)
 	_drop_past_cap(more)
@@ -1581,7 +1586,7 @@ func _shares_wave_rewards(wave_num: int) -> bool:
 
 ## What the units of a boss wave would have paid at 1x, had no boss come.
 func _wave_worth(wave_num: int) -> Vector4:
-	return _reward_totals(_scripted_units(wave_num)) * wave_script.get_reward_share(wave_num)
+	return _reward_totals(_scripted_units(wave_num, _mode().enemy_count_mult)) * wave_script.get_reward_share(wave_num)
 
 
 ## An escort of a boss wave pays the gold the same unit pays on a normal wave at its place. The XP, the prestige and
@@ -2000,6 +2005,9 @@ func get_wave_plan(wave_num: int = -1) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	if CoopMode.is_client():
+		wave_timer = maxf(0.0, wave_timer - delta)
+		return
 	# The wave clock and the spawner are arena time: slow while the fight runs in the Hazard room.
 	delta *= TimeManager.arena_scale
 	if hidden_wave == HiddenWave.GLITCH:
@@ -2530,6 +2538,8 @@ func forget_unit(enemy: Enemy) -> void:
 func _on_enemy_died(enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
 	if killer != &"OTHER" and enemy_scenes.has(enemy_type) and not _beaten_kinds.has(enemy_type):
 		_beaten_kinds.append(enemy_type)
+	if CoopMode.is_client():
+		return
 	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()
@@ -2687,6 +2697,46 @@ func _announce_victory() -> void:
 		if enable_winning_outro:
 			await _see_the_win()
 	EventBus.run_victory.emit(GameConfig.victory_wave, snapshot)
+
+
+## Co-op server: draws the opening wave again after the rules of the mode changed. Only before it has come.
+func rebuild_first_wave() -> void:
+	if wave_state != Enums.WaveState.PREP or current_wave <= _latest_started_wave:
+		return
+	_reward_scales.clear()
+	_build_spawn_queue_for_wave(current_wave)
+	_send_wave_preview()
+
+
+## Whether the next wave can be called now.
+func can_call_next_wave() -> bool:
+	return _next_wave_available and not _waiting_victory_continue
+
+
+## Co-op client: what the server's wave manager stands at. The signals it sends come on their own, but
+## whether a wave can be called was said before anybody was in the room, so that is told again here.
+func follow(state: Dictionary) -> void:
+	current_wave = state["wave"]
+	waves_cleared = state["cleared"]
+	enemies_alive = state["alive"]
+	total_wave_enemies = state["total"]
+	wave_state = state["state"]
+	if int(state["started"]) > _latest_started_wave:
+		# As _mark_wave_started: each boss pays this player, not only the first.
+		_boss_defeated_this_wave = false
+		_boss_enraged_this_wave = false
+	_latest_started_wave = state["started"]
+	_clock = state["clock"]
+	_early_called_for = state["early"]
+	_set_next_wave_available(state["can_call"])
+	if absf(wave_timer - float(state["timer"])) > 0.5:
+		wave_timer = state["timer"]
+
+
+## The other end of follow().
+func get_followed() -> Dictionary:
+	return {"wave": current_wave, "cleared": waves_cleared, "alive": enemies_alive, "total": total_wave_enemies, "state": wave_state,
+		"started": _latest_started_wave, "clock": _clock, "early": _early_called_for, "can_call": _next_wave_available, "timer": wave_timer}
 
 
 ## A mode without endless waves: its last boss falls, then the run is over and RunEnd shows the win.
@@ -2865,7 +2915,7 @@ func _mode() -> GameModeData:
 
 #region Hidden boss (WAVE ???)
 func _hidden_wave_enabled() -> bool:
-	return hidden_boss_id != &"" and hidden_boss_scene != null
+	return hidden_boss_id != &"" and hidden_boss_scene != null and not CoopMode.is_on()
 
 
 ## True while the last wave's victory still has the hidden boss after it.

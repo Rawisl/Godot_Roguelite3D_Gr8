@@ -13,7 +13,9 @@ var _room := 0.0
 
 
 func lay(line: DemonArea) -> void:
+	# The first call makes it there, the later ones turn it.
 	if mesh == null:
+		CoopMode.repeat(self, &"lay", [line])
 		name = "StreamSign"
 		mesh = PlaneMesh.new()
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -21,6 +23,8 @@ func lay(line: DemonArea) -> void:
 		ShaderParams.set_param(self, &"shape", BOX)
 		ShaderParams.set_param(self, &"box_width", line.width)
 		ShaderParams.set_param(self, &"progress", 1.0)
+	else:
+		CoopMode.refine(self, &"lay", [line])
 	if line.reach > _room:
 		_room = line.reach
 		(mesh as PlaneMesh).size = Vector2.ONE * 2.0 * (_room + MARGIN)

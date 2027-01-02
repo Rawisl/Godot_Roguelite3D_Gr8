@@ -16,11 +16,14 @@ const CRACK_SPACING := 1.6
 @export var height := 2.0
 @export var shatter_seconds := 0.25
 
+## What build() was called with.
+var size := 0.0
 var _mesh: MeshInstance3D
 
 
 ## A wall arc_deg wide, facing the unit's +Z.
 func build(arc_deg: float) -> void:
+	size = arc_deg
 	# Kept out of the body's hit flash and ice.
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	var tool := SurfaceTool.new()

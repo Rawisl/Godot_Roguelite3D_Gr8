@@ -27,6 +27,7 @@ var _orbit: Node3D
 
 
 func setup(p_height: float, p_radius: float, p_extend_time: float, p_hold_time: float, material: Material) -> void:
+	CoopMode.repeat(self, &"setup", [p_height, p_radius, p_extend_time, p_hold_time, material])
 	height = p_height
 	radius = p_radius
 	extend_time = p_extend_time

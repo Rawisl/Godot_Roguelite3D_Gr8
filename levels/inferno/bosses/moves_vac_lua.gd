@@ -52,6 +52,14 @@ func close_reach() -> float:
 	return 3.4
 
 
+func _pack_own() -> Variant:
+	return heat
+
+
+func _follow_own(state: Variant, _is_first: bool) -> void:
+	heat = state
+
+
 func _live(delta: float) -> void:
 	if _pips == null:
 		_pips = Label3D.new()
@@ -67,12 +75,15 @@ func _live(delta: float) -> void:
 	_layer_left -= delta
 	if _layer_left <= 0.0:
 		layers = 0
+	if is_copy:
+		return
 	var hero: Node3D = boss._get_valid_commander()
 	var dodging: bool = hero != null and hero.get(&"is_dodging") == true
 	if dodging and not _was_dodging and layers > 0:
 		layers -= 1
 		Fx.rocks(self, hero.global_position + Vector3.UP, 8, 1.2, 0.16, hero.global_position.y)
-		hero.status.remove(StatusComponent.SLOW)
+		if not hero is CoopHeroProxy:
+			hero.status.remove(StatusComponent.SLOW)
 	_was_dodging = dodging
 
 
@@ -93,9 +104,11 @@ func _nap_lo() -> void:
 	_boss_play("nap_lo")
 	_sfx(&"inf_gather")
 	var coals: Array[Node3D] = []
+	# What went into it and what was put out, one after another: a copy does not judge that itself.
+	var gone := 0
 	for side: float in [-1.0, 1.0]:
 		coals.append(Fx.orb(_stage, _spot(4.6 * side, 3.2) + Vector3.UP * 0.9, 0.36))
-		if not boss.in_hazard_room:
+		if not is_copy and not boss.in_hazard_room:
 			var slime := _call_up(SLIME, _spot(3.0 * side, 6.0))
 			slime.set_physics_process(false)
 			slime.play_anim(&"walk")
@@ -107,16 +120,31 @@ func _nap_lo() -> void:
 			var coal := coals[i]
 			if _time > 0.8 + i * 0.5:
 				coal.global_position = coal.global_position.move_toward(mouth, 2.1 * delta)
+			if is_copy:
+				continue
 			if _hero != null and Vector2(coal.global_position.x - _hero.global_position.x,
 					coal.global_position.z - _hero.global_position.z).length() < SNUFF:
-				Fx.blast(_stage, coal.global_position, 0.6)
-				_sfx(&"inf_orb_burst", coal.global_position)
-				coal.queue_free()
+				_came_to("coal%d" % gone, [i, true])
+				gone += 1
+				_put_out(coal)
 				coals.remove_at(i)
 			elif coal.global_position.distance_to(mouth) < 0.25:
+				_came_to("coal%d" % gone, [i, false])
+				gone += 1
 				coal.queue_free()
 				coals.remove_at(i)
 				_swallow(mouth)
+		while is_copy and _outcomes.has("coal%d" % gone):
+			var told: Array = _outcomes["coal%d" % gone]
+			gone += 1
+			if told[1]:
+				_put_out(coals[told[0]])
+			else:
+				_show_swallowed(mouth)
+			if told[0] >= 0:
+				if not told[1]:
+					coals[told[0]].queue_free()
+				coals.remove_at(told[0])
 		for i in range(_drawn.size() - 1, -1, -1):
 			var slime: Variant = _drawn[i]
 			if not is_instance_valid(slime) or slime.is_dead:
@@ -126,6 +154,8 @@ func _nap_lo() -> void:
 			slime.global_position += way.normalized() * minf(2.4 * delta, way.length())
 			slime.rotation.y = atan2(way.x, way.z)
 			if way.length() < 0.7:
+				_came_to("coal%d" % gone, [-1, false])
+				gone += 1
 				_drawn.remove_at(i)
 				slime.cull(&"EATEN")
 				_swallow(mouth)
@@ -150,8 +180,18 @@ func _let_loose() -> void:
 	_drawn.clear()
 
 
+func _put_out(coal: Node3D) -> void:
+	Fx.blast(_stage, coal.global_position, 0.6)
+	_sfx(&"inf_orb_burst", coal.global_position)
+	coal.queue_free()
+
+
 func _swallow(mouth: Vector3) -> void:
 	heat = mini(heat + 1, FULL)
+	_show_swallowed(mouth)
+
+
+func _show_swallowed(mouth: Vector3) -> void:
 	Fx.flash(_stage, mouth, Fx.GOLD, 2.2)
 	Fx.embers(_stage, mouth, 14, 4.0)
 	_sfx(&"inf_absorb")
@@ -181,21 +221,22 @@ func _nung_dat() -> void:
 			if _hero != null and (_hero.global_position - to).length() < 1.25 and _strike_them(5, 0.0):
 				layers += 1
 				_layer_left = LAYER_LASTS
-				_hero.status.apply(StatusComponent.SLOW, LAYER_SLOW * layers, LAYER_LASTS, LAYER_LASTS)
+				_slow_hero(LAYER_SLOW * layers, LAYER_LASTS)
 				break
 		if not await _until(from + 2.75):
 			return
-	if layers < LAYERS or _hero == null:
+	if not await _came_to("baked", layers >= LAYERS and _hero != null):
 		return
 	# Baked: it comes for them.
 	layers = 0
-	_hero.apply_stun(1.5)
+	if not is_copy:
+		_hero.apply_stun(1.5)
 	Fx.embers(_stage, _hero.global_position + Vector3.UP, 20, 3.0)
 	_sfx(&"inf_burn", _hero.global_position)
 	_boss_play("walk")
 	var from := _time
 	var way := _away()
-	boss.rotation.y = atan2(way.x, way.z)
+	_turn(atan2(way.x, way.z))
 	push = way.normalized() * maxf(0.0, way.length() - 1.9) / 0.6
 	if not await _until(from + 0.6):
 		return
@@ -215,11 +256,11 @@ func _no_lo() -> void:
 	_boss_play("no_lo")
 	_sfx(&"inf_gather")
 	var way := _away()
-	boss.rotation.y = atan2(way.x, way.z)
+	_turn(atan2(way.x, way.z))
 	_warn_sector(_here(), boss.rotation.y, 8.5, 270.0, 2.38)
 	while _time < 1.75:
 		way = _away()
-		boss.rotation.y = rotate_toward(boss.rotation.y, atan2(way.x, way.z), _step * 0.3)
+		_turn(rotate_toward(boss.rotation.y, atan2(way.x, way.z), _step * 0.3))
 		_turn_warning(_here(), boss.rotation.y)
 		if not await _next():
 			return

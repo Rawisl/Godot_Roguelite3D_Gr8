@@ -48,21 +48,25 @@ func _play(player: AudioStreamPlayer, sound: AudioStream, db: float, pitch: floa
 
 
 func roar() -> void:
+	CoopMode.act_out(self, &"roar", [])
 	_play(_voice, ROAR, -5.0, 1.0)
 
 
 func slash(heavy: bool) -> void:
+	CoopMode.act_out(self, &"slash", [heavy])
 	var takes := HEAVY_SLASHES if heavy else SLASHES
 	_play(_strike, takes[_rng.randi() % takes.size()], -4.0 if heavy else -7.0, 1.0)
 
 
 ## The bones creaking as it draws back to spring.
 func coil() -> void:
+	CoopMode.act_out(self, &"coil", [])
 	_play(_bones, HEAVY_SLASHES[0], -3.0, 0.55)
 
 
 ## The rolling body, share 0..1 of its top speed: louder and faster the faster it goes.
 func roll(share: float) -> void:
+	CoopMode.act_out(self, &"roll", [share])
 	if share <= 0.05:
 		_roll.stop()
 		return
@@ -73,6 +77,7 @@ func roll(share: float) -> void:
 
 
 func end_motion() -> void:
+	CoopMode.act_out(self, &"end_motion", [])
 	_roll.stop()
 	if not _motion.playing or _fade != null:
 		return
@@ -82,6 +87,7 @@ func end_motion() -> void:
 
 
 func spit() -> void:
+	CoopMode.act_out(self, &"spit", [])
 	if _fade != null:
 		_fade.kill()
 		_fade = null
@@ -90,10 +96,12 @@ func spit() -> void:
 
 ## The venom landing as a pool.
 func splash() -> void:
+	CoopMode.act_out(self, &"splash", [])
 	_play(_bones, SPLASH, -6.0, 1.0)
 
 
 func stop_move() -> void:
+	CoopMode.act_out(self, &"stop_move", [])
 	end_motion()
 	_voice.stop()
 	_strike.stop()
@@ -101,6 +109,7 @@ func stop_move() -> void:
 
 
 func break_armor() -> void:
+	CoopMode.act_out(self, &"break_armor", [])
 	_play(_bones, ARMOR_BREAK, -3.0, 1.0)
 
 

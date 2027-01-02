@@ -58,6 +58,15 @@ func add_soul() -> bool:
 	return souls >= _need
 
 
+## Co-op client: as many as the server has counted.
+func follow(count: int) -> void:
+	if count == souls:
+		return
+	souls = count
+	take_soul()
+	_show_count()
+
+
 ## A soul lands on the rubble.
 func take_soul() -> void:
 	if GameState.get_setting(&"reduced_motion", false) != true:

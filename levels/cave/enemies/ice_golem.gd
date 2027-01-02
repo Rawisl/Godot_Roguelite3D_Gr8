@@ -18,6 +18,8 @@ const ERUPT := &"golem_erupt"
 var _throw_left := 2.0
 var _erupt_left := 1.0
 var _rock: MeshInstance3D
+## Co-op copy: where the rock comes from, where it goes, and how far on the way it is.
+var _rock_way := []
 var _rock_from := Vector3.ZERO
 var _rock_velocity := Vector3.ZERO
 var _rock_spin := Vector3.RIGHT
@@ -161,16 +163,39 @@ func _tick_throw(size: float) -> void:
 		_end_move()
 
 
-func _make_rock(size: float) -> void:
+## Co-op: the rock in its fist and in the air.
+func pack() -> Array:
+	if not is_instance_valid(_rock) or not _rock.is_inside_tree():
+		return []
+	return [_rock.global_position.snappedf(0.01), _rock.global_rotation.snappedf(0.01), snappedf(_rock.global_basis.get_scale().x, 0.01)]
+
+
+func follow(state: Array) -> void:
+	if state.is_empty():
+		if is_instance_valid(_rock):
+			_rock.queue_free()
+		_rock = null
+		return
+	var goal := Transform3D(Basis.from_euler(state[1]).scaled(Vector3.ONE * maxf(state[2], 0.01)), state[0])
+	if not is_instance_valid(_rock):
+		_shape_rock()
+		_rock.global_transform = goal
+	_rock_way = [_rock.global_transform, goal, 0.0]
+
+
+func roll_along(delta: float) -> void:
+	if not is_instance_valid(_rock) or _rock_way.is_empty() or _rock_way[2] >= 1.0:
+		return
+	_rock_way[2] = minf(_rock_way[2] + delta / BulwarkShow.STEP, 1.0)
+	_rock.global_transform = (_rock_way[0] as Transform3D).interpolate_with(_rock_way[1], _rock_way[2])
+
+
+func _shape_rock() -> void:
 	_rock = MeshInstance3D.new()
 	_rock.mesh = Rubble.boulder()
 	_rock.material_override = Rubble.stone()
 	_rock.top_level = true
 	add_child(_rock)
-	_rock.global_position = _grip()
-	_rock.scale = Vector3.ONE * 0.3
-	_rock.create_tween().tween_property(_rock, "scale", Vector3.ONE * _golem_data().rock_radius * size, 0.22) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# Ice stuck to it, so it reads as torn from this cave's floor.
 	for direction: Vector3 in [Vector3(0.7, 0.6, 0.2), Vector3(-0.5, 0.3, 0.8), Vector3(-0.2, -0.4, -0.9)]:
 		var crystal := MeshInstance3D.new()
@@ -179,6 +204,14 @@ func _make_rock(size: float) -> void:
 		crystal.basis = Basis(Quaternion(Vector3.UP, direction.normalized())).scaled(Vector3(0.4, 0.7, 0.4))
 		crystal.position = direction.normalized() * 0.7
 		_rock.add_child(crystal)
+
+
+func _make_rock(size: float) -> void:
+	_shape_rock()
+	_rock.global_position = _grip()
+	_rock.scale = Vector3.ONE * 0.3
+	_rock.create_tween().tween_property(_rock, "scale", Vector3.ONE * _golem_data().rock_radius * size, 0.22) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# The floor breaks where it came out.
 	var holder := get_parent()
 	var hole := _ahead(1.3 * size)

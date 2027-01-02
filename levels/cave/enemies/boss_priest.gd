@@ -193,17 +193,8 @@ func _show_ward(on: bool) -> void:
 	if _ward == null:
 		if not on:
 			return
-		var shell := SphereMesh.new()
-		shell.radius = 2.3
-		shell.height = 4.6
-		shell.radial_segments = 16
-		shell.rings = 8
-		_ward = MeshInstance3D.new()
-		_ward.mesh = shell
-		_ward.material_override = Fx.glow_material(Color(0.7, 0.3, 1.0, 0.22))
-		_ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ward = set_up(["shell", 2.3, 16, 8, Color(0.7, 0.3, 1.0, 0.22)])
 		_ward.position.y = 1.8
-		add_child(_ward)
 	_ward.visible = on and not is_dead
 
 

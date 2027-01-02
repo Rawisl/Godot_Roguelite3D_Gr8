@@ -78,6 +78,73 @@ var _note: Label
 var _camera: Camera3D
 
 
+#region Co-op
+## On a player's machine: the acts of the server's boss are played over here for their looks. They hurt nobody, warn of
+## nothing and move nobody; the clips, the place and the way it faces come from the server.
+var is_copy := CoopMode.is_client()
+## The act that runs: its number, its name (none once it was cut), the seed of its dice, when it began, and what has come of
+## it so far.
+var _act_number := -1 if CoopMode.is_client() else 0
+var _act_name: StringName = &""
+var _act_seed := 0
+var _began := 0.0
+var _outcomes := {}
+var _dice := RandomNumberGenerator.new()
+
+
+func _begin_act(act: StringName) -> void:
+	_began = _time
+	if is_copy:
+		return
+	_act_number += 1
+	_act_name = act
+	_act_seed = randi()
+	_dice.seed = _act_seed
+	_outcomes = {}
+
+
+## What the fight has made of the running act: here it is value; a copy waits for the server's, null once the act is over.
+func _came_to(what: String, value: Variant = null) -> Variant:
+	if not is_copy:
+		_outcomes[what] = value
+		return value
+	var token := _token
+	while token == _token and not _outcomes.has(what):
+		await get_tree().process_frame
+	return _outcomes[what] if token == _token else null
+
+
+func _pack_act() -> Array:
+	return [_act_number, _act_name, CoopMode.word_of(_hero) if is_instance_valid(_hero) and _hero is CoopHeroProxy else null, _act_seed, _outcomes.duplicate()]
+
+
+## Copy: takes the server's word on the act. True when it is another one, which is to be played from its beginning.
+func _follow_act(state: Array) -> bool:
+	_outcomes = state[4]
+	if state[0] == _act_number:
+		return false
+	# One that ran before this player came is not played halfway.
+	var is_first := _act_number < 0
+	_act_number = state[0]
+	_act_name = state[1]
+	_dice.seed = state[3]
+	var hero := CoopMode.node_of(state[2]) as Node3D
+	if hero != null:
+		_hero = hero
+	return not is_first
+#endregion
+
+
+func _turn(yaw: float) -> void:
+	if not is_copy:
+		_boss.rotation.y = yaw
+
+
+func _skip_clip_to(seconds: float) -> void:
+	if not is_copy:
+		_boss_anim.seek(seconds, true)
+
+
 ## The meshes of its own body. In a fight what its moves hang about it is under it too, beside its Model.
 func _body_meshes() -> Array:
 	var model := _boss.get_node_or_null(^"Model")
@@ -110,6 +177,8 @@ func _on_bone(bone: String, offset: Vector3) -> Vector3:
 
 
 func _boss_play(clip: String, then := "idle") -> void:
+	if is_copy:
+		return
 	_boss_anim.stop()
 	_boss_anim.clear_queue()
 	_boss_anim.play(clip, 0.2)
@@ -160,19 +229,23 @@ func _plate(at: Vector3, text: String) -> Label3D:
 
 
 func _warn_ring(at: Vector3, radius: float, seconds: float) -> void:
-	EventBus.telegraph_started.emit(KIND, at, radius, seconds)
+	if not is_copy:
+		EventBus.telegraph_started.emit(KIND, at, radius, seconds)
 
 
 func _warn_sector(at: Vector3, yaw: float, reach: float, arc: float, seconds: float) -> void:
-	EventBus.melee_telegraph_started.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)), reach, arc, 0.0, seconds)
+	if not is_copy:
+		EventBus.melee_telegraph_started.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)), reach, arc, 0.0, seconds)
 
 
 func _warn_box(at: Vector3, yaw: float, length: float, width: float, seconds: float) -> void:
-	EventBus.melee_telegraph_started.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)), length, 0.0, width, seconds)
+	if not is_copy:
+		EventBus.melee_telegraph_started.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)), length, 0.0, width, seconds)
 
 
 func _turn_warning(at: Vector3, yaw: float) -> void:
-	EventBus.telegraph_turned.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)))
+	if not is_copy:
+		EventBus.telegraph_turned.emit(KIND, at, Vector3(sin(yaw), 0, cos(yaw)))
 
 
 func _ball(at: Vector3, radius: float, material: Material) -> MeshInstance3D:
@@ -778,7 +851,7 @@ func _breathe(from: float, till: float, reach: float) -> void:
 		light.position = mouth.lerp(struck, 0.6) + Vector3.UP
 		if _time > burnt:
 			burnt = _time + 0.09
-			_burn_ground(_boss.position + Vector3(sin(way), 0, cos(way)) * reach * randf_range(0.45, 1.0), 1.1, 1.3)
+			_burn_ground(_boss.position + Vector3(sin(way), 0, cos(way)) * reach * _dice.randf_range(0.45, 1.0), 1.1, 1.3)
 		if not await _until(_time + 0.001):
 			return
 	jet.emitting = false
@@ -860,10 +933,14 @@ func _snipe(from: float, lock: float, fire: float, girth: float, harm: int, note
 		if _time < lock:
 			chest = _hero.position + Vector3.UP * 0.9
 			var way := chest - _boss.position
-			_boss.rotation.y = lerp_angle(_boss.rotation.y, atan2(way.x, way.z), 1.0 - exp(-9.0 * get_process_delta_time()))
+			_turn(lerp_angle(_boss.rotation.y, atan2(way.x, way.z), 1.0 - exp(-9.0 * get_process_delta_time())))
 		elif not locked:
 			locked = true
-			struck = _down_line(chest)  # and there it lands, however its head jerks
+			# and there it lands, however its head jerks
+			var fixed: Variant = await _came_to("struck%d" % roundi((fire - _began) * 100.0), _down_line(chest))
+			if fixed == null:
+				return
+			struck = fixed
 			sight.albedo_color = Color(1.0, 0.04, 0.04, 0.95)
 			(line.mesh as CylinderMesh).top_radius = 0.06
 			(line.mesh as CylinderMesh).bottom_radius = 0.06
@@ -961,6 +1038,8 @@ func _recoil(way: Vector3, might: int) -> void:
 	for bone: String in ["hand_L", "hand_R", "foot_L", "foot_R"]:
 		Fx.dust(_stage, _bone(bone) * Vector3(1, 0, 1), 0.8 * strong, 6)
 	_camera.position += way * 0.8 * strong
+	if is_copy:
+		return
 	var flat := Vector3(way.x, 0, way.z).normalized()
 	var shove := _stage.create_tween()
 	shove.tween_property(_boss, "position", _boss.position - flat * 0.55 * strong, 0.14).set_ease(Tween.EASE_OUT)

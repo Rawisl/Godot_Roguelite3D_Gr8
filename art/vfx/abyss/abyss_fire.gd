@@ -46,6 +46,7 @@ static func set_tongue(tongues: MultiMeshInstance3D, index: int, at: Vector3, up
 
 ## height and radius in metres; it lives for seconds.
 static func rise(parent: Node, at: Vector3, height: float, radius: float, look: DemonFxLook, seconds: float = 0.6) -> AbyssFire:
+	CoopMode.echo(&"abyss_fire", &"rise", [parent, at, height, radius, look, seconds])
 	var fire := AbyssPool.take(parent, AbyssFire, look.soft) as AbyssFire
 	fire.name = "Fire"
 	if fire.multimesh == null:

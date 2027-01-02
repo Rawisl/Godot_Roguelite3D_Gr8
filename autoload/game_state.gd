@@ -164,6 +164,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause_menu.go_back()
 	get_viewport().set_input_as_handled()
 
+## The keys of an open menu stop here in a co-op run, which is not paused: none reaches the commander behind it.
+func _shortcut_input(event: InputEvent) -> void:
+	if not is_menu_over_run():
+		return
+	if event.is_action_pressed(&"pause"):
+		_pause_menu.go_back()
+	get_viewport().set_input_as_handled()
+
+## Whether the menu is open over a run that goes on.
+func is_menu_over_run() -> bool:
+	return _pause_menu != null and CoopMode.is_on()
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_is_away = false
@@ -178,7 +190,8 @@ func _notification(what: int) -> void:
 ## Regaining focus does not resume: the player closes the pause menu. Behind the loading screen and the story the run
 ## waits anyway, so the menu only opens as the run comes into view, and only if the player is still away then.
 func _pause_when_away() -> void:
-	if _is_away and current == AppState.RUN and _pause_menu == null and not _in_outro() and not ScreenManager.is_fading():
+	if _is_away and current == AppState.RUN and _pause_menu == null and not _in_outro() and not ScreenManager.is_fading() \
+			and not CoopMode.is_on():
 		open_pause()
 
 ## Returns false if the transition is not allowed or a fade is running.
@@ -202,6 +215,7 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 	ScreenManager.change_scene(path, prepared_scene, already_black, opening)
 	return true
 
+## In a co-op run the menu opens as well, but the run goes on behind it (TimeManager does not stop it).
 func open_pause() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
@@ -215,9 +229,15 @@ func resume() -> void:
 
 ## Run HUD buttons give focus back right away so Space and Enter never press them again.
 ## Dialogs and anything shown while the run is paused (pause menu, Settings)
-## keep focus for arrow and Enter navigation, and so do the replies of a talk.
+## keep focus for arrow and Enter navigation, and so do the replies of a talk. So does a text field, which cannot be
+## typed into without it.
 func _on_gui_focus_changed(control: Control) -> void:
+	if control is LineEdit:
+		return
 	if current != AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog() or control is DialogueChoice:
+		return
+	# A button that loses the focus while it is held down does not count the click.
+	if is_menu_over_run() or TimeManager.is_screen_over_run():
 		return
 	(func() -> void:
 		if is_instance_valid(control) and control.has_focus():
@@ -266,6 +286,14 @@ func _get_run_state() -> RunState:
 
 
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
+	# A co-op player's machine first closes the line (CoopClient), then comes to finish_run by itself.
+	if CoopMode.is_on():
+		return
+	finish_run(end_type, summary)
+
+
+## The films of a run that has ended, then its results.
+func finish_run(end_type: StringName, summary: Dictionary) -> void:
 	last_run_end_type = end_type
 	last_run_summary = summary
 	# Empty when the run had no state to settle: nothing was counted, so there is no number to show.

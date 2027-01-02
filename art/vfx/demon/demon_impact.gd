@@ -19,6 +19,7 @@ var _age := 0.0
 
 ## strength scales the flash and the dust: about 0.5 for a light blow, 1 for a plain one, 1.6 for the heaviest.
 static func play(parent: Node, area: DemonArea, look: DemonFxLook, strength: float = 1.0) -> DemonImpact:
+	CoopMode.echo(&"demon_impact", &"play", [parent, area, look, strength])
 	var impact := DemonImpact.new()
 	impact.name = "Impact"
 	parent.add_child(impact)

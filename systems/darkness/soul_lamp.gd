@@ -57,6 +57,8 @@ var _zone: LightZone
 var _prompt: Label3D
 var _motes: AbyssSparks
 var _calling := 0.0
+## Co-op server: the player whose burst it is.
+var burst_by: Node = null
 var _flared := 0.0
 var _flame_size := 0.0
 ## Enemies a burst set alight that its wave has not reached yet, and the seconds until it does. Only the picture waits.
@@ -217,6 +219,19 @@ func _process(delta: float) -> void:
 
 
 #region The burst
+## Co-op client: the fire the server says it has.
+func follow(fire: float) -> void:
+	if fire > fuel + 0.01:
+		take_soul()
+	fuel = fire
+
+
+## The picture of a burst alone.
+func show_burst(strength: float) -> void:
+	if is_instance_valid(_zone):
+		_show_burst(strength)
+
+
 ## Only with an enemy in the light of either, so that no fire is thrown away by a stray key.
 func can_burst() -> bool:
 	return hero_near and fuel >= _data.burst_least and pair().any(func(lamp: SoulLamp) -> bool: return not lamp.lit().is_empty())
@@ -226,6 +241,9 @@ func can_burst() -> bool:
 func burst() -> bool:
 	if not can_burst():
 		return false
+	if CoopMode.is_client():
+		CoopMode.ask(CoopProtocol.Ask.LAMP, SoulLamps.find(get_tree()).number_of(self))
+		return true
 	var strength := fuel / _data.lamp_most
 	var struck: Array[Enemy] = []
 	for lamp in pair():
@@ -265,7 +283,7 @@ func _strike(enemy: Enemy, strength: float) -> void:
 	enemy.break_guard(_data.burst_stun)
 	enemy.apply_long_stun(_data.burst_stun)
 	var burnt := enemy.health.max_hp * _data.burst_burn_share * strength
-	var hero := get_tree().get_first_node_in_group(&"commander")
+	var hero: Node = burst_by if is_instance_valid(burst_by) else get_tree().get_first_node_in_group(&"commander")
 	if enemy.apply_burn(burnt, _data.burst_burn_seconds, Enums.DamageType.MAGIC, hero):
 		var gap := (enemy.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
 		_to_light[enemy.get_instance_id()] = gap.length() / maxf(_zone.radius, 1.0) * WAVE_SECONDS * 0.5

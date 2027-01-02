@@ -19,6 +19,7 @@ var _flash: MeshInstance3D
 
 
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, height: float = 0.7, seconds: float = 0.36, flash: float = 1.0) -> IronWave:
+	CoopMode.echo(&"iron_wave", &"roll", [parent, at, reach, look, height, seconds, flash])
 	var wave := AbyssPool.take(parent, IronWave) as IronWave
 	wave._build()
 	wave.global_position = at
@@ -38,17 +39,20 @@ static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, hei
 	wave._show()
 	if reach > 1.5:
 		IronDust.ring(parent, at, reach, seconds, look)
+	CoopMode.track(wave)
 	return wave
 
 
 ## The same without fire in it, for wind.
 func cold() -> IronWave:
+	CoopMode.refine(self, &"cold", [])
 	ShaderParams.set_param(self, &"fire", 0.0)
 	return self
 
 
 ## A flash alone, where iron meets something.
 static func flash_at(parent: Node, at: Vector3, look: DemonFxLook, size: float) -> void:
+	CoopMode.echo(&"iron_wave", &"flash_at", [parent, at, look, size])
 	roll(parent, at, 0.01, look, 0.01, FLASH_TIME, size)
 
 

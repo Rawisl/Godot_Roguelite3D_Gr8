@@ -5,10 +5,14 @@ extends Node3D
 ## same fire for nothing more. A pair burns down only while a unit of its lane is on the map; what it holds and what the commander carries last from wave to wave. In WAVE ???,
 ## with the whole map lit, the lamps rest. The rubble of a fallen tower takes them the same way (TowerRevival) and keeps
 ## what it got until the tower stands again. The numbers are in DarknessData.
+## In a co-op run the server has them, with a load for each player; a player's machine shows them and asks for a burst
+## (CoopField).
 
 const GROUP := &"soul_lamps"
 ## Game seconds between two looks at which lanes have units.
 const LOOK_INTERVAL := 0.25
+## Metres a co-op player may be farther from a lamp on the server than on their own machine.
+const REACH_SLACK := 1.0
 const CARRIED_FLAME := preload("res://systems/darkness/carried_flame.tscn")
 
 @export var data: DarknessData
@@ -16,6 +20,9 @@ const CARRIED_FLAME := preload("res://systems/darkness/carried_flame.tscn")
 ## Black spots the commander carries.
 var carried := 0
 var _lamps: Array[SoulLamp] = []
+## Co-op server: what each player carries and the seconds until the next spot is given, by slot.
+var _loads: Dictionary[int, int] = {}
+var _waits: Dictionary[int, float] = {}
 var _busy_lanes: Dictionary[StringName, bool] = {}
 var _look_left := 0.0
 var _feed_left := 0.0
@@ -64,7 +71,10 @@ func _process(delta: float) -> void:
 		return
 	delta *= TimeManager.arena_scale_for(self)
 	var hero := _find_commander()
-	if hero != null:
+	if CoopMode.is_on():
+		if not CoopMode.is_client():
+			_serve_players(delta)
+	elif hero != null:
 		_pick_up(hero.global_position)
 		_feed(hero.global_position, delta)
 	_flame.trail(hero, delta)
@@ -74,6 +84,8 @@ func _process(delta: float) -> void:
 		lamp.hero_near = hero != null and _flat_gap(lamp.global_position, hero.global_position) <= data.feed_reach
 	for revival: TowerRevival in _revivals.values():
 		revival.hero_near = hero != null and _flat_gap(revival.global_position, hero.global_position) <= data.revive_reach
+	if CoopMode.is_client():
+		return
 	_look_left -= delta
 	if _look_left <= 0.0:
 		_look_left = LOOK_INTERVAL
@@ -85,6 +97,78 @@ func _process(delta: float) -> void:
 		# Once for each pair.
 		if _busy_lanes.has(lamp.lane) and (lamp.twin == null or _lamps.find(lamp.twin) > i):
 			lamp.take_fire(delta)
+
+
+#region Co-op
+## Server: each player in turn, with that player's own load.
+func _serve_players(delta: float) -> void:
+	for hero in Heroes.all(get_tree()):
+		var player := hero as CoopHeroProxy
+		if player == null or player.is_dead or player.is_away():
+			continue
+		carried = _loads.get(player.slot, 0)
+		_feed_left = _waits.get(player.slot, 0.0)
+		_pick_up(player.global_position)
+		_feed(player.global_position, delta)
+		_loads[player.slot] = carried
+		_waits[player.slot] = _feed_left
+
+
+## Server: a player bursts a lamp. Nothing when that player is not at it, or it cannot burst now.
+func burst_for(hero: Node3D, number: int) -> void:
+	if number < 0 or number >= _lamps.size():
+		return
+	var lamp := _lamps[number]
+	var strength := lamp.fuel / data.lamp_most
+	lamp.hero_near = _flat_gap(lamp.global_position, hero.global_position) <= data.feed_reach + REACH_SLACK
+	for each in lamp.pair():
+		each.burst_by = hero
+	if lamp.burst():
+		CoopMode.tell(["lamp", number, strength])
+
+
+## Server: what every player has to know, for follow().
+func pack() -> Dictionary:
+	var rules := DemonRules.find(get_tree())
+	var souls := {}
+	for id: StringName in _revivals:
+		souls[id] = _revivals[id].souls
+	return {"fuel": _lamps.map(func(lamp: SoulLamp) -> float: return lamp.fuel), "loads": _loads.duplicate(), "souls": souls,
+		"spots": rules.spot_places() if rules != null else PackedVector2Array()}
+
+
+## Client: as the server has them.
+func follow(state: Dictionary, seat: int) -> void:
+	var fuel: Array = state["fuel"]
+	for i in mini(fuel.size(), _lamps.size()):
+		_lamps[i].follow(fuel[i])
+	var load: int = state["loads"].get(seat, 0)
+	if load != carried:
+		_carry(load)
+	for id: StringName in state["souls"]:
+		if _revivals.has(id):
+			_revivals[id].follow(state["souls"][id])
+	var rules := DemonRules.find(get_tree())
+	if rules != null:
+		rules.follow_spots(state["spots"])
+
+
+## Client: a lamp some player burst.
+func show_burst(number: int, strength: float) -> void:
+	if number < 0 or number >= _lamps.size():
+		return
+	for lamp in _lamps[number].pair():
+		lamp.show_burst(strength)
+
+
+## Client: a tower stands again.
+func show_revival(slot: Slot) -> void:
+	TowerRevival.blaze(self, slot.anchor.global_position, _fire_look())
+
+
+func number_of(lamp: SoulLamp) -> int:
+	return _lamps.find(lamp)
+#endregion
 
 
 ## What a burst shows, for the shader warm-up: it is built in code when a lamp first bursts.
@@ -209,6 +293,8 @@ func _put_all_out() -> void:
 
 func _reset() -> void:
 	_put_all_out()
+	_loads.clear()
+	_waits.clear()
 	_carry(0)
 	for revival: TowerRevival in _revivals.values():
 		revival.queue_free()

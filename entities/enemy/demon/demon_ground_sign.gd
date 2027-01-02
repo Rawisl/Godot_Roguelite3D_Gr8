@@ -18,6 +18,7 @@ var _reason := Callable()
 
 func lay(area: DemonArea, material: Material, look: DemonFxLook, seconds: float) -> void:
 	name = "GroundSign"
+	CoopMode.tell(["sign", area.pack(), material.resource_path, look.pack(), seconds])
 	_seconds = maxf(seconds, 0.05)
 	mesh = _plane_over(area)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

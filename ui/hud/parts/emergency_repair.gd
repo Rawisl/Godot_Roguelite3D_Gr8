@@ -15,6 +15,7 @@ const HINT_KEYS := {
 	&"NOT_NEAR_FORTRESS": &"hud.emg.need_near",
 	&"FORTRESS_FULL": &"hud.emg.fortress_full",
 	&"FORTRESS_DOWN": &"repair.reason.broken",
+	&"NO_LINE": &"coop.reconnecting",
 }
 
 @export var locked_modulate := Color(1, 1, 1, 0.45)

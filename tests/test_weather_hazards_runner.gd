@@ -50,6 +50,8 @@ func _ready() -> void:
 	await _test_sand_and_rain_numbers()
 	await _test_bolts()
 	await _test_tornado()
+	await _test_coop_server()
+	await _test_coop_player()
 	await _test_fog_and_cleanup()
 	await _test_fog_fade()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -359,6 +361,146 @@ func _test_fog_and_cleanup() -> void:
 	_check(not far.in_dark and not _hazards.has_tornado() and _hazards.aura_count() == 0, "and so does the end of the run")
 	far.free()
 	near.free()
+
+
+#region A co-op run
+## Stands in for what carries the server's word to the players.
+class FakeLink:
+	extends Node
+	signal shown(what: Array)
+	var told: Array[Array] = []
+
+	func _init() -> void:
+		shown.connect(func(what: Array) -> void: told.append(what))
+
+	func named(word: String) -> Array:
+		return told.filter(func(what: Array) -> bool: return what[0] == word)
+
+
+func _hero(at: Vector3, flags := 0) -> CoopHeroProxy:
+	var hero := CoopHeroProxy.new()
+	add_child(hero)
+	hero.global_position = at
+	hero.flags = flags
+	hero.health.max_hp = 200
+	hero.health.hp = 200
+	return hero
+
+
+func _test_coop_server() -> void:
+	print("\n[CASE] the weather on a co-op server")
+	_hazards.set_physics_process(false)
+	_commander.remove_from_group(&"commander")
+	var link := FakeLink.new()
+	add_child(link)
+	CoopMode.start(CoopMode.Role.SERVER, link)
+	_set_weather(&"rain")
+	var data := _weather.get_stats()
+	var heroes: Array[CoopHeroProxy] = [_hero(Vector3(-100, 0, 0)), _hero(Vector3(100, 0, 0))]
+	var gone := _hero(Vector3(0, 0, 100), CoopProtocol.HERO_AWAY)
+	var near := [0, 0, 0]
+	for i in 40:
+		_hazards._pending.clear()
+		_hazards.strike_now()
+		var at: Vector3 = _hazards.pending_bolts()[0]["at"]
+		for who in 3:
+			near[who] += int([heroes[0], heroes[1], gone][who].global_position.distance_to(at) <= data.bolt_near + 0.1)
+	_check(near[0] > 5 and near[1] > 5 and near[2] == 0 and near[0] + near[1] == 40, "bolts come down near every player on the field, and near nobody else %s" % [near])
+	_hazards._pending.clear()
+	_hazards._bolt_left = 0.0
+	_hazards._physics_process(0.01)
+	_check(_hazards._bolt_left <= data.bolt_gap.y / 2.0, "two players hear twice as many")
+	_hazards._pending.clear()
+	_hazards._bolt_left = 1000.0
+	_hazards.strike_now()
+	var spot: Vector3 = _hazards.pending_bolts()[0]["at"]
+	var grunt := _grunt(spot)
+	await _frames(3)
+	var drawn: int = _hazards._columns._there.size()
+	var struck := []
+	for hero in heroes:
+		hero.struck.connect(func(_info: DamageInfo) -> void: struck.append(hero))
+		hero.global_position = spot
+	_hazards._physics_process(data.bolt_warning + 0.1)
+	_check(link.named(WeatherHazards.BOLT) == [[WeatherHazards.BOLT, spot]] and _hazards._columns._there.size() == drawn, "a bolt is told once, and the server draws none")
+	_check(grunt.health.max_hp - grunt.health.hp == roundi(200 * data.bolt_hp_share * data.bolt_enemy_mult), "it hurts the unit in its ring once")
+	_check(struck.is_empty(), "and leaves the players to their own machines")
+	var speed: float = grunt._move_speed()
+	_set_weather(&"sandstorm")
+	_check(is_equal_approx(grunt._move_speed(), speed * 0.9), "the weather slows the units of the server")
+	grunt.free()
+
+	_hazards.tornado_now()
+	_hazards.turn_off_turning()
+	var first: Array = link.named(WeatherHazards.TORNADO)[0]
+	_check(_hazards.has_tornado() and _hazards._tornado == null and first[1] == _hazards.tornado_position() and first[3] == _weather.get_stats().tornado_time,
+			"a tornado is told as it rises, and the server draws none")
+	_hazards._turn_left = 0.0
+	_hazards._physics_process(0.05)
+	_check(link.named(WeatherHazards.TORNADO).size() == 2, "and told again at every turn")
+	_set_weather(&"fog")
+	var far := _grunt(Vector3(0, 0, 60))
+	_hazards._physics_process(1.0)
+	_check(not far.in_dark and not _hazards.has_tornado(), "the server hides nobody in the fog")
+	far.free()
+	for hero: Node in heroes + [gone]:
+		hero.free()
+	CoopMode.stop()
+	link.free()
+	_set_weather(WeatherController.CLEAR)
+	_commander.add_to_group(&"commander")
+
+
+func _test_coop_player() -> void:
+	print("\n[CASE] the weather on a player's machine")
+	CoopMode.start(CoopMode.Role.CLIENT)
+	_hazards.show_bolt(Vector3.ZERO)
+	_weather.follow_wave(0)
+	_set_weather(&"rain")
+	_commander.set_physics_process(false)
+	_commander.is_stunned = false
+	_commander._iframe_left = 0.0
+	_heal_commander(Vector3.ZERO)
+	var data := _weather.get_stats()
+	_hazards._bolt_left = 0.0
+	_warnings.clear()
+	_hazards._physics_process(0.05)
+	_check(_hazards.pending_bolts().is_empty() and _warnings.is_empty(), "it calls down no bolt of its own")
+	var grunt := _grunt(Vector3(1, 0, 0))
+	await _frames(3)
+	_hazards.show_bolt(Vector3(data.bolt_radius + 1.0, 0, 0))
+	_check(_commander.health.hp == _commander.health.max_hp, "a bolt beside the commander does nothing")
+	_hazards.show_bolt(Vector3.ZERO)
+	var lost: int = _commander.health.max_hp - _commander.health.hp
+	_check(absi(lost - roundi(_commander.health.max_hp * data.bolt_hp_share)) <= 1, "one on it hits as in a run alone (%d)" % lost)
+	_check(grunt.health.hp == grunt.health.max_hp, "and the unit beside it is the server's to hurt")
+	grunt.free()
+	_commander.set_physics_process(true)
+
+	_set_weather(&"sandstorm")
+	data = _weather.get_stats()
+	_hazards._tornado_left = 0.0
+	_hazards._physics_process(0.05)
+	_check(not _hazards.has_tornado(), "it raises no tornado of its own")
+	var way := Vector3(data.tornado_speed, 0, 0)
+	_hazards.show_tornado(Vector3(20, 0, 0), way, 4.0)
+	_hazards._physics_process(0.5)
+	_check(_hazards._tornado != null and _hazards.tornado_position().is_equal_approx(Vector3(20, 0, 0) + way * 0.5), "the one it is told of goes the same way")
+	_hazards.show_tornado(Vector3(25, 0, 0), -way, 3.0)
+	_check(_hazards.tornado_position() == Vector3(25, 0, 0) and is_equal_approx(_hazards.tornado_time_left(), 3.0), "and turns when told")
+	_hazards._physics_process(3.1)
+	_check(not _hazards.has_tornado(), "until its time is up")
+	_commander._iframe_left = 0.0
+	_blinds = 0
+	_heal_commander(Vector3(0.5, 0, 0))
+	_hazards.show_tornado(Vector3.ZERO, Vector3.ZERO, 11.0)
+	for i in int((data.tornado_blind_after + 0.3) / 0.05):
+		_hazards._physics_process(0.05)
+	_check(_blinds == 1, "held in it, the commander is blinded")
+	CoopMode.stop()
+	_set_weather(WeatherController.CLEAR)
+	_hazards.set_physics_process(true)
+#endregion
 
 
 #region Fog fade

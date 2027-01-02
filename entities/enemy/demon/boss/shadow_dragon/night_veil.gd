@@ -36,10 +36,18 @@ func _tick(delta: float) -> void:
 	if _clock < BEAT:
 		return
 	_clock -= BEAT
-	var who := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if who == null or who.get(&"is_dead") == true or who.call(&"is_untouchable") or not covers(who.global_position):
-		return
+	for who: Node3D in Heroes.all(get_tree()):
+		if who.get(&"is_dead") != true and not who.call(&"is_untouchable") and covers(who.global_position):
+			_hold(who)
+
+
+func _hold(who: Node3D) -> void:
 	var status := who.get(&"status") as StatusComponent
+	if status == null:
+		# The stand-in of a co-op player: that player's machine slows its own commander.
+		who.call(&"weigh_down", slow, 0.0, linger)
+		held.emit(who)
+		return
 	# A hand's grip is stronger and short: slowing on top of it would draw it out.
 	if status.strength(StatusComponent.SLOW) <= slow and not (who.has_method(&"resists_debuff") and who.call(&"resists_debuff")):
 		status.apply(StatusComponent.SLOW, slow, linger, MOST_SECONDS)

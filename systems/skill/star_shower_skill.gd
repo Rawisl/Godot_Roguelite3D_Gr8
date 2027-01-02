@@ -75,6 +75,8 @@ func marking_over() -> bool:
 func _ready() -> void:
 	super._ready()
 	rng.randomize()
+	if SkillActor.is_shown_only(caster):
+		return
 	EventBus.town_state_changed.connect(_on_town_changed)
 
 

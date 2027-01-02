@@ -23,6 +23,8 @@ var _stay := STAY_TIME
 ## The status of whoever it holds, null for an empty hand.
 var _held: StatusComponent
 var _strength := 0.0
+## Closed on a co-op player.
+var _grips := false
 ## Finger or its end -> its place in the open hand.
 var _fingers: Dictionary[Node3D, Transform3D] = {}
 var _tips: Dictionary[Node3D, Transform3D] = {}
@@ -41,7 +43,14 @@ func _ready() -> void:
 
 
 ## Holds the commander for so many game seconds.
-func grip(status: StatusComponent, strength: float, seconds: float) -> void:
+func grip(who: Node3D, strength: float, seconds: float) -> void:
+	var status := who.get(&"status") as StatusComponent
+	if status == null:
+		# The stand-in of a co-op player: that player's machine slows its own commander.
+		who.call(&"weigh_down", strength, 0.0, seconds)
+		_stay = seconds
+		_grips = true
+		return
 	if not status.apply(StatusComponent.SLOW, strength, seconds, seconds):
 		return
 	_held = status
@@ -52,7 +61,7 @@ func grip(status: StatusComponent, strength: float, seconds: float) -> void:
 func _physics_process(delta: float) -> void:
 	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
-	_clench = move_toward(_clench, 1.0 if _held != null else 0.0, delta / CLENCH_TIME)
+	_clench = move_toward(_clench, 1.0 if _held != null or _grips else 0.0, delta / CLENCH_TIME)
 	if _age >= _stay:
 		_let_go()
 		_come_apart()

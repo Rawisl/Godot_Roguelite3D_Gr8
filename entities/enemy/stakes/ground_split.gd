@@ -16,9 +16,12 @@ static var _dark: ShaderMaterial
 
 var _steps: Array[Node3D] = []
 var _shown := 0
+## What setup() was called with: length and width.
+var size := Vector2.ZERO
 
 
 func setup(length: float, width: float) -> void:
+	size = Vector2(length, width)
 	if _dark == null:
 		# The same shader as the slabs, so nothing new compiles in a fight.
 		_dark = EARTH.duplicate() as ShaderMaterial

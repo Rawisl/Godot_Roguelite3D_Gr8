@@ -53,6 +53,7 @@ func _ready() -> void:
 	test_accounts_keep_their_own_saves()
 	test_legacy_save_goes_to_the_restored_account()
 	test_switch_waits_for_the_run()
+	test_switch_during_a_coop_run()
 	test_paths_stay_in_the_folder()
 
 	AuthService._access_token = ""
@@ -152,6 +153,35 @@ func test_switch_waits_for_the_run() -> void:
 	GameState.app_state_changed.emit(GameState.AppState.RUN_END, GameState.AppState.RUN)
 	assert_true(SaveManager.owner_id == "" and _best() != 18, "the guest save loads once the run ends")
 	GameState.current = app_state
+
+
+## A co-op run keeps the account aside and puts it back as it closes, which is after the switch.
+func test_switch_during_a_coop_run() -> void:
+	for row: Array in [["", 7], ["acct-a", 999]]:
+		SaveManager.use_owner(row[0])
+		SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = row[1]
+		SaveManager.save_now()
+	var app_state := GameState.current
+	GameState.current = GameState.AppState.RUN
+	CoopMode.start(CoopMode.Role.CLIENT)
+	SaveManager.use_owner("")
+	GameState.current = GameState.AppState.MAIN_MENU
+	GameState.app_state_changed.emit(GameState.AppState.MAIN_MENU, GameState.AppState.RUN)
+	# What the run still marks as it is taken down.
+	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 5
+	SaveManager.save_now()
+	CoopMode.stop()
+	assert_true(SaveManager.owner_id == "" and _prestige() == 7, "the guest has its own save after a co-op run of the account (%d)" % _prestige())
+	SaveManager.save_now()
+	SaveManager.use_owner("acct-a")
+	assert_true(_prestige() == 999, "the account still has its own (%d)" % _prestige())
+	SaveManager.use_owner("")
+	assert_true(_prestige() == 7, "and so does the guest's file (%d)" % _prestige())
+	GameState.current = app_state
+
+
+func _prestige() -> int:
+	return int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"])
 
 
 func test_paths_stay_in_the_folder() -> void:

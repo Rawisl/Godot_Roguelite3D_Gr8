@@ -3,7 +3,7 @@ extends Node
 ## Ma Kiếm (id rampage) and the units it brings to the commander's side. Every kind of unit and every boss fights a
 ## few seconds as an ally against wild ones, and wild against allies, each pair on ground of its own (test_every_kind).
 ## After that the rules: who an ally is a foe of, how it ends, the sword's two blows, what it drinks, its rage, whom it
-## calls up and whom it turns.
+## calls up and whom it turns, and how those of a co-op commander that is gone melt away.
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
 const RAMPAGE := preload("res://data/weapons/rampage.tres")
@@ -56,6 +56,17 @@ func _ready() -> void:
 	await test_no_lightning()
 	await test_rage_and_call()
 	await test_wear()
+	print("\n[melting away]")
+	await test_melt_when_gone(false)
+	await test_melt_when_gone(true)
+	await test_stays_when_alone()
+	await test_melt_half_risen()
+	await test_melt_about_to_blow()
+	await test_melt_mid_swing()
+	await test_melt_mid_skill()
+	await test_melt_mid_demon_move()
+	await test_melt_on_a_pillar()
+	await test_melt_every_kind()
 	print("\n[who comes]")
 	await test_who_comes()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [_passed, _failed])
@@ -398,6 +409,281 @@ func test_wear() -> void:
 	assert_true(before - _run_state.get_durability(&"rampage") == 2, "it wears twice as fast")
 	commander.queue_free()
 	await _wait(0.1)
+
+
+#region Melting away
+func _until(done: Callable, seconds: float) -> bool:
+	for i in ceili(seconds * Engine.physics_ticks_per_second):
+		if done.call():
+			return true
+		await get_tree().physics_frame
+	return done.call()
+
+
+func _blasts() -> int:
+	var count := 0
+	for pools in get_tree().get_nodes_in_group(AllyPools.GROUP):
+		count += (pools as AllyPools).blasts()
+	return count
+
+
+## An ally on its own, called up to stand still for a long while, armed to blow up.
+func _called(path: String, at: Vector3, seconds := 20.0) -> HeroAlly:
+	var unit := (load(path) as PackedScene).instantiate() as Enemy
+	var ally := HeroAlly.call_up(unit, self, at, 0.0, seconds)
+	ally.arm(2.5, 4.0)
+	unit.health.max_hp = 100000
+	unit.health.hp = 100000
+	return ally
+
+
+func _gone(units: Array) -> bool:
+	return units.all(func(unit: Variant) -> bool: return not is_instance_valid(unit))
+
+
+func _down(units: Array) -> bool:
+	return units.all(func(unit: Variant) -> bool: return is_instance_valid(unit) and (unit as Enemy).is_dead)
+
+
+func _clear_up(nodes: Array) -> void:
+	for node: Variant in nodes:
+		if is_instance_valid(node):
+			(node as Node).queue_free()
+	await _wait(1.6)
+
+
+## In a co-op run the units of a commander that falls, or goes into the quarter, melt away with no blast.
+func test_melt_when_gone(to_town: bool) -> void:
+	var how := "in the quarter" if to_town else "down"
+	CoopMode.start(CoopMode.Role.CLIENT)
+	var commander := await _commander()
+	var told: Array = []
+	var hear := func(kind: StringName, state: StringName, _seconds: float, _total: float, count: int) -> void:
+		if kind == &"ALLIES":
+			told.append([state, count])
+	EventBus.sword_call_changed.connect(hear)
+	var host: DemonHost = commander._host_of_demons()
+	host.call_up(commander.global_position, Vector3.FORWARD, RAMPAGE, commander)
+	await _wait(0.2)
+	var up := Enemy.allies.duplicate()
+	var waiting := host._waiting.map(func(one: Dictionary) -> Enemy: return one["unit"])
+	assert_true(not up.is_empty() and not waiting.is_empty(), "%s: some are up (%d), some still wait (%d)" % [how, up.size(), waiting.size()])
+	var near := _dummy((up[0] as Enemy).global_position + Vector3(0.9, 0.0, 0.0))
+	if to_town:
+		commander.town_state.in_town = true
+	else:
+		commander.is_dead = true
+	await _wait(0.05)
+	var hp := near.health.hp
+	assert_true(host._waiting.is_empty() and _gone(waiting), "%s: those that waited are gone" % how)
+	assert_true(_down(up) and Enemy.allies.is_empty(), "%s: those that were up are down at once, and still there" % how)
+	await _wait(HeroAlly.RISE_TIME * 0.6)
+	assert_true(is_instance_valid(up[0]) and (up[0] as Enemy).get_node(^"Model").position.y < -0.05, "%s: they sink into the pool" % how)
+	await _wait(HeroAlly.RISE_TIME)
+	assert_true(_gone(up), "%s: and are taken away" % how)
+	assert_true(_blasts() == 0 and near.health.hp == hp, "%s: with no blast, and nothing beside them is hurt" % how)
+	assert_true(not told.is_empty() and told.back() == [&"GONE", 0], "%s: the HUD stops counting (%s)" % [how, told.back() if not told.is_empty() else []])
+	if to_town:
+		commander.town_state.in_town = false
+	else:
+		commander.is_dead = false
+	await _wait(0.3)
+	assert_true(Enemy.allies.is_empty() and told.back() == [&"GONE", 0], "%s: none of the old ones is back with the commander" % how)
+	host.call_up(commander.global_position, Vector3.FORWARD, RAMPAGE, commander)
+	await _wait(0.8)
+	assert_true(Enemy.allies.size() == 10, "%s: and a new call comes (%d)" % [how, Enemy.allies.size()])
+	EventBus.sword_call_changed.disconnect(hear)
+	CoopMode.stop()
+	await _clear_up(Enemy.allies.duplicate() + [commander, near])
+
+
+func test_stays_when_alone() -> void:
+	for to_town: bool in [false, true]:
+		var how := "in the quarter" if to_town else "down"
+		var commander := await _commander()
+		var host: DemonHost = commander._host_of_demons()
+		var weapon := RAMPAGE.duplicate() as WeaponData
+		weapon.params = RAMPAGE.params.duplicate()
+		weapon.params[&"ally_time"] = 1.5
+		host.call_up(commander.global_position, Vector3.FORWARD, weapon, commander)
+		await _wait(0.6)
+		var up := Enemy.allies.duplicate()
+		if to_town:
+			commander.town_state.in_town = true
+		else:
+			commander.is_dead = true
+		await _wait(0.2)
+		assert_true(up.size() == 10 and Enemy.allies.size() == 10, "alone, %s: they stay (%d)" % [how, Enemy.allies.size()])
+		var blasts := [0]
+		await _until(func() -> bool:
+			blasts[0] = maxi(blasts[0], _blasts())
+			return Enemy.allies.is_empty(), 3.0)
+		assert_true(blasts[0] > 0, "alone, %s: and blow up when their time is over" % how)
+		if to_town:
+			commander.town_state.in_town = false
+		await _clear_up(up + [commander])
+
+
+func test_melt_half_risen() -> void:
+	var ally := _called(GRUNT, Vector3.ZERO)
+	var unit := ally.unit
+	var model := unit.get_node(^"Model") as Node3D
+	await _wait(HeroAlly.RISE_TIME * 0.4)
+	var depth := model.position.y
+	var pool := ally.pool_spread()
+	ally.call(&"melt")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(unit.is_dead and model.position.y <= depth + 0.01, "half risen it goes down from where it is (%.2f to %.2f)" % [depth, model.position.y])
+	var left := ally.pool_spread()
+	assert_true(left > 0.0 and left <= pool + 0.01, "and its pool draws in from what it was (%.2f to %.2f)" % [pool, left])
+	await _wait(HeroAlly.RISE_TIME * 0.5)
+	assert_true(is_instance_valid(ally) and ally.pool_spread() < left, "smaller as it sinks")
+	await _clear_up([unit])
+
+
+func test_melt_about_to_blow() -> void:
+	var near := _dummy(Vector3(2.0, 0.0, 0.0))
+	var ally := _called(GRUNT, Vector3.ZERO, 0.4)
+	var unit := ally.unit
+	unit.set_physics_process(false)
+	var model := unit.get_node(^"Model") as Node3D
+	var size := model.scale.x
+	var mesh: GeometryInstance3D = HitReactionManager.body_meshes(unit)[0]
+	await _wait(0.75)
+	var swollen := model.scale.x
+	assert_true(swollen > size * 1.01 and not unit.is_dead, "it is swelling to blow up")
+	ally.call(&"melt")
+	await _wait(HeroAlly.RISE_TIME * 0.6)
+	assert_true(is_instance_valid(unit) and model.scale.x < swollen and float(ShaderParams.get_param(mesh, &"ally_fuse")) < 0.3, "melting, it draws back in and its light goes down")
+	await _wait(1.0)
+	assert_true(not is_instance_valid(unit) and _blasts() == 0 and near.health.hp == near.health.max_hp, "and it never blows up")
+	await _clear_up([near])
+
+
+func test_melt_mid_swing() -> void:
+	var near := _dummy(Vector3(0.0, 0.0, 1.2))
+	var ally := _called(GRUNT, Vector3.ZERO)
+	var unit := ally.unit
+	var swinging := await _until(func() -> bool: return unit.is_in_attack_state(), 6.0)
+	ally.call(&"melt")
+	var hp := near.health.hp
+	await _wait(1.5)
+	assert_true(swinging and not is_instance_valid(unit) and near.health.hp == hp, "melting in mid-swing, the blow does not land")
+	await _clear_up([near])
+
+
+func test_melt_mid_skill() -> void:
+	var near := _dummy(Vector3(0.0, 0.0, 2.0))
+	# Only an elite grunt has a skill.
+	var elite := (load(GRUNT) as PackedScene).instantiate() as SkillEnemy
+	elite.make_elite(1.5)
+	var ally := HeroAlly.call_up(elite, self, Vector3.ZERO, 0.0, 20.0)
+	var unit := elite
+	unit.health.max_hp = 100000
+	unit.health.hp = 100000
+	var casting := await _until(func() -> bool: return unit.skill != &"", 12.0)
+	ally.call(&"melt")
+	assert_true(casting and unit.skill == &"" and unit._warnings.is_empty(), "a skill is cut with its warning on the ground (cast %s, left '%s', %d warnings)"
+			% [casting, unit.skill, unit._warnings.size()])
+	await _clear_up([unit, near])
+
+
+func test_melt_mid_demon_move() -> void:
+	var near := _dummy(Vector3(0.0, 0.0, 2.0))
+	var ally := _called("res://entities/enemy/demon/meteor_caller.tscn", Vector3.ZERO)
+	var unit := ally.unit as DemonEnemy
+	await _wait(HeroAlly.RISE_TIME + 0.1)
+	unit.set_physics_process(false)
+	unit.start_cast()
+	unit.start_blow(near)
+	assert_true(unit.is_casting() and unit.is_blowing(), "a demon channels and winds a blow")
+	var bar := unit._cast_bar
+	ally.call(&"melt")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(not unit.is_casting() and not unit.is_blowing() and not is_instance_valid(bar), "both are cut, the bar with them")
+	await _clear_up([unit, near])
+
+
+func test_melt_on_a_pillar() -> void:
+	var body := StaticBody3D.new()
+	var pillar := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.4
+	shape.height = 5.0
+	pillar.shape = shape
+	pillar.position = Vector3(0.0, 2.5, 3.0)
+	body.add_child(pillar)
+	add_child(body)
+	pillar.add_to_group(PillarStalker.PILLAR_GROUP)
+	var near := _dummy(Vector3(0.0, 0.0, 9.0))
+	var ally := _called("res://entities/enemy/demon/pillar_stalker.tscn", Vector3.ZERO)
+	var unit := ally.unit as PillarStalker
+	await _wait(HeroAlly.RISE_TIME + 0.1)
+	unit._pillar = pillar
+	unit._climb()
+	var up := await _until(func() -> bool: return unit.perch_state == PillarStalker.Perch.UP, 12.0)
+	# An ally lays no lock on the ground: its aim is the thorns that light up.
+	var aiming := await _until(func() -> bool: return unit._aiming, 8.0)
+	var model := unit.get_node(^"Model") as Node3D
+	var height := model.position.y
+	assert_true(up and aiming and height > 1.0, "a stalker is up a pillar and aims (%.1f m)" % height)
+	ally.call(&"melt")
+	assert_true(unit.is_dead and not unit._aiming, "its aim is gone")
+	await _wait(HeroAlly.RISE_TIME * 0.7)
+	assert_true(is_instance_valid(unit) and model.position.y < height - 0.5, "it goes down from up there")
+	await _wait(1.0)
+	assert_true(not is_instance_valid(unit), "and is taken away")
+	await _clear_up([near, body])
+
+
+## Every kind that can be called up, bosses with them.
+func test_melt_every_kind() -> void:
+	var allies: Array[HeroAlly] = []
+	var names: Array[String] = []
+	for path: String in CoopProtocol.UNIT_SCENES:
+		var probe := (load(path) as PackedScene).instantiate() as Enemy
+		var can := probe != null and probe.can_change_sides()
+		if probe != null:
+			probe.free()
+		if not can:
+			continue
+		var i := allies.size()
+		allies.append(_called(path, Vector3((i % 8) * APART, 0.0, (i / 8) * APART)))
+		names.append(path.get_file().get_basename())
+	assert_true(allies.size() > 30, "%d kinds can be called up" % allies.size())
+	await _wait(HeroAlly.RISE_TIME + 1.0)
+	var units: Array = allies.map(func(ally: HeroAlly) -> Enemy: return ally.unit)
+	var before: Array = units.map(func(unit: Variant) -> float:
+		var model: Node3D = (unit as Enemy).get_node_or_null(^"Model") if is_instance_valid(unit) else null
+		return model.position.y if model != null else 0.0)
+	for ally: HeroAlly in allies:
+		if is_instance_valid(ally):
+			ally.call(&"melt")
+	assert_true(_down(units), "every one is down at once, and still there")
+	await _wait(HeroAlly.RISE_TIME * 0.6)
+	var stuck: Array[String] = []
+	for i in units.size():
+		if not is_instance_valid(units[i]):
+			stuck.append(names[i] + " (gone early)")
+			continue
+		var model := (units[i] as Enemy).get_node_or_null(^"Model") as Node3D
+		if model == null or model.position.y > float(before[i]) - 0.05:
+			stuck.append(names[i])
+	assert_true(stuck.is_empty(), "every one sinks: %s" % [stuck])
+	assert_true(_blasts() == 0, "none blows up")
+	await _wait(1.0)
+	var left: Array[String] = []
+	for i in units.size():
+		if is_instance_valid(units[i]):
+			left.append(names[i])
+	assert_true(left.is_empty() and Enemy.allies.is_empty(), "all of them are taken away: %s" % [left])
+	for node in get_children():
+		if node is Enemy or node.is_in_group(&"enemy_skill_object") or node.is_in_group(&"poison_pool"):
+			node.queue_free()
+	await _wait(1.6)
+#endregion
 
 
 ## With a wave manager: only kinds that were killed before, and in half of the calls a boss that fell with five of them.

@@ -59,7 +59,28 @@ func scorch(seconds: float) -> void:
 
 ## The fire in it wakes so many game seconds from now, before its nest burns. Only a picture.
 func kindle(wait: float) -> void:
+	CoopMode.act_out(self, &"kindle", [wait])
 	_kindles_in = maxf(wait, 0.0)
+
+
+## Co-op: how old the server's egg is, for the players' copies to ripen with it.
+func pack() -> Array:
+	return [snappedf(age, 0.5), haste, waits]
+
+
+func follow(state: Array) -> void:
+	# The server rounds it: a copy that is that close keeps its own, or its shell would step back at each word.
+	if absf(state[0] - age) > 0.3:
+		age = state[0]
+	haste = state[1]
+	waits = state[2]
+
+
+## A copy ages but never hatches: that comes from the server's physics, which it does not run.
+func roll_along(delta: float) -> void:
+	delta *= TimeManager.arena_scale_for(self)
+	age += delta
+	_tick_prop(delta)
 
 
 func _tick_prop(delta: float) -> void:
@@ -80,7 +101,9 @@ func _process(delta: float) -> void:
 		_kindles_in -= delta
 		if _kindles_in < 0.0:
 			_burning = maxf(_burning, 1.5)
-			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, global_position + Vector3.UP * 1.2, Vector3.UP, 6, LOOK, 4.0, 40.0, 0.3)
+			# On a co-op player's machine these sparks, and the chips below, come from the server.
+			if not CoopMode.is_client():
+				AbyssSparks.throw(get_parent(), AbyssSparks.Kind.EMBER, global_position + Vector3.UP * 1.2, Vector3.UP, 6, LOOK, 4.0, 40.0, 0.3)
 	ShaderParams.set_param(_shell, &"heat", minf(_burning / HEAT_FADE, 1.0))
 	var share := clampf(age / life, 0.0, 1.0) if life > 0.0 else 0.0
 	var ripe := clampf((share - ROCK_FROM) / (1.0 - ROCK_FROM), 0.0, 1.0)
@@ -97,7 +120,8 @@ func _process(delta: float) -> void:
 	_next_chip -= delta
 	if _next_chip <= 0.0:
 		_next_chip = CHIP_PAUSE * lerpf(1.0, 0.45, broken)
-		AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, global_position + Vector3.UP, Vector3.UP, 3, LOOK, 4.5, 60.0, 0.35)
+		if not CoopMode.is_client():
+			AbyssSparks.throw(get_parent(), AbyssSparks.Kind.CHIP, global_position + Vector3.UP, Vector3.UP, 3, LOOK, 4.5, 60.0, 0.35)
 
 
 func _ripen(share: float) -> void:

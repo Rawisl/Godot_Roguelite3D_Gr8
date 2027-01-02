@@ -9,6 +9,7 @@ var _peak := 3.0
 
 
 static func light(parent: Node, at: Vector3, look: DemonFxLook, reach: float = 9.0, peak: float = 4.0, seconds: float = 0.3) -> void:
+	CoopMode.echo(&"abyss_flash", &"light", [parent, at, look, reach, peak, seconds])
 	if GameState.get_setting(&"reduce_flash", false) == true:
 		return
 	var flash := AbyssPool.take(parent, AbyssFlash) as AbyssFlash

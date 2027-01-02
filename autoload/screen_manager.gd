@@ -231,37 +231,14 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		# glyph sizes the old screen drew, so the next screen reuses that memory.
 		FontCaches.clear()
 		screen_changed.emit(scene_path)
-		if RunLoader.is_run_scene(scene_path):
+		var opens_run := RunLoader.is_run_scene(scene_path) and not RunLoader.opens_run_later(scene_path)
+		if opens_run:
 			# After the run has started itself, which it does deferred as it enters the tree. Its opening
 			# countdown would otherwise run out behind the loading screen.
 			_holding = true
 			_hold_run.call_deferred()
-		# From here to the end of the warm-ups the loading screen covers all that a run draws. Not for the menu, whose
-		# lamps draw their shadows once.
-		var cover := Node.new()
-		add_child(cover)
-		if RunLoader.is_run_scene(scene_path):
-			WarmupView.allow_background(cover)
-			if sound_warmup != null:
-				sound_warmup.covered = true
-				sound_warmup.open_map(RunLoader.map_of(scene_path))
-		if OS.has_feature("web") and warm_shaders_on_first_run and RunLoader.is_run_scene(scene_path) \
-				and not _warmed_maps.has(RunLoader.map_of(scene_path)):
-			await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
-		var walked := not _shaders_warmed
-		await _warm_shaders(scene_path)
-		await _warm_new_packs(scene_path)
-		await _warm_map(scene_path, walked)
-		await _warm_skills(scene_path, skills)
-		await _warm_hazard(scene_path)
-		if late_warmup != null and RunLoader.is_run_scene(scene_path):
-			await late_warmup.on_map_opened(_later_of(scene_path, skills) if WarmupView.compiles_hidden_views() else null)
-		if RunLoader.is_run_scene(scene_path):
-			await WarmupView.shaders_compiled(get_tree())
-			WarmupView.allow_background_effects(get_tree().current_scene)
-			if sound_warmup != null:
-				sound_warmup.finish()
-		cover.free()
+		if opens_run:
+			await _warm_run(scene_path, skills)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if (prepared_scene != null or already_black or still != null) and err == OK and DisplayServer.get_name() != "headless":
@@ -286,6 +263,61 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	_is_fading = false
 	_open_next_notice()
 	screen_opened.emit()
+
+## From here to its end the loading screen covers all that a run draws. Not for the menu, whose lamps draw their shadows
+## once.
+func _warm_run(scene_path: String, skills: Array[StringName]) -> void:
+	var cover := Node.new()
+	add_child(cover)
+	WarmupView.allow_background(cover)
+	if sound_warmup != null:
+		sound_warmup.covered = true
+		sound_warmup.open_map(RunLoader.map_of(scene_path))
+	if OS.has_feature("web") and warm_shaders_on_first_run and not _warmed_maps.has(RunLoader.map_of(scene_path)):
+		await _reveal_in_steps(get_tree().current_scene, BOOT_ITEMS_PER_FRAME)
+	var walked := not _shaders_warmed
+	await _warm_shaders(scene_path)
+	await _warm_new_packs(scene_path)
+	await _warm_map(scene_path, walked)
+	await _warm_skills(scene_path, skills)
+	await _warm_hazard(scene_path)
+	if late_warmup != null:
+		await late_warmup.on_map_opened(_later_of(scene_path, skills) if WarmupView.compiles_hidden_views() else null)
+	await WarmupView.shaders_compiled(get_tree())
+	WarmupView.allow_background_effects(get_tree().current_scene)
+	if sound_warmup != null:
+		sound_warmup.finish()
+	cover.free()
+
+
+## The loading card over a run that is about to be built inside the open scene (a co-op room). uncover_run() takes it off.
+func cover_run() -> void:
+	_is_fading = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_fade.color = Color.TRANSPARENT
+	_fade.visible = true
+	close_all_dialogs()
+	_arena_loading_card.show_random_entry()
+	_arena_loading_card.modulate.a = 1.0
+	show_loading(true)
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+
+## scene_path: the run scene of its map, "" when nothing was built.
+func uncover_run(scene_path: String) -> void:
+	if scene_path != "":
+		# Every skill: each player may draw any, and sees those of the others.
+		await _warm_run(scene_path, [])
+	hide_loading()
+	await _tween_fade(0.0)
+	_fade.visible = false
+	_arena_loading_card.hide()
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_is_fading = false
+	_open_next_notice()
+	screen_opened.emit()
+
 
 func _hold_run() -> void:
 	if _holding:
@@ -890,7 +922,7 @@ func finish_preload() -> void:
 func is_fading() -> bool:
 	return _is_fading
 
-func wait_for_arena_load(status: Callable) -> void:
+func _fade_in_arena_loading() -> void:
 	_arena_loading_card.show_random_entry()
 	_arena_loading_card.modulate.a = 0.0
 	AudioManager.hush_music(fade_duration)
@@ -898,6 +930,18 @@ func wait_for_arena_load(status: Callable) -> void:
 	var fade_in := create_tween().set_ignore_time_scale(true)
 	fade_in.tween_property(_arena_loading_card, "modulate:a", 1.0, fade_duration)
 	await fade_in.finished
+
+## Gets the packs of a page that is built on the run (the co-op rooms) behind the loading card, which stays until that page
+## has opened. False when the network failed and the player chose to go back: then the card is gone again.
+func bring_page_packs(scene_path: String) -> bool:
+	await _fade_in_arena_loading()
+	if await bring_run_packs(scene_path):
+		return true
+	await hide_arena_loading()
+	return false
+
+func wait_for_arena_load(status: Callable) -> void:
+	await _fade_in_arena_loading()
 
 	# Hold the card while resources load. Finish any extra display time before
 	# swapping scenes so the arena countdown cannot run during that extra wait.

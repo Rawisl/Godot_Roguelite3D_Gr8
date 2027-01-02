@@ -1,5 +1,6 @@
 extends MarginContainer
-## Lives on GameState's pause layer while the tree is paused.
+## Lives on GameState's pause layer while the tree is paused. A co-op run goes on behind it: there only the owner of
+## the room can give the run up, for both, and everybody can leave it.
 
 const SETTINGS_SCENE := preload("res://ui/screens/settings.tscn")
 const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
@@ -9,7 +10,7 @@ const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 const RELEASE_TIME := 0.52
 const CHAIN_SLACK := 48.0
 const GRAVITY := 2200.0
-const CATCH_DELAYS := [0.0, 0.12, 0.17, 0.21]
+const CATCH_DELAYS := [0.0, 0.12, 0.17, 0.21, 0.08]
 ## Share of a phone screen's height the board takes.
 const PHONE_HEIGHT := 0.78
 const SETTLE_TIME := BOARD_ART.SWAY_DURATION
@@ -32,7 +33,17 @@ var _snapshot: Dictionary = {}
 
 func _ready() -> void:
 	set_run_snapshot(GameState.run_snapshot())
-	if _snapshot.get("tutorial", false):
+	# The CoopClient; by name only, so the menu does not load all of co-op.
+	var coop := CoopMode.link if CoopMode.is_client() else null
+	if coop != null:
+		var leave := _abandon
+		if coop.get(&"is_owner"):
+			leave = _add_plank()
+			_abandon.text = tr(&"menu.abandon")
+			_abandon.pressed.connect(_ask.bind(&"dialog.abandon.title", &"coop.give_up_body", &"menu.abandon", Callable(coop, &"abandon")))
+		leave.text = tr(&"coop.leave_run")
+		leave.pressed.connect(_ask.bind(&"coop.leave_run_title", &"coop.leave_run_body", &"coop.leave_run", Callable(coop, &"to_menu")))
+	elif _snapshot.get("tutorial", false):
 		_abandon.text = tr(&"menu.exit_lesson")
 		_abandon.pressed.connect(_confirm_exit_lesson)
 	else:
@@ -58,6 +69,18 @@ func _ready() -> void:
 		_rows[i + 1].focus_neighbor_top = _rows[i + 1].get_path_to(_rows[i])
 	_resume.grab_focus()
 	_drop_board()
+
+## One more plank under the last, for the owner of a co-op room. The board hangs as much higher.
+func _add_plank() -> Button:
+	var plank := _abandon.duplicate() as Button
+	plank.name = "Leave"
+	_abandon.add_sibling(plank)
+	var step := _abandon.position.y - _encyclopedia.position.y
+	plank.position = _abandon.position + Vector2(0.0, step)
+	_board.offset_top -= step * 0.5
+	_board.offset_bottom += step * 0.5
+	_rows.append(plank)
+	return plank
 
 func _fit_phone_board() -> void:
 	_board.pivot_offset = _board.size * 0.5
@@ -151,6 +174,14 @@ func _confirm_exit_lesson() -> void:
 	dialog.set_buttons(&"menu.exit_lesson")
 	dialog.confirmed.connect(GameState.exit_lesson)
 	dialog.cancelled.connect(_abandon.grab_focus)
+	ScreenManager.open_dialog(dialog)
+
+## A question with its own words on the button.
+func _ask(title_key: StringName, body_key: StringName, button_key: StringName, on_confirm: Callable) -> void:
+	var dialog := DIALOG_SCENE.instantiate()
+	dialog.setup(title_key, body_key)
+	dialog.set_buttons(button_key)
+	dialog.confirmed.connect(on_confirm)
 	ScreenManager.open_dialog(dialog)
 
 ## Ending the run says what it gives: the wave, defeat or survived, and the prestige. System dialog: not

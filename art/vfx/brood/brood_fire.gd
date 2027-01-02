@@ -57,6 +57,7 @@ static func set_flame(flames: MultiMeshInstance3D, index: int, at: Vector3, up: 
 
 ## height and radius in metres; it lives for seconds.
 static func rise(parent: Node, at: Vector3, height: float, radius: float, look: DemonFxLook, seconds: float = 0.6) -> BroodFire:
+	CoopMode.echo(&"brood_fire", &"rise", [parent, at, height, radius, look, seconds])
 	var fire := AbyssPool.take(parent, BroodFire) as BroodFire
 	fire.name = "Fire"
 	if fire.multimesh == null:

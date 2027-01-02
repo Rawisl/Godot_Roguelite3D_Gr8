@@ -18,6 +18,8 @@ const BOLTS := preload("res://art/vfx/thunder_sword/heaven_bolts.tscn")
 const BODY := preload("res://art/vfx/thunder_sword/thunder_body.tscn")
 ## Seconds before its end from which it shows that it is running out.
 const WARN_TIME := 4.0
+## How far it is, as the other players of a co-op run are told it: gathering, full but not turned, turned, running out.
+enum Stage { GATHERING, FULL, TURNED, FADING }
 ## Metres behind the commander, as the camera sees it, the bolt that turns the sword is drawn, so that the raised blade stands out before it.
 const TURN_BOLT_BEHIND := 1.0
 
@@ -66,6 +68,8 @@ func setup(caster: Node3D, player: AnimationPlayer) -> void:
 	_great_bolts = BOLTS.instantiate() as HeavenBolts
 	add_child(_great_bolts)
 	_body = BODY.instantiate() as ThunderBody
+	_body.holder = caster
+	_storm.holder = caster
 	add_child(_body)
 	_body.wear(player.get_parent() as Node3D)
 	set_physics_process(false)
@@ -79,6 +83,17 @@ func is_on() -> bool:
 ## The charges are full, but the sword has not turned yet: its seconds do not run.
 func is_waiting() -> bool:
 	return is_on() and not _has_turned
+
+
+## What the other players of a co-op run are told: charges gathered, the Stage, and whether a last blow landed since it
+## turned.
+func pack_state() -> Array[int]:
+	var stage := Stage.GATHERING
+	if is_waiting():
+		stage = Stage.FULL
+	elif is_on():
+		stage = Stage.FADING if _left <= WARN_TIME else Stage.TURNED
+	return [_charges, stage, int(is_on() and is_second())]
 
 
 ## A last blow of weapon struck: one more charge. True when it was the one it takes to start; no more are gathered while it is on.
@@ -135,6 +150,31 @@ func show_on_body() -> void:
 		_body.crackle(_charges)
 
 
+## The charges full and the sword not turned yet, for a copy.
+func show_full(weapon: WeaponData) -> void:
+	_body.crackle(roundi(weapon.get_param(&"dragon_charges", 1.0)))
+
+
+## A copy of another player's is told how far theirs is (pack_state). It counts down only to show it running out, and
+## only theirs ends it. A sword held in its other form is left as turning it set it (turn), or as turned_already says:
+## the word often comes before the pose that shows the other form.
+func follow_state(p_charges: int, stage: Stage, is_second_blow: bool, is_form_held: bool, turned_already: bool) -> void:
+	_charges = p_charges
+	_landed = int(is_second_blow)
+	match stage:
+		Stage.GATHERING, Stage.FULL:
+			_left = INF if stage == Stage.FULL else 0.0
+			if not is_form_held:
+				_has_turned = false
+		_:
+			_left = WARN_TIME if stage == Stage.FADING else INF
+			if turned_already:
+				_has_turned = true
+	if stage == Stage.TURNED:
+		_body.falter(0.0)
+	set_physics_process(stage == Stage.FADING)
+
+
 ## The sword in hand is another.
 func hide_on_body() -> void:
 	_body.rest()
@@ -178,7 +218,7 @@ func call_down(weapon: WeaponData) -> void:
 		_dive(_current, weapon, -right)
 		_twin = _free_dragon()
 		_dive(_twin, weapon, right, true)
-	var blade := _caster.get(&"_sword_fx") as SwordFx
+	var blade := _caster.call(&"sword_effects") as SwordFx
 	_storm.break_out(blade.blade.tip() if blade != null and is_instance_valid(blade.blade) else _current.global_position)
 
 
@@ -275,6 +315,9 @@ func tick(delta: float) -> void:
 	_left -= delta
 	if _left <= WARN_TIME:
 		_body.falter(1.0 - _left / WARN_TIME)
+	if SkillActor.is_shown_only(_caster):
+		_left = maxf(_left, 0.01)
+		return
 	if _left <= 0.0 or fell:
 		_left = 0.0
 		set_physics_process(false)

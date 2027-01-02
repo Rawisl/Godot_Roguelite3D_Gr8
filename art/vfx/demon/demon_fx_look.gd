@@ -33,6 +33,23 @@ static func of_material(material: Material) -> DemonFxLook:
 	return look
 
 
+## As plain values, for the players of a co-op run, and back.
+func pack() -> Array:
+	return [resource_path] if not resource_path.is_empty() else [core, glow, ink, dust, soft]
+
+
+static func unpack(values: Array) -> DemonFxLook:
+	if values.size() == 1:
+		return load(values[0]) as DemonFxLook if ResourceLoader.exists(values[0]) else null
+	var look := DemonFxLook.new()
+	look.core = values[0]
+	look.glow = values[1]
+	look.ink = values[2]
+	look.dust = values[3]
+	look.soft = values[4]
+	return look
+
+
 ## Writes the colours to a mesh whose shader has them.
 func paint(mesh: GeometryInstance3D) -> void:
 	ShaderParams.set_param(mesh, &"core_color", core)

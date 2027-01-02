@@ -111,6 +111,22 @@ func own_poses() -> Dictionary:
 	return {}
 
 
+## Every pose it can be told to show, in an order that is the same on every machine: a co-op run sends a pose as its
+## place in it.
+func pose_names() -> Array[StringName]:
+	var names: Array[StringName] = []
+	for pose_name: StringName in _pose_keys():
+		if not names.has(pose_name):
+			names.append(pose_name)
+	# By their letters: StringNames compare by where they lie in memory.
+	names.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return names
+
+
+func _pose_keys() -> Array:
+	return POSES.keys() + own_poses().keys()
+
+
 #region For a stage
 ## While a stage films it nothing moves it but film(): it keeps the stage's time.
 func be_filmed(on: bool) -> void:

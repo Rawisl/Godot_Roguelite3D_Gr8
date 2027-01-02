@@ -23,6 +23,15 @@ var _gap_left := 0.0
 var _watched: Dictionary[int, bool] = {}
 
 
+func pack_state() -> Array[int]:
+	return [souls]
+
+
+func follow_state(state: Array) -> void:
+	souls = state[0]
+	_show()
+
+
 func on_level_changed() -> void:
 	if fx() != null:
 		fx().props.floor_ring(data.id, value(&"seal_radius"), RING)
@@ -47,45 +56,60 @@ func on_sword_hit(_combo_step: int, _direction: Vector3, targets: Array) -> void
 
 ## A soul flies in from point.
 func gain(point: Vector3) -> void:
+	tell(&"gain", [point])
 	var who := caster()
 	if who == null:
 		return
 	souls = mini(souls + 1, int(value(&"souls")))
 	var skills := who.get("skill_runner") as SkillRunner
-	if skills != null:
+	# The other player's fox has a runner too, which only shows its casts.
+	if skills != null and not is_copy():
 		skills.cut_cooldowns(value(&"cooldown_cut"), value(&"min_cooldown"))
 	if fx() != null:
 		fx().soul_fly(point + Vector3.UP)
-	EventBus.sfx_requested.emit(&"kill_gold", who.global_position, -1)
+	sound(&"kill_gold", who.global_position)
 	_show()
 
 
 ## Sends every soul at the nearest enemies, one each while there are enough. False with nobody to send them at.
 func release() -> bool:
-	var who := caster()
 	var near := seen_foes(value(&"range"))
 	if near.is_empty():
 		return false
 	for i in souls:
-		var target := near[i % near.size()]
-		var way := (target.global_position - who.global_position).normalized()
-		var bolt := PassiveBolt.send(who, skill_hit_info(value(&"soul_damage"), Enums.DamageType.MAGIC, way),
-				who.global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / souls) * 0.8, way, null, null)
-		if bolt == null:
-			continue
-		bolt.target = target
-		bolt.only_target = true
-		bolt.speed = SOUL_SPEED + 2.0 * i
-		bolt.distance = value(&"range") * 2.0
-		bolt.radius = SOUL_RADIUS
-		bolt.struck.connect(_on_struck)
-		if fx() != null:
-			fx().props.souls.send(bolt, who.get_parent())
-	if fx() != null:
-		fx().soul_release(who.global_position)
+		send_soul(i, souls, near[i % near.size()])
+	open_out()
 	souls = 0
 	_show()
 	return true
+
+
+## The i-th of total souls leaves from its place round the commander for target.
+func send_soul(i: int, total: int, target: Enemy) -> void:
+	tell(&"send_soul", [i, total, target])
+	var who := caster()
+	if who == null or target == null or total <= 0:
+		return
+	var way := (target.global_position - who.global_position).normalized()
+	var bolt := PassiveBolt.send(who, skill_hit_info(value(&"soul_damage"), Enums.DamageType.MAGIC, way),
+			who.global_position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / total) * 0.8, way, null, null)
+	if bolt == null:
+		return
+	bolt.target = target
+	bolt.only_target = true
+	bolt.speed = SOUL_SPEED + 2.0 * i
+	bolt.distance = value(&"range") * 2.0
+	bolt.radius = SOUL_RADIUS
+	bolt.struck.connect(_on_struck)
+	if fx() != null:
+		fx().props.souls.send(bolt, who.get_parent())
+
+
+## The ring of light the souls burst out of.
+func open_out() -> void:
+	tell(&"open_out", [])
+	if fx() != null and caster() != null:
+		fx().soul_release(caster().global_position)
 
 
 func _on_struck(_enemy: Node3D, point: Vector3) -> void:
@@ -107,8 +131,7 @@ func _on_heal_blocked(enemy: Enemy) -> void:
 	if _gap_left > 0.0 or not is_instance_valid(enemy) or not enemy.is_heal_sealed():
 		return
 	_gap_left = value(&"seal_gap")
-	if fx() != null:
-		fx().counter(enemy)
+	counter_foe(enemy)
 	gain(enemy.global_position)
 
 
@@ -126,7 +149,8 @@ func _show() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if caster() == null or data == null:
+	# A copy seals nobody and sends nothing by itself.
+	if caster() == null or data == null or is_copy():
 		return
 	_gap_left = maxf(0.0, _gap_left - delta)
 	_seal_left -= delta

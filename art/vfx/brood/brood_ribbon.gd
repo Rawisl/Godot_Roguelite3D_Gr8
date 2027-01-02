@@ -30,22 +30,28 @@ var _held_by: Array[Node3D] = []
 
 ## hot: where the hot line lies, 0 on its left edge to 1 on its right one.
 static func along(parent: Node, points: PackedVector3Array, look: DemonFxLook, width: float, height: float, hot: float = 0.5, blunt: float = 0.0) -> BroodRibbon:
+	CoopMode.echo(&"brood_ribbon", &"along", [parent, points, look, width, height, hot, blunt])
 	var middle := points[points.size() / 2]
 	var own := PackedVector3Array()
 	for point in points:
 		own.append(point - middle)
-	return _lay(parent, middle, own, width, height, hot, blunt, look)
+	var made := _lay(parent, middle, own, width, height, hot, blunt, look)
+	CoopMode.track(made)
+	return made
 
 
 ## Round a middle, from the left of way to its right, or back with a negative arc. radius is that of its hot line. blunt
 ## keeps its ends that wide, for a whole ring.
 static func arc(parent: Node, middle: Vector3, way: Vector3, radius: float, arc_deg: float, look: DemonFxLook, width: float, height: float, blunt: float = 0.0) -> BroodRibbon:
+	CoopMode.echo(&"brood_ribbon", &"arc", [parent, middle, way, radius, arc_deg, look, width, height, blunt])
 	var points := PackedVector3Array()
 	var steps := maxi(6, ceili(deg_to_rad(absf(arc_deg)) * radius / STEP))
 	for i in steps + 1:
 		points.append(way.rotated(Vector3.UP, deg_to_rad(arc_deg) * (0.5 - float(i) / steps)) * radius)
 	# It sits on the middle it was drawn round, so that it can grow out of there.
-	return _lay(parent, middle, points, width, height, OUTSIDE if arc_deg > 0.0 else 1.0 - OUTSIDE, blunt, look)
+	var made := _lay(parent, middle, points, width, height, OUTSIDE if arc_deg > 0.0 else 1.0 - OUTSIDE, blunt, look)
+	CoopMode.track(made)
+	return made
 
 
 static func _lay(parent: Node, at: Vector3, points: PackedVector3Array, width: float, height: float, hot: float, blunt: float, look: DemonFxLook) -> BroodRibbon:
@@ -74,6 +80,7 @@ func _wear(material: Material) -> void:
 
 ## Game seconds it runs out in, stands, and takes to be torn apart.
 func timed(swing: float, hold: float, fade: float) -> BroodRibbon:
+	CoopMode.refine(self, &"timed", [swing, hold, fade])
 	_swing = maxf(swing, 0.02)
 	_hold = hold
 	_fade = maxf(fade, 0.05)
@@ -83,6 +90,7 @@ func timed(swing: float, hold: float, fade: float) -> BroodRibbon:
 
 ## Begins so many game seconds from now.
 func after(seconds: float) -> BroodRibbon:
+	CoopMode.refine(self, &"after", [seconds])
 	_wait = seconds
 	_show()
 	return self
@@ -90,6 +98,7 @@ func after(seconds: float) -> BroodRibbon:
 
 ## Flames up to tall metres that spring up along it as it runs by, the tallest in the middle, bent the way it goes.
 func with_flames(count: int, tall: float) -> BroodRibbon:
+	CoopMode.refine(self, &"with_flames", [count, tall])
 	_flames = BroodFire.bed(count, FLAME)
 	add_child(_flames)
 	_look.paint(_flames)
@@ -108,6 +117,7 @@ func with_flames(count: int, tall: float) -> BroodRibbon:
 
 ## Air instead of fire, growing out from a share of its size.
 func as_veil(from: float) -> BroodRibbon:
+	CoopMode.refine(self, &"as_veil", [from])
 	_wear(VEIL)
 	_grows_from = from
 	_show()
@@ -116,6 +126,7 @@ func as_veil(from: float) -> BroodRibbon:
 
 ## A thin line, hot over more of its width and hardly torn, for what is to be seen from afar.
 func as_line() -> BroodRibbon:
+	CoopMode.refine(self, &"as_line", [])
 	_wear(LINK)
 	_show()
 	return self
@@ -123,6 +134,7 @@ func as_line() -> BroodRibbon:
 
 ## A thin line that stands for as long as all of these do.
 func held_by(posts: Array[Node3D]) -> BroodRibbon:
+	CoopMode.refine(self, &"held_by", [posts])
 	as_line()
 	_held_by = posts
 	_hold = FOREVER
@@ -131,6 +143,7 @@ func held_by(posts: Array[Node3D]) -> BroodRibbon:
 
 ## Is torn apart now.
 func let_go() -> void:
+	CoopMode.refine(self, &"let_go", [])
 	_hold = minf(_hold, maxf(0.0, _age - _wait - _swing))
 	_held_by.clear()
 

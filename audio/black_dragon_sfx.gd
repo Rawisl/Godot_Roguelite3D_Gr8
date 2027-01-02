@@ -72,11 +72,14 @@ func _process(delta: float) -> void:
 	_loop_left -= delta * TimeManager.arena_scale_for(self)
 	if _loop_left <= 0.0:
 		end_loop()
-		play(&"breath_end")
+		# A co-op player's machine hears the end from the server.
+		if not CoopMode.is_client():
+			play(&"breath_end")
 
 
 ## A move without a sound of that name is silent.
 func play(cue: StringName) -> void:
+	CoopMode.act_out(get_parent(), &"hear", [cue])
 	if not CUES.has(cue) or not is_inside_tree():
 		return
 	_say(cue, CUES[cue][0], 1.0)
@@ -126,18 +129,21 @@ func step() -> void:
 
 
 func rage() -> void:
+	CoopMode.act_out(self, &"rage", [])
 	_raging = true
 	play(&"rage")
 
 
 ## The fire of a breath for so many seconds, and its end.
 func pour(seconds: float) -> void:
+	CoopMode.act_out(self, &"pour", [seconds])
 	loop(&"fire_loop")
 	_loop_left = seconds
 
 
 ## Goes round and round until end_loop().
 func loop(cue: StringName) -> void:
+	CoopMode.act_out(self, &"loop", [cue])
 	if _fade != null:
 		_fade.kill()
 	var stream := _stream(String(cue)).duplicate() as AudioStreamWAV
@@ -151,6 +157,7 @@ func loop(cue: StringName) -> void:
 
 
 func end_loop() -> void:
+	CoopMode.act_out(self, &"end_loop", [])
 	_loop_left = INF
 	if not _loop.playing or not is_inside_tree():
 		return
@@ -161,6 +168,7 @@ func end_loop() -> void:
 
 ## The move was cut short: what belongs to it falls silent.
 func hush() -> void:
+	CoopMode.act_out(self, &"hush", [])
 	end_loop()
 	for voice in _voices:
 		if voice.playing and not STAYS.has(_what.get(voice, &"")):

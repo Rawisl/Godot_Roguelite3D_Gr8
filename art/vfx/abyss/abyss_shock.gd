@@ -15,6 +15,7 @@ var _age := 0.0
 
 
 static func roll(parent: Node, at: Vector3, reach: float, look: DemonFxLook, height: float = 0.6, seconds: float = 0.35) -> AbyssShock:
+	CoopMode.echo(&"abyss_shock", &"roll", [parent, at, reach, look, height, seconds])
 	var shock := AbyssPool.take(parent, AbyssShock, look.soft) as AbyssShock
 	shock.name = "Shock"
 	shock.mesh = AbyssShapes.shock()

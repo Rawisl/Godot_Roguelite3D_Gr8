@@ -22,6 +22,7 @@ var _thrown := false
 ## below 0. tilt leans it over along way, in degrees.
 static func cut(parent: Node, middle: Vector3, way: Vector3, reach: float, arc_deg: float, look: DemonFxLook, swing: float = 0.16,
 		band: float = 1.7, tilt: float = 0.0) -> BloodSlash:
+	CoopMode.echo(&"blood_slash", &"cut", [parent, middle, way, reach, arc_deg, look, swing, band, tilt])
 	var slash := BloodSlash.new()
 	slash.name = "BloodSlash"
 	slash._swing = maxf(swing, 0.02)

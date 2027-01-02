@@ -49,6 +49,7 @@ static func stone() -> StandardMaterial3D:
 
 ## Throws count chunks of about size out of the floor at, at speed, plus a drift they all share.
 static func burst(holder: Node, at: Vector3, count: int, speed: float, size: float, drift: Vector3 = Vector3.ZERO) -> void:
+	CoopMode.echo(&"ice_rubble", &"burst", [holder, at, count, speed, size, drift])
 	var rubble: Node3D = (load("res://levels/cave/enemies/ice_rubble.gd") as GDScript).new()
 	holder.add_child(rubble)
 	rubble.global_position = at

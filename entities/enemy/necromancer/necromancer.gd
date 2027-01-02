@@ -256,6 +256,8 @@ func _will_revive() -> bool:
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if net_link != null:
+		return net_link.send_hit(damage_input as DamageInfo)
 	if is_dead or is_revive_invulnerable():
 		return 0
 	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
@@ -671,6 +673,15 @@ func summons_alive() -> int:
 
 #region Update
 ## The elite column goes where the model goes: into the ground, away, and down from the portal.
+## Both sides of a co-op run make the clips of every form at once, for a clip travels by its place in the list.
+func make_all_clips() -> void:
+	if anim_player == null:
+		return
+	for form: StringName in NecromancerPosture.POSES:
+		for base: StringName in NecromancerPosture.POSES[form]:
+			NecromancerPosture.clip(anim_player, base, form)
+
+
 func _process(_delta: float) -> void:
 	if not is_elite or _markers == null:
 		return
@@ -791,8 +802,8 @@ func _way_to(goal: Vector3) -> Vector3:
 
 
 func _tick_clocks(delta: float) -> void:
-	var cmd := get_tree().get_first_node_in_group(&"commander")
-	if cmd != null and cmd.has_method(&"is_in_town") and cmd.is_in_town():
+	var heroes := Heroes.all(get_tree())
+	if not heroes.is_empty() and heroes.all(_is_in_town):
 		town_time += delta
 	else:
 		town_time = 0.0
@@ -802,6 +813,10 @@ func _tick_clocks(delta: float) -> void:
 		shield_left = maxf(0.0, shield_left - delta)
 	while not _recent_damage.is_empty() and _recent_damage[0].x < time_alive - _nd().shield_recent_window:
 		_recent_damage.pop_front()
+
+
+func _is_in_town(hero: Node) -> bool:
+	return hero.has_method(&"is_in_town") and hero.is_in_town()
 
 
 ## Starts a brain action by name: its cooldown starts now and its windup runs first.
@@ -1074,7 +1089,15 @@ func _add_spell(spell: NecroSpell, at: Vector3) -> NecroSpell:
 	host.add_child(spell)
 	spell.global_position = at
 	_spells.append(spell)
+	if spell is NecroBurst:
+		_tell_burst.call_deferred(spell)
 	return spell
+
+
+## A burst may still be turned by whoever asked for it in this tick.
+func _tell_burst(burst: Variant) -> void:
+	if is_instance_valid(burst) and (burst as Node).is_inside_tree():
+		CoopMode.tell(["necro", burst.recipe, burst.global_position, burst.rotation.y])
 
 
 func _tick_spells(delta: float) -> void:

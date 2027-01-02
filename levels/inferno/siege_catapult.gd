@@ -6,6 +6,8 @@ extends Node3D
 ## again some waves later. Demon sappers (the director's) may work at any that is not theirs, and
 ## throw the commander off it; if they finish it is THEIRS and throws at the Fortress until its hull
 ## is broken.
+## In a co-op run the server has it (CoopField): a player's machine asks for the arm and for each stone, lays the aim
+## and judges the stones loosed by hand; stage, stones and who has the arm come from the server (follow).
 
 const InfernoFx := preload("res://levels/inferno/enemies/inferno_fx.gd")
 
@@ -82,6 +84,10 @@ const LOB := 9.0
 const WALL := Vector3(-18.0, 2.2, 0.0)
 ## The bar under the words: the sappers' work.
 const BAR := Vector2(3.2, 0.34)
+## Co-op: seconds an answer of the server takes at most, and a stone loosed by hand stays unaccounted for.
+const ANSWER_TIME := 0.8
+const BOLT_LOST := 8.0
+const CLOCK_SLACK := 0.3
 
 var stage := Stage.BROKEN
 ## The wave a broken one is whole again.
@@ -96,6 +102,13 @@ var load_size := OUR_STONES
 var _in_air := 0
 ## The commander has the arm and is aiming.
 var manned := false
+## Co-op: the player who has the arm, as the server knows them, and the slot of that player as everybody does.
+var crew: Node3D
+var crew_slot := -1
+## Co-op client: seconds for which the server may not have heard yet that the arm was let go here.
+var _left_for := 0.0
+## Co-op server: ages of the stones players loosed by hand, whose machines still have to say where they came down.
+var _bolts: Array[float] = []
 ## Where our next stone would land.
 var aim := Vector3.ZERO
 ## The wave's HP multiplier, for our stones.
@@ -219,6 +232,10 @@ func wreck() -> void:
 	for other: Node in get_tree().get_nodes_in_group(&"siege_catapult"):
 		if other != self and other.stage == Stage.BROKEN and absi(other.ready_wave - ready_wave) < APART_WAVES:
 			ready_wave = other.ready_wave + APART_WAVES
+	_fall_apart()
+
+
+func _fall_apart() -> void:
 	var at := global_position + Vector3.UP * 1.4
 	Fx.burst(get_parent(), at, Color(0.45, 0.3, 0.18), 40, 6.0, 0.22)
 	Fx.burst(get_parent(), at, Color(0.2, 0.16, 0.15), 24, 2.5, 0.6, 1.6, -0.5)
@@ -229,8 +246,15 @@ func _physics_process(delta: float) -> void:
 	_contested = maxf(0.0, _contested - delta)
 	var loading := _reload > 0.0
 	_reload = maxf(0.0, _reload - delta)
-	if loading and _reload <= 0.0 and manned and stones > 0:
+	_left_for = maxf(0.0, _left_for - delta)
+	if loading and _reload <= 0.0 and has_crew() and stones > 0:
 		_sound(&"siege_ready")
+	if CoopMode.is_client():
+		if manned:
+			_crew_it(delta)
+		_show()
+		return
+	_lose_bolts(delta)
 	match stage:
 		Stage.THEIRS:
 			if not is_instance_valid(hull) or hull.is_dead:
@@ -242,15 +266,23 @@ func _physics_process(delta: float) -> void:
 					_throw(WALL + Vector3(0.0, 0.0, randf_range(-5.0, 5.0)))
 		Stage.OURS:
 			_crew_it(delta)
-	if manned and stage != Stage.OURS:
+	if has_crew() and stage != Stage.OURS:
 		_leave()
 	_show()
 
 
+## Somebody has the arm, here or on another player's machine.
+func has_crew() -> bool:
+	return manned or is_instance_valid(crew)
+
+
 ## The commander, when alive and near enough to have the arm.
 func _hero_at_it() -> Node3D:
-	var hero := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if hero == null or bool(hero.get(&"is_dead")):
+	return _at_it(get_tree().get_first_node_in_group(&"commander") as Node3D)
+
+
+func _at_it(hero: Node3D) -> Node3D:
+	if hero == null or bool(hero.get(&"is_dead")) or (hero is CoopHeroProxy and (hero as CoopHeroProxy).is_away()):
 		return null
 	var away := Vector2(hero.global_position.x - global_position.x, hero.global_position.z - global_position.z)
 	return hero if away.length() <= USE_RADIUS else null
@@ -275,6 +307,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if manned:
 		_let_go()
 		return
+	if CoopMode.is_client():
+		_ask(CoopField.TAKE)
+		return
 	var first := stones == load_size
 	stage = Stage.OURS
 	_sound(&"siege_take")
@@ -287,7 +322,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Gives up the arm: the thrower stands ready again with the stones left in it.
 func _let_go() -> void:
-	if manned:
+	if CoopMode.is_client():
+		_ask(CoopField.LEAVE)
+		_leave()
+		return
+	if has_crew():
 		_sound(&"siege_leave")
 	_leave()
 	if stage == Stage.OURS and stones > 0:
@@ -296,8 +335,15 @@ func _let_go() -> void:
 
 func _crew_it(delta: float) -> void:
 	# Out of stones it breaks in a moment (_spent); a sight stays on until then, to see the last one come down.
-	if stones <= 0 and _sight == null:
+	if stones <= 0 and _sight == null and not is_instance_valid(crew):
 		_leave()
+		return
+	if is_instance_valid(crew):
+		if _at_it(crew) == null:
+			_let_go()
+			return
+		var to := aim - global_position
+		rotation.y = lerp_angle(rotation.y, atan2(-to.z, to.x), minf(1.0, 12.0 * delta))
 		return
 	var hero := _hero_at_it()
 	if hero == null:
@@ -330,6 +376,8 @@ func _man(hero: Node3D) -> void:
 
 func _leave() -> void:
 	manned = false
+	crew = null
+	crew_slot = -1
 	if _sight != null:
 		var sight := _sight
 		_sight = null
@@ -377,9 +425,20 @@ func ready_to_loose() -> bool:
 func loose(from: Vector3, velocity: Vector3, shot: Sight.Settings, target: Node) -> void:
 	if stage != Stage.OURS or not manned or not ready_to_loose():
 		return
+	if CoopMode.is_client():
+		_ask(CoopField.LOOSE, CoopField.pack_place(velocity))
 	stones -= 1
 	_in_air += 1
 	_reload = RELOAD
+	_swing_loose()
+	var bolt := _make_bolt(from, velocity, shot.gravity, shot.hit_scale)
+	bolt.target = target
+	bolt.struck.connect(_on_bolt_struck.bind(target))
+	bolt.landed.connect(_on_bolt_landed)
+	get_parent().add_child(bolt)
+
+
+func _swing_loose() -> void:
 	_loaded.visible = false
 	_sound(&"siege_launch")
 	_recoil()
@@ -388,17 +447,17 @@ func loose(from: Vector3, velocity: Vector3, shot: Sight.Settings, target: Node)
 	swing.tween_callback(_sound.bind(&"siege_wind")).set_delay(0.25)
 	swing.tween_property(_arm, "rotation:z", 0.0, 0.9)
 	swing.tween_callback(func() -> void: _loaded.visible = true)
+
+
+func _make_bolt(from: Vector3, velocity: Vector3, pull: float, hit_scale: float) -> Bolt:
 	var bolt := Bolt.new()
 	bolt.top_level = true
 	bolt.position = from
 	bolt.velocity = velocity
-	bolt.gravity = shot.gravity
-	bolt.hit_scale = shot.hit_scale
-	bolt.target = target
+	bolt.gravity = pull
+	bolt.hit_scale = hit_scale
 	bolt.add_child(Stones.flying_stone())
-	bolt.struck.connect(_on_bolt_struck.bind(target))
-	bolt.landed.connect(_on_bolt_landed)
-	get_parent().add_child(bolt)
+	return bolt
 
 
 func _on_bolt_struck(at: Vector3, head: bool, target: Node) -> void:
@@ -407,13 +466,17 @@ func _on_bolt_struck(at: Vector3, head: bool, target: Node) -> void:
 	_sound(&"siege_impact")
 	if _sight != null:
 		_sight.mark_hit()
-	if is_instance_valid(target):
+	if CoopMode.is_client():
+		_ask(CoopField.HEAD if head else CoopField.HIT)
+	elif is_instance_valid(target):
 		target.take_stone(self, head)
 	_spend_the_last()
 
 
 ## A miss: it still breaks on the ground and hurts what stands there, but nothing in the air above it.
 func _on_bolt_landed(at: Vector3) -> void:
+	if CoopMode.is_client():
+		_ask(CoopField.MISS, CoopField.pack_place(at))
 	_impact(at, true, true)
 	_spend_the_last()
 
@@ -502,11 +565,19 @@ func is_loading() -> bool:
 
 ## Looses a stone at the mark; the attack key's, while the commander is at it.
 func fire() -> void:
-	if stage != Stage.OURS or not manned or stones <= 0 or _reload > 0.0:
+	if stage != Stage.OURS or not has_crew() or stones <= 0 or _reload > 0.0:
 		return
 	stones -= 1
 	_reload = RELOAD
-	var at := aim
+	if CoopMode.is_client():
+		_ask(CoopField.THROW, CoopField.pack_place(aim))
+		return
+	CoopMode.tell(["thrower", CoopField.number_of(self), CoopField.THROW, aim])
+	_swing_ours(aim)
+
+
+## The arm swings and lets go of a stone of ours for a place.
+func _swing_ours(at: Vector3) -> void:
 	var swing := create_tween()
 	swing.tween_property(_arm, "rotation:z", -1.35, SWING).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	swing.tween_callback(_release.bind(at, Stage.OURS))
@@ -556,6 +627,7 @@ func best_target() -> Vector3:
 
 ## Their stone: turns to face at, swings the arm and lets go.
 func _throw(at: Vector3) -> void:
+	CoopMode.tell(["thrower", CoopField.number_of(self), CoopField.THEIRS, at])
 	var way := at - global_position
 	var swing := create_tween()
 	swing.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, atan2(-way.z, way.x)), TURN)
@@ -621,6 +693,9 @@ func _impact(at: Vector3, ours: bool, grounded_only := false) -> void:
 
 
 func _sound(id: StringName) -> void:
+	# The server's own is heard on every machine.
+	if CoopMode.is_client():
+		return
 	EventBus.sfx_requested.emit(id, global_position, -1)
 
 
@@ -633,6 +708,8 @@ func _recoil() -> void:
 
 
 func _spent() -> void:
+	if CoopMode.is_client():
+		return
 	if stage == Stage.OURS and stones <= 0:
 		wreck()
 
@@ -669,6 +746,122 @@ func _strike_enemies(at: Vector3, grounded_only := false) -> void:
 		enemy.take_damage(DamageInfo.new(stone_damage(enemy, near.length()), Enums.DamageType.PHYSICAL, self,
 				OUR_PUSH, away.normalized()))
 	EventBus.screen_shake_requested.emit(0.2, &"inferno_siege")
+
+
+#region Co-op
+## Client: asks the server for something to do with this thrower.
+func _ask(verb: StringName, other := &"") -> void:
+	_left_for = ANSWER_TIME if verb == CoopField.LEAVE else 0.0
+	CoopMode.ask(CoopProtocol.Ask.THROWER, CoopField.number_of(self), verb, other)
+
+
+## Server: a player asks. slot is who that is to the others.
+func take_ask(hero: Node3D, slot: int, verb: StringName, at: Vector3) -> void:
+	# The player's own clock is a trip ahead or behind.
+	if _reload < CLOCK_SLACK:
+		_reload = 0.0
+	match verb:
+		CoopField.TAKE:
+			if stage == Stage.READY and _contested <= 0.0 and not has_crew() and _at_it(hero) != null:
+				stage = Stage.OURS
+				crew = hero
+				crew_slot = slot
+				_sound(&"siege_take")
+				aim = global_position + global_basis.x * MIN_RANGE
+		CoopField.LEAVE:
+			if crew == hero:
+				_let_go()
+		CoopField.THROW:
+			if crew == hero:
+				var way := (at - global_position) * Vector3(1.0, 0.0, 1.0)
+				if way.length_squared() > 0.01:
+					# As _aim_spot: within reach. A lock on something in the sky keeps its height.
+					aim = global_position * Vector3(1.0, 0.0, 1.0) + way.normalized() * clampf(way.length(), MIN_RANGE, MAX_RANGE) + Vector3.UP * at.y
+					fire()
+		CoopField.LOOSE:
+			if crew == hero and stage == Stage.OURS and ready_to_loose():
+				stones -= 1
+				_in_air += 1
+				_reload = RELOAD
+				_bolts.append(0.0)
+				aim = global_position + at * Vector3(1.0, 0.0, 1.0)
+				_swing_loose()
+				CoopMode.tell(["thrower", CoopField.number_of(self), CoopField.LOOSE, at, slot])
+		CoopField.HIT, CoopField.HEAD, CoopField.MISS:
+			if _bolts.is_empty():
+				return
+			_bolts.pop_front()
+			var target := Sight.target_for(get_tree())
+			if verb == CoopField.MISS:
+				_impact(at * Vector3(1.0, 0.0, 1.0), true, true)
+			elif target != null:
+				target.take_stone(self, verb == CoopField.HEAD)
+			_spend_the_last()
+
+
+## Server: a player who has gone never says where the stone came down.
+func _lose_bolts(delta: float) -> void:
+	for i in range(_bolts.size() - 1, -1, -1):
+		_bolts[i] += delta
+		if _bolts[i] > BOLT_LOST:
+			_bolts.remove_at(i)
+			_spend_the_last()
+
+
+## Client: something to see that the server did with it.
+func show_ask(verb: StringName, at: Vector3, slot := -1) -> void:
+	match verb:
+		CoopField.THROW:
+			_swing_ours(at)
+		CoopField.THEIRS:
+			_throw(at)
+		CoopField.LOOSE:
+			# Whoever loosed it has seen it fly already.
+			if slot != CoopMode.seat:
+				_swing_loose()
+				var shot := preload("res://levels/inferno/sight/siege_sight.tres") as Sight.Settings
+				get_parent().add_child(_make_bolt(global_position + Vector3.UP * shot.eye_height, at, shot.gravity, shot.hit_scale))
+
+
+## Server: what every player has to know of it, for follow().
+func pack() -> Array:
+	return [stage, stones, load_size, progress, ready_wave - wave, _mend_left, _mend_whole, crew_slot, rotation.y, _contested > 0.0]
+
+
+## Client: as the server has it.
+func follow(state: Array) -> void:
+	var was := stage
+	stage = state[0]
+	if _reload <= 0.0:
+		stones = state[1]
+	load_size = state[2]
+	progress = state[3]
+	ready_wave = wave + int(state[4])
+	_mend_left = state[5]
+	_mend_whole = state[6]
+	crew_slot = state[7]
+	_contested = 0.6 if state[9] else 0.0
+	if stage == Stage.BROKEN and was != Stage.BROKEN:
+		_fall_apart()
+	elif was == Stage.BROKEN and stage == Stage.READY:
+		_loaded.visible = true
+	if not manned:
+		rotation.y = lerp_angle(rotation.y, state[8], 0.5)
+	if crew_slot == CoopMode.seat and stage == Stage.OURS and not manned:
+		if stones <= 0 or _left_for > 0.0:
+			return
+		var hero := _hero_at_it()
+		if hero == null:
+			_let_go()
+			return
+		_man(hero)
+		_knot_wait = 0.0
+		aim = _aim_spot(hero)
+		if stones == load_size:
+			EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"inferno.event.catapult_manned", {})
+	elif crew_slot != CoopMode.seat and manned:
+		_leave()
+#endregion
 
 
 ## The wreck while broken (until the sappers have it most of the way up), the whole engine otherwise;

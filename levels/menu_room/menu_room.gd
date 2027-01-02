@@ -1174,6 +1174,18 @@ func _door_center() -> Vector3:
 	return _door_l.global_position.lerp(_door_r.global_position, 0.5)
 
 
+## The room without the fox, his things and the shopkeeper, for others to stand in (CoopTavern).
+func clear() -> void:
+	for thing: Node3D in [_fox, _keeper, _sword, _coin]:
+		if thing != null:
+			thing.hide()
+	_fox.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func open_door() -> Tween:
+	return _open_door()
+
+
 func _open_door() -> Tween:
 	_door_opened = true
 	var open := deg_to_rad(door_open_degrees)

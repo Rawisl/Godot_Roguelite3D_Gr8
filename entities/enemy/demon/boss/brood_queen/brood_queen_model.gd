@@ -179,6 +179,7 @@ func egg_place(index: int) -> Vector3:
 #region Being told
 ## Comes out of the motion now, whatever is left of it.
 func let_go() -> void:
+	CoopMode.act_out(self, &"let_go", [])
 	_let_go = true
 	_seconds = INF if _motion == &"" else maxf(_seconds, _keys.last_key(_motion, _wind, minf(_blown, _seconds)) + _sustain + 10.0)
 	for part in LIGHTS:
@@ -187,12 +188,14 @@ func let_go() -> void:
 
 ## Her wings come round toward a whelp and stay there for so long, whatever else she does.
 func cover(who: Node3D, seconds: float) -> void:
+	CoopMode.act_out(self, &"cover", [who, seconds])
 	_covered = who
 	_cover_left = seconds
 
 
 ## The cover of who is over, or was broken before its time.
 func uncover(who: Node3D) -> void:
+	CoopMode.act_out(self, &"uncover", [who])
 	if _covered == who:
 		_cover_left = 0.0
 
@@ -203,6 +206,7 @@ func is_covering() -> bool:
 
 ## Lights up a part of LIGHTS in the colours of a look. From lit 0 it runs up along the part in fill seconds.
 func light_up(part: String, strength: float, fill: float = 0.0, look: DemonFxLook = null) -> void:
+	CoopMode.act_out(self, &"light_up", [part, strength, fill, look])
 	_light_goal[part] = strength
 	if strength <= 0.0:
 		return
@@ -213,12 +217,14 @@ func light_up(part: String, strength: float, fill: float = 0.0, look: DemonFxLoo
 
 ## The eggs on her back break open, or are whole again.
 func open_brood(open: bool) -> void:
+	CoopMode.act_out(self, &"open_brood", [open])
 	show_part("BroodFull", not open)
 	show_part("BroodOpen", open)
 
 
 ## An egg leaves the nest; another grows in its place.
 func throw_egg(index: int) -> void:
+	CoopMode.act_out(self, &"throw_egg", [index])
 	_egg_gone[index % BroodRig.EGGS] = REGROW
 
 

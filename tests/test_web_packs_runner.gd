@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _test_opening()
 	await _test_run_scene()
 	await _test_retry()
+	await _test_coop_room()
 	await _test_clips()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PACK))
 	print("\nSUMMARY: %d PASSED / %d FAILED" % [passes, fails])
@@ -79,6 +80,7 @@ func _test_plan() -> void:
 	for scene: String in [RunLoader.RUN_SCENE, RunLoader.TUTORIAL_SCENE, RunLoader.TRAINING_SCENE, RunLoader.CAVE_SCENE,
 			RunLoader.INFERNO_SCENE, RunLoader.DARK_POINT_SCENE]:
 		_check(pack_by_file.get(scene) == RunLoader.map_of(scene), "%s is in the pack of its map" % scene)
+	_check(pack_by_file.get("res://levels/coop/coop_game.tscn") == LevelPacks.SHARED, "the co-op rooms come with what the runs share")
 	var in_main := PackedStringArray()
 	for path in plan.files:
 		if not pack_by_file.has(path) and not path in plan.unused and path.get_extension() in PackPlan.HEAVY \
@@ -312,6 +314,33 @@ func _test_retry() -> void:
 		for i in 3:
 			await get_tree().process_frame
 		_check(result == [false] and not ScreenManager.has_dialog(), "going back gives up")
+	ScreenManager.level_packs = kept
+	packs.queue_free()
+
+
+## A room is opened on a map whose pack is not here: it is fetched and opened in view, and only then are its parts loaded.
+func _test_coop_room() -> void:
+	var kept := ScreenManager.level_packs
+	var packs := _packs([&"cave"])
+	var net := packs.source as FakeSource
+	packs.may_open = func() -> bool: return false
+	ScreenManager.level_packs = packs
+	var loader := CoopLoader.new()
+	add_child(loader)
+	loader.want(GameModeData.CAVE)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(net.started == [&"cave"] and loader._parts.is_empty() and not loader.is_done(), "the room fetches the pack of its map first")
+	net.told[&"cave"] = [LevelPacks.State.COMING, 50, ""]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_equal_approx(loader.share(), CoopLoader.FETCH_SHARE * 0.5), "and tells how much of it has come")
+	net.told[&"cave"] = [LevelPacks.State.HERE, 0, ProjectSettings.globalize_path(PACK)]
+	for i in 4:
+		await get_tree().process_frame
+	_check(packs.holds(RunLoader.CAVE_SCENE) and not loader._parts.is_empty(), "it is opened with no loading screen, and the map loads")
+	await loader.stop()
+	loader.queue_free()
 	ScreenManager.level_packs = kept
 	packs.queue_free()
 #endregion

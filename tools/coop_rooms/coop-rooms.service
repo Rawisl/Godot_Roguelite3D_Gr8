@@ -1,0 +1,15 @@
+[Unit]
+Description=Co-op room service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/game
+ExecStart=/usr/bin/python3 tools/coop_rooms/rooms.py --godot /home/ubuntu/godot/godot --bind 0.0.0.0 --port 8770 --rooms 2
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -22,6 +22,7 @@ static var _quad: QuadMesh
 ## Thrown from a point toward way, spread degrees round it, at speed metres a second.
 static func throw(parent: Node, kind: Kind, at: Vector3, way: Vector3, count: int, look: DemonFxLook, speed: float = 6.0,
 		cone: float = 30.0, radius: float = 0.1) -> AbyssSparks:
+	CoopMode.echo(&"abyss_sparks", &"throw", [parent, kind, at, way, count, look, speed, cone, radius])
 	var sparks := _take(parent, kind, count, look)
 	if sparks == null:
 		return null
@@ -36,6 +37,7 @@ static func throw(parent: Node, kind: Kind, at: Vector3, way: Vector3, count: in
 ## Thrown from many points at once, each along a way of its own: off the edge of a blade, out of a crack.
 static func throw_from(parent: Node, kind: Kind, points: PackedVector3Array, ways: PackedVector3Array, count: int,
 		look: DemonFxLook, speed: float = 6.0, cone: float = 18.0) -> AbyssSparks:
+	CoopMode.echo(&"abyss_sparks", &"throw_from", [parent, kind, points, ways, count, look, speed, cone])
 	if points.is_empty():
 		return null
 	var sparks := _take(parent, kind, count, look)
@@ -52,6 +54,7 @@ static func throw_from(parent: Node, kind: Kind, points: PackedVector3Array, way
 
 ## Drawn in from radius metres round a point, to be there when seconds are over.
 static func gather(parent: Node, at: Vector3, radius: float, seconds: float, count: int, look: DemonFxLook) -> AbyssSparks:
+	CoopMode.echo(&"abyss_sparks", &"gather", [parent, at, radius, seconds, count, look])
 	var sparks := _take(parent, Kind.MOTE, count, look)
 	if sparks == null:
 		return null

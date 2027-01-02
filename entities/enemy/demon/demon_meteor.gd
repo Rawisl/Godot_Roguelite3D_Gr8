@@ -43,6 +43,7 @@ var _top_kind := StringName("%s_%d" % [TOP_MARK, get_instance_id()])
 
 
 func fall(at: Vector3, radius: float, delay: float, strike: DemonStrike) -> void:
+	CoopMode.repeat(self, &"fall", [at, radius, delay, strike])
 	global_position = _landing_of(at)
 	_radius = radius
 	_delay = maxf(delay, 0.05)
@@ -67,6 +68,7 @@ func _circle_spot() -> Vector3:
 
 ## Whoever called it was cut short: it does not come, and its circles go.
 func call_off() -> void:
+	CoopMode.repeat(self, &"call_off", [])
 	EventBus.telegraph_cancelled.emit(_mark_kind, _circle_spot())
 	EventBus.telegraph_cancelled.emit(_top_kind, global_position)
 	queue_free()

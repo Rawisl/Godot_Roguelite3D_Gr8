@@ -29,6 +29,7 @@ var _rest: Dictionary[int, float] = {}
 
 ## way: along the lane, toward the barrier.
 func open(way: Vector3, width: float, rise: float, life: float, look: DemonFxLook) -> void:
+	CoopMode.repeat(self, &"open", [way, width, rise, life, look])
 	add_to_group(GROUP)
 	add_to_group(DarkVeil.SHOWN_GROUP)
 	rotation.y = atan2(way.x, way.z)

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="GameModeData" format=3 uid="uid://c8rfxo0tansry"]
+
+[ext_resource type="Script" path="res://common/game_mode_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"coop"
+name_key = &"mode.coop"
