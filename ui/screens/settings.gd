@@ -30,7 +30,7 @@ func _ready() -> void:
 		_tabs.current_tab = tab
 	GameState.settings_tab = &""
 	if OS.has_feature("web"):
-		_log_switch = WebDiagnostics.TapSwitch.new($Margin/Content/Title, ScreenManager)
+		_log_switch = WebDiagnostics.TapSwitch.new(%Title, ScreenManager)
 	_tabs.tab_changed.connect(func(_tab: int) -> void: CapsText.apply(self))
 	CapsText.apply(self)
 	_back.grab_focus(true)
