@@ -34,34 +34,46 @@ OWN_ROWS = {
     ],
 }
 
-# The units of each wave, counted by hand. Offerlings fill every wave; a new kind comes in every wave or two until
-# the portal warden, then the mixes turn. No wave sends more than MOST_UNITS of the cave's generator (model.fit_units).
+# Each block of three waves leans on one kind of monster with a plain weakness, and the next block on another; the
+# last wave of a block shows one or two of what comes next, and the last block mixes them all. No wave sends more than
+# MOST_UNITS of the cave's generator (model.fit_units).
 WAVES = {
-    1: {"offerling": 7, "mana_leech": 3},
-    2: {"offerling": 6, "mana_leech": 4},
-    3: {"offerling": 5, "blade_breaker": 2, "meteor_caller": 2},
-    4: {"offerling": 6, "mana_leech": 3, "meteor_caller": 1, "corpse_pile": 1},
-    5: {"offerling": 6, "mana_leech": 3, "meteor_caller": 1, "life_trader": 1, "living_furnace": 1},
-    6: {"offerling": 8, "blade_breaker": 2, "mana_leech": 2, "living_furnace": 1, "pillar_stalker": 1},
-    7: {"offerling": 8, "blade_breaker": 3, "mana_leech": 2, "meteor_caller": 2, "ward_bearer": 1},
-    8: {"offerling": 9, "living_furnace": 1, "mana_leech": 4, "pillar_stalker": 3, "ward_bearer": 2},
-    9: {"offerling": 11, "corpse_pile": 2, "blade_breaker": 3, "meteor_caller": 2, "life_trader": 3},
-    10: {"offerling": 8, "portal_warden": 1, "mana_leech": 4, "blade_breaker": 2, "living_furnace": 1},
-    11: {"offerling": 11, "corpse_pile": 2, "life_trader": 3, "meteor_caller": 3, "blade_breaker": 2},
-    12: {"offerling": 10, "portal_warden": 1, "ward_bearer": 2, "blade_breaker": 3, "pillar_stalker": 5},
-    13: {"offerling": 12, "living_furnace": 2, "meteor_caller": 4, "mana_leech": 6, "ward_bearer": 3},
-    14: {"offerling": 12, "corpse_pile": 3, "portal_warden": 1, "blade_breaker": 3, "life_trader": 5},
-    15: {"offerling": 14, "mana_leech": 6, "blade_breaker": 5, "corpse_pile": 2, "portal_warden": 2},
-    16: {"offerling": 12, "ward_bearer": 3, "blade_breaker": 5, "living_furnace": 2, "pillar_stalker": 3},
-    17: {"offerling": 14, "corpse_pile": 3, "meteor_caller": 6, "life_trader": 5, "mana_leech": 5},
-    18: {"offerling": 13, "corpse_pile": 4, "pillar_stalker": 4, "meteor_caller": 7, "living_furnace": 3},
+    # A swarm of offerlings.
+    1: {"offerling": 11, "mana_leech": 1},
+    2: {"offerling": 13, "mana_leech": 2},
+    3: {"offerling": 15, "mana_leech": 2, "blade_breaker": 1},
+    # A rush of mana leeches and blade breakers.
+    4: {"mana_leech": 7, "blade_breaker": 3, "offerling": 7},
+    5: {"mana_leech": 8, "blade_breaker": 3, "meteor_caller": 1, "offerling": 7},
+    6: {"mana_leech": 9, "blade_breaker": 4, "pillar_stalker": 1, "offerling": 6},
+    # What shoots from afar.
+    7: {"meteor_caller": 4, "pillar_stalker": 3, "mana_leech": 4, "offerling": 8},
+    8: {"meteor_caller": 4, "pillar_stalker": 4, "portal_warden": 1, "mana_leech": 4, "offerling": 7},
+    9: {"meteor_caller": 5, "pillar_stalker": 5, "portal_warden": 1, "blade_breaker": 5, "offerling": 4},
+    # What hurts as it dies.
+    10: {"corpse_pile": 4, "life_trader": 3, "blade_breaker": 2, "offerling": 10},
+    11: {"corpse_pile": 5, "life_trader": 5, "living_furnace": 1, "mana_leech": 3, "offerling": 6},
+    12: {"corpse_pile": 5, "life_trader": 6, "ward_bearer": 1, "mana_leech": 3, "offerling": 6},
+    # Armour and wards.
+    13: {"living_furnace": 3, "ward_bearer": 3, "blade_breaker": 5, "offerling": 10},
+    14: {"living_furnace": 4, "ward_bearer": 3, "blade_breaker": 6, "offerling": 8},
+    15: {"living_furnace": 4, "ward_bearer": 4, "blade_breaker": 7, "offerling": 6},
+    # All of them together.
+    16: {"corpse_pile": 4, "meteor_caller": 5, "portal_warden": 2, "mana_leech": 5, "offerling": 5},
+    17: {"corpse_pile": 5, "life_trader": 5, "meteor_caller": 4, "blade_breaker": 4, "offerling": 3},
+    18: {"living_furnace": 4, "blade_breaker": 5, "meteor_caller": 5, "corpse_pile": 4, "ward_bearer": 3},
 }
+
+
+# Gold and XP the roster before this one paid on each wave at 1x, children and dropped riders counted: the script's
+# gold_share and xp_share keep a wave worth that much.
+PAID = [(75, 16), (80, 18), (88, 19), (101, 22), (116, 26), (136, 30), (159, 36), (194, 43), (208, 46), (162, 37), (207, 45), (225, 49), (269, 62), (237, 55), (273, 66), (267, 62), (271, 65), (346, 76)]
 
 
 def main() -> None:
     entries = cave_waves.fitted(WAVES, {}, lambda unit: cave_waves.stat(unit, "base_hp"),
                                 lambda unit: cave_waves.stat(unit, "gold_reward"))
-    cave_waves.write_script(entries, OUT, HEAD, UID)
+    cave_waves.write_script(entries, OUT, HEAD, UID, paid=PAID)
     text = OUT.read_text(encoding="utf-8")
     hp = cave_waves.packed(text, "hp_mult")
     softer = [round(v * EARLY_HP, 4) if wave <= EARLY_LAST_WAVE else v for wave, v in enumerate(hp, 1)]

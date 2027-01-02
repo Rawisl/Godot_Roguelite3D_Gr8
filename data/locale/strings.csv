@@ -459,6 +459,21 @@ shop.start_level.note,"Cấp cao cho thêm máu, sát thương và dễ ra thẻ
 shop.free_cards.name,Bài tủ của Cáo
 shop.free_cards.effect,{value} thẻ đầu run miễn phí
 shop.free_cards.note,"Chỉ áp dụng cho thẻ bậc C và B. Đổi bài vẫn tốn vàng."
+shop.start_potions.name,Bầu thuốc mang theo
+shop.start_potions.effect,Vào run có sẵn {value} bình máu
+shop.start_potions.note,"Chỉ có một lần ở đầu run. Vẫn mang tối đa 3 bình."
+shop.free_rerolls.name,Mắt chọn bài
+shop.free_rerolls.effect,{value} lần đổi bài đầu run miễn phí
+shop.free_rerolls.note,"Đếm từ đầu run. Hết lượt thì đổi bài tốn vàng như thường."
+shop.swap_cooldown.name,Bao kiếm đôi
+shop.swap_cooldown.effect,Hồi đổi kiếm còn {value} giây
+shop.swap_cooldown.note,Chỉ có ích khi có từ hai thanh kiếm.
+shop.fall_cost.name,Lời thề giữ thành
+shop.fall_cost.effect,Thành mất ít hơn {value}% khi chỉ huy gục
+shop.fall_cost.note,"Chỉ giảm phần Thành phải trả. Thời gian chờ hồi sinh không đổi."
+shop.revive_buff.name,Trở về từ tro tàn
+shop.revive_buff.effect,Bùa hồi sinh dài thêm {value} giây
+shop.revive_buff.note,Bùa bắt đầu đếm khi chỉ huy ra khỏi cổng thành.
 lbd.title,Bảng xếp hạng
 lbd.refresh,Làm mới
 lbd.retry,Thử lại
@@ -1674,11 +1689,16 @@ bestiary.currency.shop.fort_hp,Tăng máu tối đa của Thành. Lượng máu 
 bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không tăng tiền bán hay Thu hồi.
 bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
 bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
-bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
+bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được tối đa 15 cấp.
 bestiary.currency.shop.start_gold,Cộng vàng ngay từ đầu run để mua thuốc ở quầy Thị trấn. Vàng không được giữ lại sang run sau.
 bestiary.currency.shop.start_level,Chỉ huy vào run với cấp cao hơn.
 bestiary.currency.shop.free_cards,"Vài thẻ bậc C và B đầu tiên của run không tốn vàng. Đổi bài vẫn tốn vàng."
 bestiary.currency.shop.extra_towers,Tăng số lượt đặt trụ miễn phí ở đầu mỗi run. Lượt chưa dùng sẽ mất khi đợt 1 bắt đầu.
+bestiary.currency.shop.start_potions,Vào run đã có sẵn bình máu trong túi.
+bestiary.currency.shop.free_rerolls,Vài lần đổi bài đầu run không tốn vàng.
+bestiary.currency.shop.swap_cooldown,Đổi qua lại giữa các thanh kiếm nhanh hơn.
+bestiary.currency.shop.fall_cost,Chỉ huy gục thì Thành mất ít máu hơn.
+bestiary.currency.shop.revive_buff,Bùa nhận sau khi hồi sinh kéo dài hơn.
 bestiary.world.weather.intro.text,"Từ wave {start}, thời tiết đổi ngẫu nhiên mỗi {interval} wave và không lặp liên tiếp. Xem biểu tượng trên HUD."
 bestiary.world.weather.rain.title,Mưa
 bestiary.world.weather.rain.text,"Sát thương thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%. Sét đánh xuống chiến trường: vòng đỏ báo trước, trúng thì mất {bolt}% máu tối đa và choáng."

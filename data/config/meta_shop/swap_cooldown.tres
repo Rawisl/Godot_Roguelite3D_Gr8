@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopItem" format=3 uid="uid://rvcju7l5fld"]
+
+[ext_resource type="Script" uid="uid://dcnqvv477i1m0" path="res://common/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"SWAP_COOLDOWN"
+name_key = &"shop.swap_cooldown.name"
+effect_key = &"shop.swap_cooldown.effect"
+note_key = &"shop.swap_cooldown.note"
+costs = PackedInt32Array(60, 120, 200)
+effect_values = PackedFloat32Array(30, 25, 20, 15)

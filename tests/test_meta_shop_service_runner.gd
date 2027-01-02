@@ -63,6 +63,9 @@ func _ready() -> void:
 	test_catalog_items()
 	test_start_gold_levels()
 	test_catalog_matches_shop_screen()
+	test_run_item_levels()
+	test_old_save_loads_the_run_items()
+	test_lessons_get_no_free_supplies()
 	test_buy_one_level()
 	test_repeatable_level_cap()
 	test_not_enough_changes_nothing()
@@ -112,9 +115,9 @@ func test_catalog_items() -> void:
 		ids.append(item.id)
 		for cost in item.costs:
 			total_cost += cost
-	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS", &"START_GOLD", &"START_LEVEL", &"FREE_CARDS"], "catalog ids in shop order")
-	assert_true(total_cost == 1720 + 5400 + 300 + 550 + 650 + 820, "finite costs add up to 1720, plus 5400 for CMD_LEVEL_CAP, 300 for EXTRA_TOWERS, 550 for START_GOLD, 650 for START_LEVEL and 820 for FREE_CARDS")
-	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "CMD_LEVEL_CAP": 15, "EXTRA_TOWERS": 2, "START_GOLD": 3, "START_LEVEL": 3, "FREE_CARDS": 3},
+	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS", &"START_GOLD", &"START_LEVEL", &"FREE_CARDS", &"START_POTIONS", &"FREE_REROLLS", &"SWAP_COOLDOWN", &"FALL_COST", &"REVIVE_BUFF"], "catalog ids in shop order")
+	assert_true(total_cost == 1720 + 5400 + 300 + 550 + 650 + 820 + 2050, "finite costs add up to 1720, plus 5400 for CMD_LEVEL_CAP, 300 for EXTRA_TOWERS, 550 for START_GOLD, 650 for START_LEVEL, 820 for FREE_CARDS and 2050 for the five run items")
+	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "CMD_LEVEL_CAP": 15, "EXTRA_TOWERS": 2, "START_GOLD": 3, "START_LEVEL": 3, "FREE_CARDS": 3, "START_POTIONS": 2, "FREE_REROLLS": 3, "SWAP_COOLDOWN": 3, "FALL_COST": 3, "REVIVE_BUFF": 3},
 			"max levels follow the cost lists")
 
 func test_start_gold_levels() -> void:
@@ -141,6 +144,95 @@ func test_catalog_matches_shop_screen() -> void:
 		catalog_ids.append(item.id)
 	shop.free()
 	assert_true(screen_ids == catalog_ids, "shop screen lists the catalog items in the same order")
+
+# ---------------------------------------------------------------------------
+# Items that change how a run plays
+# ---------------------------------------------------------------------------
+
+## Item id -> [RunConfig field, its value at every level, level 0 being the plain rule].
+func _run_items() -> Dictionary:
+	return {
+		&"START_POTIONS": [&"start_potions", [0, 1, 2]],
+		&"FREE_REROLLS": [&"free_rerolls", [0, 2, 4, 6]],
+		&"SWAP_COOLDOWN": [&"weapon_swap_cooldown", [GameConfig.weapon_swap_cooldown, 25.0, 20.0, 15.0]],
+		&"FALL_COST": [&"fall_cost_mult", [1.0, 0.85, 0.7, 0.55]],
+		&"REVIVE_BUFF": [&"revive_buff_add", [0.0, 3.0, 6.0, 10.0]],
+	}
+
+## A save that owns every level of the five items.
+func _run_item_levels() -> Dictionary:
+	var levels := {}
+	for id: StringName in _run_items():
+		levels[String(id)] = MetaUpgrades.find_item(id).get_max_level()
+	return levels
+
+func test_run_item_levels() -> void:
+	print("\n--- Run items ---")
+	var plain := RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({}))
+	for id: StringName in _run_items():
+		var field: StringName = _run_items()[id][0]
+		var values: Array = _run_items()[id][1]
+		var item := MetaUpgrades.find_item(id)
+		assert_true(item.get_max_level() == values.size() - 1, "%s has %d levels" % [id, values.size() - 1])
+		assert_true(is_equal_approx(plain.get(field), values[0]), "%s not owned keeps the plain rule" % id)
+		_begin(5000)
+		for level in range(1, values.size()):
+			var before := _balance()
+			assert_true(_service.purchase(id) and before - _balance() == item.costs[level - 1],
+					"%s level %d costs %d" % [id, level, item.costs[level - 1]])
+			var config := RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({String(id): level}))
+			assert_true(is_equal_approx(config.get(field), values[level]), "%s level %d gives %s" % [id, level, values[level]])
+		var left := _balance()
+		assert_true(not _service.purchase(id) and _balance() == left, "%s cannot be bought past its last level" % id)
+
+func test_old_save_loads_the_run_items() -> void:
+	print("\n--- A save from before the run items ---")
+	_begin(0)
+	var old := {"FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 3, "EMG_REPAIR": 1, "CMD_LEVEL_CAP": 4, "EXTRA_TOWERS": 1,
+			"START_GOLD": 2, "START_LEVEL": 1, "FREE_CARDS": 3}
+	var stored_data := SaveManager.DEFAULT_DATA.duplicate(true)
+	stored_data["meta"]["levels"] = old.duplicate()
+	_mem.stored = {"save_version": 1, "checksum": SaveChecksum.compute(stored_data), "data": stored_data}
+	SaveManager.load_save()
+	for id: StringName in _run_items():
+		assert_true(_level(id) == 0, "%s starts at level 0" % id)
+	var kept := func() -> bool:
+		return old.keys().all(func(id: String) -> bool: return _level(StringName(id)) == old[id])
+	assert_true(kept.call(), "the old items keep their levels")
+	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 500
+	assert_true(_service.purchase(&"START_POTIONS"), "a run item is bought on the old save")
+	SaveManager.load_save()
+	assert_true(kept.call() and _level(&"START_POTIONS") == 1, "saving and loading again changes nothing else")
+	var over := SaveManager.DEFAULT_DATA.duplicate(true)
+	for id: StringName in _run_items():
+		over["meta"]["levels"][String(id)] = 99
+	_mem.stored = {"save_version": 1, "checksum": SaveChecksum.compute(over), "data": over}
+	SaveManager.load_save()
+	for id: StringName in _run_items():
+		assert_true(_level(id) == MetaUpgrades.find_item(id).get_max_level(), "%s above its top is held there" % id)
+
+## The runs that teach buying a potion and paying a reroll start with neither for free.
+func test_lessons_get_no_free_supplies() -> void:
+	print("\n--- Lessons and the beginner run ---")
+	_begin(0)
+	SaveManager.get_section(SaveManager.META)["levels"] = _run_item_levels()
+	var before_mode := RunLoader.mode_id
+	RunLoader.mode_id = GameModeData.CAMPAIGN
+	var beginner := RunLoader.build_player_config()
+	assert_true(beginner.beginner and beginner.start_potions == 0 and beginner.free_rerolls == 0, "the beginner run")
+	assert_true(beginner.weapon_swap_cooldown < GameConfig.weapon_swap_cooldown, "which keeps the other run items")
+	RunLoader.lesson = &"market"
+	var lesson := RunLoader.build_player_config()
+	assert_true(lesson.tutorial and lesson.start_potions == 0 and lesson.free_rerolls == 0, "a lesson run")
+	RunLoader.lesson = &""
+	RunLoader.start_training = true
+	var training := RunLoader.build_player_config()
+	assert_true(training.training and training.start_potions == 0 and training.free_rerolls == 0, "the training room")
+	SaveManager.mark_beginner_done()
+	SaveManager.get_section(SaveManager.META)["levels"] = _run_item_levels()
+	var real := RunLoader.build_player_config()
+	assert_true(not real.beginner and real.start_potions == 2 and real.free_rerolls == 6, "a real run has both")
+	RunLoader.mode_id = before_mode
 
 # ---------------------------------------------------------------------------
 # Purchase

@@ -359,7 +359,6 @@ def game_numbers() -> dict[str, float]:
         "boss_group_size": generate.config_number("boss_group_size", "int"),
         "boss_group_interval": generate.config_number("boss_group_interval", "float"),
         "boss_escort_ignore_max": generate.config_number("boss_escort_ignore_max", "int"),
-        "boss_gold_share": generate.config_number("boss_gold_share", "float"),
         "victory_wave": generate.config_number("victory_wave", "int"),
         "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
         "cycle_trickle_chance": generate.config_number("cycle_trickle_chance", "float", zero_ok=True),

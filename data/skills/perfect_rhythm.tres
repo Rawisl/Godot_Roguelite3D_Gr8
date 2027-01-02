@@ -14,7 +14,7 @@ name_key = &"skill.perfect_rhythm.name"
 description_key = &"skill.perfect_rhythm.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
-counters = Array[StringName]([&"brute", &"knight", &"fallen_barbarian", &"snow_troll", &"blade_breaker", &"pile_giant"])
+counters = Array[StringName]([&"brute", &"knight", &"fallen_barbarian", &"snow_troll", &"blade_breaker", &"pile_giant", &"ember_golem", &"fire_golem", &"lava_elemental", &"basalt_golem"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"area_reach": PackedFloat32Array(4.5),

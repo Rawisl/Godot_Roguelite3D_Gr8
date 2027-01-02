@@ -651,7 +651,7 @@ func test_cave_mode() -> void:
 	assert_true(mode.gold_mult < 1.0 and mode.boss_mithril_drop == 2
 			and is_equal_approx(mode.enemy_hp_mult, 1.15) and mode.boss_hp_scale.size() == GameConfig.victory_wave
 			and mode.boss_hp_scale[5] < mode.boss_hp_scale[-1],
-			"Less gold and Mithril than the campaign, tougher enemies, bosses that grow toward the end")
+			"Less gold than the campaign, two Mithril a boss, tougher enemies, bosses that grow toward the end")
 	var before := RunLoader.mode_id
 	RunLoader.mode_id = GameModeData.CAVE
 	assert_true(RunLoader.scene_path() == RunLoader.CAVE_SCENE and RunLoader.is_run_scene(RunLoader.CAVE_SCENE),
@@ -699,9 +699,9 @@ func test_cave_mode() -> void:
 				odd.append("w%d %s" % [wave, id])
 		if plain > 5:
 			odd.append("w%d has %d kinds" % [wave, plain])
-		# No wave pours out one dangerous type: the frost archers and the spider riders come few at a time.
+		# The riders, the hardest to put down, come few at a time, and even a block of shooters holds its archers back.
 		for row: Dictionary in waves.wave_script.get_wave(wave):
-			var most: int = {&"frost_archer": 4, &"spider_rider": 3}.get(row.enemy_type, 999)
+			var most: int = {&"frost_archer": 6, &"spider_rider": 3}.get(row.enemy_type, 999)
 			if row.count > most:
 				odd.append("w%d sends %d %s" % [wave, row.count, row.enemy_type])
 	assert_true((mode.boss_pool + [mode.final_boss]).all(func(id: StringName) -> bool: return game.BOSSES.has(id)),

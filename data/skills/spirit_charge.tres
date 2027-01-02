@@ -14,7 +14,7 @@ name_key = &"skill.spirit_charge.name"
 description_key = &"skill.spirit_charge.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
-counters = Array[StringName]([&"brute", &"knight", &"snow_troll", &"haunted_armour", &"fallen_barbarian", &"living_furnace", &"pile_giant"])
+counters = Array[StringName]([&"brute", &"knight", &"snow_troll", &"haunted_armour", &"fallen_barbarian", &"living_furnace", &"pile_giant", &"magma_crab", &"ember_golem", &"crimson_elemental", &"fire_golem", &"lava_elemental", &"basalt_golem"])
 passive_effect = ExtResource("4_effect")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"boss_hp_share": PackedFloat32Array(0.002),

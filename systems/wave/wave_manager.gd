@@ -1565,30 +1565,40 @@ func get_count_mult(wave_num: int) -> float:
 
 ## Share of its kill rewards each flag unit of wave_num pays, as (gold, XP, prestige, Mithril
 ## chance): the wave's total at 1x over its total at get_count_mult, so a grown wave pays what it
-## paid before, times the WaveScript's own share of the wave (get_reward_share). Vector4.ONE when the wave did not grow. The boss and the escorts of a boss wave up to the victory
-## wave share what its units would have paid, with boss_gold_share of the gold: whichever waves the bosses come
-## on, a run earns the same.
+## paid before, times the WaveScript's own share of the wave (get_reward_share). Vector4.ONE when the wave did not
+## grow. Up to the victory wave an escort of a boss wave pays the gold a unit of a normal wave at that place pays, and
+## the escorts share what the boss leaves of the rest (_escort_reward_scale).
 func get_reward_scale(wave_num: int) -> Vector4:
 	if _reward_scales.has(wave_num):
 		return _reward_scales[wave_num]
 	if _shares_wave_rewards(wave_num):
 		_reward_scales[wave_num] = _escort_reward_scale(wave_num)
 		return _reward_scales[wave_num]
-	# Past the victory wave the boss has rewards of its own; its units are there to get in the way, not to be farmed.
+	# Past the victory wave the boss has rewards of its own: its units pay the gold of any unit there, and little else.
 	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
-		return Vector4.ONE * (1.0 - GameConfig.boss_reward_share)
-	if is_equal_approx(get_count_mult(wave_num), _mode().enemy_count_mult):
+		var left := 1.0 - GameConfig.boss_reward_share
+		return Vector4(1.0, left, left, left)
+	_reward_scales[wave_num] = _plain_reward_scale(wave_num)
+	return _reward_scales[wave_num]
+
+
+## Share of its kill rewards a flag unit of wave_num pays when no boss comes. Counted on the WaveScript units, so it
+## reads the same whether or not a boss is on the wave. The units the mode itself adds pay in full.
+func _plain_reward_scale(wave_num: int) -> Vector4:
+	var own := _mode().enemy_count_mult
+	if not is_scripted_wave(wave_num) or _is_guided_wave(wave_num) or is_equal_approx(get_count_mult(wave_num), own):
 		return Vector4.ONE
-	var base := _reward_totals(generate_wave_composition(wave_num, run_seed, _mode().enemy_count_mult))
-	var grown := _reward_totals(generate_wave_composition(wave_num, run_seed))
+	var units := _scripted_units(wave_num, own)
+	var more := _scripted_units(wave_num, get_count_mult(wave_num))
+	_drop_past_cap(units)
+	_drop_past_cap(more)
+	var base := _reward_totals(units)
+	var grown := _reward_totals(more)
 	var result := Vector4.ONE
 	for i in range(4):
 		if grown[i] > 0.0:
 			result[i] = minf(base[i] / grown[i], 1.0)
-	if is_scripted_wave(wave_num):
-		result *= wave_script.get_reward_share(wave_num)
-	_reward_scales[wave_num] = result
-	return result
+	return result * wave_script.get_reward_share(wave_num)
 
 
 ## True for a boss wave whose rewards are those of a normal wave at its place.
@@ -1601,16 +1611,16 @@ func _wave_worth(wave_num: int) -> Vector4:
 	return _reward_totals(_scripted_units(wave_num, _mode().enemy_count_mult)) * wave_script.get_reward_share(wave_num)
 
 
-## The escorts of a boss wave pay what the boss leaves: of the gold, the prestige and the Mithril chance by
-## GameConfig.boss_reward_share, of the XP by boss_xp_share. All of them together, however many are killed, so
-## the wave never pays more than a normal one.
+## An escort of a boss wave pays the gold the same unit pays on a normal wave at its place. The XP, the prestige and
+## the Mithril chance are what the boss leaves, shared by all of them: the XP by boss_xp_share, the other two by
+## GameConfig.boss_reward_share.
 func _escort_reward_scale(wave_num: int) -> Vector4:
 	var left := 1.0 - GameConfig.boss_reward_share
-	var share := Vector4(left * GameConfig.boss_gold_share, 1.0 - GameConfig.boss_xp_share, left, left)
+	var share := Vector4(0.0, 1.0 - GameConfig.boss_xp_share, left, left)
 	var worth := _wave_worth(wave_num) * share
 	var sent := _reward_totals(generate_wave_composition(wave_num, run_seed))
-	var result := Vector4.ONE
-	for i in range(4):
+	var result := Vector4(_plain_reward_scale(wave_num).x, 1.0, 1.0, 1.0)
+	for i in range(1, 4):
 		if sent[i] > 0.0:
 			result[i] = minf(worth[i] / sent[i], 1.0)
 	return result

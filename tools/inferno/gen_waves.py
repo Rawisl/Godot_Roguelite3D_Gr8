@@ -31,37 +31,34 @@ TOUGHNESS = {
 # more than MOST_UNITS of the cave's generator (model.fit_units). A boss can come on any wave from 3 to 15, drawn for
 # each run, and brings the units of its wave with it: every row has to stand as a plain wave too.
 #
-# A monster has to be read before the next one turns up: each new one comes in small numbers beside the plain
-# ones it is easy to fight beside, and is back among monsters already met on a later wave. Five types a wave at
-# most. From wave 5 on every wave has monsters that can be set to work on a stone thrower (not slimes, beetles
-# or wasps).
+# Each block of three waves leans on one kind of monster with a plain weakness, and the next block on another; the
+# last wave of a block shows one or two of what comes next. Five types a wave at most. From wave 5 on every wave has
+# monsters that can be set to work on a stone thrower (not slimes, beetles or wasps).
 WAVES = {
-    # Ashfall: slimes, spiders in pairs, the wolf and its ash shades (3).
-    1: {"fire_slime": 12},
-    2: {"cinder_spider": 4, "fire_slime": 9},
-    3: {"ash_wolf": 2, "cinder_spider": 4, "fire_slime": 7},
-    # The slag carts: beetles (4), wasps (6).
-    4: {"cinder_beetle": 2, "ash_wolf": 2, "cinder_spider": 4, "fire_slime": 8},
-    5: {"cinder_beetle": 2, "ash_wolf": 3, "cinder_spider": 6, "fire_slime": 7},
-    6: {"ember_wasp": 2, "ash_wolf": 3, "cinder_spider": 7, "fire_slime": 8},
-    7: {"ember_wasp": 4, "cinder_beetle": 3, "cinder_spider": 7, "fire_slime": 6},
-    # Claws and spores: the spore fiend (8), the crab (9).
-    # The middle waves lean on the heavier monsters, with flyers over the line, so the run does not sag before
-    # the champions. A wave is already as many bodies as it may send, so weight is what there is to add.
-    8: {"spore_fiend": 4, "ember_wasp": 3, "ash_wolf": 5, "cinder_spider": 4, "fire_slime": 4},
-    9: {"magma_crab": 4, "spore_fiend": 3, "ash_wolf": 4, "cinder_spider": 5, "fire_slime": 4},
-    # The furnace: the fire that feeds its own (10), the golem's fists (12).
-    10: {"flame_elemental": 1, "magma_crab": 3, "ember_wasp": 3, "ash_wolf": 5, "fire_slime": 8},
-    11: {"flame_elemental": 2, "magma_crab": 2, "cinder_beetle": 3, "ash_wolf": 5, "cinder_spider": 8},
-    12: {"ember_golem": 4, "spore_fiend": 3, "ember_wasp": 4, "cinder_spider": 5, "fire_slime": 4},
-    # The champions: the one that swells on the dead (13), the one that splits the ground (14).
-    13: {"crimson_elemental": 1, "ember_golem": 4, "ember_wasp": 3, "ash_wolf": 5, "fire_slime": 7},
-    14: {"fire_golem": 2, "crimson_elemental": 2, "cinder_spider": 8, "fire_slime": 8},
-    15: {"fire_golem": 2, "flame_elemental": 2, "magma_crab": 2, "ash_wolf": 5, "cinder_spider": 6},
-    # The field they lost: the duel in the ring of fire (16), the stone only the throwers split (17).
-    16: {"lava_elemental": 1, "ember_golem": 2, "magma_crab": 4, "spore_fiend": 3, "fire_slime": 8},
-    17: {"basalt_golem": 1, "lava_elemental": 1, "ember_golem": 2, "ash_wolf": 5, "cinder_spider": 9},
-    18: {"basalt_golem": 1, "fire_golem": 2, "crimson_elemental": 1, "flame_elemental": 3, "cinder_spider": 10},
+    # Ashfall: a swarm of fire slimes.
+    1: {"fire_slime": 14},
+    2: {"fire_slime": 14, "cinder_spider": 3},
+    3: {"fire_slime": 14, "cinder_spider": 4, "ash_wolf": 1},
+    # The slag carts: a rush of wolves, spiders and wasps.
+    4: {"ash_wolf": 4, "cinder_spider": 9, "fire_slime": 5},
+    5: {"ash_wolf": 5, "cinder_spider": 8, "ember_wasp": 2, "fire_slime": 4},
+    6: {"ash_wolf": 6, "ember_wasp": 4, "cinder_spider": 7, "cinder_beetle": 2},
+    # The shell line: beetles and crabs.
+    7: {"cinder_beetle": 6, "magma_crab": 2, "cinder_spider": 5, "fire_slime": 6},
+    8: {"cinder_beetle": 6, "magma_crab": 4, "fire_slime": 8, "spore_fiend": 2},
+    9: {"cinder_beetle": 5, "magma_crab": 6, "spore_fiend": 2, "fire_slime": 5, "flame_elemental": 1},
+    # The spore beds: what shoots from afar.
+    10: {"flame_elemental": 3, "spore_fiend": 7, "ash_wolf": 3, "fire_slime": 7},
+    11: {"flame_elemental": 4, "spore_fiend": 7, "cinder_spider": 6, "ember_golem": 1},
+    12: {"flame_elemental": 5, "spore_fiend": 7, "ember_golem": 2, "fire_slime": 6},
+    # The hunt: wolves and wasps again, at a run.
+    13: {"ash_wolf": 9, "ember_wasp": 6, "crimson_elemental": 1, "ember_golem": 3},
+    14: {"ash_wolf": 9, "ember_wasp": 6, "crimson_elemental": 2, "ember_golem": 2},
+    15: {"ash_wolf": 10, "ember_wasp": 7, "crimson_elemental": 1, "fire_golem": 1},
+    # The field they lost: golems and lava warriors.
+    16: {"lava_elemental": 1, "ember_golem": 5, "fire_golem": 1, "magma_crab": 3, "fire_slime": 8},
+    17: {"basalt_golem": 1, "ember_golem": 5, "fire_golem": 2, "cinder_spider": 10},
+    18: {"basalt_golem": 1, "lava_elemental": 1, "fire_golem": 3, "ember_golem": 4, "cinder_spider": 10},
 }
 
 # The two siege wagons a wave can have count against MOST_UNITS too (siege_director.gd).
@@ -69,6 +66,11 @@ EVENT_UNITS = {wave: 2 for wave in range(3, 19)}
 # Rows of one keep the count as written, so these come two at most, one to each trench. Two of them only on a
 # wave that always has both trenches (ScaleConfig.wave_lanes): 9 to 14.
 ONE_BY_ONE = {"crimson_elemental"}
+
+
+# Gold and XP the roster before this one paid on each wave at 1x, children and dropped riders counted: the script's
+# gold_share and xp_share keep a wave worth that much.
+PAID = [(60, 12), (77, 17), (91, 21), (124, 30), (147, 36), (156, 37), (176, 44), (210, 52), (258, 62), (242, 57), (274, 69), (290, 70), (299, 71), (268, 64), (316, 77), (320, 74), (320, 77), (356, 87)]
 
 
 def toughness(unit: str) -> float:
@@ -79,7 +81,7 @@ def main() -> None:
     entries = []
     for wave, unit, n, escort in cave.fitted(WAVES, EVENT_UNITS, toughness, lambda u: cave.stat(u, "gold_reward")):
         entries += [(wave, unit, 1, escort)] * n if unit in ONE_BY_ONE else [(wave, unit, n, escort)]
-    cave.write_script(entries, OUT / "inferno_wave_script.tres", HEAD)
+    cave.write_script(entries, OUT / "inferno_wave_script.tres", HEAD, paid=PAID)
     write_table()
 
 

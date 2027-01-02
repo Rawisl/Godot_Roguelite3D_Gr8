@@ -122,7 +122,9 @@ func _on_commander_died() -> void:
 	_clear_buff()
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
 	if fortress != null:
-		fortress.apply_death_penalty(GameModeData.of_run(get_tree()).get_fall_cost())
+		var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+		var paid: float = run.fall_cost_mult if run != null else 1.0
+		fortress.apply_death_penalty(GameModeData.of_run(get_tree()).get_fall_cost() * paid)
 		# The price was the last of the Fortress: the run is over, nobody comes back.
 		if fortress.is_destroyed():
 			return
@@ -149,7 +151,7 @@ func _finish() -> void:
 		picked = BUFFS[rng.randi_range(0, BUFFS.size() - 1)]
 		EventBus.revive_buff_picked.emit(picked)
 	buff = picked
-	buff_left = GameConfig.revive_buff_duration
+	buff_left = GameConfig.revive_buff_duration + (run_state.revive_buff_add if run_state != null else 0.0)
 	buff_running = false
 	_commander.revive()
 	_send_buff()

@@ -54,6 +54,7 @@ func _ready() -> void:
 	await test_first_set_and_paid_reroll()
 	await test_first_pick_is_paid()
 	await test_meta_head_start()
+	await test_free_rerolls()
 	await test_reroll_price_follows_level()
 	await test_swap_takes_chosen_slot()
 	await test_swap_while_effect_runs()
@@ -188,6 +189,26 @@ func test_meta_head_start() -> void:
 	assert_true(env.service.pick(card["id"]), "a free card is taken with no gold")
 	assert_true(env.service.state.free_picks_left == 0, "the free card is used up")
 	assert_true(env.service.get_current_offer().all(func(c: Dictionary) -> bool: return int(c["price"]) > 0), "the next set is paid")
+	await _teardown(env)
+
+func test_free_rerolls() -> void:
+	print("\n--- Free rerolls from the meta shop ---")
+	var env := await _build()
+	env.run_state.init_from_config(RunConfig.create_default(11, MetaUpgrades.get_run_modifiers({"FREE_REROLLS": 1})))
+	EventBus.run_started.emit()
+	await get_tree().process_frame
+	# The start of the run gives its starting gold: taken away, so only a free reroll can go through.
+	env.gold.gold = 0
+	assert_true(env.service.state.free_rerolls_left() == 2, "the start of the run keeps the two free rerolls")
+	assert_true(env.service.get_reroll_price() == 0 and env.reroll_prices.back() == 0, "the first reroll is shown free")
+	assert_true(env.service.reroll() and env.gold.gold == 0, "it is made with no gold")
+	env.service.state.from_dict(env.service.state.to_dict())
+	assert_true(env.service.state.free_rerolls_left() == 1, "one is left after the state is saved and loaded")
+	assert_true(env.service.reroll() and env.gold.gold == 0, "the second is free too")
+	assert_true(env.service.state.free_rerolls_left() == 0 and env.reroll_prices.back() == 50, "the third shows its price")
+	assert_true(not env.service.reroll(), "and is refused with no gold")
+	env.gold.gold = 60
+	assert_true(env.service.reroll() and env.gold.gold == 10, "it takes the gold")
 	await _teardown(env)
 
 func test_reroll_price_follows_level() -> void:
