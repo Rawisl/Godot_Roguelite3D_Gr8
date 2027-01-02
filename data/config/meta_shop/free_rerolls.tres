@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopItem" format=3 uid="uid://b4vwt2cgl88bk"]
+
+[ext_resource type="Script" uid="uid://dcnqvv477i1m0" path="res://common/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"FREE_REROLLS"
+name_key = &"shop.free_rerolls.name"
+effect_key = &"shop.free_rerolls.effect"
+note_key = &"shop.free_rerolls.note"
+costs = PackedInt32Array(60, 120, 200)
+effect_values = PackedFloat32Array(0, 2, 4, 6)

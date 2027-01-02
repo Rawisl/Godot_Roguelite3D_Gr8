@@ -204,8 +204,17 @@ static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfi
 	# Nothing is built in the training room: no free placements, so no slot lights up either.
 	if config.training:
 		config.tower_placements = 0
+	if config.training or config.tutorial:
+		_drop_free_supplies(config)
 	start_training = false
 	return config
+
+
+## The lessons count on buying their own potion and paying their own reroll, so the run that teaches them starts
+## with neither for free.
+static func _drop_free_supplies(config: RunConfig) -> void:
+	config.start_potions = 0
+	config.free_rerolls = 0
 
 
 ## The config of a run the player starts from a screen: build_config for this save in the picked mode,
@@ -228,6 +237,7 @@ static func build_player_config() -> RunConfig:
 	if beginner_done() or not config.mode.has_tutorial:
 		return config
 	config.beginner = true
+	_drop_free_supplies(config)
 	# The gold bought in the meta shop stays on top.
 	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
 	return config

@@ -77,6 +77,8 @@ var sword_rage: int = 0
 var weapon_durability: Dictionary[StringName, int] = {}
 ## Seconds of game time until the player may change weapon again.
 var weapon_swap_cd: float = 0.0
+## Length of that cooldown in this run.
+var weapon_swap_time: float = GameConfig.weapon_swap_cooldown
 ## The sword each wave left; a wave leaves only one.
 var boss_weapon_by_wave: Dictionary[int, StringName] = {}
 ## Swords stuck in the ground that the commander has not pulled out yet.
@@ -88,6 +90,11 @@ var fortress_max_hp: int = 1000
 var emg_repair_charges: int = 3
 var emg_repair_cd: float = 0.0
 var emg_repair_heal_pct: float = 0.20
+## Healing potions the commander starts with.
+var start_potions: int = 0
+## Factor on what the Fortress pays for a fall, and seconds added to the revive buff.
+var fall_cost_mult: float = 1.0
+var revive_buff_add: float = 0.0
 
 # --- Commander ---
 var commander_hp: float = 100.0
@@ -269,6 +276,11 @@ func init_from_config(config: RunConfig) -> void:
 	pending_picks = 0
 	skill_state.reset()
 	skill_state.free_picks_granted = config.free_cards
+	skill_state.free_rerolls_granted = config.free_rerolls
+	start_potions = config.start_potions
+	weapon_swap_time = config.weapon_swap_cooldown
+	fall_cost_mult = config.fall_cost_mult
+	revive_buff_add = config.revive_buff_add
 	skill_state.pool = config.skill_pool.duplicate()
 	rerolls_left = config.rerolls_per_run
 	mithril = 0
@@ -404,15 +416,15 @@ func equip_block_reason(id: StringName) -> StringName:
 func equip_weapon(id: StringName) -> bool:
 	if equip_block_reason(id) != BLOCK_NONE:
 		return false
-	weapon_swap_cd = GameConfig.weapon_swap_cooldown
+	weapon_swap_cd = weapon_swap_time
 	_set_equipped(id)
-	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
+	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, weapon_swap_time)
 	return true
 
 
 func clear_weapon_swap_cooldown() -> void:
 	weapon_swap_cd = 0.0
-	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, 0.0, GameConfig.weapon_swap_cooldown)
+	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, 0.0, weapon_swap_time)
 
 
 ## Takes the base sword back at once and makes the next change free, for the beginner run.
@@ -688,7 +700,7 @@ func _on_state_changed(new_state: StringName) -> void:
 	_current_state = new_state
 	# The cooldown stood still during the intro, so the slot is told again what is left.
 	if left_intro and weapon_swap_cd > 0.0:
-		EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
+		EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, weapon_swap_time)
 
 
 func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer_source: StringName, hit_by_commander: bool, _in_hazard: bool) -> void:

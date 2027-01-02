@@ -20,6 +20,16 @@ var rerolls_per_run: int = 1
 var start_level: int = 0
 ## Reward cards of rank C or B that cost nothing at the start of the run ("free cards" meta item).
 var free_cards: int = 0
+## Healing potions the commander starts the run with ("start potions" meta item).
+var start_potions: int = 0
+## Rerolls that cost nothing at the start of the run ("free rerolls" meta item).
+var free_rerolls: int = 0
+## Seconds between two weapon changes ("swap cooldown" meta item).
+var weapon_swap_cooldown: float = GameConfig.weapon_swap_cooldown
+## Factor on what the Fortress pays for a fall of the commander ("fall cost" meta item).
+var fall_cost_mult: float = 1.0
+## Seconds added to the buff the commander comes back with ("revive buff" meta item).
+var revive_buff_add: float = 0.0
 ## The guided first run: the run loads the tutorial scene (RunLoader.scene_path) instead of main.tscn.
 var tutorial: bool = false
 ## The training room: the run loads RunLoader.TRAINING_SCENE, has no waves and records nothing.
@@ -54,4 +64,9 @@ static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfi
 	cfg.rerolls_per_run = int(p_meta.get("rerolls_per_run", 1))
 	cfg.start_level = clampi(int(p_meta.get("start_level", 0)), 0, cfg.commander_level_cap)
 	cfg.free_cards = maxi(0, int(p_meta.get("free_cards", 0)))
+	cfg.start_potions = maxi(0, int(p_meta.get("start_potions", 0)))
+	cfg.free_rerolls = maxi(0, int(p_meta.get("free_rerolls", 0)))
+	cfg.weapon_swap_cooldown = maxf(0.0, float(p_meta.get("weapon_swap_cooldown", GameConfig.weapon_swap_cooldown)))
+	cfg.fall_cost_mult = clampf(float(p_meta.get("fall_cost_mult", 1.0)), 0.0, 1.0)
+	cfg.revive_buff_add = maxf(0.0, float(p_meta.get("revive_buff_add", 0.0)))
 	return cfg

@@ -173,7 +173,7 @@ func test_guided_waves() -> void:
 func test_prestige_factor() -> void:
 	print("\n[CASE] test_prestige_factor")
 	_fresh_save()
-	for row: Array in [[&"campaign", 0.7], [&"cave", 1.05], [&"inferno", 2.1], [&"dark_point", 1.65], [&"endless", 1.0], [&"nightmare", 1.4]]:
+	for row: Array in [[&"campaign", 1.0], [&"cave", 1.3], [&"inferno", 2.7], [&"dark_point", 2.6], [&"endless", 1.0], [&"nightmare", 1.4]]:
 		assert_true(is_equal_approx(_config(row[0]).start_mult, row[1]), "%s turns prestige in at %s" % row)
 	assert_true(RunLoader.build_config({}).mode.id == GameModeData.ENDLESS, "Tools and lessons play by the endless rules")
 
@@ -365,6 +365,10 @@ func test_rewards() -> void:
 	EventBus.enemy_died.disconnect(on_died)
 	assert_true(is_equal_approx(gold[&"campaign"], gold[&"endless"]) and gold[&"endless"] > 0.0, "The campaign pays plain kill gold")
 	assert_true(is_equal_approx(boss_gold[&"campaign"], boss_gold[&"endless"]), "And boss gold")
+	var drops := {&"campaign": 1, &"cave": 2, &"inferno": 2, &"dark_point": 2, &"endless": -1, &"nightmare": -1}
+	for id: StringName in drops:
+		assert_true(GameModeData.load_mode(id).boss_mithril_drop == drops[id],
+				"A boss of %s drops its own Mithril (%d)" % [id, drops[id]])
 	assert_true(is_equal_approx(gold[&"nightmare"], gold[&"endless"]), "The nightmare pays plain gold")
 	assert_true(is_equal_approx(xp[&"nightmare"], xp[&"endless"] * 1.2) and xp[&"endless"] > 0.0, "And 20% more XP")
 	assert_true(is_equal_approx(xp[&"campaign"], xp[&"endless"]), "The campaign pays plain XP")
