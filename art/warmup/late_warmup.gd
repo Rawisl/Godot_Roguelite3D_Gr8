@@ -8,9 +8,9 @@ extends Node
 ## arena, so the run's sun, fog and shadow setup pick the same shader versions and nothing shows.
 ## A map with a RunWarmup of its own draws its opening files behind the card each launch first opens it, and those of the
 ## bosses this run sends with them (off the web of every boss: the shaders are kept on disk there), so no intro is held.
-## Where the engine can compile for a hidden view while the game goes on, the effects of those bosses are left to the
-## waves and only their scenes go behind the card: building one takes longer than a frame has, and an intro that was held
-## for it stood still for one to two seconds on a phone. Only a boss that came unforeseen is drawn in its intro.
+## The scene of one takes longer than a frame to build, and an intro that was held for it stood still for one to two seconds
+## on a phone. Nor are their effects left to the waves: drawn there they made the first half minute of the fight slower by
+## half. Only a boss that came unforeseen is drawn in its intro.
 ## Where the engine can compile ahead, the shaders of what shows late in a run (WarmupOrder) are drawn during the fight too,
 ## the soonest first, and no loading screen waits for them. A skill the player has just taken goes before all that: it may
 ## be cast in a moment.
@@ -134,19 +134,7 @@ func on_map_opened(later: ShaderWarmupList = null) -> void:
 			await _draw_boss(id)
 		return
 	for id in coming:
-		if _compiles_ahead() and _boss_lists.has(id):
-			await _draw_new(_scenes_of(_boss_lists[id]))
-		else:
-			await _draw_boss(id)
-	_draw_all_ahead(coming)
-
-
-func _draw_all_ahead(ids: Array[StringName]) -> void:
-	var number := _run_number
-	for id in ids:
-		if number != _run_number:
-			return
-		await _draw_ahead(id)
+		await _draw_boss(id)
 
 
 func _read_files(run: RunWarmup, ids: Array[StringName]) -> void:
